@@ -9,8 +9,10 @@
 ## Context and Problem
 
 ADR-009 described a Zustand `authStore` that kept the roles in `localStorage`, and admin
-endpoints to grant and revoke roles. None of that was built: Zustand is not a dependency,
-roles are never stored on the device, and the backend has no role-management endpoints.
+endpoints to grant and revoke roles. None of that was built: Zustand is not a dependency
+of the app, nothing trusts a role read from the device, and there are no role endpoints
+(an administrator turns the admin flag on or off by editing the user from the admin
+panel, `PUT /api/v1/admin/users/{user_id}`).
 ADR-009 described something that does not exist, so it was removed and this ADR records
 how access is decided today.
 
@@ -32,10 +34,10 @@ redirects away from screens they cannot use, but nothing it does grants access.
 - `user.is_admin` comes with the session (`useAuth`).
 - `/admin/:seccion?` is wrapped in `ProtectedRoute` + `RoleGuard allowedRoles={Role.ADMIN}`.
   Without the role, `RoleGuard` redirects to `/unauthorized`.
-- While the session is still unconfirmed, `RoleGuard` waits instead of deciding: the
-  session kept on the device carries no privileges on purpose (`is_admin: false`), so
-  deciding with it would send an administrator to `/unauthorized` after a network hiccup
-  (FE #529).
+- The copy of the user kept on the device (`localStorage`) may include `is_admin`, but it
+  is never trusted: `sesionCompartida` reads it back with `is_admin: false`, and while the
+  session is unconfirmed `RoleGuard` waits instead of deciding. Deciding with that copy
+  would send an administrator to `/unauthorized` after a network hiccup (FE #529).
 - An administrator passes any `RoleGuard`.
 
 ### Per-competition roles: asked for each competition
@@ -49,9 +51,10 @@ redirects away from screens they cannot use, but nothing it does grants access.
 - Who manages a competition is one rule, `puedeGestionarLaCompeticion`: whoever created
   it, whoever has the organiser role in it, or an administrator, and never without an
   identified user. The competition page, the schedule and "can be finished" all use it.
-- Routes under `/creator/competitions/:id/...` are protected by `ProtectedRoute` only:
-  the screen asks for the roles in that competition and shows management controls only
-  with `canManage`. The schedule is also reachable read-only at `/competitions/:id/schedule`.
+- Routes under `/creator/competitions/:id/...` are protected by `ProtectedRoute` only: the
+  screen asks for the roles in that competition. The schedule shows management controls
+  only with `canManage` and is also reachable read-only at `/competitions/:id/schedule`;
+  the invitations screen sends a user who cannot manage back to `/competitions/:id`.
 
 ### Role names
 
@@ -63,10 +66,11 @@ every guard, and an organiser passes a guard that asks for `PLAYER`.
 
 ### Positive
 
-1. Roles never live on the device: there is nothing in `localStorage` to tamper with, and
-   a stale role cannot outlive the session.
+1. Nothing read from the device grants anything: editing `localStorage` cannot open a
+   screen, and per-competition roles are never stored at all.
 2. Organiser rights are exactly the backend's, competition by competition.
-3. One rule for "who manages" instead of several copies that could drift apart.
+3. The competition page, the schedule and "can be finished" share one rule for "who
+   manages" instead of three copies.
 
 ### Negative
 
@@ -74,8 +78,12 @@ every guard, and an organiser passes a guard that asks for `PLAYER`.
    - *Mitigation*: it is cancelled when the competition or the user changes, and controls
      stay hidden (not flickering) until it answers.
 2. `RoleGuard` still accepts a `user.roles` array that the backend does not send today.
-   - It is harmless (it only adds names) and would let global roles arrive later without
-     changing the guard.
+   - It would let global roles arrive later without changing the guard. It is harmless
+     only because `RoleGuard` waits while the session is unconfirmed: when the device copy
+     is read back, `is_admin` is reset but `isAdmin` and `roles` are not (pending).
+3. Two screens still decide on their own: invitations (`isAdmin || hasCreatorRole`, without
+   the creator check) and group scoring (`isAdmin` / `isCreator`). Moving them to
+   `puedeGestionarLaCompeticion` is pending.
 
 ## Rejected Alternatives
 
