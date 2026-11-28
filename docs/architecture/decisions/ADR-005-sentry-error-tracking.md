@@ -132,4 +132,3 @@ VITE_APP_VERSION=1.6.0
 
 - [Sentry React Docs](https://docs.sentry.io/platforms/javascript/guides/react/)
 - ADR-006: Code Splitting & Lazy Loading
-- [SENTRY_IMPLEMENTATION_SUMMARY.md](../../SENTRY_IMPLEMENTATION_SUMMARY.md)
