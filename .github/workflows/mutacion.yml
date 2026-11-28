@@ -21,7 +21,7 @@ jobs:
   mutation:
     name: Mutation score (domain + scoring)
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -43,6 +43,8 @@ jobs:
         run: npm ci
 
       - name: Run Stryker
+        # Por debajo del tope del job: si se corta, el resumen y la subida tienen margen
+        timeout-minutes: 270
         # 4 en el runner de GitHub; stryker.config.json deja 2 para el Mac de 8 GB
         run: npx stryker run --concurrency 4
 
