@@ -7,7 +7,13 @@ import prettier from 'eslint-config-prettier';
 export default [
   // Ignore patterns (equivalent to ignorePatterns in old config)
   {
-    ignores: ['dist/**', 'playwright-report/**', 'coverage/**'],
+    ignores: [
+      'dist/**',
+      'playwright-report/**',
+      'coverage/**',
+      '.stryker-tmp/**',
+      'reports/**',
+    ],
   },
 
   // Base ESLint recommended rules

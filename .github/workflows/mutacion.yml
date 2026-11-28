@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: mutation-score
-  cancel-in-progress: true
+  # Una a mano no cancela la semanal que esté corriendo: espera
+  cancel-in-progress: false
 
 jobs:
   mutation:
@@ -42,6 +43,7 @@ jobs:
         run: npm ci
 
       - name: Run Stryker
+        # 4 en el runner de GitHub; stryker.config.json deja 2 para el Mac de 8 GB
         run: npx stryker run --concurrency 4
 
       - name: Summary

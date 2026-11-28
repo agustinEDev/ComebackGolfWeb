@@ -70,5 +70,5 @@ __pycache__/
 /brand/
 
 # Mutación (Stryker): informes y sandbox, solo en el CI
-reports/
-.stryker-tmp/
+/reports/
+/.stryker-tmp/

@@ -239,10 +239,10 @@ const HandicapsDeLaCompeticion = ({
       data-testid="handicaps"
       className="bg-tarjeta border border-contorno rounded-tarjeta p-5 space-y-3"
     >
-      <h3 className="text-tinta font-bold text-lg flex items-center gap-2">
+      <h2 className="text-tinta font-bold text-lg flex items-center gap-2">
         <RefreshCw className="w-5 h-5 text-tinta" />
         {t('handicaps.title')}
-      </h3>
+      </h2>
 
       {handicapUpdate && (
         // La región que se anuncia es el contenedor, que siempre está: así se

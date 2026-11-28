@@ -604,10 +604,10 @@ const FranjasDeLaCompeticion = ({
       data-testid="franjas"
       className="bg-tarjeta border border-contorno rounded-tarjeta p-5"
     >
-      <h3 className="text-tinta font-bold text-lg mb-1 flex items-center gap-2">
+      <h2 className="text-tinta font-bold text-lg mb-1 flex items-center gap-2">
         <CalendarDays className="w-5 h-5 text-tinta" />
         {t('franjas.title')}
-      </h3>
+      </h2>
 
       {sinCargar && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-tinta-suave">
