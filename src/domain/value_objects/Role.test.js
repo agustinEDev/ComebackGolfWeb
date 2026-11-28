@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Role } from './Role';
 
-// Los valores que usa RoleGuard (ADR-009). El backend no tiene enum de roles:
+// Los valores que usa RoleGuard (ADR-013). El backend no tiene enum de roles:
 // manda is_admin / is_creator / is_player
 const EN_EL_FRONT = ['ADMIN', 'CREATOR', 'PLAYER'];
 
