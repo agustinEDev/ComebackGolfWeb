@@ -584,6 +584,53 @@ describe('sesionCompartida · sin señal no se echa a nadie (FE #524)', () => {
     expect(loQueHaySobreLaSesion().user.is_admin).toBe(false);
   });
 
+  // Los permisos se guardan de tres formas (snake_case, camelCase y la lista de
+  // roles): ninguna se hereda (FE #87)
+  it('sin confirmar no se hereda isAdmin', async () => {
+    localStorage.setItem(
+      RECUERDO,
+      JSON.stringify({ id: 'u-1', isAdmin: true }),
+    );
+
+    await agotaLosReintentos();
+
+    expect(loQueHaySobreLaSesion().user.isAdmin).toBe(false);
+  });
+
+  it('sin confirmar no se heredan los roles', async () => {
+    localStorage.setItem(
+      RECUERDO,
+      JSON.stringify({ id: 'u-1', roles: ['ADMIN', { name: 'CREATOR' }] }),
+    );
+
+    await agotaLosReintentos();
+
+    expect(loQueHaySobreLaSesion().user.roles).toEqual([]);
+  });
+
+  it('sin confirmar, sin ningún privilegio y con el resto intacto', async () => {
+    localStorage.setItem(
+      RECUERDO,
+      JSON.stringify({
+        id: 'u-1',
+        first_name: 'Ana',
+        is_admin: true,
+        isAdmin: true,
+        roles: ['ADMIN'],
+      }),
+    );
+
+    await agotaLosReintentos();
+
+    expect(loQueHaySobreLaSesion().user).toEqual({
+      id: 'u-1',
+      first_name: 'Ana',
+      is_admin: false,
+      isAdmin: false,
+      roles: [],
+    });
+  });
+
   it('un 401 borra lo apuntado: esa sesión ya no vale', async () => {
     localStorage.setItem(RECUERDO, JSON.stringify({ id: 'u-1' }));
     respuestas.push({ ok: false, status: 401 });

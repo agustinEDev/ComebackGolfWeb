@@ -48,6 +48,7 @@ import {
 } from '../../utils/lecturaDeLaPartida';
 import { hoyosNoGuardadosDe } from '../../utils/lecturaDelHoyo';
 import { marcaDeAguaDeLaPestana } from '../../utils/marcaDeAgua';
+import { puedeGestionarLaCompeticion } from '../../utils/puedeGestionarLaCompeticion';
 
 // Quien juega anota; quien no, mira las tarjetas y la clasificación (caso 13)
 const PESTANAS_DEL_JUGADOR = PESTANAS_DE_LA_PARTIDA_DEL_JUGADOR;
@@ -184,8 +185,14 @@ const GroupScoringPage = () => {
     );
   }
 
-  // Sin competición, `useUserRoles` no sabe de quién es: no organiza
-  const organiza = isCreator || isAdmin;
+  // Sin competición, `useUserRoles` no sabe de quién es: no organiza. La regla común
+  // de quién gestiona (FE #87); el creador ya llega en `isCreator`, que el backend
+  // calcula con el creador de la competición
+  const organiza = puedeGestionarLaCompeticion({
+    userId,
+    hasCreatorRole: isCreator,
+    isAdmin,
+  });
   const roles = rolesEnLaPartida({
     t,
     scoringView,

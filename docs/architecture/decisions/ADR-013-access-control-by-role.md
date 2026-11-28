@@ -35,7 +35,8 @@ redirects away from screens they cannot use, but nothing it does grants access.
 - `/admin/:seccion?` is wrapped in `ProtectedRoute` + `RoleGuard allowedRoles={Role.ADMIN}`.
   Without the role, `RoleGuard` redirects to `/unauthorized`.
 - The copy of the user kept on the device (`localStorage`) may include `is_admin`, but it
-  is never trusted: `sesionCompartida` reads it back with `is_admin: false`, and while the
+  is never trusted: `sesionCompartida` reads it back with no privileges (`is_admin` and
+  `isAdmin` false, `roles` empty), and while the
   session is unconfirmed `RoleGuard` waits instead of deciding. Deciding with that copy
   would send an administrator to `/unauthorized` after a network hiccup (FE #529).
 - An administrator passes any `RoleGuard`.
@@ -50,7 +51,8 @@ redirects away from screens they cannot use, but nothing it does grants access.
   result is no role at all.
 - Who manages a competition is one rule, `puedeGestionarLaCompeticion`: whoever created
   it, whoever has the organiser role in it, or an administrator, and never without an
-  identified user. The competition page, the schedule and "can be finished" all use it.
+  identified user. The competition page, the schedule, "can be finished", the
+  invitations screen and group scoring all use it.
 - Routes under `/creator/competitions/:id/...` are protected by `ProtectedRoute` only: the
   screen asks for the roles in that competition. The schedule shows management controls
   only with `canManage` and is also reachable read-only at `/competitions/:id/schedule`;
@@ -69,8 +71,7 @@ every guard, and an organiser passes a guard that asks for `PLAYER`.
 1. Nothing read from the device grants anything: editing `localStorage` cannot open a
    screen, and per-competition roles are never stored at all.
 2. Organiser rights are exactly the backend's, competition by competition.
-3. The competition page, the schedule and "can be finished" share one rule for "who
-   manages" instead of three copies.
+3. Every screen that decides "who manages" uses the same rule instead of its own copy.
 
 ### Negative
 
@@ -78,12 +79,8 @@ every guard, and an organiser passes a guard that asks for `PLAYER`.
    - *Mitigation*: it is cancelled when the competition or the user changes, and controls
      stay hidden (not flickering) until it answers.
 2. `RoleGuard` still accepts a `user.roles` array that the backend does not send today.
-   - It would let global roles arrive later without changing the guard. It is harmless
-     only because `RoleGuard` waits while the session is unconfirmed: when the device copy
-     is read back, `is_admin` is reset but `isAdmin` and `roles` are not (pending).
-3. Two screens still decide on their own: invitations (`isAdmin || hasCreatorRole`, without
-   the creator check) and group scoring (`isAdmin` / `isCreator`). Moving them to
-   `puedeGestionarLaCompeticion` is pending.
+   - It would let global roles arrive later without changing the guard. The device copy
+     never contributes any: it is read back with `roles` empty (FE #87).
 
 ## Rejected Alternatives
 
@@ -96,3 +93,5 @@ every guard, and an organiser passes a guard that asks for `PLAYER`.
 ## Change History
 
 - **2026-11-28**: Created, superseding ADR-009.
+- **2026-11-28**: The device copy drops all three forms of privilege when read back, and
+  the invitations and group scoring screens use the common rule (FE #87).

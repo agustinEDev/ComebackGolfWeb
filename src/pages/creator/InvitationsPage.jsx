@@ -30,6 +30,7 @@ import EnrollmentStatus from '../../domain/value_objects/EnrollmentStatus';
 import InvitationStatus from '../../domain/value_objects/InvitationStatus';
 import { mensajeDelError } from '../../utils/mensajeDelError';
 import { registraElFallo } from '../../utils/registraElFallo';
+import { puedeGestionarLaCompeticion } from '../../utils/puedeGestionarLaCompeticion';
 import { ESTADOS_DEL_FILTRO } from '../../components/invitation/estadosDelFiltro';
 
 // Ni `/friends/me` ni el listado de invitaciones dan más de 100 filas por
@@ -194,7 +195,14 @@ const InvitationsPage = () => {
     useState(false);
   const [falloAlCargar, setFalloAlCargar] = useState(false);
 
-  const canManage = isAdmin || hasCreatorRole;
+  // La regla común de quién gestiona (FE #87). El creador, solo de la competición
+  // de la ruta: al pasar de una a otra, la cargada aún es la anterior
+  const canManage = puedeGestionarLaCompeticion({
+    creatorId: competition?.id === id ? competition.creatorId : undefined,
+    userId: user?.id,
+    hasCreatorRole,
+    isAdmin,
+  });
 
   // La carga de la pantalla, con useCargaCancelableEffect: al cambiar el filtro,
   // al volver a pedirla o al salir, la anterior ya no toca nada, ni su espera.
