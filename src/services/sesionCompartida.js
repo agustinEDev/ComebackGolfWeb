@@ -133,14 +133,21 @@ export const olvidaLaCopiaParaArrancarSinCobertura = () => olvidaElApunte();
 /**
  * Sin privilegios: esto vive en el dispositivo y se puede tocar a mano. El
  * panel de administración lo defiende el backend de todas formas, pero enseñar
- * sus botones sin poder confirmar nada sobra.
+ * sus botones sin poder confirmar nada sobra. Los permisos se guardan de tres
+ * formas (snake_case, camelCase y la lista de roles) y no se hereda ninguna (FE #87).
  */
+const SIN_PRIVILEGIOS = Object.freeze({
+  is_admin: false,
+  isAdmin: false,
+  roles: Object.freeze([]),
+});
+
 const loApuntado = () => {
   try {
     const crudo = localStorage.getItem(RECUERDO);
     if (!crudo) return null;
     const usuario = copiaDelUsuarioEnElDispositivo(JSON.parse(crudo));
-    return usuario ? { ...usuario, is_admin: false } : null;
+    return usuario ? { ...usuario, ...SIN_PRIVILEGIOS } : null;
   } catch {
     return null;
   }

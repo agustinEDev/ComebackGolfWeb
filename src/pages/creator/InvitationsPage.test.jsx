@@ -877,6 +877,35 @@ describe('InvitationsPage', () => {
       expect(await screen.findByText('LA COMPETICION')).toBeInTheDocument();
     });
 
+    // La regla común de quién gestiona (FE #87): también quien la creó
+    it('quien creó esta competición se queda, aunque no traiga el rol', async () => {
+      mockGetCompetitionDetail.mockReset().mockResolvedValue({
+        id: 'comp-1',
+        name: 'Summer Cup',
+        status: 'ACTIVE',
+        creatorId: 'user-1',
+      });
+
+      renderConHistorial();
+
+      expect(await screen.findByText('creator.title')).toBeInTheDocument();
+      expect(screen.queryByText('LA COMPETICION')).not.toBeInTheDocument();
+    });
+
+    it('ser el creador de OTRA competición no cuenta', async () => {
+      // Lo cargado puede ser aún la competición anterior: su creador no vale aquí
+      mockGetCompetitionDetail.mockReset().mockResolvedValue({
+        id: 'comp-2',
+        name: 'Otra',
+        status: 'ACTIVE',
+        creatorId: 'user-1',
+      });
+
+      renderConHistorial();
+
+      expect(await screen.findByText('LA COMPETICION')).toBeInTheDocument();
+    });
+
     it('y atrás lleva a donde se estaba, no otra vez a la puerta cerrada', async () => {
       // Sin `replace` la pantalla prohibida se queda en la pila: atrás vuelve a
       // ella, ella vuelve a echar, y de ahí no se sale

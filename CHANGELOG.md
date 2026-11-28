@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.96.2] - 2026-11-28
+
+Mantenimiento: dependencias al día, dos huecos pequeños del control de acceso y limpieza tras el
+renombrado. Para el usuario no cambia nada. Va con el backend 2.82.2.
+
+### Fixed
+
+- **Control de acceso** (#90, cierra #87): la copia del usuario que se guarda en el dispositivo
+  se lee sin ningún privilegio (`is_admin`, `isAdmin` y `roles`; antes solo `is_admin`), e
+  Invitaciones y la anotación en grupo deciden quién gestiona con la regla común
+  (`puedeGestionarLaCompeticion`). El backend ya autorizaba cada petición: no había forma de
+  saltárselo.
+
+### Changed
+
+- **Dependencias** (#84, #6, #1, #2, #3): i18next 27.2.5 y lucide-react 1.78.0; en desarrollo y
+  CI, jest-dom 8, dependency-cruiser 18.9, TruffleHog 3.100.1 y dos acciones de GitHub.
+- **ESLint**: `no-useless-assignment` activa ya en ESLint 9 (#86), con siete asignaciones
+  muertas quitadas; ESLint 10 espera a que lo admita `eslint-plugin-react` (#85).
+- **Limpieza tras el renombrado** (#88, #89): el contacto de la licencia pasa a
+  hola@comebackgolf.com; ADR-013 (control de acceso) sustituye al ADR-009, que describía un
+  store de Zustand que nunca existió; se borran la auditoría de julio de 2026, el primer
+  resumen de Sentry y la presentación.
+
 ## [2.96.1] - 2026-11-28
 
 **Primera release desde el repositorio nuevo `agustinEDev/ComebackGolfWeb`.** Sin cambios en

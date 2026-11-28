@@ -21,7 +21,7 @@ and hole-by-hole scoring that keeps working without coverage.
 
 <br>
 
-[![Version](https://img.shields.io/badge/version-2.96.1-DDF478?style=flat-square&labelColor=222D24)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.96.2-DDF478?style=flat-square&labelColor=222D24)](CHANGELOG.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/agustinEDev/ComebackGolfWeb/ci-cd.yml?branch=develop&style=flat-square&label=CI&labelColor=222D24&logo=githubactions&logoColor=DDF478)](https://github.com/agustinEDev/ComebackGolfWeb/actions/workflows/ci-cd.yml)
 [![Tests](https://img.shields.io/badge/tests-15%2C257%20passing-DDF478?style=flat-square&labelColor=222D24&logo=vitest&logoColor=DDF478)](#%EF%B8%8F-quality-and-security)
 [![Coverage gate](https://img.shields.io/badge/coverage%20gate-%E2%89%A590%25%20lines-DDF478?style=flat-square&labelColor=222D24)](vite.config.js)
@@ -245,10 +245,6 @@ all text in replays and scrubs tokens from URLs. How the headers are set up in p
 | [docs/RENDER_SETUP.md](docs/RENDER_SETUP.md) | Sentry variables on Render |
 | [docs/INTEGRATION_TESTS.md](docs/INTEGRATION_TESTS.md) | Playwright tests against a real backend |
 | [ROADMAP.md](ROADMAP.md) | Planning history of the 2.0 series |
-
-Kept for reference only, with their date: the [July 2026 audit](docs/AUDIT_FRONTEND_2026-07.md), the
-[first Sentry setup](docs/SENTRY_IMPLEMENTATION_SUMMARY.md) (November 2025) and the
-[project presentation](docs/presentation.md) (February 2026).
 
 **Conventions:** GitFlow (`feature/*`, `fix/*` and `docs/*` into `develop`; `release/vX.Y.Z` and `hotfix/*` into `main`, then merged back into `develop`), signed
 commits, and [Conventional Commits](https://www.conventionalcommits.org/). Commit subjects are written in
