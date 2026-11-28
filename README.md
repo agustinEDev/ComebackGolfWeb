@@ -246,10 +246,6 @@ all text in replays and scrubs tokens from URLs. How the headers are set up in p
 | [docs/INTEGRATION_TESTS.md](docs/INTEGRATION_TESTS.md) | Playwright tests against a real backend |
 | [ROADMAP.md](ROADMAP.md) | Planning history of the 2.0 series |
 
-Kept for reference only, with their date: the [July 2026 audit](docs/AUDIT_FRONTEND_2026-07.md), the
-[first Sentry setup](docs/SENTRY_IMPLEMENTATION_SUMMARY.md) (November 2025) and the
-[project presentation](docs/presentation.md) (February 2026).
-
 **Conventions:** GitFlow (`feature/*`, `fix/*` and `docs/*` into `develop`; `release/vX.Y.Z` and `hotfix/*` into `main`, then merged back into `develop`), signed
 commits, and [Conventional Commits](https://www.conventionalcommits.org/). Commit subjects are written in
 uppercase; pull request titles are checked in CI as `type(scope): Subject`, with a lowercase type.
