@@ -110,7 +110,7 @@ const RoleGuard = ({
   // Special case: ADMIN has access to everything
   const isAdmin = userRoleNames.includes(Role.ADMIN);
 
-  // CREATOR can access PLAYER routes (ADR-009: Admin > Creator > Player)
+  // CREATOR can access PLAYER routes (ADR-013: Admin > Creator > Player)
   const isCreator = userRoleNames.includes(Role.CREATOR);
   const playerAccessGranted =
     rolesArray.includes(Role.PLAYER) && (isCreator || isAdmin);
