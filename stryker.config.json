@@ -1,10 +1,11 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "Puntuación de mutación del dominio y del cálculo de la anotación (método de auditoría v2). La lanza un job semanal del CI que no bloquea: ver .github/workflows/mutacion.yml. tsconfigFile apunta a un fichero que no existe a propósito: Stryker reescribe el tsconfig con la API de JavaScript de TypeScript, que TypeScript 7 ya no trae; aquí se muta JS, así que ese paso sobra. dryRunTimeoutMinutes: la primera pasada sin mutar corre los tests de todo lo mutado; en el runner de GitHub no cabe en los 5 minutos por defecto",
+  "_comment": "Puntuación de mutación del dominio y del cálculo de la anotación (método de auditoría v2). La lanza un job semanal del CI que no bloquea: ver .github/workflows/mutacion.yml. tsconfigFile apunta a un fichero que no existe a propósito: Stryker reescribe el tsconfig con la API de JavaScript de TypeScript, que TypeScript 7 ya no trae; aquí se muta JS, así que ese paso sobra. dryRunTimeoutMinutes: la primera pasada sin mutar corre los tests de todo lo mutado; en el runner de GitHub no cabe en los 5 minutos por defecto. vitest.pool forks (como Vitest por defecto): en hilos, los tests que cambian TZ con vi.stubEnv no cambian la zona horaria y fallan",
   "testRunner": "vitest",
   "vitest": {
     "configFile": "vite.config.js",
-    "related": true
+    "related": true,
+    "pool": "forks"
   },
   "coverageAnalysis": "perTest",
   "tsconfigFile": "tsconfig.stryker-no-se-usa.json",
