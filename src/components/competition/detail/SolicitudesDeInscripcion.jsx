@@ -22,7 +22,7 @@ const SolicitudesDeInscripcion = ({
     {enrollments.filter((e) => e.status === EnrollmentStatus.REQUESTED).length >
       0 && (
       <div className="bg-tarjeta border border-aviso rounded-tarjeta p-5">
-        <h3 className="text-tinta font-bold text-base sm:text-lg mb-4 flex items-center gap-2">
+        <h2 className="text-tinta font-bold text-base sm:text-lg mb-4 flex items-center gap-2">
           <AlertCircle className="w-5 h-5 flex-none text-aviso" />
           <TituloConNumero
             texto={t('detail.pendingRequests')}
@@ -31,7 +31,7 @@ const SolicitudesDeInscripcion = ({
                 .length
             }
           />
-        </h3>
+        </h2>
 
         <div className="space-y-3">
           {enrollments

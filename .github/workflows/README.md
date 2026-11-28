@@ -10,6 +10,7 @@ run summary: what it checks, what came out and what to do if it fails (`.github/
 | [`auto-fix-pr-title.yml`](auto-fix-pr-title.yml) | Dependabot PRs | Capitalises the subject of the title so it passes `pr-checks.yml` |
 | [`snyk-review.yml`](snyk-review.yml) | Mondays 06:00 UTC, PRs to `main`, manual | Snyk review of dependencies and code |
 | [`cabeceras-de-produccion.yml`](cabeceras-de-produccion.yml) | Every day 07:00 UTC, manual | Compares the production security headers with the expected set |
+| [`mutacion.yml`](mutacion.yml) | Mondays 03:00 UTC, manual | Stryker mutation score of the domain and the scoring code (`stryker.config.json`); never blocks, the report is an artifact |
 
 All third-party actions are pinned by commit SHA; `src/accionesFijadasPorHuella.test.js` fails if one is
 not.

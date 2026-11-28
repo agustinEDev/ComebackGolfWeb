@@ -140,6 +140,7 @@ vi.mock('../utils/toast', () => ({
 }));
 
 import customToast from '../utils/toast';
+import { violacionesDeAccesibilidad } from '../pruebas/violacionesDeAccesibilidad';
 
 // Desde FE #705 la ficha ofrece UNA acción y el resto vive en el menú «···»:
 // para verlas hay que abrirlo. Tolerante a que no exista, porque algunos casos
@@ -177,6 +178,25 @@ describe('CompetitionDetail - sale ya pintada (3 nov 2026)', () => {
     await screen.findAllByText('Summer Cup');
     sonda.para();
     expect(sonda.vistos).toEqual([]);
+  });
+});
+
+// Accesibilidad (método de auditoría v2): axe sobre la ficha ya pintada
+describe('CompetitionDetail - accesibilidad', () => {
+  it('AX1: axe no encuentra nada en la ficha', async () => {
+    mockGetCompetitionDetail.mockResolvedValueOnce({
+      id: 'comp-1',
+      name: 'Summer Cup',
+      status: 'ACTIVE',
+      creatorId: 'creator-1',
+      maxPlayers: 20,
+      countries: [],
+    });
+    mockListEnrollments.mockResolvedValueOnce([]);
+    renderPage();
+    await screen.findAllByText('Summer Cup');
+
+    expect(await violacionesDeAccesibilidad()).toEqual([]);
   });
 });
 
@@ -1684,7 +1704,7 @@ describe('CompetitionDetail · títulos con su número aparte', () => {
     renderPage();
 
     const titulo = (await screen.findByText('detail.pendingRequests')).closest(
-      'h3',
+      'h2',
     );
     expect(
       within(titulo).getByTestId('numero-de-la-seccion'),
@@ -1696,7 +1716,7 @@ describe('CompetitionDetail · títulos con su número aparte', () => {
     renderPage();
 
     const titulo = (await screen.findByText('detail.approvedPlayers')).closest(
-      'h3',
+      'h2',
     );
     expect(
       within(titulo).getByTestId('numero-de-la-seccion'),
@@ -1709,7 +1729,7 @@ describe('CompetitionDetail · títulos con su número aparte', () => {
     renderPage();
 
     const texto = await screen.findByText('detail.approvedPlayers');
-    const numero = within(texto.closest('h3')).getByTestId(
+    const numero = within(texto.closest('h2')).getByTestId(
       'numero-de-la-seccion',
     );
     expect(texto).toHaveClass('flex-1', 'min-w-0');
@@ -1759,7 +1779,7 @@ describe('CompetitionDetail · lo que ve un jugador de los inscritos', () => {
   });
 
   const tituloDeAprobados = async () =>
-    (await screen.findByText('detail.approvedPlayers')).closest('h3');
+    (await screen.findByText('detail.approvedPlayers')).closest('h2');
 
   it('V1: el número es el de todos los inscritos, no el de los que ve', async () => {
     renderPage();

@@ -68,3 +68,7 @@ __pycache__/
 # tintas del dossier. Con la barra delante solo cuenta la carpeta de la raíz: sin
 # ella también dejaba fuera public/brand
 /brand/
+
+# Mutación (Stryker): informes y sandbox, solo en el CI
+reports/
+.stryker-tmp/

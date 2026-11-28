@@ -10,6 +10,7 @@ import {
 import { MemoryRouter, Route, Routes } from 'react-router';
 import QuickMatchScoringPage from './QuickMatchScoringPage';
 import PersonalRoundCalculator from '../../domain/services/PersonalRoundCalculator';
+import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -135,6 +136,16 @@ describe('QuickMatchScoringPage', () => {
       cancelMatch: vi.fn(),
       refetch: vi.fn(),
     });
+  });
+
+  // Accesibilidad (método de auditoría v2): axe sobre la anotación y la clasificación
+  it('AX1: axe no encuentra nada al anotar ni en la clasificación', async () => {
+    renderPage();
+    expect(await violacionesDeAccesibilidad()).toEqual([]);
+
+    fireEvent.click(screen.getByTestId('quick-match-tab-classification'));
+    await screen.findByTestId('quick-match-classification-table');
+    expect(await violacionesDeAccesibilidad()).toEqual([]);
   });
 
   it('should render the classification tab for a completed match without crashing', async () => {
