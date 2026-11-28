@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createElement } from 'react';
 import { render, screen } from '@testing-library/react';
+import { violacionesDeAccesibilidad } from '../pruebas/violacionesDeAccesibilidad';
 
 /**
  * Las dos tarjetas de «Acciones rápidas» (FE #680).
@@ -95,6 +96,16 @@ vi.stubGlobal('localStorage', {
 });
 
 const Dashboard = (await import('./Dashboard')).default;
+
+// Accesibilidad (método de auditoría v2): axe sobre Inicio ya pintado
+describe('Dashboard · accesibilidad', () => {
+  it('AX1: axe no encuentra nada en Inicio', async () => {
+    render(<Dashboard />);
+    await screen.findByTestId('quick-match-card');
+
+    expect(await violacionesDeAccesibilidad()).toEqual([]);
+  });
+});
 
 describe('Dashboard · acciones rápidas entre md y lg (FE #680)', () => {
   it('A1: dos columnas solo desde lg; entre md y lg, una por fila', async () => {

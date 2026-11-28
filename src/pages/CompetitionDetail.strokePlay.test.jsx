@@ -562,7 +562,7 @@ describe('CompetitionDetail · las franjas en la ficha (FE #824)', () => {
     );
     renderPage();
     const titulo = (await screen.findByText('detail.settings.title')).closest(
-      'h3',
+      'h2',
     );
 
     expect(titulo.className.split(' ')).toEqual(

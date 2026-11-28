@@ -10,6 +10,7 @@ import { vi, describe, it, expect, beforeEach } from 'vitest';
 import FriendsPage from './FriendsPage';
 import friendsEs from '../../i18n/locales/es/friends.json';
 import friendsEn from '../../i18n/locales/en/friends.json';
+import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key) => key, i18n: { language: 'es' } }),
@@ -60,6 +61,14 @@ describe('FriendsPage', () => {
     // Las tres llamadas —amigos, recibidas y enviadas— devuelven `friendships`
     listFriends.mockResolvedValue({ friendships: [], totalCount: 0 });
     listPending.mockResolvedValue({ friendships: [], totalCount: 0 });
+  });
+
+  // Accesibilidad (método de auditoría v2): axe sobre Amigos ya cargada
+  it('AX1: axe no encuentra nada en Amigos', async () => {
+    renderFriends();
+    await screen.findByTestId('friends-back-to-feed');
+
+    expect(await violacionesDeAccesibilidad()).toEqual([]);
   });
 
   describe('la vuelta al feed', () => {

@@ -211,6 +211,7 @@ vi.mock('../../components/scoring/SubmitScorecardModal', () => ({
 
 import ScoringPage from './ScoringPage';
 import { getLeaderboardUseCase } from '../../composition';
+import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 
 describe('ScoringPage · la casilla, el selector y la tarjeta leen lo que se ve (FE #606)', () => {
   // Lo que se ve lo compone el hook con el servidor y la cola. La pantalla ya
@@ -325,6 +326,16 @@ describe('ScoringPage · la casilla, el selector y la tarjeta leen lo que se ve 
     render(<ScoringPage />);
 
     expect(screen.getByTestId('hole-input')).toBeInTheDocument();
+  });
+
+  // Accesibilidad (método de auditoría v2): axe sobre la anotación abierta
+  it('AX1 · axe no encuentra nada en la anotación abierta', async () => {
+    conVista({ matchStatus: 'IN_PROGRESS' });
+
+    render(<ScoringPage />);
+    expect(screen.getByTestId('hole-input')).toBeInTheDocument();
+
+    expect(await violacionesDeAccesibilidad()).toEqual([]);
   });
 
   it('C3 · programado y sin hora —campo sin coordenadas—: como siempre', () => {

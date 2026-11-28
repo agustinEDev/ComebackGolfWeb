@@ -1,0 +1,73 @@
+name: Mutation Score
+
+# Puntuación de mutación (Stryker) del dominio y del cálculo de la anotación: mide si
+# los tests fallan cuando el código cambia, no solo si lo recorren. La usa la auditoría
+# (método v2, testabilidad), que lee la puntuación del último informe.
+# No bloquea nada: corre una vez por semana y a mano. Qué se muta: stryker.config.json.
+on:
+  schedule:
+    - cron: '0 3 * * 1' # lunes, 04:00 en Madrid en invierno, 05:00 en verano
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-score
+  # Una a mano no cancela la semanal que esté corriendo: espera
+  cancel-in-progress: false
+
+jobs:
+  mutation:
+    name: Mutation score (domain + scoring)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+
+      - name: Upgrade npm
+        # El mismo npm que el CI: el de Node 22 falla en npm ci con ERESOLVE
+        run: npm install -g npm@11.17.0
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Stryker
+        # 4 en el runner de GitHub; stryker.config.json deja 2 para el Mac de 8 GB
+        run: npx stryker run --concurrency 4
+
+      - name: Summary
+        if: always()
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const ruta = 'reports/mutation/mutation.json';
+            if (!fs.existsSync(ruta)) { console.log('No report'); process.exit(0); }
+            const { files } = JSON.parse(fs.readFileSync(ruta, 'utf8'));
+            const cuenta = { Killed: 0, Timeout: 0, Survived: 0, NoCoverage: 0 };
+            for (const f of Object.values(files))
+              for (const m of f.mutants) if (m.status in cuenta) cuenta[m.status]++;
+            const validos = cuenta.Killed + cuenta.Timeout + cuenta.Survived + cuenta.NoCoverage;
+            const nota = validos ? ((cuenta.Killed + cuenta.Timeout) / validos) * 100 : 0;
+            const linea = 'Mutation score: ' + nota.toFixed(2) + ' % (' + JSON.stringify(cuenta) + ')';
+            console.log(linea);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### ' + linea + '\n');
+          "
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          retention-days: 90

@@ -501,7 +501,13 @@ export default defineConfig(() => ({
         classNameStrategy: 'non-scoped',
       },
     },
-    exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**', '**/tests/**'], // Excluir directorios comunes de build, e2e y playwright
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/e2e/**',
+      '**/tests/**',
+      '.stryker-tmp/**',
+    ], // .stryker-tmp: la copia de Stryker si se corta en local. Excluir directorios comunes de build, e2e y playwright
     env: {
       // Configure empty API_BASE_URL in tests (uses localhost:8000 proxy in dev)
       VITE_API_BASE_URL: '',
