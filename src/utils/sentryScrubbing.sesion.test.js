@@ -79,7 +79,10 @@ describe('sentryScrubbing.beforeSendSession', () => {
     cliente.on('beforeSendSession', sentryScrubbing.beforeSendSession);
 
     cliente.sendSession(
-      makeSession({ user: { id: 'cuenta-123' }, userAgent: 'Mozilla/5.0 (iPhone)' }),
+      makeSession({
+        user: { id: 'cuenta-123' },
+        userAgent: 'Mozilla/5.0 (iPhone)',
+      }),
     );
 
     const [, items] = enviados[0];
