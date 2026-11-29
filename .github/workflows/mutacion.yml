@@ -45,8 +45,12 @@ jobs:
       - name: Run Stryker
         # Por debajo del tope del job: si se corta, el resumen y la subida tienen margen
         timeout-minutes: 270
-        # 4 en el runner de GitHub; stryker.config.json deja 2 para el Mac de 8 GB
-        run: npx stryker run --concurrency 4
+        # 4 en el runner de GitHub; stryker.config.json deja 2 para el Mac de 8 GB.
+        # --inPlace: muta la copia del runner, que se tira al acabar. En la carpeta aparte de
+        # Stryker (.stryker-tmp/sandbox-*), node_modules es un enlace a la de fuera y Vite no
+        # deja cargar ficheros de fuera de la raíz: el `?url` del worker de maplibre que importa
+        # MapaDelHoyo fallaba. En local se sigue usando la carpeta aparte (no hay que tocar el repo)
+        run: npx stryker run --inPlace --concurrency 4
 
       - name: Summary
         if: always()
