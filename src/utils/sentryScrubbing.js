@@ -99,11 +99,26 @@ const scrubBreadcrumb = (breadcrumb) => {
   return scrubDeep(breadcrumb);
 };
 
+/**
+ * Las sesiones de Sentry, sin quién juega (auditoría v2, 29 nov 2026, decidido por
+ * Agustín). Sale una en cada visita, con o sin errores, y por defecto lleva el id de
+ * la cuenta (`did`, de `setUser`) y el navegador. La política solo cuenta Sentry para
+ * los errores: se quitan, y el % de sesiones sin errores se sigue midiendo. Se cambia
+ * la sesión tal cual porque es el objeto que Sentry mete en el envío.
+ */
+const sesionSinQuienJuega = (session) => {
+  if (!session) return;
+  delete session.did;
+  delete session.userAgent;
+  if (session.attrs) delete session.attrs.user_agent;
+};
+
 export const sentryScrubbing = {
   beforeBreadcrumb: scrubBreadcrumb,
   beforeSend: scrubEvent,
   beforeSendTransaction: scrubAll,
   beforeSendSpan: scrubAll,
+  beforeSendSession: sesionSinQuienJuega,
   // El evento de Replay no pasa por beforeSend: se registra con
   // `addEventProcessor`, que corre tambien despues de HttpContext (el Referer)
   eventProcessor: scrubEvent,

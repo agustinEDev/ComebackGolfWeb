@@ -12,7 +12,6 @@ const sentry = vi.hoisted(() => ({
   addIntegration: vi.fn(),
   feedbackIntegration: vi.fn(() => ({ name: 'Feedback' })),
   replayIntegration: vi.fn(() => ({ name: 'Replay' })),
-  browserSessionIntegration: vi.fn(() => ({ name: 'BrowserSession' })),
   reactRouterV7BrowserTracingIntegration: vi.fn(() => ({
     name: 'BrowserTracing',
   })),
@@ -30,7 +29,6 @@ vi.mock('@sentry/react', () => ({
     cliente.hay ? { addIntegration: sentry.addIntegration } : undefined,
   feedbackIntegration: sentry.feedbackIntegration,
   replayIntegration: sentry.replayIntegration,
-  browserSessionIntegration: sentry.browserSessionIntegration,
   reactRouterV7BrowserTracingIntegration:
     sentry.reactRouterV7BrowserTracingIntegration,
 }));
@@ -47,15 +45,6 @@ describe('sentry', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
-  });
-
-  it('S1 (auditoría v2): añade las sesiones, para medir las sesiones sin errores', async () => {
-    await import('./sentry');
-
-    const nombres = sentry.addIntegration.mock.calls.map(
-      ([integracion]) => integracion.name,
-    );
-    expect(nombres).toContain('BrowserSession');
   });
 
   it('no añade el widget de feedback aunque la variable lo pida', async () => {
@@ -111,13 +100,13 @@ describe('sentry', () => {
     expect(aviso).toHaveBeenCalledWith(expect.stringContaining('no client'));
   });
 
-  it('añade las sesiones, las trazas y la grabación de las sesiones con error, y nada más', async () => {
+  it('sigue añadiendo las trazas y la grabación de las sesiones con error', async () => {
     await import('./sentry');
 
     const nombres = sentry.addIntegration.mock.calls.map(
       ([integracion]) => integracion.name,
     );
-    expect(nombres).toEqual(['BrowserSession', 'BrowserTracing', 'Replay']);
+    expect(nombres).toEqual(['BrowserTracing', 'Replay']);
   });
 
   // R1 (25 oct 2026): en cualquier entorno, no solo en producción. Un entorno
