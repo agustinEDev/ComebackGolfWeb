@@ -383,15 +383,18 @@ const InvitationsPage = () => {
       // un minuto» del 429 general, que es de otro límite (probado en el Kind)
     } else if (
       error?.errorCode === 'INVITATION_RATE_LIMIT' ||
-      error?.errorCode === 'INVITATION_USER_RATE_LIMIT'
+      error?.errorCode === 'INVITATION_USER_RATE_LIMIT' ||
+      error?.errorCode === 'INVITATION_EMAIL_DAILY_LIMIT'
     ) {
       // Sin el número no hay frase que decir: el aviso genérico (CodeRabbit). El de
-      // la competición o el del organizador, que suma todas las suyas (C7, B-03)
+      // la competición o el del organizador, que suma todas las suyas (C7, B-03), y
+      // el de los correos de hoy, que frena invitar a quien no tiene cuenta (V-01)
       const limite = error.data?.limit;
-      const frase =
-        error.errorCode === 'INVITATION_USER_RATE_LIMIT'
-          ? 'errors.userRateLimited'
-          : 'errors.rateLimited';
+      const frases = {
+        INVITATION_USER_RATE_LIMIT: 'errors.userRateLimited',
+        INVITATION_EMAIL_DAILY_LIMIT: 'errors.emailDailyLimited',
+      };
+      const frase = frases[error.errorCode] ?? 'errors.rateLimited';
       customToast.error(
         Number.isFinite(limite)
           ? t(frase, { count: limite })

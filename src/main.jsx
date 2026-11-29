@@ -90,6 +90,13 @@ if (sentryDsn) {
     beforeSendSpan: sentryScrubbing.beforeSendSpan,
   });
 
+  // Las sesiones (una por visita, con o sin errores) salen sin el id de la cuenta ni
+  // el navegador: no pasan por beforeSend ni por los procesadores (auditoría v2)
+  Sentry.getClient()?.on(
+    'beforeSendSession',
+    sentryScrubbing.beforeSendSession,
+  );
+
   // Los eventos -errores (con su Referer), transacciones y el de Replay con
   // su lista de URLs, que no pasa por `beforeSend`- pasan todos por los
   // procesadores de eventos: uno solo los cubre sin recorrerlos dos veces
