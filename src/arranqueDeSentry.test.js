@@ -38,7 +38,7 @@ describe('Sentry en el arranque', () => {
     );
     // Y las sesiones, sin el id de la cuenta ni el navegador (auditoría v2)
     expect(main).toMatch(
-      /Sentry\.getClient\(\)\?\.on\('beforeSendSession', sentryScrubbing\.beforeSendSession\);/,
+      /Sentry\.getClient\(\)\?\.on\(\s*'beforeSendSession',\s*sentryScrubbing\.beforeSendSession,?\s*\);/,
     );
     expect(main).toMatch(
       /Sentry\.addEventProcessor\(\(evento\) =>[\s\S]*esElEcoDeLaRecarga/,
