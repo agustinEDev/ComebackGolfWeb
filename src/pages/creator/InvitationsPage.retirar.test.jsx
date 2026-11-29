@@ -398,6 +398,25 @@ describe('InvitationsPage · lo que se dice tras probar en el Kind', () => {
     );
   });
 
+  it('H4 (auditoría v2, V-01): sin correos de hoy, invitar a quien no tiene cuenta lo dice con su frase', async () => {
+    mockEnviarPorCorreo.mockRejectedValueOnce(
+      Object.assign(new Error('Sin cupo'), {
+        status: 429,
+        errorCode: 'INVITATION_EMAIL_DAILY_LIMIT',
+        data: { error_code: 'INVITATION_EMAIL_DAILY_LIMIT', limit: 50 },
+      }),
+    );
+    pinta();
+    fireEvent.click(await screen.findByText('creator.sendNew'));
+    fireEvent.click(await screen.findByText('enviar por correo'));
+
+    await waitFor(() =>
+      expect(customToast.error).toHaveBeenCalledWith(
+        'errors.emailDailyLimited {"count":50}',
+      ),
+    );
+  });
+
   it('H3: el tope por organizador (todas sus competiciones) se dice con su frase (C7)', async () => {
     mockEnviar.mockRejectedValueOnce(
       Object.assign(new Error('Demasiadas'), {

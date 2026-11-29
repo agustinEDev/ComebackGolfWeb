@@ -11,6 +11,7 @@
 import {
   replayIntegration,
   reactRouterV7BrowserTracingIntegration,
+  browserSessionIntegration,
   getClient,
 } from '@sentry/react';
 import { grabaSoloLoQueNoEsNormal } from './utils/avisoDeCierreForzado';
@@ -53,6 +54,11 @@ if (!SENTRY_CONFIG.dsn) {
   // ============================================
 
   const integrations = [
+    // Las sesiones (auditoría v2, 29 nov 2026): sin ellas, Sentry no sabe cuántas
+    // sesiones acaban sin errores, y esa medida de fiabilidad quedaba «sin medir».
+    // No llevan URLs ni datos de quien juega; la IP ya la apaga `dataCollection`
+    browserSessionIntegration(),
+
     // React Router v7 Browser Tracing - Route-aware performance monitoring
     reactRouterV7BrowserTracingIntegration({
       useEffect,

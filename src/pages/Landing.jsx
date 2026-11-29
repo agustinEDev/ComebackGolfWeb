@@ -165,7 +165,7 @@ const Landing = () => {
         <section className="relative overflow-hidden">
           {/* La textura se desvanece hacia abajo: la onda tapaba su borde, y sin
               ella acababa en una línea recta justo bajo las cifras */}
-          <div className="absolute inset-0 bg-[url('/images/golf-background.jpeg')] bg-cover bg-center opacity-5 [mask-image:linear-gradient(to_bottom,black_60%,transparent)]" />
+          <div className="absolute inset-0 bg-[url('/images/golf-background.webp')] bg-cover bg-center opacity-5 [mask-image:linear-gradient(to_bottom,black_60%,transparent)]" />
 
           <div className="relative px-4 md:px-8 pt-16 pb-8 md:pt-24 md:pb-12 max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
