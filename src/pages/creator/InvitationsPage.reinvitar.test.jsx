@@ -58,20 +58,33 @@ vi.mock('../../hooks/useUserRoles', () => ({
 }));
 vi.mock('../../components/layout/HeaderAuth', () => ({ default: () => null }));
 // El modal de enviar, reducido a lo que importa aquí: dispara el envío
-vi.mock('../../components/invitation/SendInvitationModal', () => ({
-  default: ({ isOpen, onSendByUserId, onSend, errorDelEnvio }) =>
-    isOpen ? (
+vi.mock('../../components/invitation/SendInvitationModal', async () => {
+  const { useState } = await import('react');
+  // Como la de verdad: dice dentro lo que la pantalla devuelve ({texto})
+  const Ventana = ({ isOpen, onSendByUserId, onSend, onClose }) => {
+    const [dicho, setDicho] = useState('');
+    if (!isOpen) return null;
+    const envia = async (envio) => {
+      const resultado = await envio();
+      setDicho(
+        resultado && typeof resultado === 'object' ? resultado.texto : '',
+      );
+    };
+    return (
       <>
-        {errorDelEnvio && <p role="alert">{errorDelEnvio}</p>}
-        <button onClick={() => onSendByUserId('u-9', null)}>
+        {dicho && <p role="alert">{dicho}</p>}
+        <button onClick={onClose}>cerrar la ventana</button>
+        <button onClick={() => envia(() => onSendByUserId('u-9', null))}>
           enviar a u-9
         </button>
-        <button onClick={() => onSend('nuevo@test.com', null)}>
+        <button onClick={() => envia(() => onSend('nuevo@test.com', null))}>
           enviar por correo
         </button>
       </>
-    ) : null,
-}));
+    );
+  };
+  return { default: Ventana };
+});
 
 const mockDetalle = vi.fn();
 const mockLista = vi.fn();

@@ -158,7 +158,6 @@
     "noSecurityChanges": "No se detectaron cambios en el email o la contraseña.",
     "passwordsDoNotMatch": "La nueva contraseña y la confirmación no coinciden.",
     "securityUpdated": "¡Configuración de seguridad actualizada correctamente!",
-    "passwordReused": "No puedes reutilizar ninguna de tus últimas 5 contraseñas. Por favor, elige una contraseña diferente.",
     "failedToUpdateSecurity": "Error al actualizar la configuración de seguridad",
     "tooManySecurityChanges": "Demasiados intentos. Espera un rato y vuelve a intentarlo.",
     "tooManyEmailChanges": "Has pedido demasiados cambios de correo. Espera un rato y vuelve a intentarlo.",

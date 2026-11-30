@@ -158,7 +158,6 @@
     "noSecurityChanges": "No changes detected in email or password.",
     "passwordsDoNotMatch": "New password and confirmation do not match.",
     "securityUpdated": "Security settings updated successfully!",
-    "passwordReused": "Cannot reuse any of your last 5 passwords. Please choose a different password.",
     "failedToUpdateSecurity": "Failed to update security settings",
     "tooManySecurityChanges": "Too many attempts. Wait a while and try again.",
     "tooManyEmailChanges": "You have asked for too many email changes. Wait a while and try again.",

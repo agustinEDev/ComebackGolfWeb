@@ -169,12 +169,6 @@ const InvitationsPage = () => {
   const sinVerificar = copiaSinVerificar || faltaVerificar;
   const [statusFilter, setStatusFilter] = useState('');
   const [showSendModal, setShowSendModal] = useState(false);
-  // El error del último envío, dentro de la ventana (no un aviso que la tape)
-  const [errorDelEnvio, setErrorDelEnvio] = useState('');
-  // Si la ventana está abierta DE VERDAD ahora: el envío puede acabar después de
-  // cerrarla (mientras se confirma la verificación), y el `showSendModal` que vio
-  // al empezar ya no vale (revisión local)
-  const ventanaAbiertaRef = useRef(false);
   // La invitación que se va a retirar, a la espera de confirmarlo (FE #724)
   const [retirando, setRetirando] = useState(null);
   const [retirandoEnCurso, setRetirandoEnCurso] = useState(false);
@@ -349,15 +343,10 @@ const InvitationsPage = () => {
     };
   }, [user?.id, id, invitations, hayReinvitables]);
 
-  // Lo que se dice si no se pudo invitar y la ventana sigue abierta: dentro de ella,
-  // bajo las pestañas. Un aviso abajo tapaba el botón de enviar a 360 px (batería
-  // del Kind antes de la v2.97.0). Los que cierran la ventana siguen como aviso
-  const diAbierta = (mensaje) => {
-    if (ventanaAbiertaRef.current) setErrorDelEnvio(mensaje);
-    else customToast.error(mensaje);
-  };
-
-  // Lo que se dice si no se pudo invitar, por id o por correo
+  // Lo que se dice si no se pudo invitar, por id o por correo. Lo que deja la ventana
+  // abierta se DEVUELVE, para que la ventana lo diga dentro y junto al botón: un aviso
+  // abajo lo tapaba a 360 px (batería del Kind antes de la v2.97.0). Lo que la cierra
+  // sigue como aviso: ya no hay nada que tapar
   const avisarDelEnvioFallido = (error) => {
     if (error?.errorCode === 'EMAIL_NOT_VERIFIED') {
       setFaltaVerificar(true);
@@ -387,12 +376,13 @@ const InvitationsPage = () => {
       // Un enlace en el mensaje (SB-05): el modal ya lo frena; si el servidor
       // lo ve antes, el mismo texto y el modal sigue abierto para corregirlo
     } else if (error?.errorCode === 'MESSAGE_HAS_LINK') {
-      diAbierta(t('errors.messageHasLink'));
+      // Bajo el mensaje, como cuando lo ve la propia ventana: es lo que hay que cambiar
+      return { texto: t('errors.messageHasLink'), campo: 'mensaje' };
     } else if (error?.errorCode === 'DRAFT_IN_PROGRESS') {
-      diAbierta(t('errors.draftInProgress'));
+      return { texto: t('errors.draftInProgress') };
       // Ya tiene una en lista de espera: su texto, no «ya estaba invitado»
     } else if (error?.errorCode === 'INVITATION_ON_HOLD_EXISTS') {
-      diAbierta(t('errors.onHoldExists'));
+      return { texto: t('errors.onHoldExists') };
       // El freno por hora de la competición: con cuántas admite, y no el «espera
       // un minuto» del 429 general, que es de otro límite (probado en el Kind)
     } else if (
@@ -409,17 +399,18 @@ const InvitationsPage = () => {
         INVITATION_EMAIL_DAILY_LIMIT: 'errors.emailDailyLimited',
       };
       const frase = frases[error.errorCode] ?? 'errors.rateLimited';
-      diAbierta(
-        Number.isFinite(limite)
+      return {
+        texto: Number.isFinite(limite)
           ? t(frase, { count: limite })
           : t('errors.failedToSend'),
-      );
+      };
       // Por el estado: el texto del servidor no lleva «409» (revisión local)
     } else if (error?.status === 409) {
-      diAbierta(t('errors.duplicateInvitation'));
+      return { texto: t('errors.duplicateInvitation') };
     } else {
-      diAbierta(mensajeDelError(error, t('errors.failedToSend')));
+      return { texto: mensajeDelError(error, t('errors.failedToSend')) };
     }
+    return undefined;
   };
 
   const handleSendInvitation = async (email, personalMessage) => {
@@ -435,7 +426,6 @@ const InvitationsPage = () => {
       return false;
     }
     setIsProcessing(true);
-    setErrorDelEnvio('');
     try {
       await sendInvitationByEmailUseCase.execute(id, email, personalMessage);
       customToast.success(t('success.sent'));
@@ -448,8 +438,8 @@ const InvitationsPage = () => {
         'Error sending invitation:',
         error,
       );
-      avisarDelEnvioFallido(error);
-      return false;
+      // Lo que la ventana tiene que decir dentro, o false si ya se dijo fuera
+      return avisarDelEnvioFallido(error) ?? false;
     } finally {
       setIsProcessing(false);
     }
@@ -468,7 +458,6 @@ const InvitationsPage = () => {
       return false;
     }
     setIsProcessing(true);
-    setErrorDelEnvio('');
     try {
       await sendInvitationUseCase.execute(id, userId, personalMessage);
       customToast.success(t('success.sent'));
@@ -482,8 +471,8 @@ const InvitationsPage = () => {
         'Error sending invitation:',
         error,
       );
-      avisarDelEnvioFallido(error);
-      return false;
+      // Lo que la ventana tiene que decir dentro, o false si ya se dijo fuera
+      return avisarDelEnvioFallido(error) ?? false;
     } finally {
       setIsProcessing(false);
     }
@@ -526,12 +515,17 @@ const InvitationsPage = () => {
   // Volver a invitar (release social 2): una nueva, al usuario si lo era, o al
   // correo. Los avisos de fallo, los de siempre al invitar
   const handleReinvitar = async (invitation) => {
-    const enviada = await (invitation.inviteeUserId
+    const resultado = await (invitation.inviteeUserId
       ? handleSendByUserId(invitation.inviteeUserId, null)
       : handleSendInvitation(invitation.inviteeEmail, null));
+    // Desde la lista no hay ventana que lo diga dentro: como aviso, como siempre
+    if (resultado && typeof resultado === 'object') {
+      customToast.error(resultado.texto);
+      return;
+    }
     // Ya hay una pendiente: el botón se va al momento, sin esperar a releer
     // las pendientes (un segundo toque daba «ya enviada»; revisor)
-    if (enviada) {
+    if (resultado === true) {
       const claves = clavesDe(invitation);
       enviadasRef.current.set(id, new Set([...enviadasAqui(), ...claves]));
       setSituacion((antes) => ({
@@ -563,14 +557,6 @@ const InvitationsPage = () => {
   // Formados, los equipos quedan así: para que entre alguien se deshacen en la
   // agenda, y el servidor rechaza invitar (29-30 oct 2026)
   const equiposFormados = Boolean(competition?.teamsAssigned);
-  // La ventana, abierta de verdad: también se oculta sola si la competición deja de
-  // admitir invitaciones. Solo pasa tras una recarga, que solo hay tras un envío que
-  // sale bien (y ese ya borró el error al empezar): no se queda ninguno colgado
-  const ventanaAbierta =
-    showSendModal && sePuedeInvitar && !lleno && !equiposFormados;
-  useEffect(() => {
-    ventanaAbiertaRef.current = ventanaAbierta;
-  }, [ventanaAbierta]);
   // A quién se le ofrece volver a invitar (R1-R3): cerrada, con sitio, y ni
   // dentro ni con otra pendiente
   const puedeReinvitar = (invitation) =>
@@ -785,14 +771,9 @@ const InvitationsPage = () => {
 
       {/* Send Modal */}
       <SendInvitationModal
-        isOpen={ventanaAbierta}
-        onClose={() => {
-          setShowSendModal(false);
-          setErrorDelEnvio('');
-        }}
+        isOpen={showSendModal && sePuedeInvitar && !lleno && !equiposFormados}
+        onClose={() => setShowSendModal(false)}
         onSend={handleSendInvitation}
-        errorDelEnvio={errorDelEnvio}
-        onCorrige={() => setErrorDelEnvio('')}
         onSendByUserId={handleSendByUserId}
         onSearchUsers={handleSearchUsers}
         isProcessing={isProcessing}

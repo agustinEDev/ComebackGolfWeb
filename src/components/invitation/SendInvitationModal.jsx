@@ -23,6 +23,7 @@ import {
 } from '../ui/Pestanas';
 import NombrePequeno from '../ui/NombrePequeno';
 import { contieneEnlace } from '../../domain/services/textoSinEnlaces';
+import customToast from '../../utils/toast';
 
 const SendInvitationModalContent = ({
   onClose,
@@ -39,24 +40,27 @@ const SendInvitationModalContent = ({
   cargandoAmigos = false,
   falloAlCargarAmigos = false,
   falloAlComprobarSituacion = false,
-  // Por qué no se pudo enviar (lo dice la pantalla), y cómo borrarlo al corregir
-  errorDelEnvio = '',
-  onCorrige = () => {},
 }) => {
   // Se abre por amigos: invitar a una competición es, casi siempre, invitar a
   // los de siempre. Buscar y correo quedan para quien todavía no lo es
-  // La última `onCorrige`, para el teclado: el efecto que lo escucha no se vuelve a
-  // montar cada vez que la pantalla pinta
-  const onCorrigeRef = useRef(onCorrige);
-  useEffect(() => {
-    onCorrigeRef.current = onCorrige;
-  }, [onCorrige]);
   const [activeTab, setActiveTab] = useState('friends');
   const [email, setEmail] = useState('');
   const [personalMessage, setPersonalMessage] = useState('');
   const [error, setError] = useState('');
   // El del mensaje va aparte y debajo de él: es lo que hay que cambiar
   const [errorDelMensaje, setErrorDelMensaje] = useState('');
+  // Por qué no se pudo enviar, según el servidor: dentro de la ventana y junto al
+  // botón. Un aviso abajo lo tapaba a 360 px (batería del Kind antes de la v2.97.0).
+  // Vive aquí: al cerrarse la ventana se olvida solo
+  const [errorDelEnvio, setErrorDelEnvio] = useState('');
+  // Si sigue abierta cuando llega la respuesta: cerrada mientras tanto, lo dice un aviso
+  const abiertaRef = useRef(true);
+  useEffect(() => {
+    abiertaRef.current = true;
+    return () => {
+      abiertaRef.current = false;
+    };
+  }, []);
   // Booleano, no el texto traducido: `t` viene por props y meterlo en las
   // dependencias del efecto de busqueda relanzaria la peticion.
   const [searchFailed, setSearchFailed] = useState(false);
@@ -250,7 +254,7 @@ const SendInvitationModalContent = ({
           cambiaLaBusqueda('');
           openDropdown(false);
           setError('');
-          onCorrigeRef.current();
+          setErrorDelEnvio('');
         }
       }
     };
@@ -335,9 +339,25 @@ const SendInvitationModalContent = ({
     return true;
   };
 
+  // Envía y, si la pantalla devuelve qué decir ({texto, campo}), lo dice dentro: bajo
+  // el mensaje si es suyo, junto al botón si no. True solo si salió bien
+  const enviaYDiElError = async (envio) => {
+    setErrorDelEnvio('');
+    const resultado = await envio();
+    if (resultado && typeof resultado === 'object') {
+      if (!abiertaRef.current) customToast.error(resultado.texto);
+      else if (resultado.campo === 'mensaje')
+        setErrorDelMensaje(resultado.texto);
+      else setErrorDelEnvio(resultado.texto);
+      return false;
+    }
+    return resultado === true;
+  };
+
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setErrorDelEnvio('');
     setErrorDelMensaje('');
 
     const trimmedEmail = email.trim();
@@ -349,7 +369,11 @@ const SendInvitationModalContent = ({
 
     // Enviada, el formulario queda listo para la siguiente (#710; el mensaje
     // también, Kind 17 nov): si no, salía con el texto de la anterior
-    if (await onSend(trimmedEmail, personalMessage.trim() || null)) {
+    if (
+      await enviaYDiElError(() =>
+        onSend(trimmedEmail, personalMessage.trim() || null),
+      )
+    ) {
       setEmail('');
       setPersonalMessage('');
     }
@@ -358,6 +382,7 @@ const SendInvitationModalContent = ({
   const handleUserSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setErrorDelEnvio('');
     setErrorDelMensaje('');
 
     if (!selectedUser) {
@@ -366,7 +391,11 @@ const SendInvitationModalContent = ({
     }
     if (mensajeConEnlace()) return;
 
-    if (await onSendByUserId(selectedUser.id, personalMessage.trim() || null)) {
+    if (
+      await enviaYDiElError(() =>
+        onSendByUserId(selectedUser.id, personalMessage.trim() || null),
+      )
+    ) {
       setSelectedUser(null);
       setPersonalMessage('');
     }
@@ -377,19 +406,20 @@ const SendInvitationModalContent = ({
     cambiaLaBusqueda('');
     openDropdown(false);
     setError('');
-    onCorrige();
+    setErrorDelEnvio('');
   };
 
   const handleClearUser = () => {
     setSelectedUser(null);
+    setErrorDelEnvio('');
     cambiaLaBusqueda('');
   };
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setError('');
+    setErrorDelEnvio('');
     setErrorDelMensaje('');
-    onCorrige();
     // El mensaje personal se escribe en las pestañas de búsqueda y correo, y no
     // se ve desde la de amigos: conservarlo enviaría, sin decirlo, un texto que
     // el organizador no tiene delante. Se limpia al cambiar
@@ -490,20 +520,18 @@ const SendInvitationModalContent = ({
             }
           />
 
-          {/* Dentro de la ventana y bajo las pestañas, valga para la que valga:
-              un aviso abajo tapaba el botón de enviar a 360 px */}
-          {errorDelEnvio && (
-            <p
-              role="alert"
-              className="mx-4 mt-4 text-sm text-error"
-              data-testid="error-del-envio"
-            >
-              {errorDelEnvio}
-            </p>
-          )}
-
           {/* Amigos: la lista, sin teclear ni esperar a nada */}
           <PanelDePestana id="friends" className="p-4">
+            {/* Sin botón de enviar en esta pestaña: arriba de la lista */}
+            {errorDelEnvio && (
+              <p
+                role="alert"
+                className="text-sm text-error mb-3"
+                data-testid="error-del-envio"
+              >
+                {errorDelEnvio}
+              </p>
+            )}
             {cargandoAmigos ? (
               <div className="py-8 text-center" data-testid="friends-loading">
                 <p className="text-sm text-tinta-suave">
@@ -551,7 +579,11 @@ const SendInvitationModalContent = ({
                     <li key={amigo.otherUserId}>
                       <button
                         type="button"
-                        onClick={() => onSendByUserId(amigo.otherUserId, null)}
+                        onClick={() =>
+                          enviaYDiElError(() =>
+                            onSendByUserId(amigo.otherUserId, null),
+                          )
+                        }
                         disabled={isProcessing || noSePuede}
                         data-testid={`invite-friend-${amigo.otherUserId}`}
                         className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left border border-linea rounded-lg enabled:hover:bg-tarjeta disabled:cursor-default"
@@ -626,7 +658,7 @@ const SendInvitationModalContent = ({
                       onChange={(e) => {
                         cambiaLaBusqueda(e.target.value);
                         setError('');
-                        onCorrige();
+                        setErrorDelEnvio('');
                       }}
                       placeholder={t('send.searchPlaceholder')}
                       disabled={isProcessing}
@@ -767,7 +799,7 @@ const SendInvitationModalContent = ({
                 onChange={(e) => {
                   setPersonalMessage(e.target.value);
                   setErrorDelMensaje('');
-                  onCorrige();
+                  setErrorDelEnvio('');
                 }}
                 placeholder={t('send.personalMessagePlaceholder')}
                 disabled={isProcessing}
@@ -790,6 +822,15 @@ const SendInvitationModalContent = ({
               </p>
             </div>
 
+            {errorDelEnvio && (
+              <p
+                role="alert"
+                className="text-sm text-error"
+                data-testid="error-del-envio"
+              >
+                {errorDelEnvio}
+              </p>
+            )}
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
@@ -832,7 +873,7 @@ const SendInvitationModalContent = ({
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setError('');
-                  onCorrige();
+                  setErrorDelEnvio('');
                 }}
                 placeholder={t('send.emailPlaceholder')}
                 disabled={isProcessing}
@@ -855,7 +896,7 @@ const SendInvitationModalContent = ({
                 onChange={(e) => {
                   setPersonalMessage(e.target.value);
                   setErrorDelMensaje('');
-                  onCorrige();
+                  setErrorDelEnvio('');
                 }}
                 placeholder={t('send.personalMessagePlaceholder')}
                 disabled={isProcessing}
@@ -878,6 +919,15 @@ const SendInvitationModalContent = ({
               </p>
             </div>
 
+            {errorDelEnvio && (
+              <p
+                role="alert"
+                className="text-sm text-error"
+                data-testid="error-del-envio"
+              >
+                {errorDelEnvio}
+              </p>
+            )}
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
@@ -917,8 +967,6 @@ const SendInvitationModal = ({
   cargandoAmigos,
   falloAlCargarAmigos,
   falloAlComprobarSituacion,
-  errorDelEnvio,
-  onCorrige,
 }) => {
   if (!isOpen) return null;
   return (
@@ -935,8 +983,6 @@ const SendInvitationModal = ({
       cargandoAmigos={cargandoAmigos}
       falloAlCargarAmigos={falloAlCargarAmigos}
       falloAlComprobarSituacion={falloAlComprobarSituacion}
-      errorDelEnvio={errorDelEnvio}
-      onCorrige={onCorrige}
     />
   );
 };
