@@ -142,6 +142,61 @@ describe('useStandalone', () => {
     expect(result.current).toBe(false);
   });
 
+  describe('la app de las tiendas (Capacitor), que añade ComebackGolfApp al userAgent', () => {
+    const ANDROID_APP =
+      'Mozilla/5.0 (Linux; Android 16; Pixel 9 Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36 ComebackGolfApp';
+    const IOS_APP =
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ComebackGolfApp';
+
+    it('caso 1: la app de Android es la aplicacion instalada, aunque su WebView lleve `; wv)`', () => {
+      // Su WebView no casa con `display-mode: standalone` y lleva la marca de las
+      // vistas incrustadas: sin la marca propia, `/start` la mandaba a la portada
+      mockMatchMedia(false);
+      setUserAgent(ANDROID_APP);
+
+      const { result } = renderHook(() => useStandalone());
+
+      expect(result.current).toBe(true);
+    });
+
+    it('caso 2: la app de iOS es la aplicacion instalada, aunque `navigator.standalone` sea false', () => {
+      // En un WKWebView no existe el modo de pantalla de inicio de Safari
+      mockMatchMedia(false);
+      setUserAgent(IOS_APP);
+      setNavigatorStandalone(false);
+
+      const { result } = renderHook(() => useStandalone());
+
+      expect(result.current).toBe(true);
+    });
+
+    it('caso 6: el WebView de otra aplicacion sin la marca no es la aplicacion instalada', () => {
+      mockMatchMedia(true);
+      setUserAgent(ANDROID_APP.replace(' ComebackGolfApp', ''));
+
+      const { result } = renderHook(() => useStandalone());
+
+      expect(result.current).toBe(false);
+    });
+
+    it('caso 8: la marca vale solo como palabra suelta', () => {
+      mockMatchMedia(false);
+      for (const parecida of [
+        'NotComebackGolfApp',
+        'ComebackGolfAppX',
+        'ComebackGolfApp-falsa',
+      ]) {
+        setUserAgent(
+          `${ANDROID_APP.replace(' ComebackGolfApp', '')} ${parecida}`,
+        );
+        expect(detectStandalone(), parecida).toBe(false);
+      }
+      // Con versión detrás, como la añadiría una app que la lleve
+      setUserAgent(`${ANDROID_APP}/2.0`);
+      expect(detectStandalone()).toBe(true);
+    });
+  });
+
   it('reacts when the tab becomes installed without reloading', () => {
     const media = mockMatchMedia(false);
     const { result } = renderHook(() => useStandalone());

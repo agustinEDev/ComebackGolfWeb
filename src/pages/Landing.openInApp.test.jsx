@@ -251,6 +251,30 @@ describe('Landing · abrir la aplicacion instalada', () => {
 
     expect(screen.getByText('hero.title')).toBeInTheDocument();
   });
+
+  it('caso 11: en el navegador la portada ofrece instalar', async () => {
+    instalada = false;
+
+    await abrirLaAplicacion();
+
+    expect(
+      screen.getByRole('button', { name: 'installBanner.install' }),
+    ).toBeInTheDocument();
+  });
+
+  it('caso 11: dentro de la aplicacion, la portada no ofrece instalarla otra vez', async () => {
+    // Se llega por «Qué es Comeback Golf». En la app de las tiendas el botón no
+    // llevaba a nada, y en la instalada desde la web solo decía que ya lo estaba
+    instalada = true;
+
+    await abrirLaAplicacion('/');
+    fireEvent.click(screen.getByText('que es esto'));
+
+    expect(screen.getByText('hero.title')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'installBanner.install' }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 /**

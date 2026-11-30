@@ -220,40 +220,45 @@ const Landing = () => {
                     {t('hero.getStartedButton')}
                   </button>
 
-                  <div className="flex flex-col gap-2">
-                    <button
-                      onClick={() => {
-                        // Donde no hay instalacion programatica, los pasos son
-                        // la funcionalidad: merecen un modal, no una linea de
-                        // texto gris bajo el boton (FE #335)
-                        if (isIOS || isDesktopSafari) {
-                          setShowInstallModal(true);
-                        } else if (!canInstall) {
-                          setShowInstallHint((h) => !h);
-                        } else {
-                          install();
-                        }
-                      }}
-                      className={`flex items-center justify-center gap-2 px-8 py-4 text-base ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
-                    >
-                      {isIOS ? (
-                        <Share className="w-5 h-5" />
-                      ) : (
-                        <Download className="w-5 h-5" />
-                      )}
-                      {tCommon('installBanner.install')}
-                    </button>
-                    {showInstallHint &&
-                      !isIOS &&
-                      !isDesktopSafari &&
-                      !canInstall && (
-                        <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-4 py-2 border border-gray-200">
-                          {isInstalled
-                            ? tCommon('installBanner.alreadyInstalled')
-                            : tCommon('installBanner.genericHint')}
-                        </p>
-                      )}
-                  </div>
+                  {/* Dentro de la aplicacion no se ofrece instalarla otra vez: en la
+                      de las tiendas el boton no llevaba a nada, y en la instalada
+                      desde la web solo decia que ya lo estaba */}
+                  {!esAplicacionInstalada && (
+                    <div className="flex flex-col gap-2">
+                      <button
+                        onClick={() => {
+                          // Donde no hay instalacion programatica, los pasos son
+                          // la funcionalidad: merecen un modal, no una linea de
+                          // texto gris bajo el boton (FE #335)
+                          if (isIOS || isDesktopSafari) {
+                            setShowInstallModal(true);
+                          } else if (!canInstall) {
+                            setShowInstallHint((h) => !h);
+                          } else {
+                            install();
+                          }
+                        }}
+                        className={`flex items-center justify-center gap-2 px-8 py-4 text-base ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
+                      >
+                        {isIOS ? (
+                          <Share className="w-5 h-5" />
+                        ) : (
+                          <Download className="w-5 h-5" />
+                        )}
+                        {tCommon('installBanner.install')}
+                      </button>
+                      {showInstallHint &&
+                        !isIOS &&
+                        !isDesktopSafari &&
+                        !canInstall && (
+                          <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-4 py-2 border border-gray-200">
+                            {isInstalled
+                              ? tCommon('installBanner.alreadyInstalled')
+                              : tCommon('installBanner.genericHint')}
+                          </p>
+                        )}
+                    </div>
+                  )}
                 </motion.div>
 
                 {/* Stats */}
