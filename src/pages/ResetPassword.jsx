@@ -92,6 +92,9 @@ const ResetPassword = () => {
     confirmPassword: '',
   });
   const [errors, setErrors] = useState({});
+  // La pantalla del enlace llega tras enviar (no al cargar): su título se lleva el
+  // foco, que estaba en el botón del formulario que desaparece (CodeRabbit en #99)
+  const [trasEnviar, setTrasEnviar] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // Ref para cleanup del timer de navegación (prevenir memory leak)
@@ -284,10 +287,12 @@ const ResetPassword = () => {
       } else if (error.errorCode === 'RESET_LINK_LOCKED') {
         // Tercer «ya usada» con este enlace: el backend lo gastó (ADR-057). Su
         // pantalla dice por qué, sin aviso encima que repita lo mismo
+        setTrasEnviar(true);
         setTokenState('locked');
       } else if (error.errorCode === 'RESET_TOKEN_INVALID') {
         // Por su código (BE #519): el texto va en español («inválido») y buscar
         // «invalid» en él no lo encontraba nunca. Su pantalla ya lo dice
+        setTrasEnviar(true);
         setTokenState('invalid');
         setTokenMessage(t('resetPassword.tokenInvalidMessage'));
       } else if (error.status === 429) {
@@ -357,6 +362,7 @@ const ResetPassword = () => {
             : 'resetPassword.invalidTokenTitle',
         )}
         texto={bloqueado ? t('resetPassword.linkLockedMessage') : tokenMessage}
+        enfocarTitulo={trasEnviar}
       >
         <Link to="/forgot-password" className={ENLACE_PRINCIPAL}>
           {t('resetPassword.requestNewLink')}

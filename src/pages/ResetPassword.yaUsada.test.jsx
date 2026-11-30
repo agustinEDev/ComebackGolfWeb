@@ -15,6 +15,7 @@ import { BrowserRouter, Routes, Route } from 'react-router';
  *   Y1b  | 400 de la política (muy común)   | igual: bajo la nueva, sin aviso
  *   Y1c  | se vuelve a escribir la nueva    | el error se va
  *   (Y1: el error, enlazado a su campo, y el foco en la nueva: el móvil la trae a la vista)
+ *   (Y2, Y3: el título de la pantalla se lleva el foco, que se quedaba en el aire)
  *   Y2   | 400 RESET_LINK_LOCKED (tercero)  | «Enlace bloqueado», el porqué y pedir otro;
  *        |                                  |   sin aviso flotante
  *   Y3   | 400 RESET_TOKEN_INVALID          | enlace no válido, sin aviso flotante encima
@@ -158,6 +159,11 @@ describe('ResetPassword · contraseña ya usada', () => {
     ).toHaveAttribute('href', '/forgot-password');
     expect(screen.queryByText('resetPassword.invalidTokenTitle')).toBeNull();
     expect(toastError).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { name: 'resetPassword.linkLockedTitle' }),
+      ),
+    );
   });
 
   it('Y3: un enlace que ya no vale va a su pantalla, sin aviso flotante encima', async () => {
@@ -171,5 +177,12 @@ describe('ResetPassword · contraseña ya usada', () => {
     expect(screen.getByText('resetPassword.tokenInvalidMessage')).toBeTruthy();
     expect(screen.getByText('resetPassword.requestNewLink')).toBeTruthy();
     expect(toastError).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', {
+          name: 'resetPassword.invalidTokenTitle',
+        }),
+      ),
+    );
   });
 });

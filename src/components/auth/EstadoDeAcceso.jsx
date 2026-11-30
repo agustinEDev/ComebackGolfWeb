@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import DibujoDeMarca from '../ui/DibujoDeMarca';
 
@@ -28,6 +29,9 @@ const TARJETA =
  * @param {boolean} [props.pantallaCompleta] - Sin ella, solo la tarjeta (dentro
  *        de otro marco)
  * @param {boolean} [props.conEntrada]
+ * @param {boolean} [props.enfocarTitulo] - El título recibe el foco al pintarse:
+ *        cuando la pantalla sustituye a un formulario tras enviarlo, el foco no se
+ *        queda en el aire y el lector de pantalla dice qué pasó
  * @param {import('react').ReactNode} [props.children] - Las acciones, y lo que
  *        vaya entre el texto y ellas
  */
@@ -39,9 +43,14 @@ const EstadoDeAcceso = ({
   nivel = 2,
   pantallaCompleta = true,
   conEntrada = false,
+  enfocarTitulo = false,
   children,
 }) => {
   const Titulo = nivel === 1 ? 'h1' : 'h2';
+  const tituloRef = useRef(null);
+  useEffect(() => {
+    if (enfocarTitulo) tituloRef.current?.focus();
+  }, [enfocarTitulo]);
   const contenido = (
     <>
       {encima ? (
@@ -53,7 +62,13 @@ const EstadoDeAcceso = ({
         />
       )}
       {titulo && (
-        <Titulo className="text-2xl font-bold text-tinta mb-3">{titulo}</Titulo>
+        <Titulo
+          ref={tituloRef}
+          tabIndex={enfocarTitulo ? -1 : undefined}
+          className="text-2xl font-bold text-tinta mb-3 focus:outline-none"
+        >
+          {titulo}
+        </Titulo>
       )}
       {texto && <p className="text-tinta-suave mb-6 wrap-anywhere">{texto}</p>}
       {children && <div className="space-y-3">{children}</div>}
