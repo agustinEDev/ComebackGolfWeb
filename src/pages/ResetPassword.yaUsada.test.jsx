@@ -14,6 +14,7 @@ import { BrowserRouter, Routes, Route } from 'react-router';
  *        |                                  |   el idioma de la app; sin aviso flotante
  *   Y1b  | 400 de la política (muy común)   | igual: bajo la nueva, sin aviso
  *   Y1c  | se vuelve a escribir la nueva    | el error se va
+ *   (Y1: el error, enlazado a su campo, y el foco en la nueva: el móvil la trae a la vista)
  *   Y2   | 400 RESET_LINK_LOCKED (tercero)  | «Enlace bloqueado», el porqué y pedir otro;
  *        |                                  |   sin aviso flotante
  *   Y3   | 400 RESET_TOKEN_INVALID          | enlace no válido, sin aviso flotante encima
@@ -80,8 +81,14 @@ describe('ResetPassword · contraseña ya usada', () => {
     );
 
   const errorBajoLaNueva = async () => {
-    const alerta = await screen.findByRole('alert');
     const nueva = document.querySelector('input[name="newPassword"]');
+    // El error de la nueva, el que su campo nombra (puede haber otras alertas)
+    await waitFor(() =>
+      expect(nueva.getAttribute('aria-describedby')).toBe('newPassword-error'),
+    );
+    const alerta = document.getElementById('newPassword-error');
+    expect(alerta.getAttribute('role')).toBe('alert');
+    expect(nueva.getAttribute('aria-invalid')).toBe('true');
     // Entre la nueva y la de repetir: bajo su campo, no tapando el otro
     expect(
       alerta.compareDocumentPosition(
@@ -102,6 +109,12 @@ describe('ResetPassword · contraseña ya usada', () => {
     const alerta = await errorBajoLaNueva();
     expect(alerta.textContent).toContain('validation.passwordReused');
     expect(toastError).not.toHaveBeenCalled();
+    // Con el foco, el móvil trae el campo (y su error) a la vista
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        document.querySelector('input[name="newPassword"]'),
+      ),
+    );
   });
 
   it('Y1b: un error de la política también va bajo la nueva, sin aviso', async () => {
@@ -117,14 +130,17 @@ describe('ResetPassword · contraseña ya usada', () => {
   it('Y1c: al volver a escribir la nueva, el error se va', async () => {
     rechaza('PASSWORD_REUSED');
     await enviarContrasena();
-    await screen.findByRole('alert');
+    await errorBajoLaNueva();
 
     const nueva = document.querySelector('input[name="newPassword"]');
     fireEvent.change(nueva, {
       target: { name: nueva.name, value: 'Otra-Contrasena-456!' },
     });
 
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    await waitFor(() =>
+      expect(document.getElementById('newPassword-error')).toBeNull(),
+    );
+    expect(nueva.hasAttribute('aria-invalid')).toBe(false);
   });
 
   it('Y2: al tercer intento dice que el enlace se bloqueó, por qué y que pida otro', async () => {
