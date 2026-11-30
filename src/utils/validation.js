@@ -89,8 +89,8 @@ export const passwordErrorMessage = (error, t) => {
  * Updated for v1.8.0: Passwords <12 chars cannot reach green/blue (score 3-4)
  * @param {string} password - Password to validate
  * @returns {{score: number, feedback: string, feedbackOptions?: {count: number}}}
- *   `feedback` es una clave de i18n (`auth`), vacía si no hay consejo; con
- *   `feedbackOptions` cuando lleva número
+ *   `feedback` es una clave de i18n del bloque `auth` (quien la pinte, con
+ *   `ns: 'auth'`), vacía si no hay consejo; con `feedbackOptions` cuando lleva número
  */
 export const validatePasswordStrength = (password) => {
   if (!password) {

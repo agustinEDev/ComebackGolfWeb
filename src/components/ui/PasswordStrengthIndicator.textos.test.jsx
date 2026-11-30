@@ -19,8 +19,11 @@ import { validatePasswordStrength } from '../../utils/validation';
  *   T6   | las claves, en español y en inglés (con su plural)
  */
 const { tEstable } = vi.hoisted(() => ({
-  tEstable: (clave, opciones) =>
-    opciones?.count === undefined ? clave : `${clave}|${opciones.count}`,
+  tEstable: (clave, opciones) => {
+    // Sin el bloque fijo, otra pantalla con el suyo enseñaría la clave en crudo
+    if (opciones?.ns !== 'auth') return `SIN-NS:${clave}`;
+    return opciones.count === undefined ? clave : `${clave}|${opciones.count}`;
+  },
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: tEstable, i18n: { language: 'es' } }),
@@ -102,4 +105,31 @@ describe('PasswordStrengthIndicator · en el idioma de la app', () => {
     expect(p.needMoreChars_one).toContain('{{count}}');
     expect(p.needMoreChars_other).toContain('{{count}}');
   });
+
+  it.each([
+    ['es', es, 'Falta 1 carácter', 'Faltan 3 caracteres', 'Muy fuerte'],
+    [
+      'en',
+      en,
+      '1 more character needed',
+      '3 more characters needed',
+      'Very strong',
+    ],
+  ])(
+    'T7: con el i18next de verdad, en %s, el plural y el número salen bien',
+    async (idioma, auth, uno, tres, maximo) => {
+      const { createInstance } = await vi.importActual('i18next');
+      const i18n = createInstance();
+      await i18n.init({ lng: idioma, resources: { [idioma]: { auth } } });
+      const t = (clave, o) => i18n.t(clave, o);
+      const consejo = (clave) => {
+        const r = validatePasswordStrength(clave);
+        return t(r.feedback, { ns: 'auth', ...r.feedbackOptions });
+      };
+
+      expect(consejo('abcdefghijk')).toBe(uno);
+      expect(consejo('abcdefghi')).toBe(tres);
+      expect(t('passwordStrength.veryStrong', { ns: 'auth' })).toBe(maximo);
+    },
+  );
 });

@@ -46,13 +46,13 @@ const PasswordStrengthIndicator = ({ password }) => {
   const getStrengthText = () => {
     switch (score) {
       case 4:
-        return t('passwordStrength.veryStrong');
+        return t('passwordStrength.veryStrong', { ns: 'auth' });
       case 3:
-        return t('passwordStrength.strong');
+        return t('passwordStrength.strong', { ns: 'auth' });
       case 2:
-        return t('passwordStrength.medium');
+        return t('passwordStrength.medium', { ns: 'auth' });
       default:
-        return t('passwordStrength.weak');
+        return t('passwordStrength.weak', { ns: 'auth' });
     }
   };
 
@@ -80,7 +80,7 @@ const PasswordStrengthIndicator = ({ password }) => {
         {/* Feedback opcional */}
         {feedback && (
           <p className="text-xs text-tinta-suave">
-            {t(feedback, feedbackOptions)}
+            {t(feedback, { ns: 'auth', ...feedbackOptions })}
           </p>
         )}
       </div>
