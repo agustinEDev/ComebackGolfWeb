@@ -3,9 +3,14 @@ import { Link, Navigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useStandalone } from '../hooks/useStandalone';
 import { useRedirectIfAuthenticated } from '../hooks/useRedirectIfAuthenticated';
-import SignInForm from '../components/auth/SignInForm';
+import GoogleSignInButton from '../components/ui/GoogleSignInButton';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
-import { Wordmark } from '../components/ui/BrandMark';
+import BrandMark, { Wordmark } from '../components/ui/BrandMark';
+import {
+  PRINCIPAL,
+  SECUNDARIO,
+  AL_PULSAR_ENLACE,
+} from '../components/ui/clasesDeBoton';
 import { laPantallaEstaLista } from '../utils/cortinaDeArranque';
 
 /**
@@ -70,31 +75,81 @@ const AppStart = () => {
     return <FullScreenLoader />;
   }
 
+  // La portada de las apps (la de las tiendas y la instalada desde la web): la
+  // marca arriba, en Deep Forest, y abajo una hoja con las formas de entrar. Se
+  // pinta con sus propios colores arriba en los dos temas; la hoja, con los del
+  // tema. Dentro de las apps no hay pie: la privacidad y los terminos van aqui,
+  // que las tiendas los piden alcanzables sin sesion
   return (
-    <div className="flex min-h-screen w-full flex-col bg-gray-50 px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(2rem+env(safe-area-inset-top))]">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-        <div className="mb-8 flex flex-col items-center">
-          {/* El wordmark, que ya es el nombre; para el lector de pantalla,
-              el encabezado. En la tinta del tema */}
-          <Wordmark className="h-24 w-auto" tinta="tema" />
-          <h1 className="sr-only">Comeback Golf</h1>
-        </div>
+    <div
+      data-paleta="propia"
+      className="flex min-h-[100dvh] w-full flex-col bg-forest [--cbg-foco:var(--cbg-lime)]"
+    >
+      <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-6 pb-8 pt-[calc(2rem+env(safe-area-inset-top))]">
+        {/* El sello CG, grande y tenue, de marca de agua: decorativo */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.05] select-none"
+        >
+          <BrandMark tinta="acid" className="w-[22rem] max-w-none" />
+        </span>
+        {/* El wordmark, que ya es el nombre; para el lector de pantalla, el
+            encabezado */}
+        <Wordmark
+          className="relative h-24 w-auto [@media(min-height:720px)]:h-32"
+          tinta="acid"
+        />
+        <h1 className="sr-only">Comeback Golf</h1>
+        <p className="relative mt-4 text-sm font-bold tracking-wide text-lime">
+          {t('appStart.tagline')}
+        </p>
+      </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
-          <h2 className="mb-6 font-poppins text-xl font-black text-gray-900">
+      <div className="w-full rounded-t-3xl bg-tarjeta px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-8 text-tinta">
+        <div className="mx-auto w-full max-w-md">
+          <h2 className="font-poppins text-xl font-black">
             {t('appStart.title')}
           </h2>
-          <SignInForm />
-        </div>
+          <p className="mt-1 text-sm text-tinta-suave">
+            {t('appStart.subtitle')}
+          </p>
 
-        {/* La salida hacia la portada: al pie y discreta, para quien quiera saber
-            que es esto sin que compita con lo que de verdad se viene a hacer */}
-        <Link
-          to="/"
-          className="mt-8 text-center text-sm text-gray-500 underline-offset-4 transition-colors hover:text-primary hover:underline"
-        >
-          {t('appStart.whatIsThis')}
-        </Link>
+          <div className="mt-6 grid gap-3">
+            <Link
+              to="/register"
+              className={`block py-4 ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
+            >
+              {t('appStart.createAccount')}
+            </Link>
+            <Link
+              to="/login"
+              className={`block py-4 ${SECUNDARIO} ${AL_PULSAR_ENLACE}`}
+            >
+              {t('appStart.signInWithEmail')}
+            </Link>
+            <GoogleSignInButton flow="login" />
+          </div>
+
+          {/* La salida hacia la portada: discreta, para quien quiera saber que
+              es esto sin que compita con lo que de verdad se viene a hacer */}
+          <Link
+            to="/"
+            className="mt-6 block text-center text-sm text-tinta-suave underline underline-offset-4"
+          >
+            {t('appStart.whatIsThis')}
+          </Link>
+          <nav
+            aria-label="Legal"
+            className="mt-3 flex justify-center gap-4 text-xs text-tinta-suave"
+          >
+            <Link to="/privacy" className="underline-offset-4 hover:underline">
+              {t('footer.privacy', { ns: 'common' })}
+            </Link>
+            <Link to="/terms" className="underline-offset-4 hover:underline">
+              {t('footer.terms', { ns: 'common' })}
+            </Link>
+          </nav>
+        </div>
       </div>
     </div>
   );

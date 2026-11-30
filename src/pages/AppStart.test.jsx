@@ -32,8 +32,8 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-vi.mock('../components/auth/SignInForm', () => ({
-  default: () => <div data-testid="formulario-de-acceso" />,
+vi.mock('../components/ui/GoogleSignInButton', () => ({
+  default: ({ flow }) => <button data-testid="google" data-flow={flow} />,
 }));
 
 const { esperaElAviso, reiniciaLaCortina } =
@@ -46,6 +46,8 @@ const pintar = () =>
       <Routes>
         <Route path="/start" element={<AppStart />} />
         <Route path="/" element={<div>PORTADA</div>} />
+        <Route path="/login" element={<div>FORMULARIO</div>} />
+        <Route path="/register" element={<div>REGISTRO</div>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -57,13 +59,15 @@ describe('AppStart', () => {
     estado.textosListos = true;
   });
 
-  it('instalada y sin sesion, enseña el acceso', () => {
+  it('caso 4: instalada y sin sesion, enseña la portada de las apps', () => {
     pintar();
-    expect(screen.getByTestId('formulario-de-acceso')).toBeInTheDocument();
+    expect(screen.getByText('appStart.tagline')).toBeInTheDocument();
+    expect(screen.getByText('appStart.title')).toBeInTheDocument();
+    expect(screen.getByText('appStart.subtitle')).toBeInTheDocument();
     expect(screen.queryByText('PORTADA')).not.toBeInTheDocument();
   });
 
-  it('en el navegador manda a la portada', () => {
+  it('caso 1: en el navegador manda a la portada', () => {
     // La ruta puede alcanzarse por un enlace copiado o tras desinstalar: en el
     // navegador la puerta es la portada
     estado.instalada = false;
@@ -71,19 +75,53 @@ describe('AppStart', () => {
     expect(screen.getByText('PORTADA')).toBeInTheDocument();
   });
 
-  it('mientras resuelve la sesion no enseña el formulario', () => {
-    // Apareceria entero para desaparecer un segundo despues
+  it('caso 2: mientras resuelve la sesion no enseña la portada de las apps', () => {
+    // Apareceria entera para desaparecer un segundo despues
     estado.comprobando = true;
     pintar();
-    expect(
-      screen.queryByTestId('formulario-de-acceso'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('appStart.title')).not.toBeInTheDocument();
   });
 
-  it('deja una salida hacia la portada', () => {
+  it('casos 5 y 6: crear cuenta y entrar con correo, cada uno a su pantalla', () => {
     pintar();
-    const salida = screen.getByText('appStart.whatIsThis');
-    expect(salida.closest('a')).toHaveAttribute('href', '/');
+    expect(
+      screen.getByRole('link', { name: 'appStart.createAccount' }),
+    ).toHaveAttribute('href', '/register');
+    expect(
+      screen.getByRole('link', { name: 'appStart.signInWithEmail' }),
+    ).toHaveAttribute('href', '/login');
+  });
+
+  it('caso 7: Google con el boton de siempre, para entrar', () => {
+    pintar();
+    expect(screen.getByTestId('google')).toHaveAttribute('data-flow', 'login');
+  });
+
+  it('caso 8: deja una salida hacia la portada', () => {
+    pintar();
+    expect(
+      screen.getByRole('link', { name: 'appStart.whatIsThis' }),
+    ).toHaveAttribute('href', '/');
+  });
+
+  it('caso 9: la privacidad y los terminos, alcanzables sin sesion', () => {
+    // Dentro de las apps no hay pie: las tiendas piden la politica de privacidad
+    // accesible desde la app
+    pintar();
+    expect(
+      screen.getByRole('link', { name: 'footer.privacy' }),
+    ).toHaveAttribute('href', '/privacy');
+    expect(screen.getByRole('link', { name: 'footer.terms' })).toHaveAttribute(
+      'href',
+      '/terms',
+    );
+  });
+
+  it('caso 14: un solo titulo principal, con el nombre', () => {
+    pintar();
+    const titulos = screen.getAllByRole('heading', { level: 1 });
+    expect(titulos).toHaveLength(1);
+    expect(titulos[0]).toHaveTextContent('Comeback Golf');
   });
 });
 
@@ -151,17 +189,33 @@ describe('AppStart y la cortina del arranque', () => {
  * produccion. Esto ata las claves de esta pantalla a los dos idiomas.
  */
 describe('los textos de la pantalla existen en los dos idiomas', () => {
-  it('appStart.title y appStart.whatIsThis', async () => {
+  it('caso 11: los textos de la portada de las apps', async () => {
     const es = (await import('../i18n/locales/es/auth.json')).default;
     const en = (await import('../i18n/locales/en/auth.json')).default;
 
-    for (const clave of ['title', 'whatIsThis']) {
+    for (const clave of [
+      'tagline',
+      'title',
+      'subtitle',
+      'createAccount',
+      'signInWithEmail',
+      'whatIsThis',
+    ]) {
       // Que exista no basta: si el valor fuera la propia clave, `toBeTruthy`
       // pasaria y en pantalla se leeria «appStart.title»
       expect(es.appStart?.[clave], `falta en es: ${clave}`).toBeTruthy();
       expect(es.appStart?.[clave]).not.toContain('appStart.');
       expect(en.appStart?.[clave], `falta en en: ${clave}`).toBeTruthy();
       expect(en.appStart?.[clave]).not.toContain('appStart.');
+    }
+  });
+
+  it('caso 9: los enlaces legales que reutiliza, en los dos idiomas', async () => {
+    const es = (await import('../i18n/locales/es/common.json')).default;
+    const en = (await import('../i18n/locales/en/common.json')).default;
+    for (const clave of ['privacy', 'terms']) {
+      expect(es.footer?.[clave], `falta en es: ${clave}`).toBeTruthy();
+      expect(en.footer?.[clave], `falta en en: ${clave}`).toBeTruthy();
     }
   });
 });
