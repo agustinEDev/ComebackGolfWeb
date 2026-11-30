@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { validatePasswordStrength } from '../../utils/validation';
 
 /**
@@ -7,9 +8,11 @@ import { validatePasswordStrength } from '../../utils/validation';
  * @param {string} password - La contraseña a evaluar
  */
 const PasswordStrengthIndicator = ({ password }) => {
+  const { t } = useTranslation('auth');
   if (!password) return null;
 
-  const { score, feedback } = validatePasswordStrength(password);
+  const { score, feedback, feedbackOptions } =
+    validatePasswordStrength(password);
 
   // Definir colores según el score
   const getColorClass = (level) => {
@@ -39,16 +42,17 @@ const PasswordStrengthIndicator = ({ password }) => {
     }
   };
 
+  // En el idioma de la app: antes iban en español fijo, y el consejo en inglés
   const getStrengthText = () => {
     switch (score) {
       case 4:
-        return 'Muy fuerte';
+        return t('passwordStrength.veryStrong');
       case 3:
-        return 'Fuerte';
+        return t('passwordStrength.strong');
       case 2:
-        return 'Media';
+        return t('passwordStrength.medium');
       default:
-        return 'Débil';
+        return t('passwordStrength.weak');
     }
   };
 
@@ -74,7 +78,11 @@ const PasswordStrengthIndicator = ({ password }) => {
         </p>
 
         {/* Feedback opcional */}
-        {feedback && <p className="text-xs text-tinta-suave">{feedback}</p>}
+        {feedback && (
+          <p className="text-xs text-tinta-suave">
+            {t(feedback, feedbackOptions)}
+          </p>
+        )}
       </div>
     </div>
   );
