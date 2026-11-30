@@ -96,7 +96,8 @@ describe('ResetPassword · contraseña ya usada', () => {
       ) & globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      nueva.compareDocumentPosition(alerta) & globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      nueva.compareDocumentPosition(alerta) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     return alerta;
   };
