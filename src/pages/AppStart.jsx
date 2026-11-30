@@ -77,10 +77,9 @@ const AppStart = () => {
   }
 
   // La portada de las apps (la de las tiendas y la instalada desde la web): el
-  // nombre arriba y debajo las formas de entrar, en una tarjeta translucida al
-  // 65 % sobre la marca de agua del monograma, fija detras de toda la pantalla
-  // como en la portada web e Inicio: el sello no se corta y la tarjeta lo deja
-  // ver. Un solo fondo, en los colores del tema: clara en claro y verde oscuro en
+  // nombre arriba y debajo las formas de entrar, directamente sobre la marca de
+  // agua del monograma, fija detras de toda la pantalla como en la portada web e
+  // Inicio: sin recuadros, a lo minimo. Un solo fondo, en los colores del tema: clara en claro y verde oscuro en
   // oscuro, sin mezclar los de uno con los del otro. Dentro de las apps no hay
   // pie: los textos legales van aqui, que las tiendas piden la politica de
   // privacidad alcanzable sin sesion
@@ -96,7 +95,7 @@ const AppStart = () => {
           tinta="tema"
         />
         <h1 className="sr-only">Comeback Golf</h1>
-        {/* La misma chapa que el lema de la portada web */}
+        {/* El lema, en texto llano: sin chapa, que la pantalla va a lo minimo */}
         <p className="mt-3 text-sm font-semibold text-tinta-suave">
           {t('appStart.tagline')}
         </p>
@@ -104,16 +103,16 @@ const AppStart = () => {
 
       <div className="w-full px-6 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto w-full max-w-md">
-          {/* Translucida al 65 %, como las tarjetas de resultados de la
-              anotacion: el sello se ve a traves */}
-          <div className="rounded-tarjeta border border-contorno bg-tarjeta/65 p-4">
-            <div className="grid gap-3">
-              <Link to="/register" className={ENLACE_PRINCIPAL}>
-                {t('appStart.createAccount')}
-              </Link>
-              <Link to="/login" className={ENLACE_SECUNDARIO}>
-                {t('appStart.signInWithEmail')}
-              </Link>
+          <div className="grid gap-3">
+            <Link to="/register" className={ENLACE_PRINCIPAL}>
+              {t('appStart.createAccount')}
+            </Link>
+            <Link to="/login" className={ENLACE_SECUNDARIO}>
+              {t('appStart.signInWithEmail')}
+            </Link>
+            {/* El boton de Google se pinta con el fondo de la app: sobre esta
+                pantalla, del mismo color, necesita su borde para verse boton */}
+            <div className="border border-linea">
               <GoogleSignInButton flow="login" />
             </div>
           </div>
@@ -126,23 +125,23 @@ const AppStart = () => {
           >
             {t('appStart.whatIsThis')}
           </Link>
-          {/* Los legales, con un alto tocable (44 px, lo que pide Apple) aunque
-              el texto sea pequeño */}
+          {/* Los legales, en una sola linea y con nombres cortos, con un alto
+              tocable (44 px, lo que pide Apple) aunque el texto sea pequeño */}
           <nav
             aria-label={t('appStart.legal')}
-            className="mt-2 flex flex-wrap justify-center gap-x-4 text-xs text-tinta-suave"
+            className="mt-1 flex justify-center gap-x-3 text-xs text-tinta-suave"
           >
             {[
-              ['/privacy', 'footer.privacy'],
-              ['/terms', 'footer.terms'],
-              ['/legal', 'footer.legalNotice'],
+              ['/privacy', 'appStart.privacy'],
+              ['/terms', 'appStart.terms'],
+              ['/legal', 'appStart.legalNotice'],
             ].map(([ruta, clave]) => (
               <Link
                 key={ruta}
                 to={ruta}
-                className="inline-flex min-h-11 items-center px-1 underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center px-2 underline-offset-4 hover:underline"
               >
-                {t(clave, { ns: 'common' })}
+                {t(clave)}
               </Link>
             ))}
           </nav>

@@ -110,14 +110,13 @@ describe('AppStart', () => {
     // accesible desde la app
     pintar();
     expect(
-      screen.getByRole('link', { name: 'footer.privacy' }),
+      screen.getByRole('link', { name: 'appStart.privacy' }),
     ).toHaveAttribute('href', '/privacy');
-    expect(screen.getByRole('link', { name: 'footer.terms' })).toHaveAttribute(
-      'href',
-      '/terms',
-    );
     expect(
-      screen.getByRole('link', { name: 'footer.legalNotice' }),
+      screen.getByRole('link', { name: 'appStart.terms' }),
+    ).toHaveAttribute('href', '/terms');
+    expect(
+      screen.getByRole('link', { name: 'appStart.legalNotice' }),
     ).toHaveAttribute('href', '/legal');
     // Con su nombre traducido para el lector de pantalla
     expect(
@@ -132,14 +131,9 @@ describe('AppStart', () => {
     expect(container.querySelector('[data-paleta="propia"]')).toBeNull();
     expect(container.firstChild).toHaveClass('bg-fondo');
     expect(container.innerHTML).not.toMatch(/bg-forest|text-lime|text-sand/);
-    // Un solo fondo: nada que parezca una ventana que sube desde abajo. Las
-    // formas de entrar, en una tarjeta translucida sobre la marca de agua
-    expect(container.innerHTML).not.toMatch(/rounded-t-|bg-tarjeta(?!\/65)/);
-    expect(
-      screen
-        .getByRole('link', { name: 'appStart.createAccount' })
-        .closest('.bg-tarjeta\\/65'),
-    ).toBeTruthy();
+    // Un solo fondo: nada que parezca una ventana que sube desde abajo, ni un
+    // recuadro alrededor de los botones, que van sobre la marca de agua
+    expect(container.innerHTML).not.toMatch(/rounded-t-|bg-tarjeta/);
     // El sello, de marca de agua fija detras de toda la pantalla, como en la
     // portada web: no un dibujo dentro de un bloque que lo corte
     expect(container.firstChild.className).toContain('marca-de-agua');
@@ -240,6 +234,9 @@ describe('los textos de la pantalla existen en los dos idiomas', () => {
       'signInWithEmail',
       'whatIsThis',
       'legal',
+      'privacy',
+      'terms',
+      'legalNotice',
     ]) {
       // Que exista no basta: si el valor fuera la propia clave, `toBeTruthy`
       // pasaria y en pantalla se leeria «appStart.tagline»
@@ -247,15 +244,6 @@ describe('los textos de la pantalla existen en los dos idiomas', () => {
       expect(es.appStart?.[clave]).not.toContain('appStart.');
       expect(en.appStart?.[clave], `falta en en: ${clave}`).toBeTruthy();
       expect(en.appStart?.[clave]).not.toContain('appStart.');
-    }
-  });
-
-  it('caso 9: los enlaces legales que reutiliza, en los dos idiomas', async () => {
-    const es = (await import('../i18n/locales/es/common.json')).default;
-    const en = (await import('../i18n/locales/en/common.json')).default;
-    for (const clave of ['privacy', 'terms', 'legalNotice']) {
-      expect(es.footer?.[clave], `falta en es: ${clave}`).toBeTruthy();
-      expect(en.footer?.[clave], `falta en en: ${clave}`).toBeTruthy();
     }
   });
 });
