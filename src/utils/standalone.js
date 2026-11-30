@@ -8,8 +8,20 @@
  * basados en WebView —Chrome— dicen que si a `display-mode` estando en una
  * pestana normal.
  */
+/** `appendUserAgent` de capacitor.config.json en el repositorio ComebackGolfApp */
+const MARCA_DE_LA_APP_NATIVA = /(^|\s)ComebackGolfApp(\/\S*)?(\s|$)/;
+
 export function detectStandalone() {
   const ua = navigator.userAgent;
+
+  // La app de las tiendas (ComebackGolfApp, Capacitor) carga esta web en un
+  // WebView y añade su marca al userAgent. Va primero: su WebView lleva `; wv)`,
+  // la marca de las vistas incrustadas de otras aplicaciones, no casa con
+  // `display-mode: standalone` y en iOS tiene `navigator.standalone` a false.
+  // Solo como palabra suelta. Falsificarla solo cambia lo que ve quien lo hace,
+  // igual que la cabecera X-App-Mode que de aquí sale: nada de seguridad depende
+  // de ella
+  if (MARCA_DE_LA_APP_NATIVA.test(ua)) return true;
   // iPadOS 13+ se declara MacIntel, de ahi lo del touch
   const esIOS =
     /iphone|ipad|ipod/i.test(ua) ||
