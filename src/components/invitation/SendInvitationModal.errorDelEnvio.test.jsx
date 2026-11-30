@@ -28,6 +28,7 @@ const customToast = (await import('../../utils/toast')).default;
  *   E4b  | desde amigos (sin formulario), otro envío          | se borra mientras va
  *   E5   | en búsqueda se quita al elegido                    | se borra (era de esa persona)
  *   E6   | la ventana se cierra antes de la respuesta         | lo dice un aviso
+ *   E6b  | se cambia de pestaña antes de la respuesta        | lo dice un aviso, no la otra pestaña
  *   E7   | sale bien                                         | ninguna alerta y el formulario, vacío
  */
 
@@ -179,6 +180,18 @@ describe('SendInvitationModal · por qué no se pudo enviar, dentro', () => {
     await act(async () => responde({ texto: 'Sin cupo hoy' }));
 
     expect(customToast.error).toHaveBeenCalledWith('Sin cupo hoy');
+  });
+
+  it('E6b: cambiada la pestaña antes de la respuesta, lo dice un aviso', async () => {
+    let responde;
+    pinta({ onSend: vi.fn(() => new Promise((ok) => (responde = ok))) });
+    await porCorreo();
+    fireEvent.click(screen.getByTestId('tab-friends'));
+
+    await act(async () => responde({ texto: 'Sin enlaces', campo: 'mensaje' }));
+
+    expect(customToast.error).toHaveBeenCalledWith('Sin enlaces');
+    expect(screen.queryByTestId('error-del-envio')).toBeNull();
   });
 
   it('E7: si sale bien, ni alerta ni correo escrito', async () => {

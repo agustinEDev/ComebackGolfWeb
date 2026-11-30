@@ -340,12 +340,17 @@ const SendInvitationModalContent = ({
   };
 
   // Envía y, si la pantalla devuelve qué decir ({texto, campo}), lo dice dentro: bajo
-  // el mensaje si es suyo, junto al botón si no. True solo si salió bien
+  // el mensaje si es suyo, junto al botón si no. Cerrada o en otra pestaña, como
+  // aviso. True solo si salió bien
   const enviaYDiElError = async (envio) => {
     setErrorDelEnvio('');
+    // La pestaña desde la que se envió: si al responder ya es otra, lo de dentro no
+    // se vería (o se vería donde no toca) y va como aviso (CodeRabbit)
+    const pestanaDelEnvio = activeTabRef.current;
     const resultado = await envio();
     if (resultado && typeof resultado === 'object') {
-      if (!abiertaRef.current) customToast.error(resultado.texto);
+      if (!abiertaRef.current || activeTabRef.current !== pestanaDelEnvio)
+        customToast.error(resultado.texto);
       else if (resultado.campo === 'mensaje')
         setErrorDelMensaje(resultado.texto);
       else setErrorDelEnvio(resultado.texto);
