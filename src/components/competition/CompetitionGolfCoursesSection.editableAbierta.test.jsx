@@ -191,7 +191,7 @@ describe('CompetitionGolfCoursesSection · poner el campo después de invitar', 
 
     const titulo = (
       await screen.findByText('detail.golfCourses.title')
-    ).closest('h3');
+    ).closest('h2');
     expect(
       within(titulo).getByTestId('numero-de-la-seccion'),
     ).toHaveTextContent('1');
@@ -213,9 +213,9 @@ describe('CompetitionGolfCoursesSection · poner el campo después de invitar', 
 
     const texto = await screen.findByText('detail.golfCourses.title');
     // El título ocupa la fila en el móvil y su número va al borde derecho
-    expect(texto.closest('h3')).toHaveClass('w-full');
+    expect(texto.closest('h2')).toHaveClass('w-full');
     expect(texto).toHaveClass('flex-1');
-    expect(texto.closest('h3').parentElement).toHaveClass('flex-wrap');
+    expect(texto.closest('h2').parentElement).toHaveClass('flex-wrap');
     // En el móvil, de lado a lado y con el texto centrado (Agustín, ronda 2):
     // alineado a la derecha no quedaba bien. Desde tablet, a su tamaño
     const boton = screen

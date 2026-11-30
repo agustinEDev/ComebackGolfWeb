@@ -574,9 +574,9 @@ export const useEditProfile = () => {
       if (porCodigo) {
         customToast.error(t(porCodigo));
       } else if (error.errorCode === 'PASSWORD_REUSED') {
-        // v1.13.0, por su código desde la BE #519: antes se buscaba el texto en
-        // inglés del backend, que se rompía en cuanto cambiara una palabra
-        customToast.error(t('toasts.passwordReused'), {
+        // Por su código (BE #519), con la frase común de `auth`: la misma que dice
+        // restablecer la contraseña desde el correo (antes había dos distintas)
+        customToast.error(contrasena, {
           duration: 8000,
           icon: '🔑',
         });

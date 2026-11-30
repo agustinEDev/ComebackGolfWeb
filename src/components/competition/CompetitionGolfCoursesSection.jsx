@@ -125,7 +125,7 @@ const SortableGolfCourseItem = ({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <h4 className="flex items-center gap-2 font-semibold leading-tight text-tinta">
+          <h3 className="flex items-center gap-2 font-semibold leading-tight text-tinta">
             {course.country_code && (
               <CountryFlag
                 countryCode={course.country_code}
@@ -135,7 +135,7 @@ const SortableGolfCourseItem = ({
             <span className="min-w-0 truncate">
               {course.name || t('detail.golfCourses.unnamed')}
             </span>
-          </h4>
+          </h3>
           <p className="mt-0.5 text-xs text-tinta-suave">
             {[
               course.country_code &&
@@ -190,9 +190,9 @@ const SortableGolfCourseItem = ({
 
         {/* Course Info */}
         <div className="flex-1 min-w-0">
-          <h4 className="font-bold text-tinta truncate mb-1">
+          <h3 className="font-bold text-tinta truncate mb-1">
             {course.name || t('detail.golfCourses.unnamed')}
-          </h4>
+          </h3>
           {course.country_code && (
             <p className="text-sm text-tinta-suave truncate">
               {nombreDelPais(course.country_code, paises, i18n.language)}
@@ -494,13 +494,13 @@ const CompetitionGolfCoursesSection = ({
             número al borde derecho, y el botón va debajo, de lado a lado; desde
             tablet, al lado del título */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h3 className="w-full sm:w-auto sm:flex-1 text-tinta font-bold text-base sm:text-lg flex items-center gap-2">
+          <h2 className="w-full sm:w-auto sm:flex-1 text-tinta font-bold text-base sm:text-lg flex items-center gap-2">
             <Flag className="w-5 h-5 flex-none text-tinta" />
             <TituloConNumero
               texto={t('detail.golfCourses.title')}
               numero={golfCourses.length}
             />
-          </h3>
+          </h2>
           {canAdd && !showAddForm && (
             <button
               onClick={() => setShowAddForm(true)}
@@ -516,9 +516,9 @@ const CompetitionGolfCoursesSection = ({
         {showAddForm && (
           <div className="mb-4 p-4 bg-fondo border border-linea rounded-lg">
             <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-semibold text-tinta">
+              <h3 className="text-sm font-semibold text-tinta">
                 {t('detail.golfCourses.selectCourse')}
-              </h4>
+              </h3>
               <button
                 onClick={() => setShowAddForm(false)}
                 className="text-tinta-suave hover:text-tinta"

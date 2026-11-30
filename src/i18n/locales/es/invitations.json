@@ -85,6 +85,8 @@
     "rateLimited_other": "Ya has enviado {{count}} invitaciones en la última hora en esta competición. Podrás enviar más en un rato.",
     "userRateLimited_one": "Ya has enviado {{count}} invitación en la última hora. Podrás enviar más en un rato.",
     "userRateLimited_other": "Ya has enviado {{count}} invitaciones en la última hora. Podrás enviar más en un rato.",
+    "emailDailyLimited_one": "Ya has enviado {{count}} invitación por correo en las últimas 24 horas. A quien aún no tiene cuenta podrás invitarle más tarde.",
+    "emailDailyLimited_other": "Ya has enviado {{count}} invitaciones por correo en las últimas 24 horas. A quien aún no tiene cuenta podrás invitarle más tarde.",
     "teamsFormed": "Los equipos ya están formados: habla con el organizador.",
     "enrollmentDeadlinePassed": "La inscripción está cerrada.",
     "teamsFormedOrganizer": "Con los equipos formados no se invita. Si aún no hay partidos, puedes deshacerlos en la agenda.",

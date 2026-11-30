@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { violacionesDeAccesibilidad } from '../pruebas/violacionesDeAccesibilidad';
 
 /**
  * Las fechas del perfil (FE #710), gemelas de las de editarlo: se leían sin
@@ -72,6 +73,21 @@ const base = {
   created_at: '2026-01-15T10:00:00',
   updated_at: '2026-03-02T10:00:00',
 };
+
+// Accesibilidad (método de auditoría v2): axe sobre el perfil ya pintado
+describe('Profile · accesibilidad', () => {
+  it('AX1: axe no encuentra nada en el perfil', async () => {
+    usuario = {
+      ...base,
+      handicap: 18.2,
+      handicap_updated_at: '2026-09-24T10:00:00',
+    };
+    pintar();
+    await screen.findAllByText('updatedOn 24 de septiembre de 2026');
+
+    expect(await violacionesDeAccesibilidad()).toEqual([]);
+  });
+});
 
 describe('Profile · las fechas (FE #710)', () => {
   it('PR1: con hándicap, sus fechas en el idioma de la app', async () => {

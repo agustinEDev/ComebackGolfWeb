@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "Puntuación de mutación del dominio y del cálculo de la anotación (método de auditoría v2). La lanza un job semanal del CI que no bloquea: ver .github/workflows/mutacion.yml. tsconfigFile apunta a un fichero que no existe a propósito: Stryker reescribe el tsconfig con la API de JavaScript de TypeScript, que TypeScript 7 ya no trae; aquí se muta JS, así que ese paso sobra. dryRunTimeoutMinutes: la primera pasada sin mutar corre los tests de todo lo mutado; en el runner de GitHub no cabe en los 5 minutos por defecto. vitest.pool forks (como Vitest por defecto): en hilos, los tests que cambian TZ con vi.stubEnv no cambian la zona horaria y fallan",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vite.config.js",
+    "related": true,
+    "pool": "forks"
+  },
+  "coverageAnalysis": "perTest",
+  "tsconfigFile": "tsconfig.stryker-no-se-usa.json",
+  "mutate": [
+    "src/domain/**/*.js",
+    "!src/domain/**/*.test.js",
+    "!src/domain/**/__fixtures__/**",
+    "!src/domain/services/contornosDeComunidades.js",
+    "src/utils/casillasDelHoyo.js",
+    "src/utils/golpesDelHoyo.js",
+    "src/utils/golpesPerdidos.js",
+    "src/utils/lecturaDelHoyo.js",
+    "src/utils/scoringOfflineQueue.js"
+  ],
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "htmlReporter": {
+    "fileName": "reports/mutation/mutation.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "thresholds": {
+    "high": 80,
+    "low": 60,
+    "break": null
+  },
+  "concurrency": 2,
+  "timeoutMS": 30000,
+  "dryRunTimeoutMinutes": 60,
+  "tempDirName": ".stryker-tmp"
+}

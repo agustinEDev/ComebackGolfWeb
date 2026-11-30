@@ -79,7 +79,8 @@ const ResetPassword = () => {
   // Estados del token
   // 'unchecked': la API no dijo que el enlace fuera malo (sin conexión, 408, 429,
   // 5xx, una respuesta que no es JSON…); se ofrece reintentar, no pedir otro (FE #785)
-  const [tokenState, setTokenState] = useState('validating'); // 'validating' | 'valid' | 'invalid' | 'unchecked'
+  // 'locked': el backend gastó el enlace al tercer «ya usada» (RESET_LINK_LOCKED)
+  const [tokenState, setTokenState] = useState('validating'); // 'validating' | 'valid' | 'invalid' | 'locked' | 'unchecked'
   const [tokenMessage, setTokenMessage] = useState('');
   const [checkFailure, setCheckFailure] = useState(null); // clave i18n del motivo
   // Cada «Reintentar» lo sube y vuelve a lanzar la comprobación con el mismo token
@@ -91,10 +92,25 @@ const ResetPassword = () => {
     confirmPassword: '',
   });
   const [errors, setErrors] = useState({});
+  // La pantalla del enlace llega tras enviar (no al cargar): su título se lleva el
+  // foco, que estaba en el botón del formulario que desaparece (CodeRabbit en #99)
+  const [trasEnviar, setTrasEnviar] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // Ref para cleanup del timer de navegación (prevenir memory leak)
   const navigationTimerRef = useRef(null);
+
+  // Un error de la API va bajo la nueva contraseña: con el teclado abierto, en el
+  // móvil ese campo queda arriba, fuera de la vista. Al acabar el envío (el campo
+  // ya no está desactivado) se le da el foco, y el móvil lo trae a la vista
+  const nuevaRef = useRef(null);
+  const enfocarLaNuevaRef = useRef(false);
+  useEffect(() => {
+    if (!isLoading && enfocarLaNuevaRef.current) {
+      enfocarLaNuevaRef.current = false;
+      nuevaRef.current?.focus();
+    }
+  }, [isLoading]);
 
   /**
    * Cleanup: limpiar timer de navegación al desmontar
@@ -264,14 +280,19 @@ const ResetPassword = () => {
       // Manejo de errores específicos
       const contrasena = passwordErrorMessage(error, t);
       if (contrasena) {
-        // El backend la rechaza con un código (BE #519): en el idioma de la app
-        customToast.error(contrasena, { duration: 6000 });
+        // El backend la rechaza con un código (BE #519): en el idioma de la app y
+        // bajo su campo; un aviso flotante tapaba el de repetir a 360 px
+        setErrors((prev) => ({ ...prev, newPassword: contrasena }));
+        enfocarLaNuevaRef.current = true;
+      } else if (error.errorCode === 'RESET_LINK_LOCKED') {
+        // Tercer «ya usada» con este enlace: el backend lo gastó (ADR-057). Su
+        // pantalla dice por qué, sin aviso encima que repita lo mismo
+        setTrasEnviar(true);
+        setTokenState('locked');
       } else if (error.errorCode === 'RESET_TOKEN_INVALID') {
         // Por su código (BE #519): el texto va en español («inválido») y buscar
-        // «invalid» en él no lo encontraba nunca
-        customToast.error(t('resetPassword.tokenInvalidMessage'), {
-          duration: 6000,
-        });
+        // «invalid» en él no lo encontraba nunca. Su pantalla ya lo dice
+        setTrasEnviar(true);
         setTokenState('invalid');
         setTokenMessage(t('resetPassword.tokenInvalidMessage'));
       } else if (error.status === 429) {
@@ -329,13 +350,19 @@ const ResetPassword = () => {
   /**
    * UI: Invalid Token State
    */
-  if (tokenState === 'invalid') {
+  if (tokenState === 'invalid' || tokenState === 'locked') {
+    const bloqueado = tokenState === 'locked';
     return (
       <EstadoDeAcceso
         conEntrada
         dibujo="bunker"
-        titulo={t('resetPassword.invalidTokenTitle')}
-        texto={tokenMessage}
+        titulo={t(
+          bloqueado
+            ? 'resetPassword.linkLockedTitle'
+            : 'resetPassword.invalidTokenTitle',
+        )}
+        texto={bloqueado ? t('resetPassword.linkLockedMessage') : tokenMessage}
+        enfocarTitulo={trasEnviar}
       >
         <Link to="/forgot-password" className={ENLACE_PRINCIPAL}>
           {t('resetPassword.requestNewLink')}
@@ -447,6 +474,11 @@ const ResetPassword = () => {
               disabled={isLoading}
               label={t('resetPassword.newPasswordLabel')}
               autoComplete="new-password"
+              ref={nuevaRef}
+              aria-invalid={errors.newPassword ? true : undefined}
+              aria-describedby={
+                errors.newPassword ? 'newPassword-error' : undefined
+              }
               className={`w-full px-4 py-3 rounded-lg border-2 transition-all duration-200 ${
                 errors.newPassword
                   ? 'border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-200'
@@ -461,6 +493,8 @@ const ResetPassword = () => {
 
             {errors.newPassword && (
               <motion.p
+                id="newPassword-error"
+                role="alert"
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="text-red-500 text-xs mt-2 flex items-center gap-1"
@@ -492,6 +526,10 @@ const ResetPassword = () => {
               disabled={isLoading}
               label={t('resetPassword.confirmPasswordLabel')}
               autoComplete="new-password"
+              aria-invalid={errors.confirmPassword ? true : undefined}
+              aria-describedby={
+                errors.confirmPassword ? 'confirmPassword-error' : undefined
+              }
               className={`w-full px-4 py-3 rounded-lg border-2 transition-all duration-200 ${
                 errors.confirmPassword
                   ? 'border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-200'
@@ -501,6 +539,8 @@ const ResetPassword = () => {
 
             {errors.confirmPassword && (
               <motion.p
+                id="confirmPassword-error"
+                role="alert"
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="text-red-500 text-xs mt-2 flex items-center gap-1"

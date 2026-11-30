@@ -29,11 +29,11 @@ const Plegable = ({
       className="group bg-tarjeta border border-contorno rounded-tarjeta p-5"
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 group-open:mb-4 [&::-webkit-details-marker]:hidden">
-        <h3
+        <h2
           className={`flex min-w-0 flex-1 items-center gap-2 font-bold text-tinta ${claseDelTitulo}`}
         >
           {titulo}
-        </h3>
+        </h2>
         <ChevronDown
           aria-hidden="true"
           className="h-5 w-5 flex-none text-tinta-suave transition-transform group-open:rotate-180"
