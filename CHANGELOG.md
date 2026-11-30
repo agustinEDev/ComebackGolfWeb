@@ -7,26 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.97.0] - 2026-11-30
+
+Arreglos de la auditoría v2 (línea base del 29 nov) y de la batería del Kind: errores que se ven
+donde toca en el móvil, restablecer la contraseña con su historial y textos en el idioma de la
+app. Va con el backend 2.83.0, que se despliega antes: los mensajes nuevos dependen de él.
+
 ### Fixed
 
-- **El indicador de fuerza de la contraseña, en el idioma de la app** (restablecer): sus consejos
-  salían siempre en inglés («Excellent!», «Need 3 more characters») y sus niveles siempre en
-  español («Muy fuerte»). Ahora todo va en español o en inglés según la app.
-
-- **Los errores al invitar, dentro de la ventana**: con la ventana de invitar abierta, por qué no
-  se pudo enviar (el tope de correos de hoy, el freno por hora, ya invitado, lista de espera...)
-  sale en rojo justo encima del botón de enviar (desde Amigos, arriba de la lista); un enlace en
-  el mensaje, bajo el mensaje. El aviso de abajo tapaba el botón en el móvil. Lo que cierra la
-  ventana (llena, equipos formados, plazo pasado), volver a invitar desde la lista y lo que
-  responde con la ventana ya cerrada siguen como aviso. Se borra al corregir, cambiar de
+- **Los errores al invitar, dentro de la ventana** (#98): con la ventana de invitar abierta, por
+  qué no se pudo enviar (el tope de correos de hoy, el freno por hora, ya invitado, lista de
+  espera...) sale en rojo justo encima del botón de enviar (desde Amigos, arriba de la lista); un
+  enlace en el mensaje, bajo el mensaje. El aviso de abajo tapaba el botón en el móvil. Lo que
+  cierra la ventana (llena, equipos formados, plazo pasado), volver a invitar desde la lista y lo
+  que responde con la ventana ya cerrada siguen como aviso. Se borra al corregir, cambiar de
   pestaña, volver a enviar o cerrar.
-- **Una sola frase para «contraseña ya usada»**: el perfil y restablecer dicen lo mismo.
-- **Restablecer con una contraseña ya usada** lo dice con su frase y en el idioma de la app (el
-  backend 2.83.0 ya lo rechaza también ahí), bajo el campo de la nueva contraseña, como los demás
-  errores de contraseña que devuelve el backend: el aviso flotante tapaba el campo de repetir en
-  el móvil. Al tercer intento, «Enlace bloqueado» explica por qué (3 contraseñas ya usadas) y
-  manda a pedir otro (`RESET_LINK_LOCKED`). Un enlace que ya no vale va a su pantalla sin el
-  aviso flotante que repetía lo mismo.
+- **Restablecer con una contraseña ya usada** (#98, #99) lo dice con su frase y en el idioma de
+  la app (el backend 2.83.0 ya lo rechaza también ahí), bajo el campo de la nueva contraseña,
+  como los demás errores de contraseña que devuelve el backend: el aviso flotante tapaba el campo
+  de repetir en el móvil. Al tercer intento, «Enlace bloqueado» explica por qué (3 contraseñas ya
+  usadas) y manda a pedir otro (`RESET_LINK_LOCKED`). Un enlace que ya no vale va a su pantalla
+  sin el aviso flotante que repetía lo mismo, y el lector de pantalla anuncia el cambio.
+- **Una sola frase para «contraseña ya usada»** (#98): el perfil y restablecer dicen lo mismo.
+- **El indicador de fuerza de la contraseña, en el idioma de la app** (#104, restablecer): sus
+  consejos salían siempre en inglés («Excellent!», «Need 3 more characters») y sus niveles
+  siempre en español («Muy fuerte»).
+- **Tope de correos de invitación** (#97): el error `INVITATION_EMAIL_DAILY_LIMIT` del backend
+  2.83.0 tiene su propio mensaje, en español e inglés.
+- **Ficha de la competición**: los encabezados ya no saltan de h1 a h3 (lo encontró axe, #93). Sin
+  cambio visual.
+
+### Security
+
+- **Sentry sin el id de la cuenta ni el navegador en las sesiones** (#97): la política de
+  privacidad solo habla de errores. Se sigue midiendo el porcentaje de sesiones sin fallos.
+- **`qs` parcheado** (V-18, #97): dos alertas de Dependabot, solo en herramientas de desarrollo.
+
+### Changed
+
+- **Portada más rápida** (V-11, #97): la textura de fondo pasa de un JPEG de 489 KB a un WebP de
+  88 KB.
+- **Pruebas**: comprobación de accesibilidad con axe en seis pantallas y prueba de mutación
+  semanal, sin bloquear (#93, #94, #95, #96).
 
 ## [2.96.2] - 2026-11-28
 
