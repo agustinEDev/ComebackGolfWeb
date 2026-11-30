@@ -141,6 +141,12 @@ describe('ResetPassword · enlace caducado o inválido (FE #775)', () => {
       screen.getByText('resetPassword.requestNewLink'),
     ).toBeInTheDocument();
     expect(document.querySelector('input[type="password"]')).toBeNull();
+    // Al cargar no sustituye a nada: el título no se lleva el foco (solo tras enviar)
+    expect(
+      screen
+        .getByRole('heading', { name: 'resetPassword.invalidTokenTitle' })
+        .hasAttribute('tabindex'),
+    ).toBe(false);
   });
 
   it('L2: valid:true enseña el formulario', async () => {

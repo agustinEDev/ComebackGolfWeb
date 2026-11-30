@@ -18,8 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   pestaña, volver a enviar o cerrar.
 - **Una sola frase para «contraseña ya usada»**: el perfil y restablecer dicen lo mismo.
 - **Restablecer con una contraseña ya usada** lo dice con su frase y en el idioma de la app (el
-  backend 2.83.0 ya lo rechaza también ahí). Al tercer intento el enlace deja de valer y la
-  pantalla manda a pedir otro.
+  backend 2.83.0 ya lo rechaza también ahí), bajo el campo de la nueva contraseña, como los demás
+  errores de contraseña que devuelve el backend: el aviso flotante tapaba el campo de repetir en
+  el móvil. Al tercer intento, «Enlace bloqueado» explica por qué (3 contraseñas ya usadas) y
+  manda a pedir otro (`RESET_LINK_LOCKED`). Un enlace que ya no vale va a su pantalla sin el
+  aviso flotante que repetía lo mismo.
 
 ## [2.96.2] - 2026-11-28
 

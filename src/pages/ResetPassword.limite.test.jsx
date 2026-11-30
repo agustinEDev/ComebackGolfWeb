@@ -89,12 +89,11 @@ describe('ResetPassword · demasiados intentos', () => {
 
     await enviarContrasena();
 
+    // Bajo su campo, sin aviso flotante (ResetPassword.yaUsada.test.jsx)
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith(
-        'validation.passwordCommon',
-        expect.anything(),
-      ),
+      expect(document.body.textContent).toContain('validation.passwordCommon'),
     );
+    expect(toastError).not.toHaveBeenCalled();
   });
 
   it('BE #519: un token inválido se reconoce por su código, no por el texto en inglés', async () => {
@@ -107,17 +106,15 @@ describe('ResetPassword · demasiados intentos', () => {
 
     await enviarContrasena();
 
-    await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith(
-        'resetPassword.tokenInvalidMessage',
-        expect.anything(),
-      ),
-    );
-    // Y la pantalla pasa a la de enlace inválido, en vez de dejar el formulario
+    // La pantalla pasa a la de enlace inválido, en vez de dejar el formulario (y sin
+    // aviso flotante encima: ResetPassword.yaUsada.test.jsx)
     await waitFor(() =>
       expect(document.body.textContent).toContain(
         'resetPassword.invalidTokenTitle',
       ),
+    );
+    expect(document.body.textContent).toContain(
+      'resetPassword.tokenInvalidMessage',
     );
   });
 
