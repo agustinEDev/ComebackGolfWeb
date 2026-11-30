@@ -48,19 +48,33 @@ vi.mock('../../hooks/useUserRoles', () => ({
 }));
 vi.mock('../../components/layout/HeaderAuth', () => ({ default: () => null }));
 // El modal de enviar, reducido a lo que importa aquí: dispara el envío
-vi.mock('../../components/invitation/SendInvitationModal', () => ({
-  default: ({ isOpen, onSendByUserId, onSend }) =>
-    isOpen ? (
+vi.mock('../../components/invitation/SendInvitationModal', async () => {
+  const { useState } = await import('react');
+  // Como la de verdad: dice dentro lo que la pantalla devuelve ({texto})
+  const Ventana = ({ isOpen, onSendByUserId, onSend, onClose }) => {
+    const [dicho, setDicho] = useState('');
+    if (!isOpen) return null;
+    const envia = async (envio) => {
+      const resultado = await envio();
+      setDicho(
+        resultado && typeof resultado === 'object' ? resultado.texto : '',
+      );
+    };
+    return (
       <>
-        <button onClick={() => onSendByUserId('u-9', null)}>
+        {dicho && <p role="alert">{dicho}</p>}
+        <button onClick={onClose}>cerrar la ventana</button>
+        <button onClick={() => envia(() => onSendByUserId('u-9', null))}>
           enviar a u-9
         </button>
-        <button onClick={() => onSend('nuevo@test.com', null)}>
+        <button onClick={() => envia(() => onSend('nuevo@test.com', null))}>
           enviar por correo
         </button>
       </>
-    ) : null,
-}));
+    );
+  };
+  return { default: Ventana };
+});
 
 const mockDetalle = vi.fn();
 const mockLista = vi.fn();
@@ -391,11 +405,12 @@ describe('InvitationsPage · lo que se dice tras probar en el Kind', () => {
     fireEvent.click(await screen.findByText('creator.sendNew'));
     fireEvent.click(await screen.findByText('enviar a u-9'));
 
-    await waitFor(() =>
-      expect(customToast.error).toHaveBeenCalledWith(
-        'errors.rateLimited {"count":12}',
-      ),
+    // Dentro de la ventana, que sigue abierta: un aviso abajo tapaba el botón
+    // de enviar a 360 px (batería del Kind antes de la v2.97.0)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'errors.rateLimited {"count":12}',
     );
+    expect(customToast.error).not.toHaveBeenCalled();
   });
 
   it('H4 (auditoría v2, V-01): sin correos de hoy, invitar a quien no tiene cuenta lo dice con su frase', async () => {
@@ -410,11 +425,12 @@ describe('InvitationsPage · lo que se dice tras probar en el Kind', () => {
     fireEvent.click(await screen.findByText('creator.sendNew'));
     fireEvent.click(await screen.findByText('enviar por correo'));
 
-    await waitFor(() =>
-      expect(customToast.error).toHaveBeenCalledWith(
-        'errors.emailDailyLimited {"count":50}',
-      ),
+    // Dentro de la ventana, que sigue abierta: un aviso abajo tapaba el botón
+    // de enviar a 360 px (batería del Kind antes de la v2.97.0)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'errors.emailDailyLimited {"count":50}',
     );
+    expect(customToast.error).not.toHaveBeenCalled();
   });
 
   it('H3: el tope por organizador (todas sus competiciones) se dice con su frase (C7)', async () => {
@@ -428,11 +444,12 @@ describe('InvitationsPage · lo que se dice tras probar en el Kind', () => {
     pinta();
     fireEvent.click(await screen.findByText('creator.sendNew'));
     fireEvent.click(await screen.findByText('enviar a u-9'));
-    await waitFor(() =>
-      expect(customToast.error).toHaveBeenCalledWith(
-        'errors.userRateLimited {"count":30}',
-      ),
+    // Dentro de la ventana, que sigue abierta: un aviso abajo tapaba el botón
+    // de enviar a 360 px (batería del Kind antes de la v2.97.0)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'errors.userRateLimited {"count":30}',
     );
+    expect(customToast.error).not.toHaveBeenCalled();
   });
 
   it('H2: igual al invitar por correo', async () => {
@@ -441,11 +458,12 @@ describe('InvitationsPage · lo que se dice tras probar en el Kind', () => {
     fireEvent.click(await screen.findByText('creator.sendNew'));
     fireEvent.click(await screen.findByText('enviar por correo'));
 
-    await waitFor(() =>
-      expect(customToast.error).toHaveBeenCalledWith(
-        'errors.rateLimited {"count":12}',
-      ),
+    // Dentro de la ventana, que sigue abierta: un aviso abajo tapaba el botón
+    // de enviar a 360 px (batería del Kind antes de la v2.97.0)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'errors.rateLimited {"count":12}',
     );
+    expect(customToast.error).not.toHaveBeenCalled();
   });
 
   // CodeRabbit en la #821: sin número no se dice «has enviado  invitaciones»
@@ -461,9 +479,12 @@ describe('InvitationsPage · lo que se dice tras probar en el Kind', () => {
     fireEvent.click(await screen.findByText('creator.sendNew'));
     fireEvent.click(await screen.findByText('enviar a u-9'));
 
-    await waitFor(() =>
-      expect(customToast.error).toHaveBeenCalledWith('errors.failedToSend'),
+    // Dentro de la ventana, que sigue abierta: un aviso abajo tapaba el botón
+    // de enviar a 360 px (batería del Kind antes de la v2.97.0)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'errors.failedToSend',
     );
+    expect(customToast.error).not.toHaveBeenCalled();
   });
 
   it('H3: un 429 sin código sigue con el mensaje de siempre', async () => {
@@ -477,11 +498,12 @@ describe('InvitationsPage · lo que se dice tras probar en el Kind', () => {
     fireEvent.click(await screen.findByText('creator.sendNew'));
     fireEvent.click(await screen.findByText('enviar a u-9'));
 
-    await waitFor(() =>
-      expect(customToast.error).toHaveBeenCalledWith(
-        'Demasiados intentos seguidos',
-      ),
+    // Dentro de la ventana, que sigue abierta: un aviso abajo tapaba el botón
+    // de enviar a 360 px (batería del Kind antes de la v2.97.0)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Demasiados intentos seguidos',
     );
+    expect(customToast.error).not.toHaveBeenCalled();
   });
 
   // En el móvil el aviso se metía al lado del subtítulo y los dos quedaban en

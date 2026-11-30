@@ -460,11 +460,12 @@ describe('InvitationsPage', () => {
       fireEvent.click(await screen.findByText('creator.sendNew'));
       fireEvent.click(await screen.findByTestId('invite-friend-u-1'));
 
-      await waitFor(() =>
-        expect(customToast.error).toHaveBeenCalledWith(
-          'errors.duplicateInvitation',
-        ),
+      // Dentro de la ventana, que sigue abierta: un aviso abajo tapaba el botón
+      // de enviar a 360 px (batería del Kind antes de la v2.97.0)
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'errors.duplicateInvitation',
       );
+      expect(customToast.error).not.toHaveBeenCalled();
     });
 
     it('V7: si falla el refresco silencioso, no se echa a nadie de la pantalla', async () => {

@@ -399,6 +399,8 @@ describe('validation utilities', () => {
       ['PASSWORD_NO_DIGIT', 'validation.passwordWeak'],
       ['PASSWORD_NO_SYMBOL', 'validation.passwordNoSymbol'],
       ['PASSWORD_TOO_COMMON', 'validation.passwordCommon'],
+      // También al restablecer desde el correo (ADR-057 del backend)
+      ['PASSWORD_REUSED', 'validation.passwordReused'],
     ])('%s se dice con %s', (codigo, clave) => {
       expect(passwordErrorTranslation(codigo).key).toBe(clave);
     });

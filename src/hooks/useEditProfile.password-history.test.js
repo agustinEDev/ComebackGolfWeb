@@ -112,7 +112,7 @@ describe('useEditProfile - Password History', () => {
 
       // Verify error toast was called with specific password history message
       expect(customToast.error).toHaveBeenCalledWith(
-        'toasts.passwordReused',
+        'validation.passwordReused',
         expect.objectContaining({
           duration: 8000,
           icon: '🔑',
@@ -151,7 +151,7 @@ describe('useEditProfile - Password History', () => {
       });
 
       expect(customToast.error).toHaveBeenCalledWith(
-        'toasts.passwordReused',
+        'validation.passwordReused',
         expect.objectContaining({
           duration: 8000,
           icon: '🔑',

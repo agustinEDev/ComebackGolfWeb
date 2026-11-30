@@ -48,6 +48,8 @@ const PASSWORD_ERROR_KEYS = {
   PASSWORD_NO_DIGIT: { key: 'validation.passwordWeak' },
   PASSWORD_NO_SYMBOL: { key: 'validation.passwordNoSymbol' },
   PASSWORD_TOO_COMMON: { key: 'validation.passwordCommon' },
+  // Una de las últimas: también al restablecer desde el correo (ADR-057 del backend)
+  PASSWORD_REUSED: { key: 'validation.passwordReused' },
 };
 
 /**
