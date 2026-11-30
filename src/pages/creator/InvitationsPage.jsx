@@ -169,6 +169,8 @@ const InvitationsPage = () => {
   const sinVerificar = copiaSinVerificar || faltaVerificar;
   const [statusFilter, setStatusFilter] = useState('');
   const [showSendModal, setShowSendModal] = useState(false);
+  // El error del último envío, dentro de la ventana (no un aviso que la tape)
+  const [errorDelEnvio, setErrorDelEnvio] = useState('');
   // La invitación que se va a retirar, a la espera de confirmarlo (FE #724)
   const [retirando, setRetirando] = useState(null);
   const [retirandoEnCurso, setRetirandoEnCurso] = useState(false);
@@ -343,6 +345,14 @@ const InvitationsPage = () => {
     };
   }, [user?.id, id, invitations, hayReinvitables]);
 
+  // Lo que se dice si no se pudo invitar y la ventana sigue abierta: dentro de ella,
+  // bajo las pestañas. Un aviso abajo tapaba el botón de enviar a 360 px (batería
+  // del Kind antes de la v2.97.0). Los que cierran la ventana siguen como aviso
+  const diAbierta = (mensaje) => {
+    if (showSendModal) setErrorDelEnvio(mensaje);
+    else customToast.error(mensaje);
+  };
+
   // Lo que se dice si no se pudo invitar, por id o por correo
   const avisarDelEnvioFallido = (error) => {
     if (error?.errorCode === 'EMAIL_NOT_VERIFIED') {
@@ -373,12 +383,12 @@ const InvitationsPage = () => {
       // Un enlace en el mensaje (SB-05): el modal ya lo frena; si el servidor
       // lo ve antes, el mismo texto y el modal sigue abierto para corregirlo
     } else if (error?.errorCode === 'MESSAGE_HAS_LINK') {
-      customToast.error(t('errors.messageHasLink'));
+      diAbierta(t('errors.messageHasLink'));
     } else if (error?.errorCode === 'DRAFT_IN_PROGRESS') {
-      customToast.error(t('errors.draftInProgress'));
+      diAbierta(t('errors.draftInProgress'));
       // Ya tiene una en lista de espera: su texto, no «ya estaba invitado»
     } else if (error?.errorCode === 'INVITATION_ON_HOLD_EXISTS') {
-      customToast.error(t('errors.onHoldExists'));
+      diAbierta(t('errors.onHoldExists'));
       // El freno por hora de la competición: con cuántas admite, y no el «espera
       // un minuto» del 429 general, que es de otro límite (probado en el Kind)
     } else if (
@@ -395,16 +405,16 @@ const InvitationsPage = () => {
         INVITATION_EMAIL_DAILY_LIMIT: 'errors.emailDailyLimited',
       };
       const frase = frases[error.errorCode] ?? 'errors.rateLimited';
-      customToast.error(
+      diAbierta(
         Number.isFinite(limite)
           ? t(frase, { count: limite })
           : t('errors.failedToSend'),
       );
       // Por el estado: el texto del servidor no lleva «409» (revisión local)
     } else if (error?.status === 409) {
-      customToast.error(t('errors.duplicateInvitation'));
+      diAbierta(t('errors.duplicateInvitation'));
     } else {
-      customToast.error(mensajeDelError(error, t('errors.failedToSend')));
+      diAbierta(mensajeDelError(error, t('errors.failedToSend')));
     }
   };
 
@@ -421,6 +431,7 @@ const InvitationsPage = () => {
       return false;
     }
     setIsProcessing(true);
+    setErrorDelEnvio('');
     try {
       await sendInvitationByEmailUseCase.execute(id, email, personalMessage);
       customToast.success(t('success.sent'));
@@ -453,6 +464,7 @@ const InvitationsPage = () => {
       return false;
     }
     setIsProcessing(true);
+    setErrorDelEnvio('');
     try {
       await sendInvitationUseCase.execute(id, userId, personalMessage);
       customToast.success(t('success.sent'));
@@ -762,8 +774,13 @@ const InvitationsPage = () => {
       {/* Send Modal */}
       <SendInvitationModal
         isOpen={showSendModal && sePuedeInvitar && !lleno && !equiposFormados}
-        onClose={() => setShowSendModal(false)}
+        onClose={() => {
+          setShowSendModal(false);
+          setErrorDelEnvio('');
+        }}
         onSend={handleSendInvitation}
+        errorDelEnvio={errorDelEnvio}
+        onCorrige={() => setErrorDelEnvio('')}
         onSendByUserId={handleSendByUserId}
         onSearchUsers={handleSearchUsers}
         isProcessing={isProcessing}

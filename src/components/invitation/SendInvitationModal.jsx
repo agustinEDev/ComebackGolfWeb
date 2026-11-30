@@ -39,6 +39,9 @@ const SendInvitationModalContent = ({
   cargandoAmigos = false,
   falloAlCargarAmigos = false,
   falloAlComprobarSituacion = false,
+  // Por qué no se pudo enviar (lo dice la pantalla), y cómo borrarlo al corregir
+  errorDelEnvio = '',
+  onCorrige = () => {},
 }) => {
   // Se abre por amigos: invitar a una competición es, casi siempre, invitar a
   // los de siempre. Buscar y correo quedan para quien todavía no lo es
@@ -378,6 +381,7 @@ const SendInvitationModalContent = ({
     setActiveTab(tab);
     setError('');
     setErrorDelMensaje('');
+    onCorrige();
     // El mensaje personal se escribe en las pestañas de búsqueda y correo, y no
     // se ve desde la de amigos: conservarlo enviaría, sin decirlo, un texto que
     // el organizador no tiene delante. Se limpia al cambiar
@@ -477,6 +481,18 @@ const SendInvitationModalContent = ({
               `flex-1 px-4 py-2.5 ${claseDePestana(abierta)}`
             }
           />
+
+          {/* Dentro de la ventana y bajo las pestañas, valga para la que valga:
+              un aviso abajo tapaba el botón de enviar a 360 px */}
+          {errorDelEnvio && (
+            <p
+              role="alert"
+              className="mx-4 mt-4 text-sm text-error"
+              data-testid="error-del-envio"
+            >
+              {errorDelEnvio}
+            </p>
+          )}
 
           {/* Amigos: la lista, sin teclear ni esperar a nada */}
           <PanelDePestana id="friends" className="p-4">
@@ -806,6 +822,7 @@ const SendInvitationModalContent = ({
                 onChange={(e) => {
                   setEmail(e.target.value);
                   setError('');
+                  onCorrige();
                 }}
                 placeholder={t('send.emailPlaceholder')}
                 disabled={isProcessing}
@@ -889,6 +906,8 @@ const SendInvitationModal = ({
   cargandoAmigos,
   falloAlCargarAmigos,
   falloAlComprobarSituacion,
+  errorDelEnvio,
+  onCorrige,
 }) => {
   if (!isOpen) return null;
   return (
@@ -905,6 +924,8 @@ const SendInvitationModal = ({
       cargandoAmigos={cargandoAmigos}
       falloAlCargarAmigos={falloAlCargarAmigos}
       falloAlComprobarSituacion={falloAlComprobarSituacion}
+      errorDelEnvio={errorDelEnvio}
+      onCorrige={onCorrige}
     />
   );
 };

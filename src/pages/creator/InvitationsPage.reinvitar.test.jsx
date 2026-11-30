@@ -59,9 +59,10 @@ vi.mock('../../hooks/useUserRoles', () => ({
 vi.mock('../../components/layout/HeaderAuth', () => ({ default: () => null }));
 // El modal de enviar, reducido a lo que importa aquí: dispara el envío
 vi.mock('../../components/invitation/SendInvitationModal', () => ({
-  default: ({ isOpen, onSendByUserId, onSend }) =>
+  default: ({ isOpen, onSendByUserId, onSend, errorDelEnvio }) =>
     isOpen ? (
       <>
+        {errorDelEnvio && <p role="alert">{errorDelEnvio}</p>}
         <button onClick={() => onSendByUserId('u-9', null)}>
           enviar a u-9
         </button>

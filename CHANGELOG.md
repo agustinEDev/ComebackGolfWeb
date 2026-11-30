@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Los errores al invitar, dentro de la ventana**: con la ventana de invitar abierta, por qué no
+  se pudo enviar (el tope de correos de hoy, el freno por hora, ya invitado, lista de espera...)
+  sale bajo las pestañas, en rojo. El aviso de abajo tapaba el botón de enviar en el móvil. Lo
+  que cierra la ventana (llena, equipos formados, plazo pasado) sigue como aviso. Se borra al
+  corregir el correo, cambiar de pestaña, volver a enviar o cerrar.
+- **Restablecer con una contraseña ya usada** lo dice con su frase y en el idioma de la app (el
+  backend 2.83.0 ya lo rechaza también ahí). Al tercer intento el enlace deja de valer y la
+  pantalla manda a pedir otro.
+
 ## [2.96.2] - 2026-11-28
 
 Mantenimiento: dependencias al día, dos huecos pequeños del control de acceso y limpieza tras el
