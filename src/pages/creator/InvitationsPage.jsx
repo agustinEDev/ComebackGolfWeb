@@ -171,6 +171,10 @@ const InvitationsPage = () => {
   const [showSendModal, setShowSendModal] = useState(false);
   // El error del último envío, dentro de la ventana (no un aviso que la tape)
   const [errorDelEnvio, setErrorDelEnvio] = useState('');
+  // Si la ventana está abierta DE VERDAD ahora: el envío puede acabar después de
+  // cerrarla (mientras se confirma la verificación), y el `showSendModal` que vio
+  // al empezar ya no vale (revisión local)
+  const ventanaAbiertaRef = useRef(false);
   // La invitación que se va a retirar, a la espera de confirmarlo (FE #724)
   const [retirando, setRetirando] = useState(null);
   const [retirandoEnCurso, setRetirandoEnCurso] = useState(false);
@@ -349,7 +353,7 @@ const InvitationsPage = () => {
   // bajo las pestañas. Un aviso abajo tapaba el botón de enviar a 360 px (batería
   // del Kind antes de la v2.97.0). Los que cierran la ventana siguen como aviso
   const diAbierta = (mensaje) => {
-    if (showSendModal) setErrorDelEnvio(mensaje);
+    if (ventanaAbiertaRef.current) setErrorDelEnvio(mensaje);
     else customToast.error(mensaje);
   };
 
@@ -559,6 +563,14 @@ const InvitationsPage = () => {
   // Formados, los equipos quedan así: para que entre alguien se deshacen en la
   // agenda, y el servidor rechaza invitar (29-30 oct 2026)
   const equiposFormados = Boolean(competition?.teamsAssigned);
+  // La ventana, abierta de verdad: también se oculta sola si la competición deja de
+  // admitir invitaciones. Solo pasa tras una recarga, que solo hay tras un envío que
+  // sale bien (y ese ya borró el error al empezar): no se queda ninguno colgado
+  const ventanaAbierta =
+    showSendModal && sePuedeInvitar && !lleno && !equiposFormados;
+  useEffect(() => {
+    ventanaAbiertaRef.current = ventanaAbierta;
+  }, [ventanaAbierta]);
   // A quién se le ofrece volver a invitar (R1-R3): cerrada, con sitio, y ni
   // dentro ni con otra pendiente
   const puedeReinvitar = (invitation) =>
@@ -773,7 +785,7 @@ const InvitationsPage = () => {
 
       {/* Send Modal */}
       <SendInvitationModal
-        isOpen={showSendModal && sePuedeInvitar && !lleno && !equiposFormados}
+        isOpen={ventanaAbierta}
         onClose={() => {
           setShowSendModal(false);
           setErrorDelEnvio('');

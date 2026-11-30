@@ -45,6 +45,12 @@ const SendInvitationModalContent = ({
 }) => {
   // Se abre por amigos: invitar a una competición es, casi siempre, invitar a
   // los de siempre. Buscar y correo quedan para quien todavía no lo es
+  // La última `onCorrige`, para el teclado: el efecto que lo escucha no se vuelve a
+  // montar cada vez que la pantalla pinta
+  const onCorrigeRef = useRef(onCorrige);
+  useEffect(() => {
+    onCorrigeRef.current = onCorrige;
+  }, [onCorrige]);
   const [activeTab, setActiveTab] = useState('friends');
   const [email, setEmail] = useState('');
   const [personalMessage, setPersonalMessage] = useState('');
@@ -244,6 +250,7 @@ const SendInvitationModalContent = ({
           cambiaLaBusqueda('');
           openDropdown(false);
           setError('');
+          onCorrigeRef.current();
         }
       }
     };
@@ -370,6 +377,7 @@ const SendInvitationModalContent = ({
     cambiaLaBusqueda('');
     openDropdown(false);
     setError('');
+    onCorrige();
   };
 
   const handleClearUser = () => {
@@ -618,6 +626,7 @@ const SendInvitationModalContent = ({
                       onChange={(e) => {
                         cambiaLaBusqueda(e.target.value);
                         setError('');
+                        onCorrige();
                       }}
                       placeholder={t('send.searchPlaceholder')}
                       disabled={isProcessing}
@@ -758,6 +767,7 @@ const SendInvitationModalContent = ({
                 onChange={(e) => {
                   setPersonalMessage(e.target.value);
                   setErrorDelMensaje('');
+                  onCorrige();
                 }}
                 placeholder={t('send.personalMessagePlaceholder')}
                 disabled={isProcessing}
@@ -845,6 +855,7 @@ const SendInvitationModalContent = ({
                 onChange={(e) => {
                   setPersonalMessage(e.target.value);
                   setErrorDelMensaje('');
+                  onCorrige();
                 }}
                 placeholder={t('send.personalMessagePlaceholder')}
                 disabled={isProcessing}
