@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **El indicador de fuerza de la contraseña, en el idioma de la app** (restablecer): sus consejos
+  salían siempre en inglés («Excellent!», «Need 3 more characters») y sus niveles siempre en
+  español («Muy fuerte»). Ahora todo va en español o en inglés según la app.
+
 - **Los errores al invitar, dentro de la ventana**: con la ventana de invitar abierta, por qué no
   se pudo enviar (el tope de correos de hoy, el freno por hora, ya invitado, lista de espera...)
   sale en rojo justo encima del botón de enviar (desde Amigos, arriba de la lista); un enlace en

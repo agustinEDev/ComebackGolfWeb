@@ -88,7 +88,9 @@ export const passwordErrorMessage = (error, t) => {
  * Optimized for visual indicator component
  * Updated for v1.8.0: Passwords <12 chars cannot reach green/blue (score 3-4)
  * @param {string} password - Password to validate
- * @returns {Object} - { score: number (0-4), feedback: string }
+ * @returns {{score: number, feedback: string, feedbackOptions?: {count: number}}}
+ *   `feedback` es una clave de i18n del bloque `auth` (quien la pinte, con
+ *   `ns: 'auth'`), vacía si no hay consejo; con `feedbackOptions` cuando lleva número
  */
 export const validatePasswordStrength = (password) => {
   if (!password) {
@@ -110,8 +112,12 @@ export const validatePasswordStrength = (password) => {
     // Score capped at 2 (yellow) for passwords <12 chars
     if (length >= 8) score = 1;
     if (length >= 10) score = 2; // Slightly better if approaching 12
-    feedback = `Need ${12 - length} more character${12 - length !== 1 ? 's' : ''}`;
-    return { score, feedback };
+    // Claves de i18n (auth): el indicador las traduce
+    return {
+      score,
+      feedback: 'passwordStrength.needMoreChars',
+      feedbackOptions: { count: 12 - length },
+    };
   }
 
   // For passwords >= 12 chars, calculate full score
@@ -123,7 +129,7 @@ export const validatePasswordStrength = (password) => {
   if (hasSpecialChar) score++;
 
   // Cap at 4. La máxima solo para lo que el formulario va a aceptar: sin
-  // símbolo el indicador salía «Excellent!» en verde y al enviar se rechazaba
+  // símbolo el indicador salía «excelente» en verde y al enviar se rechazaba
   score = Math.min(score, validatePassword(password).isValid ? 4 : 3);
 
   // Demasiado larga: la lista de requisitos ya marca la longitud; el consejo de
@@ -134,11 +140,11 @@ export const validatePasswordStrength = (password) => {
 
   // Generate feedback for valid passwords (>= 12 chars)
   if (score === 2) {
-    feedback = 'Add uppercase, lowercase, and numbers';
+    feedback = 'passwordStrength.addMixed';
   } else if (score === 3) {
-    feedback = 'Good! Add special characters';
+    feedback = 'passwordStrength.addSymbols';
   } else if (score === 4) {
-    feedback = 'Excellent!';
+    feedback = 'passwordStrength.excellent';
   }
 
   return { score, feedback };
