@@ -79,7 +79,8 @@ const ResetPassword = () => {
   // Estados del token
   // 'unchecked': la API no dijo que el enlace fuera malo (sin conexión, 408, 429,
   // 5xx, una respuesta que no es JSON…); se ofrece reintentar, no pedir otro (FE #785)
-  const [tokenState, setTokenState] = useState('validating'); // 'validating' | 'valid' | 'invalid' | 'unchecked'
+  // 'locked': el backend gastó el enlace al tercer «ya usada» (RESET_LINK_LOCKED)
+  const [tokenState, setTokenState] = useState('validating'); // 'validating' | 'valid' | 'invalid' | 'locked' | 'unchecked'
   const [tokenMessage, setTokenMessage] = useState('');
   const [checkFailure, setCheckFailure] = useState(null); // clave i18n del motivo
   // Cada «Reintentar» lo sube y vuelve a lanzar la comprobación con el mismo token
@@ -264,14 +265,16 @@ const ResetPassword = () => {
       // Manejo de errores específicos
       const contrasena = passwordErrorMessage(error, t);
       if (contrasena) {
-        // El backend la rechaza con un código (BE #519): en el idioma de la app
-        customToast.error(contrasena, { duration: 6000 });
+        // El backend la rechaza con un código (BE #519): en el idioma de la app y
+        // bajo su campo; un aviso flotante tapaba el de repetir a 360 px
+        setErrors((prev) => ({ ...prev, newPassword: contrasena }));
+      } else if (error.errorCode === 'RESET_LINK_LOCKED') {
+        // Tercer «ya usada» con este enlace: el backend lo gastó (ADR-057). Su
+        // pantalla dice por qué, sin aviso encima que repita lo mismo
+        setTokenState('locked');
       } else if (error.errorCode === 'RESET_TOKEN_INVALID') {
         // Por su código (BE #519): el texto va en español («inválido») y buscar
-        // «invalid» en él no lo encontraba nunca
-        customToast.error(t('resetPassword.tokenInvalidMessage'), {
-          duration: 6000,
-        });
+        // «invalid» en él no lo encontraba nunca. Su pantalla ya lo dice
         setTokenState('invalid');
         setTokenMessage(t('resetPassword.tokenInvalidMessage'));
       } else if (error.status === 429) {
@@ -329,13 +332,18 @@ const ResetPassword = () => {
   /**
    * UI: Invalid Token State
    */
-  if (tokenState === 'invalid') {
+  if (tokenState === 'invalid' || tokenState === 'locked') {
+    const bloqueado = tokenState === 'locked';
     return (
       <EstadoDeAcceso
         conEntrada
         dibujo="bunker"
-        titulo={t('resetPassword.invalidTokenTitle')}
-        texto={tokenMessage}
+        titulo={t(
+          bloqueado
+            ? 'resetPassword.linkLockedTitle'
+            : 'resetPassword.invalidTokenTitle',
+        )}
+        texto={bloqueado ? t('resetPassword.linkLockedMessage') : tokenMessage}
       >
         <Link to="/forgot-password" className={ENLACE_PRINCIPAL}>
           {t('resetPassword.requestNewLink')}
@@ -461,6 +469,7 @@ const ResetPassword = () => {
 
             {errors.newPassword && (
               <motion.p
+                role="alert"
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="text-red-500 text-xs mt-2 flex items-center gap-1"
