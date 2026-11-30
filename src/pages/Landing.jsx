@@ -58,13 +58,13 @@ const Landing = () => {
   // silencio.
   const tipoDeNavegacion = useNavigationType();
   const esElArranque = ARRANCO_EN_LA_PORTADA && tipoDeNavegacion === 'POP';
-  // Arrancando la aplicacion instalada, esta pantalla no se pinta: manda al
-  // formulario. Hay que saberlo ANTES del aviso a la cortina
+  // Arrancando la aplicacion instalada, esta pantalla no se pinta: manda a la
+  // portada de las apps (/start). Hay que saberlo ANTES del aviso a la cortina
   const vaAlAcceso = esAplicacionInstalada && esElArranque;
   const comprobandoSesion = useRedirectIfAuthenticated({
     enabled: esAplicacionInstalada && esElArranque,
     // Igual que `/start`: sin este, un arranque sin cobertura agotaba aqui los
-    // cinco segundos de la comprobacion, redirigia al formulario y alli se
+    // cinco segundos de la comprobacion, redirigia a /start y alli se
     // gastaban otros cinco. Diez segundos para entrar a anotar en el campo
     entrarSinRed: true,
   });
@@ -116,7 +116,7 @@ const Landing = () => {
     return <FullScreenLoader />;
   }
 
-  // Arrancando la aplicacion instalada, al formulario y no a la portada. Los
+  // Arrancando la aplicacion instalada, a la portada de las apps y no a esta. Los
   // iconos anteriores a FE #465 abren por aqui —iOS guarda la URL al crear el
   // acceso directo y no la cambia al cambiar el manifiesto—, asi que quien no
   // tenga sesion se quedaba mirando la pagina de marketing al abrir SU

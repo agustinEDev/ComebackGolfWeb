@@ -28,6 +28,12 @@ vi.mock('framer-motion', () => ({
   ),
 }));
 
+let instalada = false;
+vi.mock('../../hooks/useStandalone', () => ({
+  useStandalone: () => instalada,
+  detectStandalone: () => instalada,
+}));
+
 const { default: MarcoDeAcceso } = await import('./MarcoDeAcceso');
 
 // Iconos de línea: componentes, como los de lucide
@@ -113,6 +119,23 @@ describe('MarcoDeAcceso', () => {
     expect(volver.getAttribute('href')).toBe('/');
     expect(volver.querySelector('svg')).toBeTruthy();
     expect(screen.getByTestId('tarjeta').nextSibling).toBe(volver);
+  });
+
+  it('M14: dentro de una app, el logo y «Volver» llevan a su portada (/start)', () => {
+    // En el navegador «Volver» lleva a la portada web; dentro de las apps esa es
+    // la pantalla de marketing, y la suya es /start. Sin esto, «Entrar con
+    // correo» y «Volver al inicio» dejaban dentro de la app la portada web
+    instalada = true;
+    try {
+      abrir({ textoDeVolver: 'Volver al inicio' });
+      const destinos = [
+        ...screen.getAllByRole('link', { name: /Comeback Golf/ }),
+        screen.getByText('Volver al inicio').closest('a'),
+      ].map((a) => a.getAttribute('href'));
+      expect(destinos).toEqual(['/start', '/start', '/start']);
+    } finally {
+      instalada = false;
+    }
   });
 
   it('M7: sin texto de volver no hay enlace tras la tarjeta', () => {

@@ -5,12 +5,12 @@ import { useStandalone } from '../hooks/useStandalone';
 import { useRedirectIfAuthenticated } from '../hooks/useRedirectIfAuthenticated';
 import GoogleSignInButton from '../components/ui/GoogleSignInButton';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
-import BrandMark, { Wordmark } from '../components/ui/BrandMark';
+import { Wordmark } from '../components/ui/BrandMark';
+import { marcaDeAguaDelMonograma } from '../utils/marcaDeAgua';
 import {
-  PRINCIPAL,
-  SECUNDARIO,
-  AL_PULSAR_ENLACE,
-} from '../components/ui/clasesDeBoton';
+  ENLACE_PRINCIPAL,
+  ENLACE_SECUNDARIO,
+} from '../components/auth/clasesDeAcceso';
 import { laPantallaEstaLista } from '../utils/cortinaDeArranque';
 
 /**
@@ -23,10 +23,11 @@ import { laPantallaEstaLista } from '../utils/cortinaDeArranque';
  * compartido y luego pulsaba el logo, y quien volvia atras desde el panel—.
  * Aqui no hay nada que adivinar: a esta pantalla solo se llega arrancando.
  *
- * Con sesion se va al panel. Sin ella se entra, que es lo que uno espera de una
- * aplicacion abierta desde su icono: la portada es para el navegador, donde
- * tiene sentido enseñarla o compartirla, y desde aqui se llega por el enlace
- * del pie.
+ * Con sesion se va al panel. Sin ella, la portada de las apps (la de las
+ * tiendas y la instalada desde la web): las formas de entrar o de crear una
+ * cuenta, que es lo que uno espera de una aplicacion abierta desde su icono. La
+ * portada web es para el navegador, donde tiene sentido enseñarla o
+ * compartirla, y desde aqui se llega por su enlace.
  */
 const AppStart = () => {
   const { t, ready: textosListos } = useTranslation(['auth', 'common']);
@@ -35,20 +36,20 @@ const AppStart = () => {
     enabled: esAplicacionInstalada,
     // En el campo no hay cobertura, y esta es la pantalla por la que se entra:
     // si la sesion no se puede COMPROBAR —que no es lo mismo que ser rechazada—
-    // se entra con la guardada, en vez de dejar un formulario que no se puede
-    // enviar. Solo aqui: en el navegador la portada sigue siendo utilizable.
+    // se entra con la guardada, en vez de dejar unas formas de entrar que sin
+    // red no llevan a ninguna parte. Solo aqui: en el navegador la portada sigue siendo utilizable.
     entrarSinRed: true,
   });
 
   // El aviso a la cortina del arranque (FE #485). Esta es la otra salida: sin
-  // sesion se entra por aqui, y el formulario es la pantalla terminada.
+  // sesion se entra por aqui, y la portada de las apps es la pantalla terminada.
   //
   // Con sesion NO se avisa, y no hace falta ningun guardia para ello:
   // `useRedirectIfAuthenticated` deja `comprobandoSesion` arriba mientras
-  // redirige —a proposito, para no pintar el formulario un instante—, asi que
+  // redirige —a proposito, para no pintar la portada un instante—, asi que
   // la cortina sigue puesta hasta que el panel avise por su cuenta.
   // Los textos cuentan: los trozos de i18n llegan en diferido y sin ellos esta
-  // pantalla enseña `appStart.title` en crudo, con su cambio de texto un
+  // pantalla enseña `appStart.tagline` en crudo, con su cambio de texto un
   // instante despues. Es el mismo parpadeo con otra cara.
   useEffect(() => {
     if (!comprobandoSesion && esAplicacionInstalada && textosListos) {
@@ -69,85 +70,81 @@ const AppStart = () => {
     return <Navigate to="/" replace />;
   }
 
-  // Mientras se resuelve la sesion no se enseña nada: apareceria el formulario
-  // entero para desaparecer un segundo despues.
+  // Mientras se resuelve la sesion no se enseña nada: apareceria la portada
+  // entera para desaparecer un segundo despues.
   if (comprobandoSesion) {
     return <FullScreenLoader />;
   }
 
-  // La portada de las apps (la de las tiendas y la instalada desde la web): la
-  // marca arriba, en Deep Forest, y abajo una hoja con las formas de entrar. Se
-  // pinta con sus propios colores arriba en los dos temas; la hoja, con los del
-  // tema. Dentro de las apps no hay pie: la privacidad y los terminos van aqui,
-  // que las tiendas los piden alcanzables sin sesion
+  // La portada de las apps (la de las tiendas y la instalada desde la web): el
+  // nombre arriba y debajo las formas de entrar, en una tarjeta translucida al
+  // 65 % sobre la marca de agua del monograma, fija detras de toda la pantalla
+  // como en la portada web e Inicio: el sello no se corta y la tarjeta lo deja
+  // ver. Un solo fondo, en los colores del tema: clara en claro y verde oscuro en
+  // oscuro, sin mezclar los de uno con los del otro. Dentro de las apps no hay
+  // pie: los textos legales van aqui, que las tiendas piden la politica de
+  // privacidad alcanzable sin sesion
   return (
     <div
-      data-paleta="propia"
-      className="flex min-h-[100dvh] w-full flex-col bg-forest [--cbg-foco:var(--cbg-lime)]"
+      className={`flex min-h-[100dvh] w-full flex-col bg-fondo text-tinta ${marcaDeAguaDelMonograma()}`}
     >
-      <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-6 pb-8 pt-[calc(2rem+env(safe-area-inset-top))]">
-        {/* El sello CG, grande y tenue, de marca de agua: decorativo */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.05] select-none"
-        >
-          <BrandMark tinta="acid" className="w-[22rem] max-w-none" />
-        </span>
+      <div className="flex flex-1 flex-col items-center justify-center px-6 pb-4 pt-[calc(2rem+env(safe-area-inset-top))]">
         {/* El wordmark, que ya es el nombre; para el lector de pantalla, el
-            encabezado */}
+            encabezado. En la tinta del tema */}
         <Wordmark
-          className="relative h-24 w-auto [@media(min-height:720px)]:h-32"
-          tinta="acid"
+          className="h-24 w-auto [@media(min-height:720px)]:h-32"
+          tinta="tema"
         />
         <h1 className="sr-only">Comeback Golf</h1>
-        <p className="relative mt-4 text-sm font-bold tracking-wide text-lime">
+        {/* La misma chapa que el lema de la portada web */}
+        <p className="mt-3 text-sm font-semibold text-tinta-suave">
           {t('appStart.tagline')}
         </p>
       </div>
 
-      <div className="w-full rounded-t-3xl bg-tarjeta px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-8 text-tinta">
+      <div className="w-full px-6 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto w-full max-w-md">
-          <h2 className="font-poppins text-xl font-black">
-            {t('appStart.title')}
-          </h2>
-          <p className="mt-1 text-sm text-tinta-suave">
-            {t('appStart.subtitle')}
-          </p>
-
-          <div className="mt-6 grid gap-3">
-            <Link
-              to="/register"
-              className={`block py-4 ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
-            >
-              {t('appStart.createAccount')}
-            </Link>
-            <Link
-              to="/login"
-              className={`block py-4 ${SECUNDARIO} ${AL_PULSAR_ENLACE}`}
-            >
-              {t('appStart.signInWithEmail')}
-            </Link>
-            <GoogleSignInButton flow="login" />
+          {/* Translucida al 65 %, como las tarjetas de resultados de la
+              anotacion: el sello se ve a traves */}
+          <div className="rounded-tarjeta border border-contorno bg-tarjeta/65 p-4">
+            <div className="grid gap-3">
+              <Link to="/register" className={ENLACE_PRINCIPAL}>
+                {t('appStart.createAccount')}
+              </Link>
+              <Link to="/login" className={ENLACE_SECUNDARIO}>
+                {t('appStart.signInWithEmail')}
+              </Link>
+              <GoogleSignInButton flow="login" />
+            </div>
           </div>
 
           {/* La salida hacia la portada: discreta, para quien quiera saber que
               es esto sin que compita con lo que de verdad se viene a hacer */}
           <Link
             to="/"
-            className="mt-6 block text-center text-sm text-tinta-suave underline underline-offset-4"
+            className="mt-4 block text-center text-sm text-tinta-suave underline underline-offset-4"
           >
             {t('appStart.whatIsThis')}
           </Link>
+          {/* Los legales, con un alto tocable (44 px, lo que pide Apple) aunque
+              el texto sea pequeño */}
           <nav
-            aria-label="Legal"
-            className="mt-3 flex justify-center gap-4 text-xs text-tinta-suave"
+            aria-label={t('appStart.legal')}
+            className="mt-2 flex flex-wrap justify-center gap-x-4 text-xs text-tinta-suave"
           >
-            <Link to="/privacy" className="underline-offset-4 hover:underline">
-              {t('footer.privacy', { ns: 'common' })}
-            </Link>
-            <Link to="/terms" className="underline-offset-4 hover:underline">
-              {t('footer.terms', { ns: 'common' })}
-            </Link>
+            {[
+              ['/privacy', 'footer.privacy'],
+              ['/terms', 'footer.terms'],
+              ['/legal', 'footer.legalNotice'],
+            ].map(([ruta, clave]) => (
+              <Link
+                key={ruta}
+                to={ruta}
+                className="inline-flex min-h-11 items-center px-1 underline-offset-4 hover:underline"
+              >
+                {t(clave, { ns: 'common' })}
+              </Link>
+            ))}
           </nav>
         </div>
       </div>

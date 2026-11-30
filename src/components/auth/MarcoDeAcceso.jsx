@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import BrandMark, { Wordmark } from '../ui/BrandMark';
+import { useStandalone } from '../../hooks/useStandalone';
 
 /**
  * El marco de las pantallas de acceso: el panel de marca de la izquierda (oculto
@@ -42,6 +43,10 @@ const MarcoDeAcceso = ({
   textoDeVolver,
   children,
 }) => {
+  // El inicio de cada sitio: en el navegador la portada web; dentro de las apps
+  // (la de las tiendas y la instalada desde la web), su propia portada, /start
+  const inicio = useStandalone() ? '/start' : '/';
+
   const { t } = useTranslation(['auth', 'common']);
 
   return (
@@ -73,7 +78,7 @@ const MarcoDeAcceso = ({
             {/* El wordmark en lima: el panel es oscuro. El nombre, para el
                 lector de pantalla, en el encabezado */}
             <Link
-              to="/"
+              to={inicio}
               className="flex items-center self-start transition-opacity hover:opacity-80"
             >
               <Wordmark className="h-16 w-auto" tinta="acid" />
@@ -135,7 +140,7 @@ const MarcoDeAcceso = ({
           >
             {/* Mobile Logo */}
             <Link
-              to="/"
+              to={inicio}
               className="flex lg:hidden items-center mb-8 justify-center transition-opacity hover:opacity-80"
             >
               {/* En la tinta del tema: estas pantallas tienen modo oscuro */}
@@ -147,7 +152,7 @@ const MarcoDeAcceso = ({
 
             {textoDeVolver && (
               <Link
-                to="/"
+                to={inicio}
                 className="flex items-center justify-center gap-2 mt-6 text-tinta-suave hover:text-tinta transition-colors group"
               >
                 <svg

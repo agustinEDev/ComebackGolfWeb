@@ -62,8 +62,9 @@ describe('AppStart', () => {
   it('caso 4: instalada y sin sesion, enseña la portada de las apps', () => {
     pintar();
     expect(screen.getByText('appStart.tagline')).toBeInTheDocument();
-    expect(screen.getByText('appStart.title')).toBeInTheDocument();
-    expect(screen.getByText('appStart.subtitle')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'appStart.createAccount' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('PORTADA')).not.toBeInTheDocument();
   });
 
@@ -79,7 +80,7 @@ describe('AppStart', () => {
     // Apareceria entera para desaparecer un segundo despues
     estado.comprobando = true;
     pintar();
-    expect(screen.queryByText('appStart.title')).not.toBeInTheDocument();
+    expect(screen.queryByText('appStart.tagline')).not.toBeInTheDocument();
   });
 
   it('casos 5 y 6: crear cuenta y entrar con correo, cada uno a su pantalla', () => {
@@ -115,6 +116,46 @@ describe('AppStart', () => {
       'href',
       '/terms',
     );
+    expect(
+      screen.getByRole('link', { name: 'footer.legalNotice' }),
+    ).toHaveAttribute('href', '/legal');
+    // Con su nombre traducido para el lector de pantalla
+    expect(
+      screen.getByRole('navigation', { name: 'appStart.legal' }),
+    ).toBeInTheDocument();
+  });
+
+  it('caso 10: toda en los colores del tema, sin mezclar claro y oscuro', () => {
+    // Clara en claro y verde oscuro en oscuro, como el resto de la aplicacion:
+    // nada de paleta propia ni de colores fijos de un tema dentro del otro
+    const { container } = pintar();
+    expect(container.querySelector('[data-paleta="propia"]')).toBeNull();
+    expect(container.firstChild).toHaveClass('bg-fondo');
+    expect(container.innerHTML).not.toMatch(/bg-forest|text-lime|text-sand/);
+    // Un solo fondo: nada que parezca una ventana que sube desde abajo. Las
+    // formas de entrar, en una tarjeta translucida sobre la marca de agua
+    expect(container.innerHTML).not.toMatch(/rounded-t-|bg-tarjeta(?!\/65)/);
+    expect(
+      screen
+        .getByRole('link', { name: 'appStart.createAccount' })
+        .closest('.bg-tarjeta\\/65'),
+    ).toBeTruthy();
+    // El sello, de marca de agua fija detras de toda la pantalla, como en la
+    // portada web: no un dibujo dentro de un bloque que lo corte
+    expect(container.firstChild.className).toContain('marca-de-agua');
+    // El logo y el sello en la tinta del tema: van las dos y el CSS esconde la
+    // que no toca. Con la lima fija, en claro se veria el color del oscuro
+    const fuentes = [...container.querySelectorAll('img')].map((i) =>
+      i.getAttribute('src'),
+    );
+    for (const pieza of ['wordmark']) {
+      expect(fuentes, pieza).toEqual(
+        expect.arrayContaining([
+          `/brand/${pieza}-deep.svg`,
+          `/brand/${pieza}-acid.svg`,
+        ]),
+      );
+    }
   });
 
   it('caso 14: un solo titulo principal, con el nombre', () => {
@@ -172,7 +213,7 @@ describe('AppStart y la cortina del arranque', () => {
   });
 
   it('sin los textos todavia, la cortina se queda', () => {
-    // Los trozos de i18n llegan en diferido: sin ellos se lee «appStart.title»
+    // Los trozos de i18n llegan en diferido: sin ellos se lee «appStart.tagline»
     // en crudo y el texto cambia un instante despues
     estado.textosListos = false;
 
@@ -195,14 +236,13 @@ describe('los textos de la pantalla existen en los dos idiomas', () => {
 
     for (const clave of [
       'tagline',
-      'title',
-      'subtitle',
       'createAccount',
       'signInWithEmail',
       'whatIsThis',
+      'legal',
     ]) {
       // Que exista no basta: si el valor fuera la propia clave, `toBeTruthy`
-      // pasaria y en pantalla se leeria «appStart.title»
+      // pasaria y en pantalla se leeria «appStart.tagline»
       expect(es.appStart?.[clave], `falta en es: ${clave}`).toBeTruthy();
       expect(es.appStart?.[clave]).not.toContain('appStart.');
       expect(en.appStart?.[clave], `falta en en: ${clave}`).toBeTruthy();
@@ -213,7 +253,7 @@ describe('los textos de la pantalla existen en los dos idiomas', () => {
   it('caso 9: los enlaces legales que reutiliza, en los dos idiomas', async () => {
     const es = (await import('../i18n/locales/es/common.json')).default;
     const en = (await import('../i18n/locales/en/common.json')).default;
-    for (const clave of ['privacy', 'terms']) {
+    for (const clave of ['privacy', 'terms', 'legalNotice']) {
       expect(es.footer?.[clave], `falta en es: ${clave}`).toBeTruthy();
       expect(en.footer?.[clave], `falta en en: ${clave}`).toBeTruthy();
     }
