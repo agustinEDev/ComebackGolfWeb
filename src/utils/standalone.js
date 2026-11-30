@@ -1,6 +1,10 @@
+/** `appendUserAgent` de capacitor.config.json en el repositorio ComebackGolfApp */
+const MARCA_DE_LA_APP_NATIVA = /(^|\s)ComebackGolfApp(\/\S*)?(\s|$)/;
+
 /**
  * Detecta si la aplicacion corre instalada (standalone) en lugar de en una
- * pestana del navegador.
+ * pestana del navegador: la de las tiendas, por su marca en el userAgent, o la
+ * instalada desde la web.
  *
  * `display-mode: standalone` cubre Android y escritorio. iOS no lo implementa
  * de forma fiable y expone `navigator.standalone` en su lugar, asi que alli se
@@ -8,9 +12,6 @@
  * basados en WebView —Chrome— dicen que si a `display-mode` estando en una
  * pestana normal.
  */
-/** `appendUserAgent` de capacitor.config.json en el repositorio ComebackGolfApp */
-const MARCA_DE_LA_APP_NATIVA = /(^|\s)ComebackGolfApp(\/\S*)?(\s|$)/;
-
 export function detectStandalone() {
   const ua = navigator.userAgent;
 
@@ -18,9 +19,10 @@ export function detectStandalone() {
   // WebView y añade su marca al userAgent. Va primero: su WebView lleva `; wv)`,
   // la marca de las vistas incrustadas de otras aplicaciones, no casa con
   // `display-mode: standalone` y en iOS tiene `navigator.standalone` a false.
-  // Solo como palabra suelta. Falsificarla solo cambia lo que ve quien lo hace,
-  // igual que la cabecera X-App-Mode que de aquí sale: nada de seguridad depende
-  // de ella
+  // Solo como palabra suelta. Falsificarla no da acceso a nada: aqui cambia lo
+  // que ve quien lo hace, y en el back la cabecera X-App-Mode que de aqui sale
+  // solo separa el dispositivo y le pone nombre en la lista de dispositivos y en
+  // los avisos por correo. Cualquiera podia mandarla ya a mano
   if (MARCA_DE_LA_APP_NATIVA.test(ua)) return true;
   // iPadOS 13+ se declara MacIntel, de ahi lo del touch
   const esIOS =

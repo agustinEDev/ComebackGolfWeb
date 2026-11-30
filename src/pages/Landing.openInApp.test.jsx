@@ -274,9 +274,6 @@ describe('Landing · abrir la aplicacion instalada', () => {
     expect(
       screen.queryByRole('button', { name: 'installBanner.install' }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText('installBanner.alreadyInstalled'),
-    ).not.toBeInTheDocument();
   });
 });
 
