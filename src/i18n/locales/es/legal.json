@@ -46,7 +46,7 @@
   },
   "privacy": {
     "title": "Política de Privacidad",
-    "lastUpdated": "Última actualización: 27 de noviembre de 2026",
+    "lastUpdated": "Última actualización: 1 de diciembre de 2026",
     "section1": {
       "title": "1. Responsable del tratamiento",
       "content": "El responsable del tratamiento de tus datos es:\n\n- Agustín Estévez Domínguez (persona física), el titular del Servicio; sus datos completos están en el Aviso Legal\n- Correo electrónico: hola@comebackgolf.com\n\nComeback Golf (\"el Servicio\") es el nombre de la aplicación, no una sociedad."
@@ -61,7 +61,7 @@
     },
     "section4": {
       "title": "4. Hándicap y la RFEG",
-      "content": "Si tu país es España, el Servicio consulta tu hándicap en la Real Federación Española de Golf (RFEG), usando tu nombre y apellidos para buscarte, en estos casos:\n\n- A petición tuya, desde tu perfil.\n- Cuando el organizador de una competición en la que estás inscrito lanza o programa la actualización de los hándicaps.\n- Automáticamente al cierre de las inscripciones de una competición y, en las de formato Ryder, al nombrar a los capitanes.\n\nNo se consulta para una inscripción en la que el organizador haya fijado un hándicap personalizado."
+      "content": "Si tu país es España, el Servicio consulta tu hándicap en la Real Federación Española de Golf (RFEG), usando tu nombre y apellidos para buscarte, en estos casos:\n\n- Al registrarte, para empezar con tu hándicap sin tener que escribirlo.\n- Al entrar en el Servicio, como mucho una vez al día, para tenerlo al día.\n- A petición tuya, desde tu perfil.\n- Cuando el organizador de una competición en la que estás inscrito lanza o programa la actualización de los hándicaps.\n- Automáticamente al cierre de las inscripciones de una competición y, en las de formato Ryder, al nombrar a los capitanes.\n\nNo se consulta para una inscripción en la que el organizador haya fijado un hándicap personalizado."
     },
     "section5": {
       "title": "5. Ubicación",
@@ -126,14 +126,14 @@
   },
   "legalNotice": {
     "title": "Aviso Legal",
-    "lastUpdated": "Última actualización: 27 de noviembre de 2026",
+    "lastUpdated": "Última actualización: 1 de diciembre de 2026",
     "section1": {
       "title": "1. Titular del sitio web",
       "content": "En cumplimiento del artículo 10 de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI), estos son los datos del titular de este sitio web y de la aplicación Comeback Golf (\"el Servicio\"):\n\n- Titular: Agustín Estévez Domínguez (persona física)\n- NIF: 76826889N\n- Domicilio: c/ Germán Adrio Sobrido, 10 - 1D, 36003 Pontevedra (España)\n- Correo electrónico: hola@comebackgolf.com\n\nComeback Golf es el nombre del Servicio, no una sociedad: lo presta su titular como persona física."
     },
     "section2": {
       "title": "2. Objeto",
-      "content": "El Servicio es una aplicación web para organizar y jugar competiciones de golf amateur entre amigos (formato Ryder, stroke play y partidas rápidas): inscripciones, equipos, emparejamientos, anotación de resultados, clasificaciones, mapas de los hoyos y consulta del hándicap en la RFEG para los jugadores de España: a petición del jugador, cuando un organizador lanza o programa la actualización y automáticamente al cierre de las inscripciones de una competición o, en las de formato Ryder, al nombrar a los capitanes, salvo que el organizador haya fijado un hándicap personalizado en esa inscripción.\n\nSu uso se rige además por los Términos y condiciones, la Política de Privacidad y la Política de Cookies, accesibles desde el pie de página y desde el perfil."
+      "content": "El Servicio es una aplicación web para organizar y jugar competiciones de golf amateur entre amigos (formato Ryder, stroke play y partidas rápidas): inscripciones, equipos, emparejamientos, anotación de resultados, clasificaciones, mapas de los hoyos y consulta del hándicap en la RFEG para los jugadores de España: al registrarse, al entrar (como mucho una vez al día), a petición del jugador, cuando un organizador lanza o programa la actualización y automáticamente al cierre de las inscripciones de una competición o, en las de formato Ryder, al nombrar a los capitanes, salvo que el organizador haya fijado un hándicap personalizado en esa inscripción.\n\nSu uso se rige además por los Términos y condiciones, la Política de Privacidad y la Política de Cookies, accesibles desde el pie de página y desde el perfil."
     },
     "section3": {
       "title": "3. Condiciones de uso",
@@ -153,7 +153,7 @@
       "sources": {
         "rfeg": {
           "name": "Real Federación Española de Golf (RFEG)",
-          "detail": "Datos de los campos federados (recorridos, barras, par, índices y valoraciones) y consulta del hándicap de los jugadores de España: a petición del jugador, cuando un organizador lanza o programa la actualización y automáticamente al cierre de las inscripciones de una competición o, en las de formato Ryder, al nombrar a los capitanes, salvo que el organizador haya fijado un hándicap personalizado en esa inscripción."
+          "detail": "Datos de los campos federados (recorridos, barras, par, índices y valoraciones) y consulta del hándicap de los jugadores de España: al registrarse, al entrar (como mucho una vez al día), a petición del jugador, cuando un organizador lanza o programa la actualización y automáticamente al cierre de las inscripciones de una competición o, en las de formato Ryder, al nombrar a los capitanes, salvo que el organizador haya fijado un hándicap personalizado en esa inscripción."
         },
         "osm": {
           "name": "OpenStreetMap",

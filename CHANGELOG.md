@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **La Política de Privacidad y el Aviso legal dicen todos los momentos en que se consulta la
+  RFEG**: también al registrarse y al entrar (como mucho una vez al día), que el código ya hacía y
+  los textos no nombraban. Términos sin cambios: no hay que aceptarlos otra vez.
+
 ## [2.98.0] - 2026-12-01
 
 La web, preparada para la app de Android de las tiendas: la reconoce, tiene una portada propia

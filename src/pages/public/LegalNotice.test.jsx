@@ -113,9 +113,10 @@ describe('Aviso Legal · los textos', () => {
   );
 
   it.each([
-    // 24 nov 2026: el servicio pasa a llamarse Comeback Golf
-    ['es', es, '27 de noviembre de 2026'],
-    ['en', en, '27 November 2026'],
+    // 24 nov 2026: el servicio pasa a llamarse Comeback Golf. 1 dic 2026: la
+    // RFEG también se consulta al registrarse y al entrar
+    ['es', es, '1 de diciembre de 2026'],
+    ['en', en, '1 December 2026'],
   ])('A1 (%s): fecha de la última actualización', (_idioma, textos, fecha) => {
     expect(textos.legalNotice.lastUpdated).toContain(fecha);
   });

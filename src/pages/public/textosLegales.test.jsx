@@ -249,23 +249,25 @@ describe('Política de Privacidad', () => {
 
   // Cookies cambió el 16 nov 2026 (plazos de lo guardado sin cobertura,
   // FS-03). Privacidad, Términos y Aviso legal, el 24 nov 2026 (el servicio
-  // pasa a llamarse Comeback Golf) y el 27 nov 2026 (contacto hola@)
+  // pasa a llamarse Comeback Golf) y el 27 nov 2026 (contacto hola@).
+  // Privacidad y Aviso legal, el 1 dic 2026: la RFEG también se consulta al
+  // registrarse y al entrar. Los Términos no cambian: no hay que aceptarlos otra vez
   it.each([
     [
       'es',
       es,
-      '27 de noviembre de 2026',
+      '1 de diciembre de 2026',
       '27 de noviembre de 2026',
       '16 de noviembre de 2026',
-      '27 de noviembre de 2026',
+      '1 de diciembre de 2026',
     ],
     [
       'en',
       en,
-      '27 November 2026',
+      '1 December 2026',
       '27 November 2026',
       '16 November 2026',
-      '27 November 2026',
+      '1 December 2026',
     ],
   ])(
     'fecha de la última actualización (%s)',
@@ -457,6 +459,9 @@ describe('cuándo se consulta la RFEG (M3)', () => {
         /capitanes/i,
         /España/,
         /personalizado/i,
+        // Y al registrarte y al entrar, que también consultan (1 dic 2026)
+        /al registrarte/i,
+        /al entrar[^.]*una vez al día/i,
       ],
       /a mano/i,
     ],
@@ -470,6 +475,8 @@ describe('cuándo se consulta la RFEG (M3)', () => {
         /captains/i,
         /Spain/,
         /custom handicap/i,
+        /when you sign up/i,
+        /when you sign in[^.]*once a day/i,
       ],
       /manually/i,
     ],
@@ -647,6 +654,8 @@ describe('cuándo se consulta la RFEG, igual en todos los textos', () => {
         /capitanes/i,
         /España/,
         /personalizado/i,
+        /al registrarse/i,
+        /al entrar[^.]*una vez al día/i,
       ],
       /solo a petición/i,
     ],
@@ -660,6 +669,8 @@ describe('cuándo se consulta la RFEG, igual en todos los textos', () => {
         /captains/i,
         /Spain/,
         /custom handicap/i,
+        /on sign-up/i,
+        /on sign-in[^.]*once a day/i,
       ],
       /only (happens )?at/i,
     ],
