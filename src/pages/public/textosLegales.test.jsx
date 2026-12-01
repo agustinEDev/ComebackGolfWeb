@@ -461,7 +461,8 @@ describe('cuándo se consulta la RFEG (M3)', () => {
         /personalizado/i,
         // Y al registrarte y al entrar, que también consultan (1 dic 2026)
         /al registrarte/i,
-        /al entrar[^.]*una vez al día/i,
+        /al entrar[^.]*no se ha actualizado ese día/i,
+        /genera los partidos/i,
       ],
       /a mano/i,
     ],
@@ -476,7 +477,8 @@ describe('cuándo se consulta la RFEG (M3)', () => {
         /Spain/,
         /custom handicap/i,
         /when you sign up/i,
-        /when you sign in[^.]*once a day/i,
+        /when you sign in[^.]*not been updated that day/i,
+        /generates the matches/i,
       ],
       /manually/i,
     ],
@@ -487,6 +489,9 @@ describe('cuándo se consulta la RFEG (M3)', () => {
 
       for (const patron of patrones) expect(texto).toMatch(patron);
       expect(texto).not.toMatch(aMano);
+      // Ni una promesa que el código no cumple: el límite es «no actualizado ese
+      // día», no «una consulta al día» (revisión, 1 dic 2026)
+      expect(texto).not.toMatch(/una vez al día|once a day/i);
     },
   );
 });
@@ -655,7 +660,8 @@ describe('cuándo se consulta la RFEG, igual en todos los textos', () => {
         /España/,
         /personalizado/i,
         /al registrarse/i,
-        /al entrar[^.]*una vez al día/i,
+        /al entrar[^.]*no se ha actualizado ese día/i,
+        /genera los partidos/i,
       ],
       /solo a petición/i,
     ],
@@ -670,7 +676,8 @@ describe('cuándo se consulta la RFEG, igual en todos los textos', () => {
         /Spain/,
         /custom handicap/i,
         /on sign-up/i,
-        /on sign-in[^.]*once a day/i,
+        /on sign-in[^.]*not been updated that day/i,
+        /generates the matches/i,
       ],
       /only (happens )?at/i,
     ],
