@@ -139,6 +139,10 @@ describe('AppStart', () => {
     const sello = container.querySelector('img[src*="stamp"]').closest('span');
     expect(sello).toHaveAttribute('aria-hidden', 'true');
     expect(sello).toHaveClass('absolute', 'top-1/2', '-translate-y-1/2');
+    // Y no más alto que lo que dejan los botones: si no, se corta arriba
+    expect(sello.firstElementChild?.className ?? sello.innerHTML).toContain(
+      'calc((100dvh-18rem)*0.85)',
+    );
     const bloque = sello.parentElement;
     expect(bloque).toHaveClass('relative');
     expect(bloque.querySelector('img[src*="wordmark"]')).not.toBeNull();

@@ -240,6 +240,9 @@ describe('MarcoDeAcceso · cabe en el móvil', () => {
       'sm:pb-[max(2rem,env(safe-area-inset-bottom))]',
     );
     expect(columna).not.toHaveClass('p-8');
+    // Pegado arriba en el móvil; centrado desde sm, como estaba
+    expect(columna).toHaveClass('items-start', 'sm:items-center');
+    expect(columna).not.toHaveClass('items-center');
     const logo = [...container.querySelectorAll('a')].find((a) =>
       a.className.includes('lg:hidden'),
     );

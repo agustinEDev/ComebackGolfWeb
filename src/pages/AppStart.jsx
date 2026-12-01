@@ -91,14 +91,18 @@ const AppStart = () => {
             cada movil; con la capa fija de las otras portadas solo coincidia en
             uno */}
         <div className="relative flex flex-col items-center">
-          {/* Decorativo, tenue como las marcas de agua, en la tinta del tema */}
+          {/* Decorativo, tenue como las marcas de agua, en la tinta del tema.
+              De alto (el dibujo es un 14 % mas alto que ancho), como mucho lo que
+              dejan los botones (unos 17rem) menos
+              un margen: centrado en el nombre, asi no llega al borde de arriba
+              en ningun movil (Agustin, en el iPhone, 1 dic 2026) */}
           <span
             aria-hidden="true"
             className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none opacity-[0.07]"
           >
             <BrandMark
               tinta="tema"
-              className="w-[min(120vw,45rem,75vh)] max-w-none"
+              className="w-[min(110vw,45rem,calc((100dvh-18rem)*0.85))] max-w-none"
             />
           </span>
           {/* El wordmark, que ya es el nombre; para el lector de pantalla, el
