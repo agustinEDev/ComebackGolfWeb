@@ -19,14 +19,6 @@ vi.mock('../ui/LanguageSwitcher', () => ({
   ),
 }));
 
-vi.mock('../../composition', () => ({
-  logoutUseCase: { execute: vi.fn() },
-}));
-
-vi.mock('../../utils/broadcastAuth', () => ({
-  broadcastLogout: vi.fn(),
-}));
-
 let novedades = 0;
 vi.mock('../../hooks/useNovedadesDeActividad', () => ({
   useNovedadesDeActividad: () => novedades,
@@ -64,8 +56,8 @@ const renderHeader = (path, props = {}) =>
  */
 describe('HeaderAuth · a dónde se sale', () => {
   const sale = () => {
-    const botones = screen.getAllByRole('button');
-    fireEvent.click(botones[botones.length - 1]);
+    // Las iniciales abren el menú, como en los tests de la cabecera
+    fireEvent.click(screen.getByText('AS'));
     fireEvent.click(screen.getByText('header.logout'));
   };
 

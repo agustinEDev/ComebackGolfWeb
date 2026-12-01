@@ -134,20 +134,32 @@ describe('AppStart', () => {
     // Un solo fondo: nada que parezca una ventana que sube desde abajo, ni un
     // recuadro alrededor de los botones, que van sobre la marca de agua
     expect(container.innerHTML).not.toMatch(/rounded-t-|bg-tarjeta/);
-    // El sello, de marca de agua fija detras de toda la pantalla, como en la
-    // portada web: no un dibujo dentro de un bloque que lo corte
-    expect(container.firstChild.className).toContain('marca-de-agua');
-    // Centrado detrás del logotipo, para que ocupe el hueco de arriba (Agustín,
-    // en el iPhone, 1 dic 2026); la portada web y el inicio siguen con el suyo
-    expect(container.firstChild).toHaveClass(
-      'marca-de-agua-monograma-centrada',
+    // El sello, detras del nombre y centrado en el: pegado a su bloque, que se
+    // centra en lo que dejan los botones (Agustin, en el iPhone, 1 dic 2026)
+    const sello = container.querySelector('img[src*="stamp"]').closest('span');
+    expect(sello).toHaveAttribute('aria-hidden', 'true');
+    expect(sello).toHaveClass('absolute', 'top-1/2', '-translate-y-1/2');
+    const bloque = sello.parentElement;
+    expect(bloque).toHaveClass('relative');
+    expect(bloque.querySelector('img[src*="wordmark"]')).not.toBeNull();
+    expect(bloque).toHaveTextContent('appStart.tagline');
+    // Mas ancho que la pantalla: sin desplazamiento lateral
+    expect(container.firstChild).toHaveClass('overflow-x-clip');
+    // Los botones, delante del sello: en un movil bajo llega hasta ellos, y un
+    // bloque sin posicionar se pinta debajo de uno posicionado
+    const botones = container.firstChild.lastElementChild;
+    expect(botones).toContainElement(
+      screen.getByRole('link', { name: 'appStart.createAccount' }),
     );
+    expect(botones).toHaveClass('relative');
+    // Y ya no la capa fija de las otras portadas
+    expect(container.firstChild.className).not.toContain('marca-de-agua');
     // El logo y el sello en la tinta del tema: van las dos y el CSS esconde la
     // que no toca. Con la lima fija, en claro se veria el color del oscuro
     const fuentes = [...container.querySelectorAll('img')].map((i) =>
       i.getAttribute('src'),
     );
-    for (const pieza of ['wordmark']) {
+    for (const pieza of ['wordmark', 'stamp']) {
       expect(fuentes, pieza).toEqual(
         expect.arrayContaining([
           `/brand/${pieza}-deep.svg`,
@@ -250,20 +262,5 @@ describe('los textos de la pantalla existen en los dos idiomas', () => {
       expect(en.appStart?.[clave], `falta en en: ${clave}`).toBeTruthy();
       expect(en.appStart?.[clave]).not.toContain('appStart.');
     }
-  });
-});
-
-describe('el sello de la portada de las apps', () => {
-  it('va más arriba que el de la portada web, y solo en esta pantalla', async () => {
-    const { readFileSync } = await import('node:fs');
-    const css = readFileSync('src/index.css', 'utf8');
-    const base = css.indexOf('.marca-de-agua-monograma::before');
-    const centrada = css.indexOf('.marca-de-agua-monograma-centrada::before');
-    // Después de la regla general, que si no la pisaría
-    expect(base).toBeGreaterThan(-1);
-    expect(centrada).toBeGreaterThan(base);
-    const regla = css.slice(centrada, css.indexOf('}', centrada));
-    expect(regla).toMatch(/background-position:\s*0 0,\s*center 42%;/);
-    expect(css.slice(base, css.indexOf('}', base))).toMatch(/center 58%/);
   });
 });

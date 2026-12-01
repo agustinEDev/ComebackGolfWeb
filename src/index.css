@@ -1056,12 +1056,4 @@ body:has(.marca-de-agua) {
 :root[data-tema='oscuro'] .marca-de-agua-monograma::before {
   --sello: url('/brand/stamp-acid.svg');
 }
-/* La portada de las apps: el sello centrado detrás del logotipo, que ocupa el
-   hueco de arriba (Agustín, en el iPhone, 1 dic 2026). Solo ahí: la portada web
-   y el inicio lo llevan más abajo. Después de la regla general, que la pisaría */
-.marca-de-agua-monograma-centrada::before {
-  background-position:
-    0 0,
-    center 42%;
-}
 /* Fin de las marcas de agua */

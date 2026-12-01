@@ -230,7 +230,13 @@ describe('MarcoDeAcceso · cabe en el móvil', () => {
       </MemoryRouter>,
     );
     const columna = screen.getByText('formulario').closest('.lg\\:w-1\\/2');
-    expect(columna).toHaveClass('px-6', 'pt-6', 'pb-5', 'sm:p-8');
+    expect(columna).toHaveClass(
+      'px-6',
+      'pt-6',
+      // Y abajo, lo que pida la barra de inicio del iPhone si es más
+      'pb-[max(1.25rem,env(safe-area-inset-bottom))]',
+      'sm:p-8',
+    );
     expect(columna).not.toHaveClass('p-8');
     const logo = [...container.querySelectorAll('a')].find((a) =>
       a.className.includes('lg:hidden'),

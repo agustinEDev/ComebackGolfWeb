@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import BrandMark, { Wordmark } from '../ui/BrandMark';
 import { useStandalone } from '../../hooks/useStandalone';
+import { inicioSegun } from '../../utils/standalone';
 
 /**
  * El marco de las pantallas de acceso: el panel de marca de la izquierda (oculto
@@ -45,7 +46,7 @@ const MarcoDeAcceso = ({
 }) => {
   // El inicio de cada sitio: en el navegador la portada web; dentro de las apps
   // (la de las tiendas y la instalada desde la web), su propia portada, /start
-  const inicio = useStandalone() ? '/start' : '/';
+  const inicio = inicioSegun(useStandalone());
 
   const { t } = useTranslation(['auth', 'common']);
 
@@ -130,7 +131,7 @@ const MarcoDeAcceso = ({
         {/* Right Side */}
         {/* En el móvil, menos aire: con la app instalada en el iPhone la pantalla
             útil es de unos 797 puntos, y entrar no cabía (Agustín, 1 dic 2026) */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center px-6 pt-6 pb-5 sm:p-8 bg-fondo">
+        <div className="w-full lg:w-1/2 flex items-center justify-center px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-8 bg-fondo">
           {/* En Login solo aparece: entrando desplazada, un clic en ese medio
               segundo podía soltarse fuera del botón, que se había movido (QA,
               FE #865-12) */}

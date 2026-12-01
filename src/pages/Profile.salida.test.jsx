@@ -3,14 +3,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 /**
- * Las fechas del perfil (FE #710), gemelas de las de editarlo: se leían sin
- * huso y en el idioma del navegador, no en el de la aplicación, y «Not set»
- * era a la vez texto y la condición de si había hándicap.
- *
- *   #    caso               | qué pasa
- *   -----|------------------|----------------------------------------------------
- *   PR1  con hándicap       | su fecha y «miembro desde», en el idioma de la app
- *   PR2  sin hándicap       | traducido, sin fecha ni insignia de hándicap
+ * A dónde lleva «Cerrar sesión» del perfil (los casos, abajo). El montaje es el
+ * de los tests de fechas del perfil.
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({

@@ -73,4 +73,13 @@ export function detectStandalone() {
  * iPhone, 1 dic 2026).
  * @returns {'/start'|'/'}
  */
-export const inicioSinSesion = () => (detectStandalone() ? '/start' : '/');
+export const inicioSinSesion = () => inicioSegun(detectStandalone());
+
+/**
+ * La misma regla, para quien ya sabe si está en una app (`useStandalone`, que
+ * reacciona si cambia): una sola, para que «Volver» y cerrar sesión no se
+ * separen.
+ * @param {boolean} enLaApp
+ * @returns {'/start'|'/'}
+ */
+export const inicioSegun = (enLaApp) => (enLaApp ? '/start' : '/');

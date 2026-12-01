@@ -5,8 +5,7 @@ import { useStandalone } from '../hooks/useStandalone';
 import { useRedirectIfAuthenticated } from '../hooks/useRedirectIfAuthenticated';
 import GoogleSignInButton from '../components/ui/GoogleSignInButton';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
-import { Wordmark } from '../components/ui/BrandMark';
-import { marcaDeAguaDelMonograma } from '../utils/marcaDeAgua';
+import BrandMark, { Wordmark } from '../components/ui/BrandMark';
 import {
   ENLACE_PRINCIPAL,
   ENLACE_SECUNDARIO,
@@ -77,31 +76,48 @@ const AppStart = () => {
   }
 
   // La portada de las apps (la de las tiendas y la instalada desde la web): el
-  // nombre arriba y debajo las formas de entrar, directamente sobre la marca de
-  // agua del monograma, fija detras de toda la pantalla como en la portada web e
-  // Inicio: sin recuadros, a lo minimo. Un solo fondo, en los colores del tema: clara en claro y verde oscuro en
+  // nombre arriba, con el sello detras, y debajo las formas de entrar, sin
+  // recuadros, a lo minimo. Un solo fondo, en los colores del tema: clara en claro y verde oscuro en
   // oscuro, sin mezclar los de uno con los del otro. Dentro de las apps no hay
   // pie: los textos legales van aqui, que las tiendas piden la politica de
   // privacidad alcanzable sin sesion
   return (
-    <div
-      className={`flex min-h-[100dvh] w-full flex-col bg-fondo text-tinta ${marcaDeAguaDelMonograma()} marca-de-agua-monograma-centrada`}
-    >
+    <div className="flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-fondo text-tinta">
       <div className="flex flex-1 flex-col items-center justify-center px-6 pb-4 pt-[calc(2rem+env(safe-area-inset-top))]">
-        {/* El wordmark, que ya es el nombre; para el lector de pantalla, el
-            encabezado. En la tinta del tema */}
-        <Wordmark
-          className="h-24 w-auto [@media(min-height:720px)]:h-32"
-          tinta="tema"
-        />
-        <h1 className="sr-only">Comeback Golf</h1>
-        {/* El lema, en texto llano: sin chapa, que la pantalla va a lo minimo */}
-        <p className="mt-3 text-sm font-semibold text-tinta-suave">
-          {t('appStart.tagline')}
-        </p>
+        {/* El nombre y el lema, con el sello detras, centrado en ellos: llena el
+            hueco de arriba y no baja hasta los botones (Agustin, en el iPhone,
+            1 dic 2026). Va pegado a este bloque y no a la pantalla, porque el
+            bloque se centra en lo que dejan los botones y su altura cambia con
+            cada movil; con la capa fija de las otras portadas solo coincidia en
+            uno */}
+        <div className="relative flex flex-col items-center">
+          {/* Decorativo, tenue como las marcas de agua, en la tinta del tema */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none opacity-[0.07]"
+          >
+            <BrandMark
+              tinta="tema"
+              className="w-[min(120vw,45rem,75vh)] max-w-none"
+            />
+          </span>
+          {/* El wordmark, que ya es el nombre; para el lector de pantalla, el
+              encabezado. En la tinta del tema */}
+          <Wordmark
+            className="relative h-24 w-auto [@media(min-height:720px)]:h-32"
+            tinta="tema"
+          />
+          <h1 className="sr-only">Comeback Golf</h1>
+          {/* El lema, en texto llano: sin chapa, que la pantalla va a lo minimo */}
+          <p className="relative mt-3 text-sm font-semibold text-tinta-suave">
+            {t('appStart.tagline')}
+          </p>
+        </div>
       </div>
 
-      <div className="w-full px-6 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      {/* Posicionado, para ir delante del sello: en un movil bajo el sello llega
+          hasta aqui, y sin esto se pintaba encima de los botones */}
+      <div className="relative w-full px-6 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto w-full max-w-md">
           <div className="grid gap-3">
             <Link to="/register" className={ENLACE_PRINCIPAL}>
