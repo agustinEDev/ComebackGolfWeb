@@ -14,8 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   barra de estado y la de navegación y el color de sus iconos. En oscuro salían dos franjas claras.
 - **Nada queda bajo la barra de estado en la app de Android**, que con un WebView 140 o posterior va
   de borde a borde: entrar, registrarse y restablecer la contraseña, aceptar los términos, completar
-  el perfil, las ventanas largas y la barra de carga reservan la zona segura de arriba (en el
-  iPhone instalado vale 0, por eso no se veía).
+  el perfil, las ventanas largas, la barra de carga, los avisos de «sin conexión» y de términos
+  pendientes (con un aviso arriba, la cabecera no repite la zona) y la revisión de hoyos reservan
+  la zona segura de arriba, y las ventanas con altura máxima la descuentan. En el iPhone instalado
+  esa zona vale 0: allí no cambia nada.
 
 ## [2.98.1] - 2026-12-01
 

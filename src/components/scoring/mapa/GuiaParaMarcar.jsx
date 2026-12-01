@@ -123,7 +123,7 @@ const GuiaParaMarcar = ({
     isOpen={abierta}
     onClose={onCerrar}
     labelledBy="titulo-de-la-guia-para-marcar"
-    boxClassName="mx-4 w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-gray-950 p-5 text-white shadow-xl"
+    boxClassName="mx-4 w-full max-w-sm max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto rounded-2xl bg-gray-950 p-5 text-white shadow-xl"
   >
     <div className="flex items-start justify-between gap-2">
       <h2 id="titulo-de-la-guia-para-marcar" className="pt-2 text-lg font-bold">

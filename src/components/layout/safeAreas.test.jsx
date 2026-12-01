@@ -59,7 +59,58 @@ describe('safe areas', () => {
     ['src/pages/CompleteProfile.jsx', 'env(safe-area-inset-top)'],
     ['src/components/ui/ModalShell.jsx', 'env(safe-area-inset-top)'],
     ['src/components/layout/BarraDeCarga.jsx', 'env(safe-area-inset-top)'],
+    // The banners above the header: the first thing on the page keeps clear
+    // of the status bar; the offline one is shown on the course (review)
+    ['src/components/ui/AvisoSinConexion.jsx', 'env(safe-area-inset-top)'],
+    [
+      'src/components/ui/AvisoTerminosPendientes.jsx',
+      'env(safe-area-inset-top)',
+    ],
+    ['src/components/admin/hoyos/RevisarHoyo.jsx', 'env(safe-area-inset-top)'],
   ])('%s keeps its inset padding', (path, inset) => {
     expect(read(path)).toContain(inset);
   });
+
+  it('with a banner on top, the header does not keep the status bar clear again', () => {
+    const css = read('src/index.css');
+    // The banner marks itself; the header under it drops its inset
+    expect(css).toMatch(
+      /body:has\(\[data-aviso-arriba\]\) header\[data-cabecera\]\s*\{\s*padding-top:\s*0\.75rem;/,
+    );
+    for (const aviso of [
+      'src/components/ui/AvisoSinConexion.jsx',
+      'src/components/ui/AvisoTerminosPendientes.jsx',
+    ])
+      expect(read(aviso)).toContain('data-aviso-arriba');
+    for (const cabecera of [
+      'src/components/layout/Header.jsx',
+      'src/components/layout/HeaderAuth.jsx',
+    ])
+      expect(read(cabecera)).toContain('data-cabecera');
+  });
+
+  it.each([
+    'src/components/friend/AddFriendModal.jsx',
+    'src/components/invitation/SendInvitationModal.jsx',
+    'src/components/scoring/mapa/GuiaParaMarcar.jsx',
+  ])('%s: its maximum height leaves the bars out', (path) => {
+    const texto = read(path);
+    expect(texto).not.toContain('max-h-[calc(100dvh-2rem)]');
+    expect(texto).toContain(
+      'max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
+    );
+  });
+
+  it.each([
+    'src/pages/AcceptTerms.jsx',
+    'src/pages/CompleteProfile.jsx',
+    'src/components/ui/ModalShell.jsx',
+  ])(
+    '%s: only the top inset is new, so the installed iPhone app looks the same',
+    (path) => {
+      expect(read(path)).not.toMatch(
+        /pb-\[calc\([0-9.]+rem\+env\(safe-area-inset-bottom\)\)\]/,
+      );
+    },
+  );
 });

@@ -28,7 +28,10 @@ const AvisoSinConexion = () => {
   return (
     <div
       data-testid="aviso-sin-conexion"
-      className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-x-2 bg-amber-50 px-4 py-2 text-sm text-amber-900 border-b border-amber-200"
+      // Arriba del todo: reserva la barra de estado, que en la app de Android va
+      // sobre la página, y la cabecera de debajo ya no la repite (index.css)
+      data-aviso-arriba
+      className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-x-2 bg-amber-50 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 text-sm text-amber-900 border-b border-amber-200"
     >
       <WifiOff className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
       {/* Un solo párrafo: las pendientes siguen al aviso en la misma línea de

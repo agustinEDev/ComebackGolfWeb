@@ -407,7 +407,7 @@ const RevisarHoyo = ({ golfCourseId, nombre, numeroDeHoyo, onCerrar }) => {
       <div className="relative h-[55dvh] w-full shrink-0 md:h-full md:flex-1">
         {instruccion && (
           // Encima del mapa, que es donde se toca
-          <div className="absolute inset-x-2 top-2 z-10 flex items-center justify-between gap-2 rounded-lg bg-white/95 p-2 text-sm font-semibold text-gray-900 shadow">
+          <div className="absolute inset-x-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-10 flex items-center justify-between gap-2 rounded-lg bg-white/95 p-2 text-sm font-semibold text-gray-900 shadow">
             <span role="status">{t(instruccion)}</span>
             <button
               ref={botonDeCancelar}

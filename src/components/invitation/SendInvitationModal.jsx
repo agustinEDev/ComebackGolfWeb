@@ -478,7 +478,7 @@ const SendInvitationModalContent = ({
       <div
         ref={modalRef}
         data-testid="caja-enviar-invitacion"
-        className="bg-fondo rounded-tarjeta border border-contorno w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        className="bg-fondo rounded-tarjeta border border-contorno w-full max-w-md max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto"
       >
         <div className="flex items-center justify-between p-4 border-b border-linea">
           <h2

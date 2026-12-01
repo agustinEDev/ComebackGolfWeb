@@ -45,7 +45,10 @@ const Header = ({ soloMonograma = false }) => {
   }, [isMobileMenuOpen]);
 
   return (
-    <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-b-gray-200 px-4 md:px-10 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] overflow-visible">
+    <header
+      data-cabecera
+      className="flex items-center justify-between whitespace-nowrap border-b border-solid border-b-gray-200 px-4 md:px-10 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] overflow-visible"
+    >
       {/* La marca de la cabecera. En la portada no enlaza: ya se está en ella */}
       {isLandingPage ? (
         <div className="flex items-center" data-testid="header-logo-static">

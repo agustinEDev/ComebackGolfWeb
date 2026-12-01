@@ -1057,3 +1057,10 @@ body:has(.marca-de-agua) {
   --sello: url('/brand/stamp-acid.svg');
 }
 /* Fin de las marcas de agua */
+
+/* Con un aviso arriba de todo (sin conexión, términos pendientes), la zona de la
+   barra de estado la reserva él: la cabecera de debajo no la repite, o quedaría un
+   hueco vacío entre los dos. En el iPhone instalado esa zona vale 0 y nada cambia */
+body:has([data-aviso-arriba]) header[data-cabecera] {
+  padding-top: 0.75rem;
+}
