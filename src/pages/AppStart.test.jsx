@@ -136,16 +136,27 @@ describe('AppStart', () => {
     expect(container.innerHTML).not.toMatch(/rounded-t-|bg-tarjeta/);
     // El sello, detras del nombre y centrado en el: pegado a su bloque, que se
     // centra en lo que dejan los botones (Agustin, en el iPhone, 1 dic 2026)
+    // El sello, grande, anclado arriba de la pantalla y no al nombre: empieza
+    // cerca del borde sin cortarse y pasa por detras de los botones (Agustin,
+    // en el iPhone, 1 dic 2026)
     const sello = container.querySelector('img[src*="stamp"]').closest('span');
     expect(sello).toHaveAttribute('aria-hidden', 'true');
-    expect(sello).toHaveClass('absolute', 'top-1/2', '-translate-y-1/2');
-    // Y no más alto que lo que dejan los botones: si no, se corta arriba
-    expect(sello.firstElementChild?.className ?? sello.innerHTML).toContain(
-      'calc((100dvh-18rem)*0.85)',
+    expect(sello.parentElement).toBe(container.firstChild);
+    expect(container.firstChild).toHaveClass('relative');
+    expect(sello).toHaveClass(
+      'absolute',
+      'left-1/2',
+      '-translate-x-1/2',
+      'top-[calc(1.25rem+env(safe-area-inset-top))]',
     );
-    const bloque = sello.parentElement;
-    expect(bloque).toHaveClass('relative');
-    expect(bloque.querySelector('img[src*="wordmark"]')).not.toBeNull();
+    expect(sello.querySelector('img').className).toContain(
+      'w-[min(150vw,52rem)]',
+    );
+    // El nombre y el lema, delante
+    const bloque = container
+      .querySelector('img[src*="wordmark"]')
+      .closest('div.relative');
+    expect(bloque).not.toBe(container.firstChild);
     expect(bloque).toHaveTextContent('appStart.tagline');
     // Mas ancho que la pantalla: sin desplazamiento lateral
     // `overflow-hidden` y no `overflow-x-clip`, que iOS 15 y los WebView viejos
