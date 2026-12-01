@@ -107,7 +107,7 @@ const AcceptTerms = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-fondo px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
+    <div className="flex items-center justify-center min-h-screen bg-fondo px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <main className="w-full max-w-md">
         <div className={TARJETA_DE_ACCESO}>
           <h1 className="text-2xl font-bold text-gray-900 font-poppins break-words">

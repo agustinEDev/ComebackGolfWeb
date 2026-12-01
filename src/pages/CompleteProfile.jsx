@@ -172,7 +172,7 @@ const CompleteProfile = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-fondo px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
+    <div className="flex items-center justify-center min-h-screen bg-fondo px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

@@ -89,6 +89,12 @@ describe('safe areas', () => {
       expect(read(cabecera)).toContain('data-cabecera');
   });
 
+  it('with two banners, only the first keeps the status bar clear', () => {
+    expect(read('src/index.css')).toMatch(
+      /\[data-aviso-arriba\] ~ \[data-aviso-arriba\]\s*\{\s*padding-top:\s*0\.5rem;/,
+    );
+  });
+
   it.each([
     'src/components/friend/AddFriendModal.jsx',
     'src/components/invitation/SendInvitationModal.jsx',
@@ -102,15 +108,22 @@ describe('safe areas', () => {
   });
 
   it.each([
-    'src/pages/AcceptTerms.jsx',
-    'src/pages/CompleteProfile.jsx',
-    'src/components/ui/ModalShell.jsx',
+    ['src/pages/AcceptTerms.jsx', 'pb-[max(1rem,env(safe-area-inset-bottom))]'],
+    [
+      'src/pages/CompleteProfile.jsx',
+      'pb-[max(1rem,env(safe-area-inset-bottom))]',
+    ],
+    [
+      'src/components/ui/ModalShell.jsx',
+      'pb-[max(2rem,env(safe-area-inset-bottom))]',
+    ],
   ])(
-    '%s: only the top inset is new, so the installed iPhone app looks the same',
-    (path) => {
-      expect(read(path)).not.toMatch(
-        /pb-\[calc\([0-9.]+rem\+env\(safe-area-inset-bottom\)\)\]/,
-      );
+    '%s: the bottom is the larger of its margin and the navigation bar',
+    (path, clase) => {
+      // Not a sum: on the installed iPhone app the home indicator is already
+      // close to the margin, so it barely changes; on Android with the
+      // three-button bar the end is no longer under it (review)
+      expect(read(path)).toContain(clase);
     },
   );
 });
