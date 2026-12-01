@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **En la app de Android, las barras del sistema siguen el tema** (con ComebackGolfApp): al aplicar
+  el tema, la web se lo dice al plugin `BarrasDelSistema` de la app, que pinta las franjas de la
+  barra de estado y la de navegación y el color de sus iconos. En oscuro salían dos franjas claras.
+- **Nada queda bajo la barra de estado en la app de Android**, que con un WebView 140 o posterior va
+  de borde a borde: entrar, registrarse y restablecer la contraseña, aceptar los términos, completar
+  el perfil, las ventanas largas y la barra de carga reservan la zona segura de arriba (en el
+  iPhone instalado vale 0, por eso no se veía).
+
 ## [2.98.1] - 2026-12-01
 
 Solo textos legales: sin cambios de pantalla ni de comportamiento.

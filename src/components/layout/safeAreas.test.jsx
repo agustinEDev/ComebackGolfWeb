@@ -50,6 +50,15 @@ describe('safe areas', () => {
       'src/components/golf_course/GolfCourseForm.jsx',
       'env(safe-area-inset-bottom)',
     ],
+    // The Android store app goes edge to edge with a WebView from 140 on: the
+    // status bar is drawn over the page, so screens without a header have to
+    // keep clear of it (1 Dec 2026). On the installed iPhone app the top inset
+    // is 0, which is why these were never seen
+    ['src/components/auth/MarcoDeAcceso.jsx', 'env(safe-area-inset-top)'],
+    ['src/pages/AcceptTerms.jsx', 'env(safe-area-inset-top)'],
+    ['src/pages/CompleteProfile.jsx', 'env(safe-area-inset-top)'],
+    ['src/components/ui/ModalShell.jsx', 'env(safe-area-inset-top)'],
+    ['src/components/layout/BarraDeCarga.jsx', 'env(safe-area-inset-top)'],
   ])('%s keeps its inset padding', (path, inset) => {
     expect(read(path)).toContain(inset);
   });

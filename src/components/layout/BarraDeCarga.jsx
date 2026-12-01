@@ -31,7 +31,7 @@ const BarraDeCarga = () => {
       data-testid="barra-de-carga"
       role="progressbar"
       aria-busy="true"
-      className="fixed top-0 inset-x-0 z-[100] h-[3px] overflow-hidden pointer-events-none"
+      className="fixed top-[env(safe-area-inset-top)] inset-x-0 z-[100] h-[3px] overflow-hidden pointer-events-none"
     >
       <div className="h-full w-1/3 bg-primary animate-[barra-de-carga_1s_ease-in-out_infinite]" />
     </div>

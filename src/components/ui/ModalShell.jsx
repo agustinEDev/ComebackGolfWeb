@@ -132,7 +132,7 @@ const ModalShell = ({
       data-testid={testId}
       className={`fixed inset-0 z-50 flex justify-center bg-black/50 ${
         scrollableBackdrop
-          ? 'items-start overflow-y-auto py-8'
+          ? 'items-start overflow-y-auto pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]'
           : hojaInferior
             ? 'items-end md:items-center'
             : 'items-center'
