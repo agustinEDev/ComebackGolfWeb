@@ -249,23 +249,25 @@ describe('Política de Privacidad', () => {
 
   // Cookies cambió el 16 nov 2026 (plazos de lo guardado sin cobertura,
   // FS-03). Privacidad, Términos y Aviso legal, el 24 nov 2026 (el servicio
-  // pasa a llamarse Comeback Golf) y el 27 nov 2026 (contacto hola@)
+  // pasa a llamarse Comeback Golf) y el 27 nov 2026 (contacto hola@).
+  // Privacidad y Aviso legal, el 1 dic 2026: la RFEG también se consulta al
+  // registrarse y al entrar. Los Términos no cambian: no hay que aceptarlos otra vez
   it.each([
     [
       'es',
       es,
-      '27 de noviembre de 2026',
+      '1 de diciembre de 2026',
       '27 de noviembre de 2026',
       '16 de noviembre de 2026',
-      '27 de noviembre de 2026',
+      '1 de diciembre de 2026',
     ],
     [
       'en',
       en,
-      '27 November 2026',
+      '1 December 2026',
       '27 November 2026',
       '16 November 2026',
-      '27 November 2026',
+      '1 December 2026',
     ],
   ])(
     'fecha de la última actualización (%s)',
@@ -457,6 +459,10 @@ describe('cuándo se consulta la RFEG (M3)', () => {
         /capitanes/i,
         /España/,
         /personalizado/i,
+        // Y al registrarte y al entrar, que también consultan (1 dic 2026)
+        /al registrarte/i,
+        /al entrar[^.]*no se ha actualizado ese día/i,
+        /genera los partidos/i,
       ],
       /a mano/i,
     ],
@@ -470,6 +476,9 @@ describe('cuándo se consulta la RFEG (M3)', () => {
         /captains/i,
         /Spain/,
         /custom handicap/i,
+        /when you sign up/i,
+        /when you sign in[^.]*not been updated that day/i,
+        /generates the matches/i,
       ],
       /manually/i,
     ],
@@ -480,6 +489,9 @@ describe('cuándo se consulta la RFEG (M3)', () => {
 
       for (const patron of patrones) expect(texto).toMatch(patron);
       expect(texto).not.toMatch(aMano);
+      // Ni una promesa que el código no cumple: el límite es «no actualizado ese
+      // día», no «una consulta al día» (revisión, 1 dic 2026)
+      expect(texto).not.toMatch(/una vez al día|once a day/i);
     },
   );
 });
@@ -647,6 +659,9 @@ describe('cuándo se consulta la RFEG, igual en todos los textos', () => {
         /capitanes/i,
         /España/,
         /personalizado/i,
+        /al registrarse/i,
+        /al entrar[^.]*no se ha actualizado ese día/i,
+        /genera los partidos/i,
       ],
       /solo a petición/i,
     ],
@@ -660,6 +675,9 @@ describe('cuándo se consulta la RFEG, igual en todos los textos', () => {
         /captains/i,
         /Spain/,
         /custom handicap/i,
+        /on sign-up/i,
+        /on sign-in[^.]*not been updated that day/i,
+        /generates the matches/i,
       ],
       /only (happens )?at/i,
     ],
