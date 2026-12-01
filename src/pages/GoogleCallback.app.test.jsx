@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { BrowserRouter, Routes, Route } from 'react-router';
 
 /**
@@ -10,15 +10,17 @@ import { BrowserRouter, Routes, Route } from 'react-router';
  *
  *   #   vuelve                                         | se espera
  *   ----|----------------------------------------------|------------------------------------
- *   V1  de la app, en Chrome de Android, con codigo    | «Volver a la app», con codigo y state
+ *   V1  de la app, en Chrome de Android, con codigo    | boton «Volver a la app», con codigo y state
  *   V2  de la app, en Chrome, cancelada (error)        | «Volver a la app», con el error
  *   V3  de la app, DENTRO de la app, state no cuadra   | el error de siempre
  *   V4  de la app, en un navegador que no es Android   | el error de siempre
  *   V5  sin la marca de la app                         | el error de siempre
  *   V6  de la app, sin codigo ni error                 | el error de siempre
- *   V7  parametros de mas o raros                      | no pasan al enlace
+ *   V7  parametros de mas o raros                      | no pasan al destino
  *   V8  en ningun caso se llama al backend             |
  *   V9  de la app, pero con un state que SI vale       | sigue su curso, sin enlace
+ *   V10 el codigo y el state                           | no se escriben en la pagina
+ *   V11 la pantalla                                    | el titulo recibe el foco
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave, i18n: { language: 'es' } }),
@@ -47,6 +49,7 @@ vi.mock('../utils/googleOAuth', () => ({
   recogeLaVueltaDeGoogleConSuCuenta: () => null,
   recogeElVerificadorDeGoogle: () => null,
 }));
+vi.mock('../utils/saleA', () => ({ saleA: vi.fn() }));
 vi.mock('../utils/standalone', () => ({
   esLaAppDeLasTiendas: () => estado.enLaApp,
   detectStandalone: () => estado.enLaApp,
@@ -54,6 +57,7 @@ vi.mock('../utils/standalone', () => ({
 
 const { googleLoginUseCase, linkGoogleAccountUseCase } =
   await import('../composition');
+const { saleA } = await import('../utils/saleA');
 const { default: GoogleCallback } = await import('./GoogleCallback');
 
 const CHROME_ANDROID =
@@ -80,8 +84,15 @@ const abrir = (query) => {
   );
 };
 
-const enlaceALaApp = () =>
-  screen.queryByRole('link', { name: 'google.backToApp' });
+const botonALaApp = () =>
+  screen.queryByRole('button', { name: 'google.backToApp' });
+
+// A donde manda el boton al pulsarlo
+const destinoDelBoton = () => {
+  fireEvent.click(botonALaApp());
+  expect(saleA).toHaveBeenCalledTimes(1);
+  return saleA.mock.calls[0][0];
+};
 
 describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () => {
   afterEach(() => {
@@ -95,9 +106,8 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
 
     abrir(`?code=4%2F0Abc-d_e&state=${encodeURIComponent(STATE)}`);
 
-    await waitFor(() => expect(enlaceALaApp()).toBeInTheDocument());
-    expect(enlaceALaApp()).toHaveAttribute(
-      'href',
+    await waitFor(() => expect(botonALaApp()).toBeInTheDocument());
+    expect(destinoDelBoton()).toBe(
       `intent://${window.location.host}/auth/google/callback?code=4%2F0Abc-d_e&state=${encodeURIComponent(STATE)}#Intent;scheme=https;package=com.comebackgolf.app;end`,
     );
     expect(screen.getByText('google.backToAppTitle')).toBeInTheDocument();
@@ -109,8 +119,8 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
 
     abrir(`?error=access_denied&state=${encodeURIComponent(STATE)}`);
 
-    await waitFor(() => expect(enlaceALaApp()).toBeInTheDocument());
-    expect(enlaceALaApp().getAttribute('href')).toContain(
+    await waitFor(() => expect(botonALaApp()).toBeInTheDocument());
+    expect(destinoDelBoton()).toContain(
       `?error=access_denied&state=${encodeURIComponent(STATE)}#Intent;`,
     );
   });
@@ -124,7 +134,7 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
     await waitFor(() =>
       expect(screen.getByText('google.callbackError')).toBeInTheDocument(),
     );
-    expect(enlaceALaApp()).not.toBeInTheDocument();
+    expect(botonALaApp()).not.toBeInTheDocument();
   });
 
   it('V4: fuera de Android no hay app a la que volver asi', async () => {
@@ -135,7 +145,7 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
     await waitFor(() =>
       expect(screen.getByText('google.callbackError')).toBeInTheDocument(),
     );
-    expect(enlaceALaApp()).not.toBeInTheDocument();
+    expect(botonALaApp()).not.toBeInTheDocument();
   });
 
   it('V5: sin la marca de la app, el error de siempre', async () => {
@@ -147,7 +157,7 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
     await waitFor(() =>
       expect(screen.getByText('google.callbackError')).toBeInTheDocument(),
     );
-    expect(enlaceALaApp()).not.toBeInTheDocument();
+    expect(botonALaApp()).not.toBeInTheDocument();
   });
 
   it('V6: sin codigo ni error no hay nada que devolver', async () => {
@@ -158,7 +168,7 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
     await waitFor(() =>
       expect(screen.getByText('google.callbackError')).toBeInTheDocument(),
     );
-    expect(enlaceALaApp()).not.toBeInTheDocument();
+    expect(botonALaApp()).not.toBeInTheDocument();
   });
 
   it('V7: al enlace solo pasan el codigo, el error y el state, bien escapados', async () => {
@@ -168,8 +178,8 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
       `?code=${encodeURIComponent('a#Intent;package=otra.app;end&x=1')}&state=${encodeURIComponent(STATE)}&scope=email&otro=${encodeURIComponent('#Intent;')}`,
     );
 
-    await waitFor(() => expect(enlaceALaApp()).toBeInTheDocument());
-    const href = enlaceALaApp().getAttribute('href');
+    await waitFor(() => expect(botonALaApp()).toBeInTheDocument());
+    const href = destinoDelBoton();
     // Una sola almohadilla: la del final, la nuestra
     expect(href.split('#')).toHaveLength(2);
     expect(
@@ -190,7 +200,48 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
     await waitFor(() =>
       expect(screen.getByText('google.missingVerifier')).toBeInTheDocument(),
     );
-    expect(enlaceALaApp()).not.toBeInTheDocument();
+    expect(botonALaApp()).not.toBeInTheDocument();
+  });
+
+  it('V10: ni el codigo ni el state se escriben en la pagina', async () => {
+    // Se quitaron de la barra de direcciones para que no los copie la grabacion
+    // de sesiones; en un `href` los copiaria igual
+    conUserAgent(CHROME_ANDROID);
+
+    const { container } = (() => {
+      window.history.replaceState(
+        null,
+        '',
+        `/auth/google/callback?code=CODIGO-SECRETO&state=${encodeURIComponent(STATE)}`,
+      );
+      return render(
+        <BrowserRouter>
+          <Routes>
+            <Route path="/auth/google/callback" element={<GoogleCallback />} />
+          </Routes>
+        </BrowserRouter>,
+      );
+    })();
+
+    await waitFor(() => expect(botonALaApp()).toBeInTheDocument());
+    expect(container.innerHTML).not.toContain('CODIGO-SECRETO');
+    expect(container.innerHTML).not.toContain('a'.repeat(32));
+    expect(container.innerHTML).not.toContain('intent:');
+    expect(container.querySelector('a[href]')).toBeNull();
+    // Y sin pulsar no se va a ningun sitio
+    expect(saleA).not.toHaveBeenCalled();
+  });
+
+  it('V11: el titulo recibe el foco, para que el lector de pantalla lo diga', async () => {
+    conUserAgent(CHROME_ANDROID);
+
+    abrir(`?code=abc&state=${encodeURIComponent(STATE)}`);
+
+    await waitFor(() => expect(botonALaApp()).toBeInTheDocument());
+    // El encabezado en si, no la pagina: `body` tambien contiene ese texto
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: 'google.backToAppTitle' }),
+    );
   });
 
   it('V8: en ningun caso se canjea nada desde el navegador', async () => {
@@ -198,7 +249,7 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
 
     abrir(`?code=abc&state=${encodeURIComponent(STATE)}`);
 
-    await waitFor(() => expect(enlaceALaApp()).toBeInTheDocument());
+    await waitFor(() => expect(botonALaApp()).toBeInTheDocument());
     expect(googleLoginUseCase.execute).not.toHaveBeenCalled();
     expect(linkGoogleAccountUseCase.execute).not.toHaveBeenCalled();
   });

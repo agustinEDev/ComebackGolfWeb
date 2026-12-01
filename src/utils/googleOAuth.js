@@ -1,7 +1,7 @@
 /* global crypto, TextEncoder */
 import { esLaAppDeLasTiendas } from './standalone';
 
-// deepcode ignore HardcodedNonCryptoSecret: This is a sessionStorage key name, not a secret value. The actual secret is the cryptographically random nonce generated via crypto.getRandomValues().
+// deepcode ignore HardcodedNonCryptoSecret: This is a storage key name, not a secret value. The actual secret is the cryptographically random nonce generated via crypto.getRandomValues().
 const OAUTH_STATE_KEY = 'google_oauth_state_token';
 
 // Dentro de la app de las tiendas (ADR-014), Google se abre en el navegador del
@@ -9,7 +9,9 @@ const OAUTH_STATE_KEY = 'google_oauth_state_token';
 // cerrar la app: `sessionStorage` moriria con ella y la vuelta fallaria siempre
 // en los telefonos justos de memoria. Alli el nonce y el verifier van en
 // `localStorage`, con diez minutos de vida y de un solo uso. En el navegador,
-// como siempre: en la pestaña.
+// como siempre: en la pestaña. Lo caducado se borra al leerlo o al salir otra
+// vez a Google, que lo pisa: una ida abandonada deja ahi un verifier que ya no
+// vale y que sin su codigo no sirvio nunca.
 const VIDA_EN_LA_APP_MS = 10 * 60 * 1000;
 
 // La marca que lleva el nonce de una ida hecha desde la app: si su vuelta acaba
@@ -141,7 +143,8 @@ export function recogeLaVueltaDeGoogle() {
 }
 
 // PKCE (RFC 7636, fase 3): el código que devuelve Google solo lo canjea quien guarda
-// este verifier, que nunca sale de la pestaña salvo en el canje. Un código robado (en
+// este verifier, que nunca sale de este navegador (la pestaña, o la app de las
+// tiendas) salvo en el canje. Un código robado (en
 // el historial, en un Referer, en un log) no sirve sin él
 // deepcode ignore HardcodedNonCryptoSecret: nombre de la clave, no un secreto
 const VERIFIER_KEY = 'google_oauth_code_verifier';

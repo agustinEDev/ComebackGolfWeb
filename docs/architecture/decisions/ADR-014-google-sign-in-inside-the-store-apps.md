@@ -42,8 +42,10 @@ On the web side, only inside the store app (recognised by its user-agent marker)
   the browser; `sessionStorage` would die with it.
 - **The nonce carries a `.app` suffix.** If the return still lands in the browser (the
   link not verified on that phone yet), the callback page recognises it and, instead of
-  an error, offers «Volver a la app»: an `intent:` link addressed to our package only,
-  with the same `code`/`error` and `state`. Nothing is redeemed from the browser.
+  an error, offers «Volver a la app»: a button that navigates to an `intent:` URL
+  addressed to our package only, with the same `code`/`error` and `state`. Nothing is
+  redeemed from the browser, and the URL is never written into the page (no `href`): the
+  code was taken out of the address bar so that session replay does not record it.
 - **The Google button becomes usable again when the page is shown again**, because inside
   the app leaving for Google does not unload the page.
 
@@ -52,11 +54,28 @@ On the web side, only inside the store app (recognised by its user-agent marker)
 | Risk | Defence |
 | --- | --- |
 | Another app receives the return | A verified App Link is only delivered to the app signed with our key. A stolen `code` is useless without the PKCE verifier, which never leaves the WebView |
-| A crafted link signs the victim into the attacker's account (login CSRF) | The callback page rejects any return whose `state` nonce was not generated and stored by that same WebView; the `.app` suffix authorises nothing |
+| A crafted link signs the victim into the attacker's account (login CSRF) | The callback page rejects any return whose `state` nonce was not generated and stored by that same WebView. The `.app` suffix only decides whether a browser shows «Volver a la app» instead of an error; it authorises no sign-in |
 | The app loading arbitrary URLs from an Intent | It only accepts `https` + `www.comebackgolf.com` + `/auth/google/callback`; anything else is ignored. The page treats every parameter as untrusted, as it already did |
 | The `intent:` link being steered elsewhere | Only `code`, `error` and `state` are copied, URL-encoded, before a fixed `#Intent;scheme=https;package=com.comebackgolf.app;end` |
-| Secrets living longer in `localStorage` | Same origin and same exposure to script as `sessionStorage`; removed on first read, and ignored after ten minutes |
+| Secrets living longer in `localStorage` | Same origin and same exposure to script as `sessionStorage`; removed on first read and ignored after ten minutes. An abandoned attempt leaves an expired verifier until the next attempt overwrites it; it never had a code to go with |
+| The code reaching session replay or logs | It is stripped from the address bar as before, and the fallback screen keeps the `intent:` URL out of the DOM |
 | A wider JavaScript bridge | None added: no `@capacitor/browser`, no `@capacitor/app` |
+
+## Known Limits
+
+- **Any link to the callback URL opens the app and spends a sign-in in progress.** The
+  callback page reads and deletes the nonce and the verifier on every load, as it always
+  did; with the App Link, a link from anywhere reaches it. The user sees «could not sign
+  in» and tries again. No account is at risk. The same happens on a second tap of «Volver
+  a la app» after a sign-in that already worked.
+- **The page to return to after signing in** (confirming an email change) stays in
+  `sessionStorage`. If Android kills the app meanwhile, the sign-in works and the user
+  lands on the dashboard.
+- **Not every Android browser understands `intent:`.** The fallback screen says what to do
+  if the button does not open the app.
+- **Whether the browser hands the redirect to the app without the fallback** depends on
+  Android and on the default browser. It is tested on a device before each release of the
+  app, with a default browser other than Chrome too.
 
 ## Alternatives Considered
 

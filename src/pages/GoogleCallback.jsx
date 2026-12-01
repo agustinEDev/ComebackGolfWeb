@@ -18,8 +18,12 @@ import customToast from '../utils/toast';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import { registraElFallo } from '../utils/registraElFallo';
 import { esLaAppDeLasTiendas } from '../utils/standalone';
+import { saleA } from '../utils/saleA';
 import EstadoDeAcceso from '../components/auth/EstadoDeAcceso';
-import { ENLACE_PRINCIPAL } from '../components/auth/clasesDeAcceso';
+import {
+  BOTON_PRINCIPAL,
+  ENLACE_PRINCIPAL,
+} from '../components/auth/clasesDeAcceso';
 
 // El identificador de la app de Android (capacitor.config.json de ComebackGolfApp)
 const PAQUETE_DE_LA_APP = 'com.comebackgolf.app';
@@ -29,7 +33,10 @@ const PAQUETE_DE_LA_APP = 'com.comebackgolf.app';
  * `intent:` de Chrome dirigido SOLO a nuestro paquete. Lleva el código o el
  * error y el state, y nada más de lo que traiga la URL; van escapados, así que
  * nada de lo que llegue puede cerrar la consulta y escribir su propio destino.
- * El código no sirve sin el verifier, que no ha salido de la app.
+ * El código no sirve sin el verifier, que no ha salido de la app; aun así no se
+ * escribe en la página (ni en un `href`): se quitó de la barra de direcciones
+ * para que no lo copie la grabación de sesiones, y de un atributo lo copiaría
+ * igual. Se guarda aparte y se navega a él al pulsar.
  * @returns {string|null} Null si no hay ni código ni error que devolver
  */
 const enlaceDeVueltaALaApp = (searchParams) => {
@@ -50,7 +57,9 @@ const GoogleCallback = () => {
   const hasProcessed = useRef(false);
   const [error, setError] = useState(null);
   const [flow, setFlow] = useState('login');
-  const [vueltaALaApp, setVueltaALaApp] = useState(null);
+  // Si hay que devolver la vuelta a la app, y su enlace: en un ref, no en el DOM
+  const [hayQueVolverALaApp, setHayQueVolverALaApp] = useState(false);
+  const enlaceALaApp = useRef(null);
 
   // El code y el state, ya leidos por el router: fuera de la barra, antes de
   // que Replay grabe el href de la pagina y de que acabe en el Referer
@@ -92,7 +101,8 @@ const GoogleCallback = () => {
     ) {
       const enlace = enlaceDeVueltaALaApp(searchParams);
       if (enlace) {
-        setVueltaALaApp(enlace);
+        enlaceALaApp.current = enlace;
+        setHayQueVolverALaApp(true);
         return;
       }
     }
@@ -223,16 +233,23 @@ const GoogleCallback = () => {
     procesaLaVuelta();
   }, []);
 
-  if (vueltaALaApp) {
+  if (hayQueVolverALaApp) {
+    // El texto vale igual si en Google se canceló, y dice qué hacer si el
+    // navegador no sabe abrir la app (no todos los de Android entienden el enlace)
     return (
       <EstadoDeAcceso
         dibujo="green"
         titulo={t('google.backToAppTitle')}
         texto={t('google.backToAppText')}
+        enfocarTitulo
       >
-        <a href={vueltaALaApp} className={ENLACE_PRINCIPAL}>
+        <button
+          type="button"
+          onClick={() => saleA(enlaceALaApp.current)}
+          className={BOTON_PRINCIPAL}
+        >
           {t('google.backToApp')}
-        </a>
+        </button>
       </EstadoDeAcceso>
     );
   }

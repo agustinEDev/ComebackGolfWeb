@@ -20,7 +20,9 @@ const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
 
   // Mientras se calcula el reto y se sale a Google, el botón queda desactivado: un
   // segundo clic generaría otro par de PKCE y pisaría el verifier del primero. React
-  // pinta el cambio antes del siguiente clic (evento discreto), así que basta el estado
+  // pinta el cambio antes del siguiente clic (evento discreto), así que basta el
+  // estado. Si aun así salieran dos idas, vale la última: cada una guarda su par
+  // justo antes de navegar
   const [yendoAGoogle, setYendoAGoogle] = useState(false);
 
   // Si la página sigue aquí y vuelve a verse, no se entró: el botón sirve otra

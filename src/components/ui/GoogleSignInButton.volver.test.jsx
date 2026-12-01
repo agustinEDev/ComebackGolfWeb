@@ -17,7 +17,8 @@ import { MemoryRouter } from 'react-router';
  *   B2  la pagina vuelve a verse                   | activo otra vez
  *   B3  la pagina se oculta (se abre la pestaña)   | sigue desactivado
  *   B4  el navegador la recupera de su cache       | activo otra vez
- *   B5  sin haber pulsado, volver a verse          | no cambia nada
+ *   B5  tras volver, otra pulsacion                | sale otra vez a Google
+ *   B6  sin haber pulsado, volver a verse          | no cambia nada, ni escucha
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -131,6 +132,22 @@ describe('GoogleSignInButton · volver sin haber entrado', () => {
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => expect(buildGoogleOAuthUrl).toHaveBeenCalledTimes(2));
+  });
+
+  it('B6: sin haber pulsado no escucha nada, y volver a verse no cambia nada', () => {
+    const poner = vi.spyOn(document, 'addEventListener');
+    pintar();
+
+    cambiaLaVisibilidad('hidden');
+    cambiaLaVisibilidad('visible');
+
+    expect(screen.getByRole('button')).toBeEnabled();
+    expect(buildGoogleOAuthUrl).not.toHaveBeenCalled();
+    expect(poner).not.toHaveBeenCalledWith(
+      'visibilitychange',
+      expect.any(Function),
+    );
+    poner.mockRestore();
   });
 
   it('desmontado, no deja escuchas', async () => {

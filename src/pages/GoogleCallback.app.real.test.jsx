@@ -1,0 +1,114 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { BrowserRouter, Routes, Route } from 'react-router';
+
+/**
+ * La pagina de vuelta y el lector del state DE VERDAD, juntos (ADR-014): los
+ * demas tests de esta pantalla los prueban por separado, con el otro simulado.
+ * Una ida hecha en la app, cuya vuelta se abre en el navegador, acaba en el
+ * boton de volver a la app con esa misma vuelta.
+ */
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (clave) => clave, i18n: { language: 'es' } }),
+}));
+vi.mock('../utils/toast', () => ({
+  default: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+}));
+vi.mock('../hooks/useAuthContext', () => ({
+  useAuthContext: () => ({ setUser: vi.fn(), updateCsrfToken: vi.fn() }),
+}));
+vi.mock('../composition', () => ({
+  googleLoginUseCase: { execute: vi.fn() },
+  linkGoogleAccountUseCase: { execute: vi.fn() },
+}));
+vi.mock('../utils/saleA', () => ({ saleA: vi.fn() }));
+
+const { saleA } = await import('../utils/saleA');
+const { buildGoogleOAuthUrl } = await import('../utils/googleOAuth');
+const { googleLoginUseCase } = await import('../composition');
+const { default: GoogleCallback } = await import('./GoogleCallback');
+
+const CHROME =
+  'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36';
+const APP = `${CHROME.replace('Pixel 9)', 'Pixel 9; wv)')} ComebackGolfApp`;
+const uaOriginal = navigator.userAgent;
+const conUserAgent = (valor) =>
+  Object.defineProperty(navigator, 'userAgent', {
+    value: valor,
+    configurable: true,
+  });
+
+const abrir = (query) => {
+  window.history.replaceState(null, '', `/auth/google/callback${query}`);
+  render(
+    <BrowserRouter>
+      <Routes>
+        <Route path="/auth/google/callback" element={<GoogleCallback />} />
+      </Routes>
+    </BrowserRouter>,
+  );
+};
+
+describe('GoogleCallback con el state de verdad · ida en la app', () => {
+  afterEach(() => {
+    conUserAgent(uaOriginal);
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+    sessionStorage.clear();
+  });
+
+  const idaEnLaApp = async () => {
+    const datos = {};
+    vi.stubGlobal('localStorage', {
+      getItem: (k) => (k in datos ? datos[k] : null),
+      setItem: (k, v) => {
+        datos[k] = String(v);
+      },
+      removeItem: (k) => {
+        delete datos[k];
+      },
+    });
+    import.meta.env.VITE_GOOGLE_CLIENT_ID =
+      'cliente.apps.googleusercontent.com';
+    import.meta.env.VITE_GOOGLE_REDIRECT_URI =
+      'https://www.comebackgolf.com/auth/google/callback';
+    conUserAgent(APP);
+    const url = new globalThis.URL(await buildGoogleOAuthUrl('login'));
+    return url.searchParams.get('state');
+  };
+
+  it('la vuelta abierta en Chrome ofrece volver a la app con esa misma vuelta', async () => {
+    const state = await idaEnLaApp();
+    conUserAgent(CHROME);
+
+    abrir(`?code=abc&state=${encodeURIComponent(state)}`);
+
+    const boton = await screen.findByRole('button', {
+      name: 'google.backToApp',
+    });
+    fireEvent.click(boton);
+    expect(saleA).toHaveBeenCalledWith(
+      expect.stringContaining(`state=${encodeURIComponent(state)}#Intent;`),
+    );
+    expect(googleLoginUseCase.execute).not.toHaveBeenCalled();
+  });
+
+  it('la misma vuelta, dentro de la app, entra', async () => {
+    const state = await idaEnLaApp();
+    googleLoginUseCase.execute.mockResolvedValue({
+      user: { id: 'u1', firstName: 'Ana' },
+      csrfToken: 'c',
+      isNewUser: false,
+    });
+
+    abrir(`?code=abc&state=${encodeURIComponent(state)}`);
+
+    await waitFor(() =>
+      expect(googleLoginUseCase.execute).toHaveBeenCalledWith(
+        'abc',
+        expect.stringMatching(/^[A-Za-z0-9\-._~]{43,128}$/),
+      ),
+    );
+    expect(saleA).not.toHaveBeenCalled();
+  });
+});
