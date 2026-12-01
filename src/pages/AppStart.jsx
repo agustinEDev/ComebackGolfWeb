@@ -5,13 +5,13 @@ import { useStandalone } from '../hooks/useStandalone';
 import { useRedirectIfAuthenticated } from '../hooks/useRedirectIfAuthenticated';
 import GoogleSignInButton from '../components/ui/GoogleSignInButton';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
-import { Wordmark } from '../components/ui/BrandMark';
-import { marcaDeAguaDelMonograma } from '../utils/marcaDeAgua';
+import BrandMark, { Wordmark } from '../components/ui/BrandMark';
 import {
   ENLACE_PRINCIPAL,
   ENLACE_SECUNDARIO,
 } from '../components/auth/clasesDeAcceso';
 import { laPantallaEstaLista } from '../utils/cortinaDeArranque';
+import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
 
 /**
  * Por donde arranca la aplicacion instalada (FE #465).
@@ -61,11 +61,10 @@ const AppStart = () => {
   // llegarse por un enlace copiado o por una instalacion que se desinstalo.
   //
   // Si un arranque instalado NO llegara a detectarse —modo `minimal-ui`, un
-  // acceso directo que abre en pestaña—, quien tenga sesion aterrizaria aqui en
-  // la portada en vez de en el panel. No hay red para eso: la deteccion antigua
-  // de `Landing` exige `useStandalone()`, que es justo lo que habria fallado, y
-  // ademas se llega con `REPLACE`, no con `POP`. Se asume: el caso es raro y la
-  // portada sigue siendo utilizable, con su boton de entrar.
+  // acceso directo que abre en pestaña—, se veria
+  // la landing, como en el navegador: `Landing` tambien decide con
+  // `useStandalone()`, que es justo lo que habria fallado. Se asume: el caso es
+  // raro y la landing sigue siendo utilizable, con sus botones de entrar.
   if (!esAplicacionInstalada) {
     return <Navigate to="/" replace />;
   }
@@ -77,31 +76,44 @@ const AppStart = () => {
   }
 
   // La portada de las apps (la de las tiendas y la instalada desde la web): el
-  // nombre arriba y debajo las formas de entrar, directamente sobre la marca de
-  // agua del monograma, fija detras de toda la pantalla como en la portada web e
-  // Inicio: sin recuadros, a lo minimo. Un solo fondo, en los colores del tema: clara en claro y verde oscuro en
+  // nombre arriba, con el sello detras, y debajo las formas de entrar, sin
+  // recuadros, a lo minimo. Un solo fondo, en los colores del tema: clara en claro y verde oscuro en
   // oscuro, sin mezclar los de uno con los del otro. Dentro de las apps no hay
   // pie: los textos legales van aqui, que las tiendas piden la politica de
   // privacidad alcanzable sin sesion
   return (
-    <div
-      className={`flex min-h-[100dvh] w-full flex-col bg-fondo text-tinta ${marcaDeAguaDelMonograma()}`}
-    >
+    <div className="relative flex min-h-[100dvh] w-full flex-col overflow-hidden bg-fondo text-tinta">
+      {/* El sello, grande, de marca de agua: empieza cerca del borde de arriba,
+          sin cortarse, y sigue hacia abajo por detras de los botones (Agustin,
+          en el iPhone, 1 dic 2026: encajado alrededor del nombre quedaba
+          forzado). Decorativo, tenue como las marcas de agua, en la tinta del
+          tema; con tope en las tabletas */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-[calc(1.25rem+env(safe-area-inset-top))] -translate-x-1/2 select-none opacity-[0.07]"
+      >
+        <BrandMark tinta="tema" className="w-[min(150vw,52rem)] max-w-none" />
+      </span>
       <div className="flex flex-1 flex-col items-center justify-center px-6 pb-4 pt-[calc(2rem+env(safe-area-inset-top))]">
-        {/* El wordmark, que ya es el nombre; para el lector de pantalla, el
-            encabezado. En la tinta del tema */}
-        <Wordmark
-          className="h-24 w-auto [@media(min-height:720px)]:h-32"
-          tinta="tema"
-        />
-        <h1 className="sr-only">Comeback Golf</h1>
-        {/* El lema, en texto llano: sin chapa, que la pantalla va a lo minimo */}
-        <p className="mt-3 text-sm font-semibold text-tinta-suave">
-          {t('appStart.tagline')}
-        </p>
+        {/* El nombre y el lema, delante del sello */}
+        <div className="relative flex flex-col items-center">
+          {/* El wordmark, que ya es el nombre; para el lector de pantalla, el
+              encabezado. En la tinta del tema */}
+          <Wordmark
+            className="relative h-24 w-auto [@media(min-height:720px)]:h-32"
+            tinta="tema"
+          />
+          <h1 className="sr-only">Comeback Golf</h1>
+          {/* El lema, en texto llano: sin chapa, que la pantalla va a lo minimo */}
+          <p className="relative mt-3 text-sm font-semibold text-tinta-suave">
+            {t('appStart.tagline')}
+          </p>
+        </div>
       </div>
 
-      <div className="w-full px-6 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      {/* Posicionado, para ir delante del sello: en un movil bajo el sello llega
+          hasta aqui, y sin esto se pintaba encima de los botones */}
+      <div className="relative w-full px-6 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto w-full max-w-md">
           <div className="grid gap-3">
             <Link to="/register" className={ENLACE_PRINCIPAL}>
@@ -121,6 +133,7 @@ const AppStart = () => {
               es esto sin que compita con lo que de verdad se viene a hacer */}
           <Link
             to="/"
+            state={DESDE_LA_PORTADA_DE_LAS_APPS}
             className="mt-4 block text-center text-sm text-tinta-suave underline underline-offset-4"
           >
             {t('appStart.whatIsThis')}

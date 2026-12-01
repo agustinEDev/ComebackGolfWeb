@@ -63,3 +63,33 @@ export function detectStandalone() {
     window.matchMedia('(display-mode: standalone)').matches
   );
 }
+
+/**
+ * A dónde se vuelve sin sesión, al cerrarla: la puerta de entrada del sitio en
+ * que se está. En las apps (la de las tiendas y la web instalada), su portada,
+ * `/start`; en el navegador, la portada web. Dentro de las apps la portada web
+ * solo se ve pidiéndola («Qué es Comeback Golf»): aterrizar en ella al salir,
+ * con su botón de crear cuenta, era como haber salido de la app (Agustín, en el
+ * iPhone, 1 dic 2026).
+ * @returns {'/start'|'/'}
+ */
+export const inicioSinSesion = () => inicioSegun(detectStandalone());
+
+/**
+ * La misma regla, para quien ya sabe si está en una app (`useStandalone`, que
+ * reacciona si cambia): una sola, para que «Volver» y cerrar sesión no se
+ * separen.
+ * @param {boolean} enLaApp
+ * @returns {'/start'|'/'}
+ */
+export const inicioSegun = (enLaApp) => (enLaApp ? '/start' : '/');
+
+/**
+ * La marca con que «Qué es Comeback Golf» lleva a la landing: dentro de las
+ * apps es el ÚNICO camino a ella, y la landing manda a la portada de las apps
+ * a quien llegue sin esta marca. Va en el `state` de la navegación, que el
+ * navegador guarda con la entrada del historial: sobrevive a una recarga.
+ */
+export const DESDE_LA_PORTADA_DE_LAS_APPS = Object.freeze({
+  desdeLaPortadaDeLasApps: true,
+});

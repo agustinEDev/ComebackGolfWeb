@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 
 /**
@@ -134,15 +134,49 @@ describe('AppStart', () => {
     // Un solo fondo: nada que parezca una ventana que sube desde abajo, ni un
     // recuadro alrededor de los botones, que van sobre la marca de agua
     expect(container.innerHTML).not.toMatch(/rounded-t-|bg-tarjeta/);
-    // El sello, de marca de agua fija detras de toda la pantalla, como en la
-    // portada web: no un dibujo dentro de un bloque que lo corte
-    expect(container.firstChild.className).toContain('marca-de-agua');
+    // El sello, detras del nombre y centrado en el: pegado a su bloque, que se
+    // centra en lo que dejan los botones (Agustin, en el iPhone, 1 dic 2026)
+    // El sello, grande, anclado arriba de la pantalla y no al nombre: empieza
+    // cerca del borde sin cortarse y pasa por detras de los botones (Agustin,
+    // en el iPhone, 1 dic 2026)
+    const sello = container.querySelector('img[src*="stamp"]').closest('span');
+    expect(sello).toHaveAttribute('aria-hidden', 'true');
+    expect(sello.parentElement).toBe(container.firstChild);
+    expect(container.firstChild).toHaveClass('relative');
+    expect(sello).toHaveClass(
+      'absolute',
+      'left-1/2',
+      '-translate-x-1/2',
+      'top-[calc(1.25rem+env(safe-area-inset-top))]',
+    );
+    expect(sello.querySelector('img').className).toContain(
+      'w-[min(150vw,52rem)]',
+    );
+    // El nombre y el lema, delante
+    const bloque = container
+      .querySelector('img[src*="wordmark"]')
+      .closest('div.relative');
+    expect(bloque).not.toBe(container.firstChild);
+    expect(bloque).toHaveTextContent('appStart.tagline');
+    // Mas ancho que la pantalla: sin desplazamiento lateral
+    // `overflow-hidden` y no `overflow-x-clip`, que iOS 15 y los WebView viejos
+    // no conocen (revisión)
+    expect(container.firstChild).toHaveClass('overflow-hidden');
+    // Los botones, delante del sello: en un movil bajo llega hasta ellos, y un
+    // bloque sin posicionar se pinta debajo de uno posicionado
+    const botones = container.firstChild.lastElementChild;
+    expect(botones).toContainElement(
+      screen.getByRole('link', { name: 'appStart.createAccount' }),
+    );
+    expect(botones).toHaveClass('relative');
+    // Y ya no la capa fija de las otras portadas
+    expect(container.firstChild.className).not.toContain('marca-de-agua');
     // El logo y el sello en la tinta del tema: van las dos y el CSS esconde la
     // que no toca. Con la lima fija, en claro se veria el color del oscuro
     const fuentes = [...container.querySelectorAll('img')].map((i) =>
       i.getAttribute('src'),
     );
-    for (const pieza of ['wordmark']) {
+    for (const pieza of ['wordmark', 'stamp']) {
       expect(fuentes, pieza).toEqual(
         expect.arrayContaining([
           `/brand/${pieza}-deep.svg`,
@@ -245,5 +279,30 @@ describe('los textos de la pantalla existen en los dos idiomas', () => {
       expect(en.appStart?.[clave], `falta en en: ${clave}`).toBeTruthy();
       expect(en.appStart?.[clave]).not.toContain('appStart.');
     }
+  });
+});
+
+describe('«Qué es Comeback Golf»', () => {
+  it('lleva a la landing con la marca que la deja verse dentro de la app', async () => {
+    const { useLocation } = await import('react-router');
+    const { DESDE_LA_PORTADA_DE_LAS_APPS } =
+      await import('../utils/standalone');
+    const Destino = () => (
+      <p data-testid="destino">{JSON.stringify(useLocation().state)}</p>
+    );
+    render(
+      <MemoryRouter initialEntries={['/start']}>
+        <Routes>
+          <Route path="/start" element={<AppStart />} />
+          <Route path="/" element={<Destino />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByText('appStart.whatIsThis'));
+
+    expect(screen.getByTestId('destino')).toHaveTextContent(
+      JSON.stringify(DESDE_LA_PORTADA_DE_LAS_APPS),
+    );
   });
 });

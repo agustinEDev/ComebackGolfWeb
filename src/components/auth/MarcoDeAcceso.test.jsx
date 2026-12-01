@@ -213,3 +213,41 @@ describe('MarcoDeAcceso', () => {
     });
   });
 });
+
+/**
+ * En el iPhone, con la app instalada, la pantalla útil es de unos 797 puntos y
+ * la de entrar medía 806: «Volver al inicio» quedaba cortado y había que
+ * desplazar (Agustín, 1 dic 2026). En el móvil, menos aire arriba, bajo el
+ * logotipo y antes de «Volver»; desde `sm`, como estaba.
+ */
+describe('MarcoDeAcceso · cabe en el móvil', () => {
+  it('menos espacio vertical en el móvil y el de siempre desde sm', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <MarcoDeAcceso titulo="t" subtitulo="s" textoDeVolver="Volver">
+          <p>formulario</p>
+        </MarcoDeAcceso>
+      </MemoryRouter>,
+    );
+    const columna = screen.getByText('formulario').closest('.lg\\:w-1\\/2');
+    expect(columna).toHaveClass(
+      'px-6',
+      'pt-6',
+      // Y abajo, lo que pida la barra de inicio del iPhone si es más
+      'pb-[max(1.25rem,env(safe-area-inset-bottom))]',
+      'sm:p-8',
+      // Y desde sm (un iPad con la app), lo mismo con el margen de siempre
+      'sm:pb-[max(2rem,env(safe-area-inset-bottom))]',
+    );
+    expect(columna).not.toHaveClass('p-8');
+    // Pegado arriba en el móvil; centrado desde sm, como estaba
+    expect(columna).toHaveClass('items-start', 'sm:items-center');
+    expect(columna).not.toHaveClass('items-center');
+    const logo = [...container.querySelectorAll('a')].find((a) =>
+      a.className.includes('lg:hidden'),
+    );
+    expect(logo).toHaveClass('mb-6', 'sm:mb-8');
+    const volver = screen.getByText('Volver').closest('a');
+    expect(volver).toHaveClass('mt-4', 'sm:mt-6');
+  });
+});

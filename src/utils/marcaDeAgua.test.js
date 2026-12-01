@@ -84,9 +84,6 @@ const DE_LA_ANOTACION = [
 const LANDING = 'src/pages/Landing.jsx';
 // E Inicio, el mismo (Agustín, 26 nov 2026: «falta algo en el panel»)
 const INICIO = 'src/pages/Dashboard.jsx';
-// Y la portada de las apps, el sello detras de la tarjeta translucida de los
-// botones (Agustín, 1 dic 2026)
-const PORTADA_DE_LAS_APPS = 'src/pages/AppStart.jsx';
 
 const jsxDe = (carpeta) =>
   readdirSync(resolve(process.cwd(), carpeta), {
@@ -126,13 +123,7 @@ describe('las marcas de agua', () => {
     );
 
     expect(conMarca.sort()).toEqual(
-      [
-        ...Object.keys(REPARTO),
-        ...DE_LA_ANOTACION,
-        LANDING,
-        INICIO,
-        PORTADA_DE_LAS_APPS,
-      ].sort(),
+      [...Object.keys(REPARTO), ...DE_LA_ANOTACION, LANDING, INICIO].sort(),
     );
   });
 
@@ -380,9 +371,7 @@ describe('las marcas de agua', () => {
       ),
     );
     expect(conMarca.length).toBeGreaterThanOrEqual(15);
-    expect(conMarca).toEqual(
-      expect.arrayContaining([LANDING, INICIO, PORTADA_DE_LAS_APPS]),
-    );
+    expect(conMarca).toEqual(expect.arrayContaining([LANDING, INICIO]));
 
     const fallos = [];
     for (const ruta of conMarca) {

@@ -85,7 +85,7 @@ const initBroadcastChannel = () => {
  * @example
  * // Desde useLogout (no llamarlo a mano en cada pantalla, FE #531):
  * const { logout } = useLogout();
- * await logout({ recargarEn: '/' });
+ * await logout({ recargarEn: inicioSinSesion() });
  */
 export const broadcastLogout = () => {
   const channel = initBroadcastChannel();
