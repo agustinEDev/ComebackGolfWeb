@@ -232,7 +232,9 @@ describe('MarcoDeAcceso · cabe en el móvil', () => {
     const columna = screen.getByText('formulario').closest('.lg\\:w-1\\/2');
     expect(columna).toHaveClass(
       'px-6',
-      'pt-6',
+      // Y la barra de estado, que en Android va sobre la página
+      'pt-[calc(1.5rem+env(safe-area-inset-top))]',
+      'sm:pt-[calc(2rem+env(safe-area-inset-top))]',
       // Y abajo, lo que pida la barra de inicio del iPhone si es más
       'pb-[max(1.25rem,env(safe-area-inset-bottom))]',
       'sm:p-8',

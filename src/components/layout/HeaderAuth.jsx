@@ -141,7 +141,10 @@ const HeaderAuth = ({
 
   return (
     <>
-      <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-b-linea bg-fondo text-tinta px-4 md:px-10 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] overflow-visible">
+      <header
+        data-cabecera
+        className="flex items-center justify-between whitespace-nowrap border-b border-solid border-b-linea bg-fondo text-tinta px-4 md:px-10 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] overflow-visible"
+      >
         {/* Móvil: el logo en la barra de TODAS las pantallas, con la flecha de
           volver delante si la pantalla tiene padre, y la acción a la derecha. El
           título ya no va aquí: baja a la página, bajo la barra (Agustín, 25 nov

@@ -32,6 +32,25 @@ const elSistemaEsOscuro = () =>
 export const temaActual = () =>
   elegido ?? (elSistemaEsOscuro() ? 'oscuro' : 'claro');
 
+/**
+ * Dentro de la app de las tiendas, sus barras del sistema (la de estado y la de
+ * navegación) las pinta Android, que no sabe qué tema se ve aquí: el del sistema
+ * o el elegido con el conmutador. Se lo dice el plugin `BarrasDelSistema` de
+ * ComebackGolfApp, que solo existe allí: fuera no hay a quién decírselo. Con un
+ * WebView anterior al 140 salían dos franjas claras en oscuro (1 dic 2026). Que
+ * falle no puede impedir aplicar el tema
+ * @param {'claro'|'oscuro'} tema
+ */
+const avisaALasBarrasDeLaApp = (tema) => {
+  const barras = globalThis.Capacitor?.Plugins?.BarrasDelSistema;
+  if (typeof barras?.ponTema !== 'function') return;
+  try {
+    Promise.resolve(barras.ponTema({ tema })).catch(() => {});
+  } catch {
+    // Unas barras del color de antes no rompen nada
+  }
+};
+
 const aplica = () => {
   const raiz = globalThis.document?.documentElement;
   if (!raiz) return;
@@ -44,6 +63,7 @@ const aplica = () => {
     'meta[name="theme-color"]',
   ))
     meta.setAttribute('content', FONDO[tema]);
+  avisaALasBarrasDeLaApp(tema);
   for (const oye of oyentes) oye(tema);
 };
 

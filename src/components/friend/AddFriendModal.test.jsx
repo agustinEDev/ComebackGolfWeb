@@ -151,7 +151,7 @@ describe('AddFriendModal', () => {
       expect(caja).toHaveClass(
         'bg-fondo',
         'max-w-md',
-        'max-h-[calc(100dvh-2rem)]',
+        'max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
         'overflow-y-auto',
       );
     });
