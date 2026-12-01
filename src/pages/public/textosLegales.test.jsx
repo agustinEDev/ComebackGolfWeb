@@ -4,6 +4,10 @@ import { MemoryRouter } from 'react-router';
 import { readFileSync } from 'node:fs';
 import es from '../../i18n/locales/es/legal.json';
 import en from '../../i18n/locales/en/legal.json';
+import perfilEs from '../../i18n/locales/es/profile.json';
+import perfilEn from '../../i18n/locales/en/profile.json';
+
+const perfiles = { es: perfilEs, en: perfilEn };
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave, i18n: { language: 'es' } }),
@@ -1211,6 +1215,26 @@ describe('denuncias y baja con una competición en marcha', () => {
   );
 
   it.each([
+    [
+      'es',
+      es,
+      /avisos que nos llegan por correo se borran de nuestro buzón cuando los hemos tramitado/i,
+    ],
+    [
+      'en',
+      en,
+      /notices that reach us by email are deleted from our mailbox once we have dealt with them/i,
+    ],
+  ])(
+    '%s: los avisos por correo (denuncias y bajas) se borran del buzón al tramitarlos',
+    (_i, textos, buzon) => {
+      // El aviso de una denuncia o de una baja lleva el correo de la persona y
+      // no lo alcanza el borrado de la base de datos (decisión de Agustín, 1 dic 2026)
+      expect(textos.privacy.section9.content).toMatch(buzon);
+    },
+  );
+
+  it.each([
     ['es', es, /inscrit[oa] en una competición que no ha terminado/i],
     ['en', en, /enrolled in a competition that has not finished/i],
   ])(
@@ -1218,6 +1242,9 @@ describe('denuncias y baja con una competición en marcha', () => {
     (_i, textos, enMarcha) => {
       expect(textos.privacy.section9.content).toMatch(enMarcha);
       expect(textos.terms.section8.content).toMatch(enMarcha);
+      expect(perfiles[_i].deleteAccount.whatHappens.withActivity).toMatch(
+        enMarcha,
+      );
     },
   );
 });

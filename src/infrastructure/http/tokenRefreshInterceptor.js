@@ -87,6 +87,17 @@ const RUTAS_CON_CONTRASENA_ACTUAL = [
   '/api/v1/users/me/delete',
 ];
 
+// La ruta de una petición, sin origen ni consulta, para compararla ENTERA: con
+// `includes`, cualquier ruta que empezara como una de las de contraseña (p. ej.
+// `/users/me/delete/...`) se tomaba por ella y un 401 de sesión no se refrescaba
+const rutaDe = (url) => {
+  try {
+    return new globalThis.URL(String(url), 'http://x').pathname;
+  } catch {
+    return String(url);
+  }
+};
+
 // Momento del ultimo refresco con exito en esta carga de la pagina, o null si
 // todavia no ha habido ninguno. Lo consulta el refresco proactivo, que de otro
 // modo solo puede suponer la edad del token: la cookie es httpOnly y no se
@@ -531,7 +542,7 @@ export const fetchWithTokenRefresh = async (url, options = {}) => {
     // repetirla gastaba dos intentos del límite por usuario de esas dos rutas. Solo
     // un 401 de token se refresca allí
     if (
-      RUTAS_CON_CONTRASENA_ACTUAL.some((ruta) => url.includes(ruta)) &&
+      RUTAS_CON_CONTRASENA_ACTUAL.includes(rutaDe(url)) &&
       !esUn401DeToken(errorData)
     ) {
       return response;
