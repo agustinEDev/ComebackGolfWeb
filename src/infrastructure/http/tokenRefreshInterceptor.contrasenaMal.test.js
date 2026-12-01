@@ -10,6 +10,9 @@
  *   W2  POST /auth/reauthenticate    | contraseña mal            | se devuelve, sin refrescar
  *   W3  PATCH /users/security        | token caducado            | se refresca y se repite
  *   W4  otra ruta                    | cualquier 401             | se refresca, como siempre
+ *   W6  POST /users/me/delete        | contraseña mal            | se devuelve, sin refrescar
+ *       (eliminar la cuenta, 1 dic 2026)
+ *   W7  POST /users/me/delete        | token caducado            | se refresca y se repite
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 // Como en la app: la respuesta de la interfaz al transporte, registrada antes de nada
@@ -74,6 +77,7 @@ describe('el interceptor no repite un 401 por contraseña mal escrita', () => {
   it.each([
     ['W1', '/api/v1/users/security', 'PATCH'],
     ['W2', '/api/v1/auth/reauthenticate', 'POST'],
+    ['W6', '/api/v1/users/me/delete', 'POST'],
   ])(
     '%s: %s con la contraseña mal se devuelve tal cual',
     async (_caso, ruta, metodo) => {
@@ -107,6 +111,18 @@ describe('el interceptor no repite un 401 por contraseña mal escrita', () => {
     con({ detail: 'Token inválido: falta el dispositivo' });
 
     const r = await fetchWithTokenRefresh('/api/v1/auth/reauthenticate', {
+      method: 'POST',
+      headers: {},
+    });
+
+    expect(r.status).toBe(200);
+    expect(refrescos()).toBe(1);
+  });
+
+  it('W7: eliminar la cuenta con el token caducado sí se refresca y se repite', async () => {
+    con(TOKEN_CADUCADO);
+
+    const r = await fetchWithTokenRefresh('/api/v1/users/me/delete', {
       method: 'POST',
       headers: {},
     });

@@ -80,6 +80,36 @@ class IUserRepository {
   async cancelEmailChange() {
     throw new Error('Method not implemented: cancelEmailChange');
   }
+
+  /**
+   * Pide el código para eliminar la cuenta propia (1 dic 2026): lo manda el
+   * backend al correo de la cuenta. Solo para una cuenta sin contraseña.
+   * @returns {Promise<void>}
+   */
+  async requestAccountDeletionCode() {
+    throw new Error('Method not implemented: requestAccountDeletionCode');
+  }
+
+  /**
+   * Elimina la cuenta propia, con la contraseña o con el código (1 dic 2026).
+   * La respuesta borra las cookies de la sesión.
+   * @param {{password?: string, code?: string}} _credencial Una de las dos
+   * @returns {Promise<'deleted'|'deactivated'>} Si se borró entera o quedó
+   *   desactivada (el resto de sus datos se suprimen en un mes)
+   */
+  async deleteOwnAccount(_credencial) {
+    throw new Error('Method not implemented: deleteOwnAccount');
+  }
+
+  /**
+   * Denuncia a otro jugador (1 dic 2026).
+   * @param {string} _userId
+   * @param {{reason: string, details?: string|null}} _denuncia
+   * @returns {Promise<void>}
+   */
+  async reportUser(_userId, _denuncia) {
+    throw new Error('Method not implemented: reportUser');
+  }
 }
 
 export default IUserRepository;

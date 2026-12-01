@@ -43,6 +43,12 @@ const SCREENS = [
     titleKey: 'screens.devices',
     parent: '/profile',
   },
+  // Pública, pero con sesión se llega desde el perfil y se vuelve a él (1 dic 2026)
+  {
+    pattern: '/delete-account',
+    titleKey: 'screens.deleteAccount',
+    parent: '/profile',
+  },
   {
     pattern: '/confirm-email-change',
     titleKey: 'screens.confirmEmail',

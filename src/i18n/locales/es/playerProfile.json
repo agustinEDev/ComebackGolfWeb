@@ -110,5 +110,31 @@
   "errors": {
     "reloadFailed": "Hecho, pero no hemos podido actualizar el perfil. Vuelve a abrirlo en un momento.",
     "requestNotSent": "No se ha podido enviar la solicitud"
+  },
+  "report": {
+    "button": "Denunciar",
+    "title": "Denunciar a {{name}}",
+    "explanation": "Revisaremos tu denuncia. Esta persona no sabrá que la has denunciado.",
+    "reasonLegend": "Motivo",
+    "reasons": {
+      "INAPPROPRIATE_PHOTO": "Foto inapropiada",
+      "OFFENSIVE_NAME": "Nombre o alias ofensivo",
+      "IMPERSONATION": "Se hace pasar por otra persona",
+      "HARASSMENT": "Acoso o insultos",
+      "OTHER": "Otro motivo"
+    },
+    "detailsLabel": "Cuéntanos más (opcional)",
+    "send": "Enviar denuncia",
+    "sending": "Enviando…",
+    "cancel": "Cancelar",
+    "sent": "Gracias. Revisaremos tu denuncia.",
+    "errors": {
+      "reasonRequired": "Elige un motivo.",
+      "limit": "Has enviado muchas denuncias hoy. Inténtalo mañana.",
+      "yourself": "No puedes denunciarte a ti mismo.",
+      "notFound": "Este jugador ya no está disponible.",
+      "invalid": "Revisa el motivo y el texto.",
+      "generic": "No se ha podido enviar la denuncia. Inténtalo de nuevo."
+    }
   }
 }

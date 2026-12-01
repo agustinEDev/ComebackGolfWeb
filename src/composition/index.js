@@ -6,6 +6,9 @@ import ApiUserRepository from '../infrastructure/repositories/ApiUserRepository'
 // User Use Cases
 import UpdateUserProfileUseCase from '../application/use_cases/user/UpdateUserProfileUseCase';
 import AcceptTermsUseCase from '../application/use_cases/user/AcceptTermsUseCase';
+import RequestAccountDeletionCodeUseCase from '../application/use_cases/user/RequestAccountDeletionCodeUseCase';
+import DeleteOwnAccountUseCase from '../application/use_cases/user/DeleteOwnAccountUseCase';
+import ReportPlayerUseCase from '../application/use_cases/user/ReportPlayerUseCase';
 import CancelEmailChangeUseCase from '../application/use_cases/user/CancelEmailChangeUseCase';
 import ConfirmEmailChangeUseCase from '../application/use_cases/user/ConfirmEmailChangeUseCase';
 import UpdateUserSecurityUseCase from '../application/use_cases/user/UpdateUserSecurityUseCase';
@@ -279,6 +282,16 @@ const updateUserProfileUseCase = new UpdateUserProfileUseCase({
   userRepository: apiUserRepository,
 });
 const acceptTermsUseCase = new AcceptTermsUseCase({
+  userRepository: apiUserRepository,
+});
+// Eliminar la cuenta propia y denunciar a un jugador (1 dic 2026)
+const requestAccountDeletionCodeUseCase = new RequestAccountDeletionCodeUseCase(
+  { userRepository: apiUserRepository },
+);
+const deleteOwnAccountUseCase = new DeleteOwnAccountUseCase({
+  userRepository: apiUserRepository,
+});
+const reportPlayerUseCase = new ReportPlayerUseCase({
   userRepository: apiUserRepository,
 });
 const confirmEmailChangeUseCase = new ConfirmEmailChangeUseCase({
@@ -963,6 +976,9 @@ const deleteAdminUserUseCase = new DeleteAdminUserUseCase({
 export {
   updateUserProfileUseCase,
   acceptTermsUseCase,
+  requestAccountDeletionCodeUseCase,
+  deleteOwnAccountUseCase,
+  reportPlayerUseCase,
   confirmEmailChangeUseCase,
   cancelEmailChangeUseCase,
   updateUserSecurityUseCase,

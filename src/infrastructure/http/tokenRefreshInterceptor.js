@@ -79,10 +79,12 @@ let refrescoEnCurso = null;
 const TOPE_DEL_REFRESCO_MS = 15000;
 
 // Las rutas que piden la contraseña actual y contestan 401 si está mal: ese 401 no es
-// de la sesión, y no se refresca ni se repite (BE #753)
+// de la sesión, y no se refresca ni se repite (BE #753). Eliminar la cuenta propia
+// también (1 dic 2026): con la contraseña mal, repetirla gastaba otro intento
 const RUTAS_CON_CONTRASENA_ACTUAL = [
   '/api/v1/users/security',
   '/api/v1/auth/reauthenticate',
+  '/api/v1/users/me/delete',
 ];
 
 // Momento del ultimo refresco con exito en esta carga de la pagina, o null si

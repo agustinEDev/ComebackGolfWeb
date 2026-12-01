@@ -58,6 +58,8 @@ const ZONAS = [
   'src/pages/DeviceManagement.jsx',
   'src/pages/PlayerStatsPage.jsx',
   'src/pages/player/PlayerProfilePage.jsx',
+  // Eliminar la cuenta (1 dic 2026): nace con la marca
+  'src/pages/public/DeleteAccount.jsx',
   'src/components/profile',
   'src/components/stats',
   // Lo social: actividad, amigos, invitaciones y mis partidos
