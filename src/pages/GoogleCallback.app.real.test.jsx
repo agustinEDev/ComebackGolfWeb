@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import {
+  render,
+  screen,
+  waitFor,
+  fireEvent,
+  cleanup,
+} from '@testing-library/react';
 import { BrowserRouter, Routes, Route } from 'react-router';
 
 /**
@@ -166,5 +172,45 @@ describe('GoogleCallback con el state de verdad · ida en la app', () => {
       ),
     );
     expect(saleA).not.toHaveBeenCalled();
+  });
+
+  it('la vuelta de un intento viejo no rompe el que esta en marcha (CodeRabbit)', async () => {
+    // En la app el boton vuelve a servir tras cancelar: llega la vuelta del
+    // primer intento con el segundo ya guardado
+    const viejo = await idaEnLaApp();
+    const nuevo = new globalThis.URL(
+      await buildGoogleOAuthUrl('login'),
+    ).searchParams.get('state');
+    googleLoginUseCase.execute.mockReturnValue(new Promise(() => {}));
+
+    abrir(`?code=viejo&state=${encodeURIComponent(viejo)}`);
+    await screen.findByText('google.callbackError');
+    expect(googleLoginUseCase.execute).not.toHaveBeenCalled();
+    cleanup();
+
+    abrir(`?code=nuevo&state=${encodeURIComponent(nuevo)}`);
+    await waitFor(() =>
+      expect(googleLoginUseCase.execute).toHaveBeenCalledWith(
+        'nuevo',
+        expect.stringMatching(/^[A-Za-z0-9\-._~]{43,128}$/),
+        { desdeLaApp: true },
+      ),
+    );
+  });
+
+  it('en el navegador, una vuelta que no cuadra sigue gastando el verifier', async () => {
+    import.meta.env.VITE_GOOGLE_CLIENT_ID =
+      'cliente.apps.googleusercontent.com';
+    import.meta.env.VITE_GOOGLE_REDIRECT_URI =
+      'https://www.comebackgolf.com/auth/google/callback';
+    conUserAgent(CHROME);
+    await buildGoogleOAuthUrl('login');
+    expect(sessionStorage.getItem('google_oauth_code_verifier')).toBeTruthy();
+
+    abrir(`?code=x&state=${encodeURIComponent(`login:${'b'.repeat(32)}`)}`);
+
+    await screen.findByText('google.callbackError');
+    expect(sessionStorage.getItem('google_oauth_code_verifier')).toBeNull();
+    expect(sessionStorage.getItem('google_oauth_state_token')).toBeNull();
   });
 });

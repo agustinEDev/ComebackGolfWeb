@@ -1,5 +1,5 @@
 import { AL_PASAR } from '../ui/clasesDeComportamiento';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import ModalShell from '../ui/ModalShell';
 import { registraElFallo } from '../../utils/registraElFallo';
@@ -54,6 +54,13 @@ const ContrasenaParaGoogleModal = ({
       setComprobando(false);
     }
   }
+
+  // Y lo que responda una comprobación de antes de ese cierre ya no toca la
+  // ventana, como al cancelar (CodeRabbit en FE #109). En un efecto: un ref no se
+  // cambia al pintar
+  useEffect(() => {
+    if (!isOpen) comprobacion.current += 1;
+  }, [isOpen]);
 
   const cierra = () => {
     comprobacion.current += 1;

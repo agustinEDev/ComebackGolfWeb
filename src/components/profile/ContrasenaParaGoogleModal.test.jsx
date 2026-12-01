@@ -20,6 +20,7 @@ import ContrasenaParaGoogleModal from './ContrasenaParaGoogleModal';
  *   M7 la respuesta que llega tras cancelar no deja un error al volver a abrir
  *   M8 al escribir otra vez, el error se borra
  *   M9 cerrada desde fuera mientras comprueba, al reabrirla está limpia
+ *   M10 la respuesta de una comprobación anterior al cierre desde fuera no la toca
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -298,5 +299,56 @@ describe('ContrasenaParaGoogleModal · para desvincular', () => {
     escribe('Otra-Clave-2');
     expect(continuar()).toBeEnabled();
     expect(continuar()).toHaveTextContent('edit.linkedAccounts.continue');
+  });
+
+  it('M10: la respuesta que llega tras cerrarla desde fuera no toca la ventana reabierta (CodeRabbit)', async () => {
+    let responde;
+    const alConfirmar = vi.fn(
+      () =>
+        new Promise((r) => {
+          responde = r;
+        }),
+    );
+    const arbol = (isOpen) => (
+      <ContrasenaParaGoogleModal
+        isOpen={isOpen}
+        onClose={vi.fn()}
+        alConfirmar={alConfirmar}
+      />
+    );
+    const { rerender } = render(arbol(true));
+    escribe('Clave-Vieja-1');
+    fireEvent.click(continuar());
+    await waitFor(() => expect(alConfirmar).toHaveBeenCalled());
+
+    rerender(arbol(false));
+    rerender(arbol(true));
+    await act(async () => responde('edit.linkedAccounts.wrongPassword'));
+
+    expect(
+      screen.queryByText('edit.linkedAccounts.wrongPassword'),
+    ).not.toBeInTheDocument();
+    escribe('Clave-Nueva-2');
+    expect(continuar()).toBeEnabled();
+  });
+
+  it('M10: sin cerrarla, la respuesta de su comprobacion si llega', async () => {
+    let responde;
+    const alConfirmar = vi.fn(
+      () =>
+        new Promise((r) => {
+          responde = r;
+        }),
+    );
+    abre(alConfirmar);
+    escribe('Clave-1');
+    fireEvent.click(continuar());
+    await waitFor(() => expect(alConfirmar).toHaveBeenCalled());
+
+    await act(async () => responde('edit.linkedAccounts.wrongPassword'));
+
+    expect(
+      screen.getByText('edit.linkedAccounts.wrongPassword'),
+    ).toBeInTheDocument();
   });
 });

@@ -86,11 +86,11 @@ On the web side, only inside the store app (recognised by its user-agent marker)
 
 ## Known Limits
 
-- **Any link to the app's return address opens the app and spends a sign-in in
-  progress.** The callback page reads and deletes the nonce and the verifier on every
-  load, as it always did; with the App Link, a link from anywhere reaches it. The user sees «could not sign
-  in» and tries again. No account is at risk. The same happens on a second tap of «Volver
-  a la app» after a sign-in that already worked.
+- **Any link to the app's return address opens the app** and shows «could not sign in».
+  It does not spend a sign-in in progress: inside the app, a return whose `state` is not
+  the stored one leaves the nonce and the verifier where they are, for the return that
+  is. (In the browser nothing changes: the callback page still deletes both on every
+  load.)
 - **The page to return to after signing in** (confirming an email change) stays in
   `sessionStorage`. If Android kills the app meanwhile, the sign-in works and the user
   lands on the dashboard.

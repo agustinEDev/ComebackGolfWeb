@@ -81,17 +81,26 @@ const GoogleCallback = () => {
     const errorParam = searchParams.get('error');
     const stateParam = searchParams.get('state');
 
-    // El verifier de PKCE se recoge lo primero, y así se borra pase lo que pase: bien,
-    // mal o con la vuelta rechazada (fase 3)
-    const codeVerifier = recogeElVerificadorDeGoogle();
     // Y la página de vuelta guardada (lleva el token del enlace de cambio de correo):
     // se recoge antes de cualquier salida temprana, para que no se quede guardada
     // (/code-review). Solo la usa la entrada; vincular no la guarda
     const vuelta = recogeLaVueltaDeGoogleConSuCuenta();
 
     // Verify CSRF nonce from state parameter
-    const { flow: parsedFlow, valid, deLaApp } = verifyOAuthState(stateParam);
+    const {
+      flow: parsedFlow,
+      valid,
+      deLaApp,
+      conservaLaIda,
+    } = verifyOAuthState(stateParam);
     setFlow(parsedFlow);
+    // El verifier de PKCE se recoge enseguida, antes de cualquier salida, y así
+    // se borra pase lo que pase: bien, mal o con la vuelta rechazada (fase 3).
+    // Menos dentro de la app cuando la vuelta es de OTRO intento: el guardado
+    // sigue en marcha y es suyo (ADR-014)
+    const codeVerifier = recogeElVerificadorDeGoogle({
+      conservar: conservaLaIda === true,
+    });
 
     // La ida salió de la app de las tiendas y la vuelta ha acabado en el
     // navegador: Android no se la entregó a la app (ADR-014). Aquí no hay ni

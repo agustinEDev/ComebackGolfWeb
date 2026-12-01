@@ -29,6 +29,7 @@ import { esLaAppDeLasTiendas } from './standalone';
  *   A10 la de la app                                  | el origen de la configurada + su ruta
  *   A11 la app de iOS (misma marca, sin Android)      | como el navegador, de momento
  *   A12 la direccion configurada no es una URL        | lanza sin guardar nada
+ *   A13 app: vuelta de OTRO intento, o ajena          | no gasta el que esta en marcha
  */
 const NAVEGADOR =
   'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36';
@@ -170,6 +171,7 @@ describe('Google dentro de la app de las tiendas', () => {
       flow: 'login',
       valid: true,
       deLaApp: true,
+      conservaLaIda: false,
     });
     expect(recogeElVerificadorDeGoogle()).toMatch(/^[A-Za-z0-9\-._~]{43,128}$/);
     // Gastados
@@ -212,6 +214,7 @@ describe('Google dentro de la app de las tiendas', () => {
       flow: 'login',
       valid: false,
       deLaApp: true,
+      conservaLaIda: false,
     });
     // Y no gasta lo de la app
     expect(local.claves()).toHaveLength(2);
@@ -272,6 +275,7 @@ describe('Google dentro de la app de las tiendas', () => {
       flow: 'login',
       valid: false,
       deLaApp: true,
+      conservaLaIda: false,
     });
     expect(recogeElVerificadorDeGoogle()).toBeNull();
   });
@@ -310,4 +314,92 @@ describe('Google dentro de la app de las tiendas', () => {
       expect(sessionStorage.length).toBe(0);
     },
   );
+
+  it('A13: en la app, la vuelta de OTRO intento no gasta el que esta en marcha', async () => {
+    // Alli el boton vuelve a servir tras cancelar: puede llegar la vuelta del
+    // intento viejo con el nuevo ya guardado. Y cualquier enlace a la direccion
+    // de la app llega a la pagina de vuelta
+    conUserAgent(APP);
+    const viejo = await stateDe('login');
+    const nuevo = await stateDe('login');
+    expect(viejo).not.toBe(nuevo);
+
+    const deOtro = verifyOAuthState(viejo);
+    expect(deOtro).toEqual({
+      flow: 'login',
+      valid: false,
+      deLaApp: true,
+      conservaLaIda: true,
+    });
+    expect(
+      recogeElVerificadorDeGoogle({ conservar: deOtro.conservaLaIda }),
+    ).toBeNull();
+    // Los dos secretos del nuevo siguen ahi
+    expect(local.claves()).toHaveLength(2);
+
+    // Y el nuevo entra, una sola vez
+    const elSuyo = verifyOAuthState(nuevo);
+    expect(elSuyo).toMatchObject({ valid: true, conservaLaIda: false });
+    expect(
+      recogeElVerificadorDeGoogle({ conservar: elSuyo.conservaLaIda }),
+    ).toMatch(/^[A-Za-z0-9\-._~]{43,128}$/);
+    expect(local.claves()).toEqual([]);
+  });
+
+  it.each([
+    ['un state sin nonce', 'login'],
+    ['un state vacio', ''],
+    ['un enlace trucado', `login:${'b'.repeat(32)}.app`],
+    ['uno sin la marca', `login:${'b'.repeat(32)}`],
+  ])(
+    'A13: en la app, %s tampoco gasta el intento en marcha',
+    async (_, ajeno) => {
+      conUserAgent(APP);
+      const state = await stateDe('login');
+
+      const resultado = verifyOAuthState(ajeno);
+      expect(resultado.valid).toBe(false);
+      recogeElVerificadorDeGoogle({ conservar: resultado.conservaLaIda });
+
+      // Sin nonce que comparar no se toca nada; con uno que no es, tampoco:
+      // siguen el nonce Y el verifier, y la vuelta buena entra entera
+      expect(resultado.conservaLaIda).toBe(true);
+      expect(local.claves()).toHaveLength(2);
+      const buena = verifyOAuthState(state);
+      expect(buena.valid).toBe(true);
+      expect(
+        recogeElVerificadorDeGoogle({ conservar: buena.conservaLaIda }),
+      ).toMatch(/^[A-Za-z0-9\-._~]{43,128}$/);
+    },
+  );
+
+  it('A13: en la app, lo caducado o roto si se borra aunque la vuelta sea de otro', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    conUserAgent(APP);
+    await stateDe('login');
+    vi.setSystemTime(Date.now() + 10 * 60 * 1000 + 1);
+
+    const resultado = verifyOAuthState(`login:${'b'.repeat(32)}.app`);
+
+    // Ya no hay intento que conservar
+    expect(resultado).toMatchObject({ valid: false, conservaLaIda: false });
+    expect(local.getItem('google_oauth_state_token')).toBeNull();
+    expect(
+      recogeElVerificadorDeGoogle({ conservar: resultado.conservaLaIda }),
+    ).toBeNull();
+    expect(local.claves()).toEqual([]);
+  });
+
+  it('A13: en el navegador nada cambia: una vuelta que no cuadra lo gasta todo', async () => {
+    conUserAgent(NAVEGADOR);
+    const state = await stateDe('login');
+
+    for (const ajeno of [`login:${'b'.repeat(32)}`, 'login', '', null]) {
+      // Fuera de la app nunca se conserva: el verifier se recoge y se borra
+      // pase lo que pase, como desde la fase 3
+      expect(verifyOAuthState(ajeno).conservaLaIda, String(ajeno)).toBe(false);
+    }
+    expect(sessionStorage.getItem('google_oauth_state_token')).toBeNull();
+    expect(verifyOAuthState(state).valid).toBe(false);
+  });
 });

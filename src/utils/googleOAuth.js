@@ -63,9 +63,17 @@ function guardaElSecreto(clave, valor) {
 /**
  * El secreto guardado, una sola vez: se borra al leerlo, valga o no. Null si no
  * hay, si caduco, si esta roto o si no hay almacenamiento.
+ *
+ * Dentro de la app (`soloSiEs`): se borra solo si es ESE valor, o si ya no vale
+ * (caducado, roto). Una vuelta que no cuadra deja intacto lo guardado: alli el
+ * boton vuelve a servir tras cancelar, asi que puede haber un intento nuevo en
+ * marcha cuando llega la vuelta de uno viejo, y cualquier enlace a la direccion
+ * de la app llega a esta pagina. En el navegador, como siempre: se gasta.
+ * @param {string} clave
+ * @param {{soloSiEs?: string}} [opciones]
  * @returns {string|null}
  */
-function recogeElSecreto(clave) {
+function recogeElSecreto(clave, { soloSiEs } = {}) {
   try {
     if (!idaPorLaApp()) {
       const valor = sessionStorage.getItem(clave);
@@ -73,13 +81,22 @@ function recogeElSecreto(clave) {
       return valor;
     }
     const crudo = globalThis.localStorage.getItem(clave);
-    globalThis.localStorage.removeItem(clave);
-    const guardado = JSON.parse(crudo);
-    return typeof guardado?.valor === 'string' &&
-      typeof guardado.hasta === 'number' &&
-      Date.now() <= guardado.hasta
-      ? guardado.valor
-      : null;
+    let valor = null;
+    try {
+      const guardado = JSON.parse(crudo);
+      if (
+        typeof guardado?.valor === 'string' &&
+        typeof guardado.hasta === 'number' &&
+        Date.now() <= guardado.hasta
+      )
+        valor = guardado.valor;
+    } catch {
+      // Roto: no vale, y se borra abajo
+    }
+    const esDeOtroIntento =
+      valor !== null && soloSiEs !== undefined && valor !== soloSiEs;
+    if (!esDeOtroIntento) globalThis.localStorage.removeItem(clave);
+    return valor;
   } catch {
     return null;
   }
@@ -208,12 +225,16 @@ async function retoDelVerificador(verifier) {
 }
 
 /**
- * El verifier de la ida a Google, una sola vez: se borra al leerlo, valga o no.
+ * El verifier de la ida a Google, una sola vez: se borra al leerlo, valga o no
+ * (salvo `conservar`: la vuelta era de otro intento, dentro de la app).
  * Null si no hay (la vuelta llegó a otra pestaña, o se vació el almacenamiento) o si
  * no tiene la forma del RFC 7636.
  * @returns {string|null}
  */
-export function recogeElVerificadorDeGoogle() {
+export function recogeElVerificadorDeGoogle({ conservar = false } = {}) {
+  // La vuelta no era la del intento guardado (solo pasa dentro de la app): su
+  // verifier se queda para la vuelta que si lo sea
+  if (conservar) return null;
   const verifier = recogeElSecreto(VERIFIER_KEY);
   return typeof verifier === 'string' && FORMA_DEL_VERIFIER.test(verifier)
     ? verifier
@@ -273,29 +294,46 @@ export async function buildGoogleOAuthUrl(flow = 'login') {
 /**
  * Parse and verify the OAuth state parameter against stored nonce.
  * @param {string} state - The state parameter from the OAuth callback.
- * @returns {{ flow: string, valid: boolean, deLaApp: boolean }} The parsed flow,
- *   whether the nonce is valid, and whether the trip started in the store app
- *   (ADR-014): its return may land in the browser, which holds no nonce.
+ * @returns {{ flow: string, valid: boolean, deLaApp: boolean, conservaLaIda?: boolean }}
+ *   The parsed flow, whether the nonce is valid, whether the trip started in the
+ *   store app (ADR-014; its return may land in the browser, which holds no
+ *   nonce), and whether another attempt is still stored (inside the app only).
  */
 export function verifyOAuthState(state) {
+  // Dentro de la app, una vuelta sin state que comparar tampoco gasta el intento
+  // que haya en marcha
   if (!state) {
-    return { flow: 'login', valid: false, deLaApp: false };
+    return {
+      flow: 'login',
+      valid: false,
+      deLaApp: false,
+      conservaLaIda: idaPorLaApp(),
+    };
   }
 
   const separatorIndex = state.indexOf(':');
   if (separatorIndex === -1) {
     // Legacy state without nonce (just flow name) — treat as invalid
-    return { flow: state, valid: false, deLaApp: false };
+    return {
+      flow: state,
+      valid: false,
+      deLaApp: false,
+      conservaLaIda: idaPorLaApp(),
+    };
   }
 
   const flow = state.substring(0, separatorIndex);
   const nonce = state.substring(separatorIndex + 1);
 
-  const storedNonce = recogeElSecreto(OAUTH_STATE_KEY);
+  const storedNonce = recogeElSecreto(OAUTH_STATE_KEY, { soloSiEs: nonce });
+  const valid = Boolean(storedNonce && storedNonce === nonce);
 
   return {
     flow,
-    valid: Boolean(storedNonce && storedNonce === nonce),
+    valid,
     deLaApp: NONCE_DE_LA_APP.test(nonce),
+    // Dentro de la app, otro intento sigue guardado: que no se gaste su verifier
+    // (solo alli: en el navegador lo guardado ya se gasto al leerlo)
+    conservaLaIda: idaPorLaApp() && Boolean(storedNonce) && !valid,
   };
 }
