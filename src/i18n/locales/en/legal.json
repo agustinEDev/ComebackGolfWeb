@@ -46,7 +46,7 @@
   },
   "privacy": {
     "title": "Privacy Policy",
-    "lastUpdated": "Last updated: 27 November 2026",
+    "lastUpdated": "Last updated: 1 December 2026",
     "section1": {
       "title": "1. Data controller",
       "content": "The controller of your data is:\n\n- Agustín Estévez Domínguez (private individual), the owner of the Service; the full details are in the Legal Notice\n- Email: hola@comebackgolf.com\n\nComeback Golf (\"the Service\") is the name of the application, not a company."
@@ -61,7 +61,7 @@
     },
     "section4": {
       "title": "4. Handicap and the RFEG",
-      "content": "If your country is Spain, the Service looks up your handicap with the Royal Spanish Golf Federation (RFEG), using your first and last name to find you, in these cases:\n\n- At your request, from your profile.\n- When the organiser of a competition you are enrolled in launches or schedules a handicap update.\n- Automatically when enrolment closes for a competition and, in Ryder-format competitions, when the captains are named.\n\nIt is not looked up for an enrolment where the organiser has set a custom handicap."
+      "content": "If your country is Spain, the Service looks up your handicap with the Royal Spanish Golf Federation (RFEG), using your first and last name to find you, in these cases:\n\n- When you sign up, so you start with your handicap without typing it in.\n- When you sign in to the Service, if your handicap has not been updated that day, to keep it up to date.\n- At your request, from your profile.\n- When the organiser of a competition you are enrolled in launches or schedules a handicap update.\n- When the organiser generates the matches of a session, if your handicap has not been updated that day.\n- Automatically when enrolment closes for a competition and, in Ryder-format competitions, when the captains are named.\n\nIt is not looked up for an enrolment where the organiser has set a custom handicap."
     },
     "section5": {
       "title": "5. Location",
@@ -126,14 +126,14 @@
   },
   "legalNotice": {
     "title": "Legal Notice",
-    "lastUpdated": "Last updated: 27 November 2026",
+    "lastUpdated": "Last updated: 1 December 2026",
     "section1": {
       "title": "1. Website owner",
       "content": "In accordance with article 10 of Spanish Law 34/2002 on information society services and electronic commerce (LSSI), these are the details of the owner of this website and of the Comeback Golf application (\"the Service\"):\n\n- Owner: Agustín Estévez Domínguez (private individual)\n- Tax ID (NIF): 76826889N\n- Address: c/ Germán Adrio Sobrido, 10 - 1D, 36003 Pontevedra (Spain)\n- Email: hola@comebackgolf.com\n\nComeback Golf is the name of the Service, not a company: it is provided by its owner as a private individual."
     },
     "section2": {
       "title": "2. Purpose",
-      "content": "The Service is a web application to organise and play amateur golf competitions among friends (Ryder format, stroke play and quick matches): enrolment, teams, pairings, score keeping, leaderboards, hole maps and handicap lookup with the RFEG for players from Spain: at the player's request, when an organiser launches or schedules an update, and automatically when enrolment closes for a competition or, in Ryder-format competitions, when the captains are named, unless the organiser has set a custom handicap for that enrolment.\n\nIts use is also governed by the Terms and Conditions, the Privacy Policy and the Cookie Policy, available from the page footer and from your profile."
+      "content": "The Service is a web application to organise and play amateur golf competitions among friends (Ryder format, stroke play and quick matches): enrolment, teams, pairings, score keeping, leaderboards, hole maps and handicap lookup with the RFEG for players from Spain: on sign-up, on sign-in if the handicap has not been updated that day, at the player's request, when an organiser launches or schedules an update or generates the matches of a session, and automatically when enrolment closes for a competition or, in Ryder-format competitions, when the captains are named, unless the organiser has set a custom handicap for that enrolment.\n\nIts use is also governed by the Terms and Conditions, the Privacy Policy and the Cookie Policy, available from the page footer and from your profile."
     },
     "section3": {
       "title": "3. Terms of use",
@@ -153,7 +153,7 @@
       "sources": {
         "rfeg": {
           "name": "Royal Spanish Golf Federation (RFEG)",
-          "detail": "Data on federated courses (layouts, tees, par, stroke indexes and ratings) and handicap lookup for players from Spain: at the player's request, when an organiser launches or schedules an update, and automatically when enrolment closes for a competition or, in Ryder-format competitions, when the captains are named, unless the organiser has set a custom handicap for that enrolment."
+          "detail": "Data on federated courses (layouts, tees, par, stroke indexes and ratings) and handicap lookup for players from Spain: on sign-up, on sign-in if the handicap has not been updated that day, at the player's request, when an organiser launches or schedules an update or generates the matches of a session, and automatically when enrolment closes for a competition or, in Ryder-format competitions, when the captains are named, unless the organiser has set a custom handicap for that enrolment."
         },
         "osm": {
           "name": "OpenStreetMap",

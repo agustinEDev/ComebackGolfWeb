@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.98.1] - 2026-12-01
+
+Solo textos legales: sin cambios de pantalla ni de comportamiento.
+
+### Fixed
+
+- **La Política de Privacidad y el Aviso legal dicen todos los momentos en que se consulta la
+  RFEG**: también al registrarse, al entrar si el hándicap no se ha actualizado ese día y cuando el
+  organizador genera los partidos de una sesión, que el código ya hacía y los textos no nombraban.
+  Términos sin cambios: no hay que aceptarlos otra vez.
+
 ## [2.98.0] - 2026-12-01
 
 La web, preparada para la app de Android de las tiendas: la reconoce, tiene una portada propia
