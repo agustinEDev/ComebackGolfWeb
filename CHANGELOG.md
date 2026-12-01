@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.98.0] - 2026-12-01
+
+La web, preparada para la app de Android de las tiendas: la reconoce, tiene una portada propia
+para las apps y deja entrar con Google desde dentro. Va con el backend 2.84.0, ya publicado: el
+inicio con Google de la app depende de él. En el navegador casi nada cambia.
+
+### Added
+
+- **Portada de las apps** (#108, #110): quien abre la app de las tiendas o la web instalada en el
+  móvil sin sesión ve una portada propia en `/start`: el nombre, «Golf entre amigos» y tres
+  botones (crear cuenta, entrar con correo y Google), con el sello grande de fondo pasando por
+  detrás de los botones, en los colores de cada tema. Lleva los textos legales, que las tiendas
+  piden alcanzables sin sesión.
+- **Entrar con Google desde la app de Android** (#109, ADR-014): Google no deja iniciar sesión
+  dentro de una app, así que allí pide el código con una dirección de vuelta propia,
+  `/auth/google/app-callback`, que solo reclama la app, y se lo dice al backend (`from_app`). Si
+  esa vuelta acaba en el navegador, ofrece «Volver a la app» en vez de un error. En el navegador
+  nada cambia.
+
+### Changed
+
+- **Dentro de las apps, el inicio es siempre su portada** (#110): cerrar sesión, «Volver» y el
+  logo de las pantallas de entrar y registrarse, el logo de Privacidad o Términos, verificar el
+  correo o la página no encontrada llevan a `/start`. La portada web solo se abre desde «Qué es
+  Comeback Golf», y se puede recorrer, volver atrás y recargar sin salir de ella; con la sesión
+  abierta lleva al panel. En el navegador, todo como estaba.
+
+### Fixed
+
+- **La app de las tiendas se reconoce como app instalada** (#107): su WebView no contesta como la
+  web instalada, así que `/start` la mandaba a la portada web, con su botón «Instalar». Ahora la
+  reconoce por su marca y no ofrece instalarla.
+- **Entrar cabe en el iPhone sin desplazar** (#110): en el móvil, las pantallas de entrar y
+  registrarse van pegadas arriba y con menos aire, y dejan libre la barra de inicio.
+- **El botón de Google y «Vincular Google» vuelven a servir** si se sale a Google y se vuelve sin
+  entrar (#109). Dentro de la app la página no se va y se quedaban desactivados hasta recargar;
+  con contraseña, la ventana se quedaba en «Comprobando…».
+
+### Security
+
+- **`cross-spawn` y `glob` parcheados** (#109): dos avisos de `npm audit` en herramientas de
+  desarrollo; nada de lo que llega a los usuarios.
+
 ## [2.97.0] - 2026-11-30
 
 Arreglos de la auditoría v2 (línea base del 29 nov) y de la batería del Kind: errores que se ven
