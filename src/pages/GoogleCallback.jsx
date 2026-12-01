@@ -34,6 +34,9 @@ const PAQUETE_DE_LA_APP = 'com.comebackgolf.app';
  * `intent:` de Chrome dirigido SOLO a nuestro paquete. Lleva el código o el
  * error y el state, y nada más de lo que traiga la URL; van escapados, así que
  * nada de lo que llegue puede cerrar la consulta y escribir su propio destino.
+ * Con el host de esta página: en producción es el que acepta la app; en local o
+ * en el Kind la app lo ignora, así que este camino solo se prueba contra el sitio
+ * de verdad.
  * El código no sirve sin el verifier, que no ha salido de la app; aun así no se
  * escribe en la página (ni en un `href`): se quitó de la barra de direcciones
  * para que no lo copie la grabación de sesiones, y de un atributo lo copiaría

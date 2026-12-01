@@ -29,7 +29,9 @@ export const VUELTA_DE_LA_APP = '/auth/google/app-callback';
 /**
  * La direccion de vuelta de la app: el origen de la de la web, con su ruta. El
  * backend la calcula igual a partir de la suya, y Google compara las dos letra a
- * letra, asi que el origen va como lo escribe el navegador (`URL.origin`).
+ * letra, asi que el origen va como lo escribe el navegador (`URL.origin`). Igual
+ * para un host corriente (ASCII, o una IP escrita normal); con un dominio con
+ * tildes o una IP en hexadecimal las dos diferirian.
  * @param {string} redirectUri La direccion de vuelta de la web
  * @returns {string}
  */
@@ -37,9 +39,18 @@ const vueltaDeLaApp = (redirectUri) =>
   `${new globalThis.URL(redirectUri).origin}${VUELTA_DE_LA_APP}`;
 const NONCE_DE_LA_APP = /^[a-f0-9]{32}\.app$/;
 
+/**
+ * Si la ida a Google es la de la app de las tiendas: la de ANDROID, que es la que
+ * tiene hoy el App Link y el boton de vuelta (`intent:`). La marca del userAgent
+ * la llevara tambien la app de iOS; hasta que tenga sus Universal Links, alli la
+ * ida es la del navegador, como antes.
+ */
+const idaPorLaApp = () =>
+  esLaAppDeLasTiendas() && /android/i.test(navigator.userAgent);
+
 /** Guarda un secreto de la ida a Google. Lanza si no hay almacenamiento. */
 function guardaElSecreto(clave, valor) {
-  if (!esLaAppDeLasTiendas()) {
+  if (!idaPorLaApp()) {
     sessionStorage.setItem(clave, valor);
     return;
   }
@@ -56,7 +67,7 @@ function guardaElSecreto(clave, valor) {
  */
 function recogeElSecreto(clave) {
   try {
-    if (!esLaAppDeLasTiendas()) {
+    if (!idaPorLaApp()) {
       const valor = sessionStorage.getItem(clave);
       sessionStorage.removeItem(clave);
       return valor;
@@ -231,10 +242,13 @@ export async function buildGoogleOAuthUrl(flow = 'login') {
 
   const verifier = generaElVerificador();
   const codeChallenge = await retoDelVerificador(verifier);
-  const enLaApp = esLaAppDeLasTiendas();
+  const enLaApp = idaPorLaApp();
   const nonce = enLaApp
     ? `${generateNonce()}${MARCA_DE_LA_APP}`
     : generateNonce();
+  // Antes de guardar nada: si la direccion configurada no es una URL, esto lanza
+  // y no queda un verifier huerfano
+  const vuelta = enLaApp ? vueltaDeLaApp(redirectUri) : redirectUri;
   guardaElSecreto(OAUTH_STATE_KEY, nonce);
   guardaElSecreto(VERIFIER_KEY, verifier);
 
@@ -242,7 +256,7 @@ export async function buildGoogleOAuthUrl(flow = 'login') {
 
   const params = new URLSearchParams({
     client_id: clientId,
-    redirect_uri: enLaApp ? vueltaDeLaApp(redirectUri) : redirectUri,
+    redirect_uri: vuelta,
     response_type: 'code',
     scope: 'openid email profile',
     // Sin `access_type: 'offline'`: el backend no usa el refresh token de Google. Y

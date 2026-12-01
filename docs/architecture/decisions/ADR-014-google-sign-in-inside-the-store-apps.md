@@ -33,7 +33,9 @@ exists.**
 4. **The exchange tells the API it came from the app** (`from_app: true`), because Google
    demands at the exchange the same address the code was asked with (backend ADR-058).
    Both sides compute the app's address the same way: the origin of the web's, as a
-   browser writes it, plus the fixed path. **The API is released first.**
+   browser writes it, plus the fixed path. They agree for an ordinary host (ASCII, or an
+   IP written the usual way); an internationalised domain or an IP in hexadecimal would
+   come out differently on each side. **The API is released first.**
 5. **The site publishes `/.well-known/assetlinks.json`** with the fingerprint of the key
    that signs the app, which is what lets Android verify the claim. It is added when the
    Play signing key exists; until then the link is approved by hand on test devices.
@@ -97,6 +99,15 @@ On the web side, only inside the store app (recognised by its user-agent marker)
 - **Whether the browser hands the redirect to the app without the fallback** depends on
   Android and on the default browser. It is tested on a device before each release of the
   app, with a default browser other than Chrome too.
+
+- **Android only, for now.** The iOS app will carry the same user-agent marker, but
+  inside it the trip stays the browser's until it has its Universal Links.
+- **The button waits before it is usable again** after coming back from Google (1.5 s, or
+  5 s from the moment the page started to leave), so a tap cannot overwrite the secrets
+  of a return that is still loading. On a very slow network that wait can still fall
+  short; the user then sees «could not sign in» and tries again.
+- **A browser still running an older bundle from its service worker** does not know the
+  app's route and shows «not found» until the new bundle takes over.
 
 ## Alternatives Considered
 

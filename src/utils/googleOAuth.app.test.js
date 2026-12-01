@@ -27,6 +27,8 @@ import { esLaAppDeLasTiendas } from './standalone';
  *   A8  app: sin almacenamiento                       | no vale, sin lanzar
  *   A9  la direccion de vuelta de la ida              | la de la app en la app; la de la web fuera
  *   A10 la de la app                                  | el origen de la configurada + su ruta
+ *   A11 la app de iOS (misma marca, sin Android)      | como el navegador, de momento
+ *   A12 la direccion configurada no es una URL        | lanza sin guardar nada
  */
 const NAVEGADOR =
   'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36';
@@ -273,4 +275,39 @@ describe('Google dentro de la app de las tiendas', () => {
     });
     expect(recogeElVerificadorDeGoogle()).toBeNull();
   });
+
+  it('A11: la app de iOS, de momento, va como el navegador', async () => {
+    // Lleva la misma marca en el userAgent, pero aun no tiene sus Universal Links
+    // ni un boton de vuelta que alli funcione (el de ahora es un `intent:`)
+    conUserAgent(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ComebackGolfApp',
+    );
+
+    const url = new URL(await buildGoogleOAuthUrl('login'));
+
+    expect(url.searchParams.get('state')).toMatch(/^login:[a-f0-9]{32}$/);
+    expect(url.searchParams.get('redirect_uri')).toBe(
+      'https://www.comebackgolf.com/auth/google/callback',
+    );
+    expect(local.claves()).toEqual([]);
+    expect(sessionStorage.getItem('google_oauth_state_token')).toBeTruthy();
+    // Y a la vuelta lee de donde guardo
+    expect(verifyOAuthState(url.searchParams.get('state')).valid).toBe(true);
+    expect(recogeElVerificadorDeGoogle()).toBeTruthy();
+  });
+
+  it.each(['/auth/google/callback', 'www.comebackgolf.com/cb', ''])(
+    'A12: con una direccion configurada que no es una URL (%j) no guarda nada',
+    async (configurada) => {
+      // En la app la direccion se calcula a partir de ella: si lanza, que no
+      // quede un verifier huerfano en localStorage
+      import.meta.env.VITE_GOOGLE_REDIRECT_URI = configurada;
+      conUserAgent(APP);
+
+      await expect(buildGoogleOAuthUrl('login')).rejects.toThrow();
+
+      expect(local.claves()).toEqual([]);
+      expect(sessionStorage.length).toBe(0);
+    },
+  );
 });

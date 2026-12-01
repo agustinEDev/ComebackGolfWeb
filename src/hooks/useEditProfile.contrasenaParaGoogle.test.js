@@ -159,6 +159,34 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
     expect(googleOAuth.buildGoogleOAuthUrl).toHaveBeenCalledTimes(2);
   });
 
+  it('H2e: en la app, con contraseña: al volver de Google sin vincular se cierra la ventana (ADR-014)', async () => {
+    // Se quedaba abierta en «Comprobando…»: esperaba una página que en la app no
+    // se va. Cerrada, «Vincular» vuelve a servir desde el principio
+    const result = await monta(true);
+    act(() => result.current.handleLinkGoogle());
+    composition.reauthenticateUseCase.execute.mockResolvedValue({
+      expiresIn: 300,
+    });
+    await act(async () => {
+      await result.current.confirmaContrasenaParaGoogle('Clave-Buena-1');
+    });
+    expect(result.current.isGooglePasswordOpen).toBe(true);
+    expect(result.current.isGoingToGoogle).toBe(true);
+
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        document.dispatchEvent(new window.Event('visibilitychange'));
+      });
+      act(() => vi.advanceTimersByTime(MARGEN_AL_VOLVER_MS));
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(result.current.isGooglePasswordOpen).toBe(false);
+    expect(result.current.isGoingToGoogle).toBe(false);
+  });
+
   it('H2b: sin contraseña, si no se puede montar la ida a Google, lo dice (fase 3)', async () => {
     const toast = (await import('../utils/toast')).default;
     const consola = vi

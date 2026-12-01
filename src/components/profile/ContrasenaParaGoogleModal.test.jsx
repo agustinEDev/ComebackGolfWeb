@@ -19,6 +19,7 @@ import ContrasenaParaGoogleModal from './ContrasenaParaGoogleModal';
  *   M6 si la comprobación lanza, deja reintentar con un error general
  *   M7 la respuesta que llega tras cancelar no deja un error al volver a abrir
  *   M8 al escribir otra vez, el error se borra
+ *   M9 cerrada desde fuera mientras comprueba, al reabrirla está limpia
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -268,5 +269,34 @@ describe('ContrasenaParaGoogleModal · para desvincular', () => {
     expect(
       screen.getByText('edit.linkedAccounts.passwordExplanation'),
     ).toBeInTheDocument();
+  });
+
+  it('M9: cerrada desde fuera mientras comprueba, al abrirla otra vez esta limpia (ADR-014)', async () => {
+    // En la app de las tiendas, al volver de Google sin vincular la cierra el
+    // perfil: se quedaba en «Comprobando…» y con la contraseña escrita dentro
+    const alConfirmar = vi.fn().mockResolvedValue(null);
+    const arbol = (isOpen) => (
+      <ContrasenaParaGoogleModal
+        isOpen={isOpen}
+        onClose={vi.fn()}
+        alConfirmar={alConfirmar}
+      />
+    );
+    const { rerender } = render(arbol(true));
+    escribe('Clave-Buena-1');
+    fireEvent.click(continuar());
+    await waitFor(() => expect(alConfirmar).toHaveBeenCalled());
+    // Vincular: sin error, se queda comprobando
+    await waitFor(() => expect(continuar()).toBeDisabled());
+
+    rerender(arbol(false));
+    rerender(arbol(true));
+
+    expect(
+      screen.getByLabelText('edit.linkedAccounts.currentPassword'),
+    ).toHaveValue('');
+    escribe('Otra-Clave-2');
+    expect(continuar()).toBeEnabled();
+    expect(continuar()).toHaveTextContent('edit.linkedAccounts.continue');
   });
 });

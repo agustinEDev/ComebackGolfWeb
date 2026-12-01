@@ -139,4 +139,32 @@ describe('GoogleCallback con el state de verdad · ida en la app', () => {
     );
     expect(googleLoginUseCase.execute).not.toHaveBeenCalled();
   });
+
+  it('decide la marca del state, no la ruta: una ida del navegador que vuelve por la ruta de la app no dice que viene de la app', async () => {
+    // El canje tiene que ir con la direccion con la que se pidio el codigo, y esa
+    // la fija la ida (su nonce guardado), no la pagina donde se aterriza
+    import.meta.env.VITE_GOOGLE_CLIENT_ID =
+      'cliente.apps.googleusercontent.com';
+    import.meta.env.VITE_GOOGLE_REDIRECT_URI =
+      'https://www.comebackgolf.com/auth/google/callback';
+    conUserAgent(CHROME);
+    const url = new globalThis.URL(await buildGoogleOAuthUrl('login'));
+    expect(url.searchParams.get('redirect_uri')).toBe(
+      'https://www.comebackgolf.com/auth/google/callback',
+    );
+    googleLoginUseCase.execute.mockReturnValue(new Promise(() => {}));
+
+    abrir(
+      `?code=abc&state=${encodeURIComponent(url.searchParams.get('state'))}`,
+    );
+
+    await waitFor(() =>
+      expect(googleLoginUseCase.execute).toHaveBeenCalledWith(
+        'abc',
+        expect.any(String),
+        { desdeLaApp: false },
+      ),
+    );
+    expect(saleA).not.toHaveBeenCalled();
+  });
 });

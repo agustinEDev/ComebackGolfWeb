@@ -366,14 +366,6 @@ export const useEditProfile = () => {
     }
   };
 
-  // Dentro de la app de las tiendas (ADR-014) salir a Google no descarga la
-  // página: si se vuelve sin haber vinculado, «Vincular» sirve otra vez. Sin
-  // esto quedaba desactivado, y con contraseña ni siquiera avisaba
-  useVueltaSinEntrar(isGoingToGoogle, () => {
-    yendoAGoogle.current = false;
-    setIsGoingToGoogle(false);
-  });
-
   const handleLinkGoogle = () => {
     if (hasPassword) {
       abreLaVentanaPara('vincular');
@@ -398,6 +390,18 @@ export const useEditProfile = () => {
     };
     setIsGooglePasswordOpen(false);
   };
+
+  // Dentro de la app de las tiendas (ADR-014) salir a Google no descarga la
+  // página: si se vuelve sin haber vinculado, «Vincular» sirve otra vez. Sin
+  // esto quedaba desactivado, y con contraseña ni siquiera avisaba
+  // Y la ventana de la contraseña se cierra: se quedó en «Comprobando…»
+  // esperando una página que no se fue, y la marca de la contraseña dura poco
+  useVueltaSinEntrar(isGoingToGoogle, () => {
+    yendoAGoogle.current = false;
+    setIsGoingToGoogle(false);
+    if (ventana.current.abierta && ventana.current.para === 'vincular')
+      cierraContrasenaParaGoogle();
+  });
 
   /**
    * Desvincula, ya con la contraseña confirmada (D6, D9).

@@ -41,6 +41,20 @@ const ContrasenaParaGoogleModal = ({
   const explicacion = useId();
   const campo = useId();
 
+  // Cerrada desde fuera (dentro de la app de las tiendas, al volver de Google sin
+  // vincular, ADR-014): olvida lo escrito y deja de «comprobar», o al abrirla otra
+  // vez seguiría bloqueada y con la contraseña dentro. Al pintar y no en un
+  // efecto, que es como React pide ajustar un estado a una prop
+  const [estabaAbierta, setEstabaAbierta] = useState(isOpen);
+  if (estabaAbierta !== isOpen) {
+    setEstabaAbierta(isOpen);
+    if (!isOpen) {
+      setPassword('');
+      setError(null);
+      setComprobando(false);
+    }
+  }
+
   const cierra = () => {
     comprobacion.current += 1;
     setPassword('');

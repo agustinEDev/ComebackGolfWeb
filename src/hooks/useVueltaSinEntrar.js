@@ -10,6 +10,15 @@ import { useEffect, useEffectEvent } from 'react';
 export const MARGEN_AL_VOLVER_MS = 1500;
 
 /**
+ * Cuánto se espera si la página acaba de empezar a irse. Con mala cobertura la
+ * vuelta de Google puede tardar más que el margen en sustituir a esta página, que
+ * mientras sigue viva y a la vista. El navegador avisa al empezar a salir
+ * (`beforeunload`), también cuando la salida es hacia Google, así que no se puede
+ * tomar como «ya no vuelve»: solo alarga la espera.
+ */
+export const GRACIA_AL_IRSE_MS = 5000;
+
+/**
  * Avisa cuando se salió a Google y se volvió SIN haber entrado (ADR-014).
  *
  * En un navegador, salir a Google descarga la página y esto no llega a actuar.
@@ -19,9 +28,12 @@ export const MARGEN_AL_VOLVER_MS = 1500;
  * «Vincular Google» del perfil, que si no se quedaban desactivados hasta
  * recargar la app.
  *
+ * Mira la visibilidad de la página y, por si la app nunca llegó a ocultarse (dos
+ * ventanas a la vez en una tableta), también el foco de la ventana.
+ *
  * @param {boolean} saliendo - Hay una ida a Google en marcha
- * @param {() => void} alVolver - La página lleva a la vista `MARGEN_AL_VOLVER_MS`
- *        y sigue aquí: no se entró
+ * @param {() => void} alVolver - La página lleva a la vista el margen y sigue
+ *        aquí: no se entró
  */
 export function useVueltaSinEntrar(saliendo, alVolver) {
   const avisa = useEffectEvent(alVolver);
@@ -29,15 +41,28 @@ export function useVueltaSinEntrar(saliendo, alVolver) {
   useEffect(() => {
     if (!saliendo) return undefined;
     let espera;
-    const alCambiarLaVisibilidad = () => {
+    let empezoAIrse = -Infinity;
+    const alVerse = () => {
       globalThis.clearTimeout(espera);
       if (document.visibilityState !== 'visible') return;
-      espera = globalThis.setTimeout(() => avisa(), MARGEN_AL_VOLVER_MS);
+      const gracia = GRACIA_AL_IRSE_MS - (Date.now() - empezoAIrse);
+      espera = globalThis.setTimeout(
+        () => avisa(),
+        Math.max(MARGEN_AL_VOLVER_MS, gracia),
+      );
     };
-    document.addEventListener('visibilitychange', alCambiarLaVisibilidad);
+    const alEmpezarAIrse = () => {
+      globalThis.clearTimeout(espera);
+      empezoAIrse = Date.now();
+    };
+    document.addEventListener('visibilitychange', alVerse);
+    globalThis.addEventListener('focus', alVerse);
+    globalThis.addEventListener('beforeunload', alEmpezarAIrse);
     return () => {
       globalThis.clearTimeout(espera);
-      document.removeEventListener('visibilitychange', alCambiarLaVisibilidad);
+      document.removeEventListener('visibilitychange', alVerse);
+      globalThis.removeEventListener('focus', alVerse);
+      globalThis.removeEventListener('beforeunload', alEmpezarAIrse);
     };
   }, [saliendo]);
 }
