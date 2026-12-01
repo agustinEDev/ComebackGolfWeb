@@ -5,6 +5,10 @@ import {
   faltaConocida,
   claveDeLaFalta,
 } from './textoDelBloqueo';
+import es from '../i18n/locales/es/schedule.json';
+import en from '../i18n/locales/en/schedule.json';
+
+const textos = { es, en };
 
 /**
  * El motivo de un bloqueo en una línea, para el aviso de arriba cuando el
@@ -56,6 +60,18 @@ describe('textoDelBloqueo', () => {
     expect(textoDelBloqueo({ reason: 'MAÑANA' }, t, color)).toBe(
       'generationBlock.title: generationBlock.reason.UNEXPECTED',
     );
+  });
+
+  it('un jugador que borró su cuenta al crearlos tiene su motivo (1 dic 2026)', () => {
+    // La API lo apunta al abrir los sobres si alguien se dio de baja a la vez
+    // (ADR-059): no es un fallo inesperado, es volver a crearlos
+    expect(motivoConocido('PLAYER_NO_LONGER_AVAILABLE')).toBe(
+      'PLAYER_NO_LONGER_AVAILABLE',
+    );
+    for (const idioma of ['es', 'en'])
+      expect(
+        textos[idioma].generationBlock.reason.PLAYER_NO_LONGER_AVAILABLE,
+      ).toBeTruthy();
   });
 
   it('una barra que falta sin saber cuál no acaba en «:»', () => {

@@ -198,7 +198,8 @@
       "NO_GOLF_COURSE": "Esta sesión no tiene un campo de golf del que sacar las barras.",
       "UNEXPECTED": "Algo ha fallado al crearlos.",
       "PLAYERS_WITHOUT_TEE": "A algunos jugadores les falta lo necesario para saber desde qué barras juegan.",
-      "ENROLLMENT_OPEN": "Se abrieron con las inscripciones reabiertas: ciérralas antes de crearlos."
+      "ENROLLMENT_OPEN": "Se abrieron con las inscripciones reabiertas: ciérralas antes de crearlos.",
+      "PLAYER_NO_LONGER_AVAILABLE": "Uno de los jugadores ya no está en la aplicación. Vuelve a crearlos."
     },
     "retry": "Cuando esté arreglado, pulsa «Generar Partidos» para crearlos."
   },
