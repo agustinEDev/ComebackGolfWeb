@@ -1,5 +1,5 @@
 import { AL_PASAR } from '../ui/clasesDeComportamiento';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import ModalShell from '../ui/ModalShell';
 import { registraElFallo } from '../../utils/registraElFallo';
@@ -40,6 +40,27 @@ const ContrasenaParaGoogleModal = ({
   const titulo = useId();
   const explicacion = useId();
   const campo = useId();
+
+  // Cerrada desde fuera (dentro de la app de las tiendas, al volver de Google sin
+  // vincular, ADR-014): olvida lo escrito y deja de «comprobar», o al abrirla otra
+  // vez seguiría bloqueada y con la contraseña dentro. Al pintar y no en un
+  // efecto, que es como React pide ajustar un estado a una prop
+  const [estabaAbierta, setEstabaAbierta] = useState(isOpen);
+  if (estabaAbierta !== isOpen) {
+    setEstabaAbierta(isOpen);
+    if (!isOpen) {
+      setPassword('');
+      setError(null);
+      setComprobando(false);
+    }
+  }
+
+  // Y lo que responda una comprobación de antes de ese cierre ya no toca la
+  // ventana, como al cancelar (CodeRabbit en FE #109). En un efecto: un ref no se
+  // cambia al pintar
+  useEffect(() => {
+    if (!isOpen) comprobacion.current += 1;
+  }, [isOpen]);
 
   const cierra = () => {
     comprobacion.current += 1;

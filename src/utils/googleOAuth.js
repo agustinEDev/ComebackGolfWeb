@@ -1,6 +1,106 @@
 /* global crypto, TextEncoder */
-// deepcode ignore HardcodedNonCryptoSecret: This is a sessionStorage key name, not a secret value. The actual secret is the cryptographically random nonce generated via crypto.getRandomValues().
+import { esLaAppDeLasTiendas } from './standalone';
+
+// deepcode ignore HardcodedNonCryptoSecret: This is a storage key name, not a secret value. The actual secret is the cryptographically random nonce generated via crypto.getRandomValues().
 const OAUTH_STATE_KEY = 'google_oauth_state_token';
+
+// Dentro de la app de las tiendas (ADR-014), Google se abre en el navegador del
+// sistema y la vuelta entra en la app por su App Link. Mientras, Android puede
+// cerrar la app: `sessionStorage` moriria con ella y la vuelta fallaria siempre
+// en los telefonos justos de memoria. Alli el nonce y el verifier van en
+// `localStorage`, con diez minutos de vida y de un solo uso. En el navegador,
+// como siempre: en la pestaña. Lo caducado se borra al leerlo o al salir otra
+// vez a Google, que lo pisa: una ida abandonada deja ahi un verifier que ya no
+// vale y que sin su codigo no sirvio nunca.
+const VIDA_EN_LA_APP_MS = 10 * 60 * 1000;
+
+// La marca que lleva el nonce de una ida hecha desde la app: si su vuelta acaba
+// en el navegador, la pagina de vuelta la reconoce y la devuelve a la app. No
+// autoriza nada: el nonce sigue teniendo que ser el guardado
+const MARCA_DE_LA_APP = '.app';
+
+/**
+ * La ruta de vuelta de Google de la app de las tiendas (ADR-014; backend ADR-058).
+ * Es SOLO suya: la app la reclama con un App Link, y si reclamase la de la web
+ * Android le daria tambien las vueltas de quien entra desde el navegador.
+ */
+export const VUELTA_DE_LA_APP = '/auth/google/app-callback';
+
+/**
+ * La direccion de vuelta de la app: el origen de la de la web, con su ruta. El
+ * backend la calcula igual a partir de la suya, y Google compara las dos letra a
+ * letra, asi que el origen va como lo escribe el navegador (`URL.origin`). Igual
+ * para un host corriente (ASCII, o una IP escrita normal); con un dominio con
+ * tildes o una IP en hexadecimal las dos diferirian.
+ * @param {string} redirectUri La direccion de vuelta de la web
+ * @returns {string}
+ */
+const vueltaDeLaApp = (redirectUri) =>
+  `${new globalThis.URL(redirectUri).origin}${VUELTA_DE_LA_APP}`;
+const NONCE_DE_LA_APP = /^[a-f0-9]{32}\.app$/;
+
+/**
+ * Si la ida a Google es la de la app de las tiendas: la de ANDROID, que es la que
+ * tiene hoy el App Link y el boton de vuelta (`intent:`). La marca del userAgent
+ * la llevara tambien la app de iOS; hasta que tenga sus Universal Links, alli la
+ * ida es la del navegador, como antes.
+ */
+const idaPorLaApp = () =>
+  esLaAppDeLasTiendas() && /android/i.test(navigator.userAgent);
+
+/** Guarda un secreto de la ida a Google. Lanza si no hay almacenamiento. */
+function guardaElSecreto(clave, valor) {
+  if (!idaPorLaApp()) {
+    sessionStorage.setItem(clave, valor);
+    return;
+  }
+  globalThis.localStorage.setItem(
+    clave,
+    JSON.stringify({ valor, hasta: Date.now() + VIDA_EN_LA_APP_MS }),
+  );
+}
+
+/**
+ * El secreto guardado, una sola vez: se borra al leerlo, valga o no. Null si no
+ * hay, si caduco, si esta roto o si no hay almacenamiento.
+ *
+ * Dentro de la app (`soloSiEs`): se borra solo si es ESE valor, o si ya no vale
+ * (caducado, roto). Una vuelta que no cuadra deja intacto lo guardado: alli el
+ * boton vuelve a servir tras cancelar, asi que puede haber un intento nuevo en
+ * marcha cuando llega la vuelta de uno viejo, y cualquier enlace a la direccion
+ * de la app llega a esta pagina. En el navegador, como siempre: se gasta.
+ * @param {string} clave
+ * @param {{soloSiEs?: string}} [opciones]
+ * @returns {string|null}
+ */
+function recogeElSecreto(clave, { soloSiEs } = {}) {
+  try {
+    if (!idaPorLaApp()) {
+      const valor = sessionStorage.getItem(clave);
+      sessionStorage.removeItem(clave);
+      return valor;
+    }
+    const crudo = globalThis.localStorage.getItem(clave);
+    let valor = null;
+    try {
+      const guardado = JSON.parse(crudo);
+      if (
+        typeof guardado?.valor === 'string' &&
+        typeof guardado.hasta === 'number' &&
+        Date.now() <= guardado.hasta
+      )
+        valor = guardado.valor;
+    } catch {
+      // Roto: no vale, y se borra abajo
+    }
+    const esDeOtroIntento =
+      valor !== null && soloSiEs !== undefined && valor !== soloSiEs;
+    if (!esDeOtroIntento) globalThis.localStorage.removeItem(clave);
+    return valor;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Generate a cryptographically secure random nonce.
@@ -88,7 +188,8 @@ export function recogeLaVueltaDeGoogle() {
 }
 
 // PKCE (RFC 7636, fase 3): el código que devuelve Google solo lo canjea quien guarda
-// este verifier, que nunca sale de la pestaña salvo en el canje. Un código robado (en
+// este verifier, que nunca sale de este navegador (la pestaña, o la app de las
+// tiendas) salvo en el canje. Un código robado (en
 // el historial, en un Referer, en un log) no sirve sin él
 // deepcode ignore HardcodedNonCryptoSecret: nombre de la clave, no un secreto
 const VERIFIER_KEY = 'google_oauth_code_verifier';
@@ -124,19 +225,17 @@ async function retoDelVerificador(verifier) {
 }
 
 /**
- * El verifier de la ida a Google, una sola vez: se borra al leerlo, valga o no.
+ * El verifier de la ida a Google, una sola vez: se borra al leerlo, valga o no
+ * (salvo `conservar`: la vuelta era de otro intento, dentro de la app).
  * Null si no hay (la vuelta llegó a otra pestaña, o se vació el almacenamiento) o si
  * no tiene la forma del RFC 7636.
  * @returns {string|null}
  */
-export function recogeElVerificadorDeGoogle() {
-  let verifier;
-  try {
-    verifier = sessionStorage.getItem(VERIFIER_KEY);
-    sessionStorage.removeItem(VERIFIER_KEY);
-  } catch {
-    return null;
-  }
+export function recogeElVerificadorDeGoogle({ conservar = false } = {}) {
+  // La vuelta no era la del intento guardado (solo pasa dentro de la app): su
+  // verifier se queda para la vuelta que si lo sea
+  if (conservar) return null;
+  const verifier = recogeElSecreto(VERIFIER_KEY);
   return typeof verifier === 'string' && FORMA_DEL_VERIFIER.test(verifier)
     ? verifier
     : null;
@@ -164,15 +263,21 @@ export async function buildGoogleOAuthUrl(flow = 'login') {
 
   const verifier = generaElVerificador();
   const codeChallenge = await retoDelVerificador(verifier);
-  const nonce = generateNonce();
-  sessionStorage.setItem(OAUTH_STATE_KEY, nonce);
-  sessionStorage.setItem(VERIFIER_KEY, verifier);
+  const enLaApp = idaPorLaApp();
+  const nonce = enLaApp
+    ? `${generateNonce()}${MARCA_DE_LA_APP}`
+    : generateNonce();
+  // Antes de guardar nada: si la direccion configurada no es una URL, esto lanza
+  // y no queda un verifier huerfano
+  const vuelta = enLaApp ? vueltaDeLaApp(redirectUri) : redirectUri;
+  guardaElSecreto(OAUTH_STATE_KEY, nonce);
+  guardaElSecreto(VERIFIER_KEY, verifier);
 
   const state = `${flow}:${nonce}`;
 
   const params = new URLSearchParams({
     client_id: clientId,
-    redirect_uri: redirectUri,
+    redirect_uri: vuelta,
     response_type: 'code',
     scope: 'openid email profile',
     // Sin `access_type: 'offline'`: el backend no usa el refresh token de Google. Y
@@ -189,27 +294,46 @@ export async function buildGoogleOAuthUrl(flow = 'login') {
 /**
  * Parse and verify the OAuth state parameter against stored nonce.
  * @param {string} state - The state parameter from the OAuth callback.
- * @returns {{ flow: string, valid: boolean }} The parsed flow and whether the nonce is valid.
+ * @returns {{ flow: string, valid: boolean, deLaApp: boolean, conservaLaIda?: boolean }}
+ *   The parsed flow, whether the nonce is valid, whether the trip started in the
+ *   store app (ADR-014; its return may land in the browser, which holds no
+ *   nonce), and whether another attempt is still stored (inside the app only).
  */
 export function verifyOAuthState(state) {
+  // Dentro de la app, una vuelta sin state que comparar tampoco gasta el intento
+  // que haya en marcha
   if (!state) {
-    return { flow: 'login', valid: false };
+    return {
+      flow: 'login',
+      valid: false,
+      deLaApp: false,
+      conservaLaIda: idaPorLaApp(),
+    };
   }
 
   const separatorIndex = state.indexOf(':');
   if (separatorIndex === -1) {
     // Legacy state without nonce (just flow name) — treat as invalid
-    return { flow: state, valid: false };
+    return {
+      flow: state,
+      valid: false,
+      deLaApp: false,
+      conservaLaIda: idaPorLaApp(),
+    };
   }
 
   const flow = state.substring(0, separatorIndex);
   const nonce = state.substring(separatorIndex + 1);
 
-  const storedNonce = sessionStorage.getItem(OAUTH_STATE_KEY);
-  sessionStorage.removeItem(OAUTH_STATE_KEY);
+  const storedNonce = recogeElSecreto(OAUTH_STATE_KEY, { soloSiEs: nonce });
+  const valid = Boolean(storedNonce && storedNonce === nonce);
 
   return {
     flow,
-    valid: Boolean(storedNonce && storedNonce === nonce),
+    valid,
+    deLaApp: NONCE_DE_LA_APP.test(nonce),
+    // Dentro de la app, otro intento sigue guardado: que no se gaste su verifier
+    // (solo alli: en el navegador lo guardado ya se gasto al leerlo)
+    conservaLaIda: idaPorLaApp() && Boolean(storedNonce) && !valid,
   };
 }

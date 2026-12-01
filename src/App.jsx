@@ -474,6 +474,9 @@ export const rutasDeLaApp = createRoutesFromElements(
       <Route path="/cookies" element={<Cookies />} />
       <Route path="/legal" element={<LegalNotice />} />
       <Route path="/auth/google/callback" element={<GoogleCallback />} />
+      {/* La vuelta de Google de la app de las tiendas: la misma pantalla, en una
+          direccion que solo reclama la app (ADR-014) */}
+      <Route path="/auth/google/app-callback" element={<GoogleCallback />} />
       <Route
         path="/competitions/:id/leaderboard"
         element={<LeaderboardPage />}

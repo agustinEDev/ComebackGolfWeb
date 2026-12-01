@@ -9,6 +9,7 @@ import LanguageSwitcher from '../ui/LanguageSwitcher';
 import { Wordmark } from '../ui/BrandMark';
 import InsigniaDeNovedades from '../feed/InsigniaDeNovedades';
 import { useNovedadesDeActividad } from '../../hooks/useNovedadesDeActividad';
+import { inicioSinSesion } from '../../utils/standalone';
 
 // Los destinos de la navegacion de escritorio. Se pintan dos veces —en linea
 // desde xl y dentro del desplegable del avatar por debajo—, asi que viven en
@@ -98,7 +99,8 @@ const HeaderAuth = ({
 
   // La salida es una sola y vive en `useLogout` (FE #531): esta hacia su
   // peticion y redirigia, sin limpiar nada, y lo mismo la del perfil
-  const handleLogout = () => logout({ recargarEn: '/' });
+  // A la puerta de entrada del sitio: dentro de las apps, su portada
+  const handleLogout = () => logout({ recargarEn: inicioSinSesion() });
 
   const toggleDropdown = () => {
     setIsDropdownOpen(!isDropdownOpen);

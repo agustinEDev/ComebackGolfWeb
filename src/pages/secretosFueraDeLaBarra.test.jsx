@@ -27,6 +27,7 @@ vi.mock('../hooks/useAuthContext', () => ({
   useAuthContext: () => ({ login: vi.fn() }),
 }));
 vi.mock('../utils/googleOAuth', () => ({
+  VUELTA_DE_LA_APP: '/auth/google/app-callback',
   verifyOAuthState: () => ({ flow: 'login', valid: true }),
   recogeLaVueltaDeGoogle: () => null,
   recogeLaVueltaDeGoogleConSuCuenta: () => null,
@@ -91,6 +92,7 @@ describe('los secretos salen de la barra', () => {
       expect(googleLoginUseCase.execute).toHaveBeenCalledWith(
         'abc123',
         'v'.repeat(43),
+        { desdeLaApp: false },
       ),
     );
     expect(window.location.href).not.toContain('abc123');

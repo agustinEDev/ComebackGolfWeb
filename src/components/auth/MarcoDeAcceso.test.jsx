@@ -28,6 +28,12 @@ vi.mock('framer-motion', () => ({
   ),
 }));
 
+let instalada = false;
+vi.mock('../../hooks/useStandalone', () => ({
+  useStandalone: () => instalada,
+  detectStandalone: () => instalada,
+}));
+
 const { default: MarcoDeAcceso } = await import('./MarcoDeAcceso');
 
 // Iconos de línea: componentes, como los de lucide
@@ -115,6 +121,23 @@ describe('MarcoDeAcceso', () => {
     expect(screen.getByTestId('tarjeta').nextSibling).toBe(volver);
   });
 
+  it('M14: dentro de una app, el logo y «Volver» llevan a su portada (/start)', () => {
+    // En el navegador «Volver» lleva a la portada web; dentro de las apps esa es
+    // la pantalla de marketing, y la suya es /start. Sin esto, «Entrar con
+    // correo» y «Volver al inicio» dejaban dentro de la app la portada web
+    instalada = true;
+    try {
+      abrir({ textoDeVolver: 'Volver al inicio' });
+      const destinos = [
+        ...screen.getAllByRole('link', { name: /Comeback Golf/ }),
+        screen.getByText('Volver al inicio').closest('a'),
+      ].map((a) => a.getAttribute('href'));
+      expect(destinos).toEqual(['/start', '/start', '/start']);
+    } finally {
+      instalada = false;
+    }
+  });
+
   it('M7: sin texto de volver no hay enlace tras la tarjeta', () => {
     abrir();
     expect(screen.getByTestId('tarjeta').nextSibling).toBeNull();
@@ -188,5 +211,43 @@ describe('MarcoDeAcceso', () => {
       animate: { opacity: 1 },
       transition: { duration: 0.5 },
     });
+  });
+});
+
+/**
+ * En el iPhone, con la app instalada, la pantalla útil es de unos 797 puntos y
+ * la de entrar medía 806: «Volver al inicio» quedaba cortado y había que
+ * desplazar (Agustín, 1 dic 2026). En el móvil, menos aire arriba, bajo el
+ * logotipo y antes de «Volver»; desde `sm`, como estaba.
+ */
+describe('MarcoDeAcceso · cabe en el móvil', () => {
+  it('menos espacio vertical en el móvil y el de siempre desde sm', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <MarcoDeAcceso titulo="t" subtitulo="s" textoDeVolver="Volver">
+          <p>formulario</p>
+        </MarcoDeAcceso>
+      </MemoryRouter>,
+    );
+    const columna = screen.getByText('formulario').closest('.lg\\:w-1\\/2');
+    expect(columna).toHaveClass(
+      'px-6',
+      'pt-6',
+      // Y abajo, lo que pida la barra de inicio del iPhone si es más
+      'pb-[max(1.25rem,env(safe-area-inset-bottom))]',
+      'sm:p-8',
+      // Y desde sm (un iPad con la app), lo mismo con el margen de siempre
+      'sm:pb-[max(2rem,env(safe-area-inset-bottom))]',
+    );
+    expect(columna).not.toHaveClass('p-8');
+    // Pegado arriba en el móvil; centrado desde sm, como estaba
+    expect(columna).toHaveClass('items-start', 'sm:items-center');
+    expect(columna).not.toHaveClass('items-center');
+    const logo = [...container.querySelectorAll('a')].find((a) =>
+      a.className.includes('lg:hidden'),
+    );
+    expect(logo).toHaveClass('mb-6', 'sm:mb-8');
+    const volver = screen.getByText('Volver').closest('a');
+    expect(volver).toHaveClass('mt-4', 'sm:mt-6');
   });
 });

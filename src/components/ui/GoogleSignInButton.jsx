@@ -8,6 +8,7 @@ import {
   guardaLaVueltaDeGoogle,
 } from '../../utils/googleOAuth';
 import customToast from '../../utils/toast';
+import { useVueltaSinEntrar } from '../../hooks/useVueltaSinEntrar';
 
 const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
   const { t } = useTranslation('auth');
@@ -20,8 +21,14 @@ const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
 
   // Mientras se calcula el reto y se sale a Google, el botón queda desactivado: un
   // segundo clic generaría otro par de PKCE y pisaría el verifier del primero. React
-  // pinta el cambio antes del siguiente clic (evento discreto), así que basta el estado
+  // pinta el cambio antes del siguiente clic (evento discreto), así que basta el
+  // estado. Si aun así salieran dos idas, vale la última: cada una guarda su par
+  // justo antes de navegar
   const [yendoAGoogle, setYendoAGoogle] = useState(false);
+
+  // Dentro de la app de las tiendas (ADR-014) salir a Google no descarga esta
+  // página: si se vuelve sin haber entrado, el botón sirve otra vez
+  useVueltaSinEntrar(yendoAGoogle, () => setYendoAGoogle(false));
 
   // Asíncrono: el reto de PKCE se calcula con `crypto.subtle` (fase 3)
   const handleClick = async () => {

@@ -28,10 +28,11 @@ function detectIOS() {
   const isIPadOS =
     (/macintosh/i.test(ua) || navigator.platform === 'MacIntel') &&
     navigator.maxTouchPoints > 1;
-  // Only navigator.standalone here — matchMedia('display-mode: standalone') is unreliable
-  // in some mobile WebView-based browsers (e.g. Chrome iOS) and falsely reports true in
-  // regular tabs, which would wrongly hide the "Add to Home Screen" instructions.
-  const isStandalone = window.navigator.standalone === true;
+  // On iOS, detectStandalone only trusts navigator.standalone: matchMedia('display-mode:
+  // standalone') is unreliable in WebView-based browsers (e.g. Chrome iOS) and falsely
+  // reports true in regular tabs, which would wrongly hide the "Add to Home Screen"
+  // instructions. It also recognises the store app, where navigator.standalone is false.
+  const isStandalone = detectStandalone();
   return (isIOS || isIPadOS) && !isStandalone;
 }
 

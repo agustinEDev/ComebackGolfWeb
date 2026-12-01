@@ -25,6 +25,7 @@ const RUTAS_PUBLICAS = [
   '/cookies',
   '/legal',
   '/auth/google/callback',
+  '/auth/google/app-callback',
 ];
 
 /** La clasificacion compartida de una competicion. */
@@ -96,8 +97,8 @@ export const esRutaPublica = (ruta) => {
  * ella, un 401 es lo esperable y forzar la salida a `/login` es un error.
  */
 /** Donde alguien puede estar escribiendo sus credenciales, mas la portada.
- *  `/start` esta aqui porque monta el MISMO formulario que `/login`, y ademas es
- *  la pantalla donde se aterriza con un `user` rancio. `/` estaba en la lista
+ *  `/start` esta aqui porque es la pantalla donde se aterriza con un `user`
+ *  rancio al abrir la app, y desde ella se entra. `/` estaba en la lista
  *  original y se perdio al reescribir esto: ser echado de la portada publica es
  *  peor que el bucle que la exencion evita. */
 const PANTALLAS_DE_ACCESO = [

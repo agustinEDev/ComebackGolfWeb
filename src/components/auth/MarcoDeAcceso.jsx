@@ -2,6 +2,8 @@ import { Link } from 'react-router';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import BrandMark, { Wordmark } from '../ui/BrandMark';
+import { useStandalone } from '../../hooks/useStandalone';
+import { inicioSegun } from '../../utils/standalone';
 
 /**
  * El marco de las pantallas de acceso: el panel de marca de la izquierda (oculto
@@ -42,6 +44,10 @@ const MarcoDeAcceso = ({
   textoDeVolver,
   children,
 }) => {
+  // El inicio de cada sitio: en el navegador la portada web; dentro de las apps
+  // (la de las tiendas y la instalada desde la web), su propia portada, /start
+  const inicio = inicioSegun(useStandalone());
+
   const { t } = useTranslation(['auth', 'common']);
 
   return (
@@ -73,7 +79,7 @@ const MarcoDeAcceso = ({
             {/* El wordmark en lima: el panel es oscuro. El nombre, para el
                 lector de pantalla, en el encabezado */}
             <Link
-              to="/"
+              to={inicio}
               className="flex items-center self-start transition-opacity hover:opacity-80"
             >
               <Wordmark className="h-16 w-auto" tinta="acid" />
@@ -123,7 +129,11 @@ const MarcoDeAcceso = ({
         </motion.div>
 
         {/* Right Side */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-fondo">
+        {/* En el móvil, pegado arriba y no centrado (centrado, el aire que se
+            quitaba arriba volvía a repartirse entre arriba y abajo), y con
+            menos aire: con la app instalada en el iPhone la pantalla útil es
+            de unos 797 puntos, y entrar no cabía (Agustín, 1 dic 2026) */}
+        <div className="w-full lg:w-1/2 flex items-start sm:items-center justify-center px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-8 sm:pb-[max(2rem,env(safe-area-inset-bottom))] bg-fondo">
           {/* En Login solo aparece: entrando desplazada, un clic en ese medio
               segundo podía soltarse fuera del botón, que se había movido (QA,
               FE #865-12) */}
@@ -135,8 +145,8 @@ const MarcoDeAcceso = ({
           >
             {/* Mobile Logo */}
             <Link
-              to="/"
-              className="flex lg:hidden items-center mb-8 justify-center transition-opacity hover:opacity-80"
+              to={inicio}
+              className="flex lg:hidden items-center mb-6 sm:mb-8 justify-center transition-opacity hover:opacity-80"
             >
               {/* En la tinta del tema: estas pantallas tienen modo oscuro */}
               <Wordmark className="h-16 w-auto" tinta="tema" />
@@ -147,8 +157,8 @@ const MarcoDeAcceso = ({
 
             {textoDeVolver && (
               <Link
-                to="/"
-                className="flex items-center justify-center gap-2 mt-6 text-tinta-suave hover:text-tinta transition-colors group"
+                to={inicio}
+                className="flex items-center justify-center gap-2 mt-4 sm:mt-6 text-tinta-suave hover:text-tinta transition-colors group"
               >
                 <svg
                   className="w-4 h-4 group-hover:-translate-x-1 transition-transform"

@@ -22,9 +22,6 @@ import {
 import { sentryScrubbing } from './utils/sentryScrubbing';
 import { sentrySampleRates } from './utils/sentrySampleRates';
 import { whenAddressBarIsClean } from './utils/stripSecretsFromAddressBar';
-// Solo por el efecto de módulo: anota si la aplicación arrancó en la portada
-// antes de que React navegue a ningún sitio
-import './utils/appStartup';
 // La fuente se sirve desde la propia aplicación, no desde Google Fonts: así la
 // IP de quien visita no llega a Google y la CSP no abre dominios ajenos.
 // Montserrat variable, la de la marca: un fichero por alfabeto cubre todos los

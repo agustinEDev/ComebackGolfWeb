@@ -7,6 +7,7 @@ import {
   verifyOAuthState,
   recogeLaVueltaDeGoogleConSuCuenta,
   recogeElVerificadorDeGoogle,
+  VUELTA_DE_LA_APP,
 } from '../utils/googleOAuth';
 import {
   olvidaLaVueltaTrasEntrar,
@@ -17,8 +18,40 @@ import { stripSecretsFromAddressBar } from '../utils/stripSecretsFromAddressBar'
 import customToast from '../utils/toast';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import { registraElFallo } from '../utils/registraElFallo';
+import { esLaAppDeLasTiendas } from '../utils/standalone';
+import { saleA } from '../utils/saleA';
 import EstadoDeAcceso from '../components/auth/EstadoDeAcceso';
-import { ENLACE_PRINCIPAL } from '../components/auth/clasesDeAcceso';
+import {
+  BOTON_PRINCIPAL,
+  ENLACE_PRINCIPAL,
+} from '../components/auth/clasesDeAcceso';
+
+// El identificador de la app de Android (capacitor.config.json de ComebackGolfApp)
+const PAQUETE_DE_LA_APP = 'com.comebackgolf.app';
+
+/**
+ * El enlace que abre la app de Android con esta misma vuelta (ADR-014): un
+ * `intent:` de Chrome dirigido SOLO a nuestro paquete. Lleva el código o el
+ * error y el state, y nada más de lo que traiga la URL; van escapados, así que
+ * nada de lo que llegue puede cerrar la consulta y escribir su propio destino.
+ * Con el host de esta página: en producción es el que acepta la app; en local o
+ * en el Kind la app lo ignora, así que este camino solo se prueba contra el sitio
+ * de verdad.
+ * El código no sirve sin el verifier, que no ha salido de la app; aun así no se
+ * escribe en la página (ni en un `href`): se quitó de la barra de direcciones
+ * para que no lo copie la grabación de sesiones, y de un atributo lo copiaría
+ * igual. Se guarda aparte y se navega a él al pulsar.
+ * @returns {string|null} Null si no hay ni código ni error que devolver
+ */
+const enlaceDeVueltaALaApp = (searchParams) => {
+  const vuelta = new globalThis.URLSearchParams();
+  for (const clave of ['code', 'error', 'state']) {
+    const valor = searchParams.get(clave);
+    if (valor) vuelta.set(clave, valor);
+  }
+  if (!vuelta.has('code') && !vuelta.has('error')) return null;
+  return `intent://${globalThis.location.host}${VUELTA_DE_LA_APP}?${vuelta.toString()}#Intent;scheme=https;package=${PAQUETE_DE_LA_APP};end`;
+};
 
 const GoogleCallback = () => {
   const { t } = useTranslation('auth');
@@ -28,6 +61,9 @@ const GoogleCallback = () => {
   const hasProcessed = useRef(false);
   const [error, setError] = useState(null);
   const [flow, setFlow] = useState('login');
+  // Si hay que devolver la vuelta a la app, y su enlace: en un ref, no en el DOM
+  const [hayQueVolverALaApp, setHayQueVolverALaApp] = useState(false);
+  const enlaceALaApp = useRef(null);
 
   // El code y el state, ya leidos por el router: fuera de la barra, antes de
   // que Replay grabe el href de la pagina y de que acabe en el Referer
@@ -45,17 +81,42 @@ const GoogleCallback = () => {
     const errorParam = searchParams.get('error');
     const stateParam = searchParams.get('state');
 
-    // El verifier de PKCE se recoge lo primero, y así se borra pase lo que pase: bien,
-    // mal o con la vuelta rechazada (fase 3)
-    const codeVerifier = recogeElVerificadorDeGoogle();
     // Y la página de vuelta guardada (lleva el token del enlace de cambio de correo):
     // se recoge antes de cualquier salida temprana, para que no se quede guardada
     // (/code-review). Solo la usa la entrada; vincular no la guarda
     const vuelta = recogeLaVueltaDeGoogleConSuCuenta();
 
     // Verify CSRF nonce from state parameter
-    const { flow: parsedFlow, valid } = verifyOAuthState(stateParam);
+    const {
+      flow: parsedFlow,
+      valid,
+      deLaApp,
+      conservaLaIda,
+    } = verifyOAuthState(stateParam);
     setFlow(parsedFlow);
+    // El verifier de PKCE se recoge enseguida, antes de cualquier salida, y así
+    // se borra pase lo que pase: bien, mal o con la vuelta rechazada (fase 3).
+    // Menos dentro de la app cuando la vuelta es de OTRO intento: el guardado
+    // sigue en marcha y es suyo (ADR-014)
+    const codeVerifier = recogeElVerificadorDeGoogle({
+      conservar: conservaLaIda === true,
+    });
+
+    // La ida salió de la app de las tiendas y la vuelta ha acabado en el
+    // navegador: Android no se la entregó a la app (ADR-014). Aquí no hay ni
+    // nonce ni verifier, así que no es un error: se devuelve a la app, que es
+    // quien los tiene y quien la comprobará. Sin mirar el sistema en el
+    // userAgent: la marca solo la pone la app de Android, y su vuelta llega al
+    // navegador de ese mismo aparato, que en una tableta o con «sitio de
+    // escritorio» no dice «Android»
+    if (!valid && deLaApp && !esLaAppDeLasTiendas()) {
+      const enlace = enlaceDeVueltaALaApp(searchParams);
+      if (enlace) {
+        enlaceALaApp.current = enlace;
+        setHayQueVolverALaApp(true);
+        return;
+      }
+    }
 
     if (!valid) {
       setError(t('google.callbackError'));
@@ -90,14 +151,19 @@ const GoogleCallback = () => {
     try {
       if (parsedFlow === 'link') {
         // Link Google account flow
-        await linkGoogleAccountUseCase.execute(code, codeVerifier);
+        await linkGoogleAccountUseCase.execute(code, codeVerifier, {
+          desdeLaApp: deLaApp === true,
+        });
         customToast.success(t('google.linkSuccess'));
         navigate('/profile/edit', { replace: true });
       } else {
         // Login/register flow. La vuelta ya se recogió arriba
+        // `deLaApp` con un state valido: el nonce guardado lleva la marca, asi
+        // que esta ida salio de la app, con su direccion de vuelta
         const { user, csrfToken, isNewUser } = await googleLoginUseCase.execute(
           code,
           codeVerifier,
+          { desdeLaApp: deLaApp === true },
         );
 
         // Update auth context
@@ -182,6 +248,27 @@ const GoogleCallback = () => {
     hasProcessed.current = true;
     procesaLaVuelta();
   }, []);
+
+  if (hayQueVolverALaApp) {
+    // El texto vale igual si en Google se canceló, y dice qué hacer si el
+    // navegador no sabe abrir la app (no todos los de Android entienden el enlace)
+    return (
+      <EstadoDeAcceso
+        dibujo="green"
+        titulo={t('google.backToAppTitle')}
+        texto={t('google.backToAppText')}
+        enfocarTitulo
+      >
+        <button
+          type="button"
+          onClick={() => saleA(enlaceALaApp.current)}
+          className={BOTON_PRINCIPAL}
+        >
+          {t('google.backToApp')}
+        </button>
+      </EstadoDeAcceso>
+    );
+  }
 
   if (error) {
     return (

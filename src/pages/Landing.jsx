@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Navigate, useNavigate, useNavigationType } from 'react-router';
+import { Navigate, useLocation, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Download, Share, Trophy, Users, Zap } from 'lucide-react';
@@ -8,7 +8,6 @@ import Footer from '../components/layout/Footer';
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { useRedirectIfAuthenticated } from '../hooks/useRedirectIfAuthenticated';
 import { useStandalone } from '../hooks/useStandalone';
-import { ARRANCO_EN_LA_PORTADA } from '../utils/appStartup';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import { laPantallaEstaLista } from '../utils/cortinaDeArranque';
 import InstallInstructionsModal from '../components/ui/InstallInstructionsModal';
@@ -28,6 +27,7 @@ import {
   SECUNDARIO,
 } from '../components/ui/clasesDeBoton';
 import CapturaDeLaApp from '../components/ui/CapturaDeLaApp';
+import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
 
 const Landing = () => {
   const { t, ready: textosListos } = useTranslation('landing');
@@ -42,39 +42,63 @@ const Landing = () => {
     install,
   } = useInstallPrompt();
   const esAplicacionInstalada = useStandalone();
-  // Solo el ARRANQUE, no cualquier visita a `/`: dentro de la aplicación
-  // instalada el logo de la cabecera y «Características» apuntan a `/` y a
-  // `/#features`, y sin esta condición rebotaban al panel desde Términos o
-  // Privacidad dejando la portada inalcanzable.
+  // Dentro de la app el inicio es siempre la portada de las apps, y a esta
+  // pantalla solo se llega por su enlace «Qué es Comeback Golf» (Agustín, 1 dic
+  // 2026). Cualquier otro camino —abrir la app en `/`, el logo de la cabecera
+  // desde Términos, verificar el correo, la página no encontrada, un enlace
+  // compartido que Android abra dentro— manda a `/start`. En el navegador, la
+  // landing de siempre.
   //
-  // Son dos preguntas distintas y hacen falta las dos. `ARRANCO_EN_LA_PORTADA`
-  // mira por dónde se entró, que se decide en el arranque. El tipo de
-  // navegación distingue esa entrada de una llegada por enlace dentro de la
-  // aplicación: la primera es `POP` y un enlace es `PUSH`, así que quien se
-  // registre desde la portada y luego pulse el logo ya no sale rebotado.
-  //
-  // Ninguna de las dos escribe nada aquí: la marca se anota al cargar el
-  // paquete, y un render descartado y reintentado no puede consumirla en
-  // silencio.
-  const tipoDeNavegacion = useNavigationType();
-  const esElArranque = ARRANCO_EN_LA_PORTADA && tipoDeNavegacion === 'POP';
-  // Arrancando la aplicacion instalada, esta pantalla no se pinta: manda al
-  // formulario. Hay que saberlo ANTES del aviso a la cortina
-  const vaAlAcceso = esAplicacionInstalada && esElArranque;
+  // La marca es `DESDE_LA_PORTADA_DE_LAS_APPS` (utils/standalone) y se mira al
+  // MONTARSE, igual que si se está en la app: instalarla desde esta misma
+  // pestaña cambia `useStandalone` en vivo, y no debe sacar a nadie a mitad de
+  // lectura. Los saltos dentro de la landing (el ancla de «Características») no
+  // la desmontan; el efecto de abajo vuelve a poner la marca en su entrada del
+  // historial, para que volver atrás hasta ella o recargarla (el service worker,
+  // al entrar una versión nueva) la sigan dejando ver.
+  const location = useLocation();
+  const [vieneDeSuEnlace] = useState(
+    () => location.state?.desdeLaPortadaDeLasApps === true,
+  );
+  const [enLaAppAlEntrar] = useState(esAplicacionInstalada);
+  // Hay que saberlo ANTES del aviso a la cortina
+  const vaAlAcceso = enLaAppAlEntrar && !vieneDeSuEnlace;
   const comprobandoSesion = useRedirectIfAuthenticated({
-    enabled: esAplicacionInstalada && esElArranque,
+    // En la app, también llegando por su enlace: quien entre desde aquí y
+    // vuelva atrás hasta la landing tiene que ir al panel, que con sesión el
+    // inicio es ese (revisión). Sin sesión guardada no se espera nada
+    enabled: enLaAppAlEntrar,
     // Igual que `/start`: sin este, un arranque sin cobertura agotaba aqui los
-    // cinco segundos de la comprobacion, redirigia al formulario y alli se
+    // cinco segundos de la comprobacion, redirigia a /start y alli se
     // gastaban otros cinco. Diez segundos para entrar a anotar en el campo
     entrarSinRed: true,
   });
+  // Cada entrada nueva dentro de la landing (un ancla) nace sin la marca: se
+  // le vuelve a poner, sin mover el scroll ni añadir otra entrada
+  const necesitaLaMarca =
+    vieneDeSuEnlace && location.state?.desdeLaPortadaDeLasApps !== true;
+  useEffect(() => {
+    if (!necesitaLaMarca) return;
+    navigate(
+      {
+        pathname: location.pathname,
+        search: location.search,
+        hash: location.hash,
+      },
+      {
+        replace: true,
+        state: DESDE_LA_PORTADA_DE_LAS_APPS,
+        preventScrollReset: true,
+      },
+    );
+  }, [necesitaLaMarca, navigate, location]);
   const [showInstallHint, setShowInstallHint] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const { animateEntry, animateOnScroll } = useEntryMotion();
 
-  // Abrir la aplicacion desde su icono con la sesion abierta lleva al panel, no
-  // a la portada: quien la tiene instalada ya sabe lo que es y solo quiere
-  // entrar. En el navegador la portada se sigue viendo con sesion, que es donde
+  // Dentro de la aplicacion, con la sesion abierta, `/` lleva al panel —al
+  // abrirla desde su icono, desde un logo o volviendo atras—: quien la tiene
+  // instalada ya sabe lo que es y solo quiere entrar. En el navegador la portada se sigue viendo con sesion, que es donde
   // tiene sentido enseñarla o compartirla.
   //
   // Se reutiliza el hook del login y no `useAuth` por lo que documenta el
@@ -116,18 +140,9 @@ const Landing = () => {
     return <FullScreenLoader />;
   }
 
-  // Arrancando la aplicacion instalada, al formulario y no a la portada. Los
-  // iconos anteriores a FE #465 abren por aqui —iOS guarda la URL al crear el
-  // acceso directo y no la cambia al cambiar el manifiesto—, asi que quien no
-  // tenga sesion se quedaba mirando la pagina de marketing al abrir SU
-  // aplicacion. Dentro, la portada solo debe verse pulsando su enlace del pie,
-  // y eso llega como navegacion `PUSH`, que `esElArranque` distingue.
-  //
-  // Alcanza a MAS que a los iconos viejos, y es a proposito: cualquier entrada
-  // en `/` desde la aplicacion instalada cuenta, incluido un enlace compartido
-  // que Android abra dentro de ella. Quien lo reciba vera el acceso en vez de la
-  // portada que le querian enseñar, y llegara a ella por «que es esto». Se
-  // asume: dentro de la aplicacion, la pagina de marketing no aparece sola.
+  // Dentro de la app, a la portada de las apps y no a esta (ver arriba). Los
+  // iconos anteriores a FE #465 también abren por aquí: iOS guarda la URL al
+  // crear el acceso directo y no la cambia al cambiar el manifiesto.
   if (vaAlAcceso) {
     return <Navigate to="/start" replace />;
   }
@@ -220,40 +235,45 @@ const Landing = () => {
                     {t('hero.getStartedButton')}
                   </button>
 
-                  <div className="flex flex-col gap-2">
-                    <button
-                      onClick={() => {
-                        // Donde no hay instalacion programatica, los pasos son
-                        // la funcionalidad: merecen un modal, no una linea de
-                        // texto gris bajo el boton (FE #335)
-                        if (isIOS || isDesktopSafari) {
-                          setShowInstallModal(true);
-                        } else if (!canInstall) {
-                          setShowInstallHint((h) => !h);
-                        } else {
-                          install();
-                        }
-                      }}
-                      className={`flex items-center justify-center gap-2 px-8 py-4 text-base ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
-                    >
-                      {isIOS ? (
-                        <Share className="w-5 h-5" />
-                      ) : (
-                        <Download className="w-5 h-5" />
-                      )}
-                      {tCommon('installBanner.install')}
-                    </button>
-                    {showInstallHint &&
-                      !isIOS &&
-                      !isDesktopSafari &&
-                      !canInstall && (
-                        <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-4 py-2 border border-gray-200">
-                          {isInstalled
-                            ? tCommon('installBanner.alreadyInstalled')
-                            : tCommon('installBanner.genericHint')}
-                        </p>
-                      )}
-                  </div>
+                  {/* Dentro de la aplicacion no se ofrece instalarla otra vez: en la
+                      de las tiendas el boton no llevaba a nada, y en la instalada
+                      desde la web solo decia que ya lo estaba */}
+                  {!esAplicacionInstalada && (
+                    <div className="flex flex-col gap-2">
+                      <button
+                        onClick={() => {
+                          // Donde no hay instalacion programatica, los pasos son
+                          // la funcionalidad: merecen un modal, no una linea de
+                          // texto gris bajo el boton (FE #335)
+                          if (isIOS || isDesktopSafari) {
+                            setShowInstallModal(true);
+                          } else if (!canInstall) {
+                            setShowInstallHint((h) => !h);
+                          } else {
+                            install();
+                          }
+                        }}
+                        className={`flex items-center justify-center gap-2 px-8 py-4 text-base ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
+                      >
+                        {isIOS ? (
+                          <Share className="w-5 h-5" />
+                        ) : (
+                          <Download className="w-5 h-5" />
+                        )}
+                        {tCommon('installBanner.install')}
+                      </button>
+                      {showInstallHint &&
+                        !isIOS &&
+                        !isDesktopSafari &&
+                        !canInstall && (
+                          <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-4 py-2 border border-gray-200">
+                            {isInstalled
+                              ? tCommon('installBanner.alreadyInstalled')
+                              : tCommon('installBanner.genericHint')}
+                          </p>
+                        )}
+                    </div>
+                  )}
                 </motion.div>
 
                 {/* Stats */}

@@ -46,6 +46,7 @@ import { formatCountryName } from '../services/countries';
 import { formatoDeIndice } from '../utils/formatoDeHandicap';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import { registraElFallo } from '../utils/registraElFallo';
+import { inicioSinSesion } from '../utils/standalone';
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -133,7 +134,8 @@ const Profile = () => {
   // (FE #306)—, y no limpiaba nada: el nombre, el correo, el handicap y las
   // partidas guardadas se quedaban en el dispositivo (FE #531). Ahora sale por
   // donde salen todas
-  const handleLogout = () => logout({ recargarEn: '/' });
+  // A la puerta de entrada del sitio: dentro de las apps, su portada
+  const handleLogout = () => logout({ recargarEn: inicioSinSesion() });
 
   if (isLoadingUser || isLoadingData) {
     return <FullScreenLoader texto={t('common:loading')} />;

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 
 /**
@@ -32,8 +32,8 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-vi.mock('../components/auth/SignInForm', () => ({
-  default: () => <div data-testid="formulario-de-acceso" />,
+vi.mock('../components/ui/GoogleSignInButton', () => ({
+  default: ({ flow }) => <button data-testid="google" data-flow={flow} />,
 }));
 
 const { esperaElAviso, reiniciaLaCortina } =
@@ -46,6 +46,8 @@ const pintar = () =>
       <Routes>
         <Route path="/start" element={<AppStart />} />
         <Route path="/" element={<div>PORTADA</div>} />
+        <Route path="/login" element={<div>FORMULARIO</div>} />
+        <Route path="/register" element={<div>REGISTRO</div>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -57,13 +59,16 @@ describe('AppStart', () => {
     estado.textosListos = true;
   });
 
-  it('instalada y sin sesion, enseña el acceso', () => {
+  it('caso 4: instalada y sin sesion, enseña la portada de las apps', () => {
     pintar();
-    expect(screen.getByTestId('formulario-de-acceso')).toBeInTheDocument();
+    expect(screen.getByText('appStart.tagline')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'appStart.createAccount' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('PORTADA')).not.toBeInTheDocument();
   });
 
-  it('en el navegador manda a la portada', () => {
+  it('caso 1: en el navegador manda a la portada', () => {
     // La ruta puede alcanzarse por un enlace copiado o tras desinstalar: en el
     // navegador la puerta es la portada
     estado.instalada = false;
@@ -71,19 +76,121 @@ describe('AppStart', () => {
     expect(screen.getByText('PORTADA')).toBeInTheDocument();
   });
 
-  it('mientras resuelve la sesion no enseña el formulario', () => {
-    // Apareceria entero para desaparecer un segundo despues
+  it('caso 2: mientras resuelve la sesion no enseña la portada de las apps', () => {
+    // Apareceria entera para desaparecer un segundo despues
     estado.comprobando = true;
     pintar();
-    expect(
-      screen.queryByTestId('formulario-de-acceso'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('appStart.tagline')).not.toBeInTheDocument();
   });
 
-  it('deja una salida hacia la portada', () => {
+  it('casos 5 y 6: crear cuenta y entrar con correo, cada uno a su pantalla', () => {
     pintar();
-    const salida = screen.getByText('appStart.whatIsThis');
-    expect(salida.closest('a')).toHaveAttribute('href', '/');
+    expect(
+      screen.getByRole('link', { name: 'appStart.createAccount' }),
+    ).toHaveAttribute('href', '/register');
+    expect(
+      screen.getByRole('link', { name: 'appStart.signInWithEmail' }),
+    ).toHaveAttribute('href', '/login');
+  });
+
+  it('caso 7: Google con el boton de siempre, para entrar', () => {
+    pintar();
+    expect(screen.getByTestId('google')).toHaveAttribute('data-flow', 'login');
+  });
+
+  it('caso 8: deja una salida hacia la portada', () => {
+    pintar();
+    expect(
+      screen.getByRole('link', { name: 'appStart.whatIsThis' }),
+    ).toHaveAttribute('href', '/');
+  });
+
+  it('caso 9: la privacidad y los terminos, alcanzables sin sesion', () => {
+    // Dentro de las apps no hay pie: las tiendas piden la politica de privacidad
+    // accesible desde la app
+    pintar();
+    expect(
+      screen.getByRole('link', { name: 'appStart.privacy' }),
+    ).toHaveAttribute('href', '/privacy');
+    expect(
+      screen.getByRole('link', { name: 'appStart.terms' }),
+    ).toHaveAttribute('href', '/terms');
+    expect(
+      screen.getByRole('link', { name: 'appStart.legalNotice' }),
+    ).toHaveAttribute('href', '/legal');
+    // Con su nombre traducido para el lector de pantalla
+    expect(
+      screen.getByRole('navigation', { name: 'appStart.legal' }),
+    ).toBeInTheDocument();
+  });
+
+  it('caso 10: toda en los colores del tema, sin mezclar claro y oscuro', () => {
+    // Clara en claro y verde oscuro en oscuro, como el resto de la aplicacion:
+    // nada de paleta propia ni de colores fijos de un tema dentro del otro
+    const { container } = pintar();
+    expect(container.querySelector('[data-paleta="propia"]')).toBeNull();
+    expect(container.firstChild).toHaveClass('bg-fondo');
+    expect(container.innerHTML).not.toMatch(/bg-forest|text-lime|text-sand/);
+    // Un solo fondo: nada que parezca una ventana que sube desde abajo, ni un
+    // recuadro alrededor de los botones, que van sobre la marca de agua
+    expect(container.innerHTML).not.toMatch(/rounded-t-|bg-tarjeta/);
+    // El sello, detras del nombre y centrado en el: pegado a su bloque, que se
+    // centra en lo que dejan los botones (Agustin, en el iPhone, 1 dic 2026)
+    // El sello, grande, anclado arriba de la pantalla y no al nombre: empieza
+    // cerca del borde sin cortarse y pasa por detras de los botones (Agustin,
+    // en el iPhone, 1 dic 2026)
+    const sello = container.querySelector('img[src*="stamp"]').closest('span');
+    expect(sello).toHaveAttribute('aria-hidden', 'true');
+    expect(sello.parentElement).toBe(container.firstChild);
+    expect(container.firstChild).toHaveClass('relative');
+    expect(sello).toHaveClass(
+      'absolute',
+      'left-1/2',
+      '-translate-x-1/2',
+      'top-[calc(1.25rem+env(safe-area-inset-top))]',
+    );
+    expect(sello.querySelector('img').className).toContain(
+      'w-[min(150vw,52rem)]',
+    );
+    // El nombre y el lema, delante
+    const bloque = container
+      .querySelector('img[src*="wordmark"]')
+      .closest('div.relative');
+    expect(bloque).not.toBe(container.firstChild);
+    expect(bloque).toHaveTextContent('appStart.tagline');
+    // Mas ancho que la pantalla: sin desplazamiento lateral
+    // `overflow-hidden` y no `overflow-x-clip`, que iOS 15 y los WebView viejos
+    // no conocen (revisión)
+    expect(container.firstChild).toHaveClass('overflow-hidden');
+    // Los botones, delante del sello: en un movil bajo llega hasta ellos, y un
+    // bloque sin posicionar se pinta debajo de uno posicionado
+    const botones = container.firstChild.lastElementChild;
+    expect(botones).toContainElement(
+      screen.getByRole('link', { name: 'appStart.createAccount' }),
+    );
+    expect(botones).toHaveClass('relative');
+    // Y ya no la capa fija de las otras portadas
+    expect(container.firstChild.className).not.toContain('marca-de-agua');
+    // El logo y el sello en la tinta del tema: van las dos y el CSS esconde la
+    // que no toca. Con la lima fija, en claro se veria el color del oscuro
+    const fuentes = [...container.querySelectorAll('img')].map((i) =>
+      i.getAttribute('src'),
+    );
+    for (const pieza of ['wordmark', 'stamp']) {
+      expect(fuentes, pieza).toEqual(
+        expect.arrayContaining([
+          `/brand/${pieza}-deep.svg`,
+          `/brand/${pieza}-acid.svg`,
+        ]),
+      );
+    }
+  });
+
+  it('caso 14: un solo titulo principal, con el nombre', () => {
+    pintar();
+    const titulos = screen.getAllByRole('heading', { level: 1 });
+    expect(titulos).toHaveLength(1);
+    expect(titulos[0]).toHaveTextContent('Comeback Golf');
   });
 });
 
@@ -134,7 +241,7 @@ describe('AppStart y la cortina del arranque', () => {
   });
 
   it('sin los textos todavia, la cortina se queda', () => {
-    // Los trozos de i18n llegan en diferido: sin ellos se lee «appStart.title»
+    // Los trozos de i18n llegan en diferido: sin ellos se lee «appStart.tagline»
     // en crudo y el texto cambia un instante despues
     estado.textosListos = false;
 
@@ -151,17 +258,51 @@ describe('AppStart y la cortina del arranque', () => {
  * produccion. Esto ata las claves de esta pantalla a los dos idiomas.
  */
 describe('los textos de la pantalla existen en los dos idiomas', () => {
-  it('appStart.title y appStart.whatIsThis', async () => {
+  it('caso 11: los textos de la portada de las apps', async () => {
     const es = (await import('../i18n/locales/es/auth.json')).default;
     const en = (await import('../i18n/locales/en/auth.json')).default;
 
-    for (const clave of ['title', 'whatIsThis']) {
+    for (const clave of [
+      'tagline',
+      'createAccount',
+      'signInWithEmail',
+      'whatIsThis',
+      'legal',
+      'privacy',
+      'terms',
+      'legalNotice',
+    ]) {
       // Que exista no basta: si el valor fuera la propia clave, `toBeTruthy`
-      // pasaria y en pantalla se leeria «appStart.title»
+      // pasaria y en pantalla se leeria «appStart.tagline»
       expect(es.appStart?.[clave], `falta en es: ${clave}`).toBeTruthy();
       expect(es.appStart?.[clave]).not.toContain('appStart.');
       expect(en.appStart?.[clave], `falta en en: ${clave}`).toBeTruthy();
       expect(en.appStart?.[clave]).not.toContain('appStart.');
     }
+  });
+});
+
+describe('«Qué es Comeback Golf»', () => {
+  it('lleva a la landing con la marca que la deja verse dentro de la app', async () => {
+    const { useLocation } = await import('react-router');
+    const { DESDE_LA_PORTADA_DE_LAS_APPS } =
+      await import('../utils/standalone');
+    const Destino = () => (
+      <p data-testid="destino">{JSON.stringify(useLocation().state)}</p>
+    );
+    render(
+      <MemoryRouter initialEntries={['/start']}>
+        <Routes>
+          <Route path="/start" element={<AppStart />} />
+          <Route path="/" element={<Destino />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByText('appStart.whatIsThis'));
+
+    expect(screen.getByTestId('destino')).toHaveTextContent(
+      JSON.stringify(DESDE_LA_PORTADA_DE_LAS_APPS),
+    );
   });
 });

@@ -71,6 +71,21 @@ describe('useInstallPrompt', () => {
     expect(result.current.canInstall).toBe(false);
   });
 
+  it('caso 15: inside the iOS store app it offers no «Add to Home Screen» steps', () => {
+    // A WKWebView has no home screen mode: navigator.standalone stays false, and
+    // only the app's own marker says the user is already in the app
+    setUserAgent(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ComebackGolfApp',
+    );
+    setStandalone(false);
+
+    const { result } = renderHook(() => useInstallPrompt());
+
+    expect(result.current.isIOS).toBe(false);
+    expect(result.current.canInstall).toBe(false);
+    expect(result.current.isInstalled).toBe(true);
+  });
+
   it('reports isInstalled via display-mode media query on non-iOS browsers', () => {
     setUserAgent(
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',

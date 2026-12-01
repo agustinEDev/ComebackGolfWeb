@@ -1,6 +1,21 @@
+/** `appendUserAgent` de capacitor.config.json en el repositorio ComebackGolfApp */
+const MARCA_DE_LA_APP_NATIVA = /(^|\s)ComebackGolfApp(\/\S*)?(\s|$)/;
+
+/**
+ * La app de las tiendas (ComebackGolfApp, Capacitor), y solo ella: no la
+ * instalada desde la web. Quien la necesita distinguir es la ida a Google
+ * (ADR-014), que alli sale al navegador del sistema y vuelve por un App Link.
+ * Falsificar la marca no da nada: cambia donde guarda ESE navegador su propio
+ * nonce y su propio verifier, y con que direccion de vuelta pide SU codigo.
+ */
+export function esLaAppDeLasTiendas() {
+  return MARCA_DE_LA_APP_NATIVA.test(navigator.userAgent);
+}
+
 /**
  * Detecta si la aplicacion corre instalada (standalone) en lugar de en una
- * pestana del navegador.
+ * pestana del navegador: la de las tiendas, por su marca en el userAgent, o la
+ * instalada desde la web.
  *
  * `display-mode: standalone` cubre Android y escritorio. iOS no lo implementa
  * de forma fiable y expone `navigator.standalone` en su lugar, asi que alli se
@@ -10,6 +25,16 @@
  */
 export function detectStandalone() {
   const ua = navigator.userAgent;
+
+  // La app de las tiendas (ComebackGolfApp, Capacitor) carga esta web en un
+  // WebView y añade su marca al userAgent. Va primero: su WebView lleva `; wv)`,
+  // la marca de las vistas incrustadas de otras aplicaciones, no casa con
+  // `display-mode: standalone` y en iOS tiene `navigator.standalone` a false.
+  // Solo como palabra suelta. Falsificarla no da acceso a nada: aqui cambia lo
+  // que ve quien lo hace, y en el back la cabecera X-App-Mode que de aqui sale
+  // solo separa el dispositivo y le pone nombre en la lista de dispositivos y en
+  // los avisos por correo. Cualquiera podia mandarla ya a mano
+  if (MARCA_DE_LA_APP_NATIVA.test(ua)) return true;
   // iPadOS 13+ se declara MacIntel, de ahi lo del touch
   const esIOS =
     /iphone|ipad|ipod/i.test(ua) ||
@@ -38,3 +63,33 @@ export function detectStandalone() {
     window.matchMedia('(display-mode: standalone)').matches
   );
 }
+
+/**
+ * A dónde se vuelve sin sesión, al cerrarla: la puerta de entrada del sitio en
+ * que se está. En las apps (la de las tiendas y la web instalada), su portada,
+ * `/start`; en el navegador, la portada web. Dentro de las apps la portada web
+ * solo se ve pidiéndola («Qué es Comeback Golf»): aterrizar en ella al salir,
+ * con su botón de crear cuenta, era como haber salido de la app (Agustín, en el
+ * iPhone, 1 dic 2026).
+ * @returns {'/start'|'/'}
+ */
+export const inicioSinSesion = () => inicioSegun(detectStandalone());
+
+/**
+ * La misma regla, para quien ya sabe si está en una app (`useStandalone`, que
+ * reacciona si cambia): una sola, para que «Volver» y cerrar sesión no se
+ * separen.
+ * @param {boolean} enLaApp
+ * @returns {'/start'|'/'}
+ */
+export const inicioSegun = (enLaApp) => (enLaApp ? '/start' : '/');
+
+/**
+ * La marca con que «Qué es Comeback Golf» lleva a la landing: dentro de las
+ * apps es el ÚNICO camino a ella, y la landing manda a la portada de las apps
+ * a quien llegue sin esta marca. Va en el `state` de la navegación, que el
+ * navegador guarda con la entrada del historial: sobrevive a una recarga.
+ */
+export const DESDE_LA_PORTADA_DE_LAS_APPS = Object.freeze({
+  desdeLaPortadaDeLasApps: true,
+});
