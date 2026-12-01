@@ -1,5 +1,5 @@
 import { AL_PASAR } from './clasesDeComportamiento';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useLocation } from 'react-router';
@@ -8,6 +8,7 @@ import {
   guardaLaVueltaDeGoogle,
 } from '../../utils/googleOAuth';
 import customToast from '../../utils/toast';
+import { useVueltaSinEntrar } from '../../hooks/useVueltaSinEntrar';
 
 const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
   const { t } = useTranslation('auth');
@@ -25,25 +26,9 @@ const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
   // justo antes de navegar
   const [yendoAGoogle, setYendoAGoogle] = useState(false);
 
-  // Si la página sigue aquí y vuelve a verse, no se entró: el botón sirve otra
-  // vez. Pasa dentro de la app de las tiendas (ADR-014), donde Google se abre en
-  // una pestaña del navegador por encima y esta página no se descarga, y en un
-  // navegador que la recupera de su caché al volver atrás
-  useEffect(() => {
-    if (!yendoAGoogle) return undefined;
-    const alVerse = () => {
-      if (document.visibilityState === 'visible') setYendoAGoogle(false);
-    };
-    const alRecuperarse = (evento) => {
-      if (evento.persisted) setYendoAGoogle(false);
-    };
-    document.addEventListener('visibilitychange', alVerse);
-    globalThis.addEventListener('pageshow', alRecuperarse);
-    return () => {
-      document.removeEventListener('visibilitychange', alVerse);
-      globalThis.removeEventListener('pageshow', alRecuperarse);
-    };
-  }, [yendoAGoogle]);
+  // Dentro de la app de las tiendas (ADR-014) salir a Google no descarga esta
+  // página: si se vuelve sin haber entrado, el botón sirve otra vez
+  useVueltaSinEntrar(yendoAGoogle, () => setYendoAGoogle(false));
 
   // Asíncrono: el reto de PKCE se calcula con `crypto.subtle` (fase 3)
   const handleClick = async () => {

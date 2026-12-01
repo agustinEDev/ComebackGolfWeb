@@ -92,13 +92,11 @@ const GoogleCallback = () => {
     // La ida salió de la app de las tiendas y la vuelta ha acabado en el
     // navegador: Android no se la entregó a la app (ADR-014). Aquí no hay ni
     // nonce ni verifier, así que no es un error: se devuelve a la app, que es
-    // quien los tiene y quien la comprobará. Solo en Android: el enlace es suyo
-    if (
-      !valid &&
-      deLaApp &&
-      !esLaAppDeLasTiendas() &&
-      /android/i.test(navigator.userAgent)
-    ) {
+    // quien los tiene y quien la comprobará. Sin mirar el sistema en el
+    // userAgent: la marca solo la pone la app de Android, y su vuelta llega al
+    // navegador de ese mismo aparato, que en una tableta o con «sitio de
+    // escritorio» no dice «Android»
+    if (!valid && deLaApp && !esLaAppDeLasTiendas()) {
       const enlace = enlaceDeVueltaALaApp(searchParams);
       if (enlace) {
         enlaceALaApp.current = enlace;

@@ -13,7 +13,7 @@ import { BrowserRouter, Routes, Route } from 'react-router';
  *   V1  de la app, en Chrome de Android, con codigo    | boton «Volver a la app», con codigo y state
  *   V2  de la app, en Chrome, cancelada (error)        | «Volver a la app», con el error
  *   V3  de la app, DENTRO de la app, state no cuadra   | el error de siempre
- *   V4  de la app, en un navegador que no es Android   | el error de siempre
+ *   V4  de la app, en Chrome con sitio de escritorio   | boton «Volver a la app» igual
  *   V5  sin la marca de la app                         | el error de siempre
  *   V6  de la app, sin codigo ni error                 | el error de siempre
  *   V7  parametros de mas o raros                      | no pasan al destino
@@ -62,8 +62,8 @@ const { default: GoogleCallback } = await import('./GoogleCallback');
 
 const CHROME_ANDROID =
   'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36';
-const SAFARI_IPHONE =
-  'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1';
+const CHROME_DE_TABLETA =
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 const uaOriginal = navigator.userAgent;
 const conUserAgent = (valor) =>
   Object.defineProperty(navigator, 'userAgent', {
@@ -137,15 +137,15 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
     expect(botonALaApp()).not.toBeInTheDocument();
   });
 
-  it('V4: fuera de Android no hay app a la que volver asi', async () => {
-    conUserAgent(SAFARI_IPHONE);
+  it('V4: tambien con el sitio de escritorio de una tableta, que no dice «Android»', async () => {
+    // La marca solo la pone la app de Android y la vuelta llega al navegador de
+    // ese mismo aparato: mirar «Android» en el userAgent dejaba fuera a Chrome en
+    // tabletas, que pide el sitio de escritorio
+    conUserAgent(CHROME_DE_TABLETA);
 
     abrir(`?code=abc&state=${encodeURIComponent(STATE)}`);
 
-    await waitFor(() =>
-      expect(screen.getByText('google.callbackError')).toBeInTheDocument(),
-    );
-    expect(botonALaApp()).not.toBeInTheDocument();
+    await waitFor(() => expect(botonALaApp()).toBeInTheDocument());
   });
 
   it('V5: sin la marca de la app, el error de siempre', async () => {

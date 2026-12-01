@@ -15,6 +15,7 @@ import {
   reauthenticateUseCase,
 } from '../composition';
 import { buildGoogleOAuthUrl } from '../utils/googleOAuth';
+import { useVueltaSinEntrar } from './useVueltaSinEntrar';
 
 import { useAuth } from './useAuth';
 import { mensajeDelError } from '../utils/mensajeDelError';
@@ -364,6 +365,14 @@ export const useEditProfile = () => {
       throw error;
     }
   };
+
+  // Dentro de la app de las tiendas (ADR-014) salir a Google no descarga la
+  // página: si se vuelve sin haber vinculado, «Vincular» sirve otra vez. Sin
+  // esto quedaba desactivado, y con contraseña ni siquiera avisaba
+  useVueltaSinEntrar(isGoingToGoogle, () => {
+    yendoAGoogle.current = false;
+    setIsGoingToGoogle(false);
+  });
 
   const handleLinkGoogle = () => {
     if (hasPassword) {

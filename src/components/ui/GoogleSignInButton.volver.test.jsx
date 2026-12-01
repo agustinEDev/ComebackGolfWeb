@@ -16,7 +16,7 @@ import { MemoryRouter } from 'react-router';
  *   B1  se pulsa                                   | desactivado mientras se sale
  *   B2  la pagina vuelve a verse                   | activo otra vez
  *   B3  la pagina se oculta (se abre la pestaña)   | sigue desactivado
- *   B4  el navegador la recupera de su cache       | activo otra vez
+ *   B4  vuelve a verse, antes del margen           | sigue desactivado
  *   B5  tras volver, otra pulsacion                | sale otra vez a Google
  *   B6  sin haber pulsado, volver a verse          | no cambia nada, ni escucha
  */
@@ -43,6 +43,11 @@ vi.mock('../../utils/googleOAuth', () => ({
 
 const { default: GoogleSignInButton } = await import('./GoogleSignInButton');
 const { buildGoogleOAuthUrl } = await import('../../utils/googleOAuth');
+const { MARGEN_AL_VOLVER_MS } = await import('../../hooks/useVueltaSinEntrar');
+
+// El margen es un temporizador de verdad: se acorta el reloj, no la espera
+const pasaElMargen = (ms = MARGEN_AL_VOLVER_MS) =>
+  act(() => vi.advanceTimersByTime(ms));
 
 let visibilidad = 'visible';
 const cambiaLaVisibilidad = (valor) => {
@@ -61,6 +66,7 @@ const pintar = () =>
 
 describe('GoogleSignInButton · volver sin haber entrado', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     visibilidad = 'visible';
     Object.defineProperty(document, 'visibilityState', {
       get: () => visibilidad,
@@ -69,6 +75,7 @@ describe('GoogleSignInButton · volver sin haber entrado', () => {
   });
   afterEach(() => {
     delete document.visibilityState;
+    vi.useRealTimers();
     vi.clearAllMocks();
   });
 
@@ -84,8 +91,20 @@ describe('GoogleSignInButton · volver sin haber entrado', () => {
 
     cambiaLaVisibilidad('hidden');
     cambiaLaVisibilidad('visible');
+    pasaElMargen();
 
     expect(screen.getByRole('button')).toBeEnabled();
+  });
+
+  it('B4: recien vuelta a verse sigue desactivado: puede estar llegando la vuelta', async () => {
+    pintar();
+    await pulsar();
+
+    cambiaLaVisibilidad('hidden');
+    cambiaLaVisibilidad('visible');
+    pasaElMargen(MARGEN_AL_VOLVER_MS - 1);
+
+    expect(screen.getByRole('button')).toBeDisabled();
   });
 
   it('B3: al ocultarse sigue desactivado', async () => {
@@ -97,37 +116,12 @@ describe('GoogleSignInButton · volver sin haber entrado', () => {
     expect(screen.getByRole('button')).toBeDisabled();
   });
 
-  it('B4: recuperada de la cache del navegador, activo otra vez', async () => {
-    pintar();
-    await pulsar();
-
-    act(() => {
-      const evento = new window.Event('pageshow');
-      evento.persisted = true;
-      window.dispatchEvent(evento);
-    });
-
-    expect(screen.getByRole('button')).toBeEnabled();
-  });
-
-  it('B4: un pageshow normal, de carga, no lo reactiva', async () => {
-    pintar();
-    await pulsar();
-
-    act(() => {
-      const evento = new window.Event('pageshow');
-      evento.persisted = false;
-      window.dispatchEvent(evento);
-    });
-
-    expect(screen.getByRole('button')).toBeDisabled();
-  });
-
   it('B5: tras volver, otra pulsacion sale otra vez a Google', async () => {
     pintar();
     await pulsar();
     cambiaLaVisibilidad('hidden');
     cambiaLaVisibilidad('visible');
+    pasaElMargen();
 
     fireEvent.click(screen.getByRole('button'));
 
