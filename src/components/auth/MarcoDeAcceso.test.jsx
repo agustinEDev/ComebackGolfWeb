@@ -236,6 +236,8 @@ describe('MarcoDeAcceso · cabe en el móvil', () => {
       // Y abajo, lo que pida la barra de inicio del iPhone si es más
       'pb-[max(1.25rem,env(safe-area-inset-bottom))]',
       'sm:p-8',
+      // Y desde sm (un iPad con la app), lo mismo con el margen de siempre
+      'sm:pb-[max(2rem,env(safe-area-inset-bottom))]',
     );
     expect(columna).not.toHaveClass('p-8');
     const logo = [...container.querySelectorAll('a')].find((a) =>

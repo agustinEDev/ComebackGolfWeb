@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, Link } from 'react-router';
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  act,
+} from '@testing-library/react';
+import { MemoryRouter, Routes, Route, Link, useNavigate } from 'react-router';
 import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
 
 // Lo que deciden: si la aplicacion corre instalada, y que hace el hook que
@@ -17,12 +23,25 @@ vi.mock('../hooks/useRedirectIfAuthenticated', () => ({
   },
 }));
 
-vi.mock('../hooks/useStandalone', () => ({
-  useStandalone: () => instalada,
-  // La cortina del arranque tambien lo usa: solo se sostiene con la aplicacion
-  // instalada
-  detectStandalone: () => instalada,
-}));
+// Como el de verdad, avisa cuando cambia (instalarla con la página abierta)
+const oyentesDeInstalada = new Set();
+const ponInstalada = (valor) => {
+  instalada = valor;
+  oyentesDeInstalada.forEach((avisa) => avisa());
+};
+vi.mock('../hooks/useStandalone', async () => {
+  const { useSyncExternalStore } = await vi.importActual('react');
+  const suscribe = (avisa) => {
+    oyentesDeInstalada.add(avisa);
+    return () => oyentesDeInstalada.delete(avisa);
+  };
+  return {
+    useStandalone: () => useSyncExternalStore(suscribe, () => instalada),
+    // La cortina del arranque tambien lo usa: solo se sostiene con la
+    // aplicacion instalada
+    detectStandalone: () => instalada,
+  };
+});
 
 vi.mock('../hooks/useInstallPrompt', () => ({
   useInstallPrompt: () => ({
@@ -65,34 +84,27 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-/**
- * Abre la aplicacion por `rutaDeEntrada` y devuelve lo pintado.
- *
- * Se recargan los modulos y se pone la URL ANTES de importar: por donde se
- * entro se decide al cargar el paquete, no al montar la portada, asi que sin
- * las dos cosas todas las pruebas correrian como si siempre se hubiera
- * arrancado en `/` —que es justo lo que hacia que pasaran incluso borrando la
- * comprobacion que dicen vigilar—.
- */
-const abrirLaAplicacion = async (rutaDeEntrada = '/', estado) => {
-  sessionStorage.clear();
-  return recargarLaPagina(rutaDeEntrada, estado);
+// El botón «atrás» del navegador o del móvil
+const Atras = () => {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      atras
+    </button>
+  );
 };
 
 /**
- * Recarga la pagina sin cerrar la pestana: vuelve a evaluar los modulos pero
- * respeta `sessionStorage`. Es lo que hace el service worker por su cuenta al
- * entrar una version nueva.
+ * Abre la aplicacion en `rutaDeEntrada`, o la recarga ahí: el navegador guarda
+ * el `state` de cada entrada del historial y React Router lo recupera al
+ * recargar, así que recargar es entrar con el mismo `estado`. Desmonta lo que
+ * hubiera: una recarga no deja la pantalla anterior.
  */
-const recargarLaPagina = async (rutaDeEntrada = '/', estado) => {
-  vi.resetModules();
-  window.history.replaceState({}, '', rutaDeEntrada);
-
+const abrirLaAplicacion = async (rutaDeEntrada = '/', estado) => {
+  cleanup();
   const { default: Landing } = await import('./Landing');
 
-  // El navegador guarda el `state` de cada entrada del historial y React Router
-  // lo recupera al recargar: una recarga es entrar con el mismo
-  return render(
+  const arbol = (
     <MemoryRouter initialEntries={[{ pathname: rutaDeEntrada, state: estado }]}>
       <Routes>
         <Route path="/" element={<Landing />} />
@@ -107,11 +119,20 @@ const recargarLaPagina = async (rutaDeEntrada = '/', estado) => {
             </div>
           }
         />
-        <Route path="/terms" element={<Link to="/">al inicio</Link>} />
+        <Route
+          path="/terms"
+          element={
+            <>
+              <Link to="/">al inicio</Link>
+              <Atras />
+            </>
+          }
+        />
         <Route path="/pricing" element={<Link to="/">al inicio</Link>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  return render(arbol);
 };
 
 /**
@@ -124,9 +145,12 @@ const recargarLaPagina = async (rutaDeEntrada = '/', estado) => {
  *   L1  app: abrirla en `/`                           | portada de las apps, y busca la sesión
  *   L2  navegador: `/`                                | landing, sin buscar la sesión
  *   L3  app: «al inicio» desde Términos               | portada de las apps
- *   L4  app: «Qué es Comeback Golf»                   | landing, sin buscar la sesión
+ *   L4  app: «Qué es Comeback Golf»                   | landing
  *   L5  app: recargar la landing a la que se llegó así| landing
+ *   L5b app: llegando por su enlace                   | busca la sesión (con sesión, al panel)
  *   L6  app: el ancla de la landing (#features)       | landing
+ *   L6b app: ancla, otra página y atrás               | landing
+ *   L6c navegador: se instala con la landing abierta  | sigue en la landing
  *   L7  app: de la landing a Precios y «al inicio»    | portada de las apps
  *   L8  app: arrancó en otra pantalla y luego `/`     | portada de las apps
  *   L8b app: `/` con otro `state`                     | portada de las apps
@@ -189,7 +213,6 @@ describe('Landing · dentro de la app, solo por «Qué es Comeback Golf»', () =
       'data-solo-monograma',
       'true',
     );
-    expect(usosDelHook.at(-1)).toMatchObject({ enabled: false });
   });
 
   it('L5: recargar la landing a la que se llegó por su enlace la deja donde está', async () => {
@@ -197,10 +220,23 @@ describe('Landing · dentro de la app, solo por «Qué es Comeback Golf»', () =
     // la portada de las apps a quien estaba leyendo sería un salto sin motivo
     instalada = true;
 
-    await recargarLaPagina('/', DESDE_LA_PORTADA_DE_LAS_APPS);
+    await abrirLaAplicacion('/', DESDE_LA_PORTADA_DE_LAS_APPS);
 
     expect(screen.getByText('hero.title')).toBeInTheDocument();
-    expect(usosDelHook.at(-1)).toMatchObject({ enabled: false });
+  });
+
+  it('L5b: en la app busca la sesión aunque se llegue por su enlace', async () => {
+    // Quien entra desde la landing y vuelve atrás hasta ella tiene que ir al
+    // panel: con sesión, el inicio es ese. Sin sesión guardada no espera nada
+    // (revisión)
+    instalada = true;
+
+    await abrirLaAplicacion('/', DESDE_LA_PORTADA_DE_LAS_APPS);
+
+    expect(usosDelHook.at(-1)).toMatchObject({
+      enabled: true,
+      entrarSinRed: true,
+    });
   });
 
   it('L6: el ancla de «Características» no echa de la landing', async () => {
@@ -209,6 +245,34 @@ describe('Landing · dentro de la app, solo por «Qué es Comeback Golf»', () =
     await abrirLaAplicacion('/');
     fireEvent.click(screen.getByText('que es esto'));
     fireEvent.click(screen.getByText('caracteristicas'));
+
+    expect(screen.getByText('hero.title')).toBeInTheDocument();
+    expect(screen.queryByTestId('acceso')).not.toBeInTheDocument();
+  });
+
+  it('L6b: tras el ancla, ir a otra página y volver atrás deja en la landing', async () => {
+    // La entrada del ancla nace sin la marca: sin volver a ponérsela, al
+    // volver atrás la landing se montaba de nuevo y mandaba a la portada de
+    // las apps (/code-review)
+    instalada = true;
+
+    await abrirLaAplicacion('/');
+    fireEvent.click(screen.getByText('que es esto'));
+    fireEvent.click(screen.getByText('caracteristicas'));
+    fireEvent.click(await screen.findByText('a terminos'));
+    fireEvent.click(screen.getByText('atras'));
+
+    expect(await screen.findByText('hero.title')).toBeInTheDocument();
+    expect(screen.queryByTestId('acceso')).not.toBeInTheDocument();
+  });
+
+  it('L6c: instalarla con la landing abierta en el navegador no saca de ella', async () => {
+    // «Instalar» puede pasar esta misma pestaña a la ventana de la app:
+    // `useStandalone` cambia en vivo y no debe echar a nadie a mitad de lectura
+    await abrirLaAplicacion('/');
+    expect(screen.getByText('hero.title')).toBeInTheDocument();
+
+    act(() => ponInstalada(true));
 
     expect(screen.getByText('hero.title')).toBeInTheDocument();
     expect(screen.queryByTestId('acceso')).not.toBeInTheDocument();
@@ -232,7 +296,7 @@ describe('Landing · dentro de la app, solo por «Qué es Comeback Golf»', () =
     instalada = true;
 
     await abrirLaAplicacion('/competitions/7/leaderboard');
-    await recargarLaPagina('/');
+    await abrirLaAplicacion('/');
 
     expect(screen.getByTestId('acceso')).toBeInTheDocument();
   });

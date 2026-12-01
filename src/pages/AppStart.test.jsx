@@ -144,7 +144,9 @@ describe('AppStart', () => {
     expect(bloque.querySelector('img[src*="wordmark"]')).not.toBeNull();
     expect(bloque).toHaveTextContent('appStart.tagline');
     // Mas ancho que la pantalla: sin desplazamiento lateral
-    expect(container.firstChild).toHaveClass('overflow-x-clip');
+    // `overflow-hidden` y no `overflow-x-clip`, que iOS 15 y los WebView viejos
+    // no conocen (revisión)
+    expect(container.firstChild).toHaveClass('overflow-hidden');
     // Los botones, delante del sello: en un movil bajo llega hasta ellos, y un
     // bloque sin posicionar se pinta debajo de uno posicionado
     const botones = container.firstChild.lastElementChild;

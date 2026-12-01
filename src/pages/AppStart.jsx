@@ -61,11 +61,10 @@ const AppStart = () => {
   // llegarse por un enlace copiado o por una instalacion que se desinstalo.
   //
   // Si un arranque instalado NO llegara a detectarse —modo `minimal-ui`, un
-  // acceso directo que abre en pestaña—, quien tenga sesion aterrizaria aqui en
-  // la portada en vez de en el panel. No hay red para eso: la deteccion antigua
-  // de `Landing` exige `useStandalone()`, que es justo lo que habria fallado, y
-  // ademas se llega con `REPLACE`, no con `POP`. Se asume: el caso es raro y la
-  // portada sigue siendo utilizable, con su boton de entrar.
+  // acceso directo que abre en pestaña—, se veria
+  // la landing, como en el navegador: `Landing` tambien decide con
+  // `useStandalone()`, que es justo lo que habria fallado. Se asume: el caso es
+  // raro y la landing sigue siendo utilizable, con sus botones de entrar.
   if (!esAplicacionInstalada) {
     return <Navigate to="/" replace />;
   }
@@ -83,7 +82,7 @@ const AppStart = () => {
   // pie: los textos legales van aqui, que las tiendas piden la politica de
   // privacidad alcanzable sin sesion
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col overflow-x-clip bg-fondo text-tinta">
+    <div className="flex min-h-[100dvh] w-full flex-col overflow-hidden bg-fondo text-tinta">
       <div className="flex flex-1 flex-col items-center justify-center px-6 pb-4 pt-[calc(2rem+env(safe-area-inset-top))]">
         {/* El nombre y el lema, con el sello detras, centrado en ellos: llena el
             hueco de arriba y no baja hasta los botones (Agustin, en el iPhone,

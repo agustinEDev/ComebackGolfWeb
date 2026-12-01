@@ -27,6 +27,7 @@ import {
   SECUNDARIO,
 } from '../components/ui/clasesDeBoton';
 import CapturaDeLaApp from '../components/ui/CapturaDeLaApp';
+import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
 
 const Landing = () => {
   const { t, ready: textosListos } = useTranslation('landing');
@@ -48,30 +49,56 @@ const Landing = () => {
   // compartido que Android abra dentro— manda a `/start`. En el navegador, la
   // landing de siempre.
   //
-  // La marca es `DESDE_LA_PORTADA_DE_LAS_APPS` (utils/standalone). Se mira al MONTARSE: los saltos dentro de la propia landing (el ancla de
-  // «Características») no la desmontan y no la echan. La marca va en el
-  // `state`, que el navegador guarda con la entrada del historial, así que una
-  // recarga —la del service worker al entrar una versión nueva— la conserva.
-  const { state: estadoDeLaLlegada } = useLocation();
+  // La marca es `DESDE_LA_PORTADA_DE_LAS_APPS` (utils/standalone) y se mira al
+  // MONTARSE, igual que si se está en la app: instalarla desde esta misma
+  // pestaña cambia `useStandalone` en vivo, y no debe sacar a nadie a mitad de
+  // lectura. Los saltos dentro de la landing (el ancla de «Características») no
+  // la desmontan; el efecto de abajo vuelve a poner la marca en su entrada del
+  // historial, para que volver atrás hasta ella o recargarla (el service worker,
+  // al entrar una versión nueva) la sigan dejando ver.
+  const location = useLocation();
   const [vieneDeSuEnlace] = useState(
-    () => estadoDeLaLlegada?.desdeLaPortadaDeLasApps === true,
+    () => location.state?.desdeLaPortadaDeLasApps === true,
   );
+  const [enLaAppAlEntrar] = useState(esAplicacionInstalada);
   // Hay que saberlo ANTES del aviso a la cortina
-  const vaAlAcceso = esAplicacionInstalada && !vieneDeSuEnlace;
+  const vaAlAcceso = enLaAppAlEntrar && !vieneDeSuEnlace;
   const comprobandoSesion = useRedirectIfAuthenticated({
-    enabled: vaAlAcceso,
+    // En la app, también llegando por su enlace: quien entre desde aquí y
+    // vuelva atrás hasta la landing tiene que ir al panel, que con sesión el
+    // inicio es ese (revisión). Sin sesión guardada no se espera nada
+    enabled: enLaAppAlEntrar,
     // Igual que `/start`: sin este, un arranque sin cobertura agotaba aqui los
     // cinco segundos de la comprobacion, redirigia a /start y alli se
     // gastaban otros cinco. Diez segundos para entrar a anotar en el campo
     entrarSinRed: true,
   });
+  // Cada entrada nueva dentro de la landing (un ancla) nace sin la marca: se
+  // le vuelve a poner, sin mover el scroll ni añadir otra entrada
+  const necesitaLaMarca =
+    vieneDeSuEnlace && location.state?.desdeLaPortadaDeLasApps !== true;
+  useEffect(() => {
+    if (!necesitaLaMarca) return;
+    navigate(
+      {
+        pathname: location.pathname,
+        search: location.search,
+        hash: location.hash,
+      },
+      {
+        replace: true,
+        state: DESDE_LA_PORTADA_DE_LAS_APPS,
+        preventScrollReset: true,
+      },
+    );
+  }, [necesitaLaMarca, navigate, location]);
   const [showInstallHint, setShowInstallHint] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
   const { animateEntry, animateOnScroll } = useEntryMotion();
 
-  // Abrir la aplicacion desde su icono con la sesion abierta lleva al panel, no
-  // a la portada: quien la tiene instalada ya sabe lo que es y solo quiere
-  // entrar. En el navegador la portada se sigue viendo con sesion, que es donde
+  // Dentro de la aplicacion, con la sesion abierta, `/` lleva al panel —al
+  // abrirla desde su icono, desde un logo o volviendo atras—: quien la tiene
+  // instalada ya sabe lo que es y solo quiere entrar. En el navegador la portada se sigue viendo con sesion, que es donde
   // tiene sentido enseñarla o compartirla.
   //
   // Se reutiliza el hook del login y no `useAuth` por lo que documenta el
