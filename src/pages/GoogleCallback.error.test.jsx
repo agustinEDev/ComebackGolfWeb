@@ -42,6 +42,7 @@ const estado = vi.hoisted(() => ({
   recogidas: 0,
 }));
 vi.mock('../utils/googleOAuth', () => ({
+  VUELTA_DE_LA_APP: '/auth/google/app-callback',
   verifyOAuthState: () => ({ flow: estado.flow, valid: estado.valid }),
   recogeLaVueltaDeGoogle: () => {
     estado.recogidas += 1;

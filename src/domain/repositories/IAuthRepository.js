@@ -43,9 +43,11 @@ class IAuthRepository {
    * Authenticate or register a user via Google OAuth.
    * @param {string} authorizationCode - The authorization code from Google.
    * @param {string} codeVerifier - El verifier de PKCE de la ida (fase 3).
+   * @param {{desdeLaApp?: boolean}} [_opciones] - `desdeLaApp`: el código se pidió
+   *   desde la app de las tiendas, con su dirección de vuelta (ADR-014).
    * @returns {Promise<{user: import('../entities/User').default, csrfToken: string, isNewUser: boolean}>}
    */
-  async googleLogin(authorizationCode, codeVerifier) {
+  async googleLogin(authorizationCode, codeVerifier, _opciones) {
     throw new Error('Method not implemented: googleLogin');
   }
 
@@ -63,9 +65,11 @@ class IAuthRepository {
    * Link a Google account to an existing authenticated user.
    * @param {string} authorizationCode - The authorization code from Google.
    * @param {string} codeVerifier - El verifier de PKCE de la ida (fase 3).
+   * @param {{desdeLaApp?: boolean}} [_opciones] - `desdeLaApp`: el código se pidió
+   *   desde la app de las tiendas, con su dirección de vuelta (ADR-014).
    * @returns {Promise<{message: string, provider: string, providerEmail: string}>}
    */
-  async linkGoogleAccount(authorizationCode, codeVerifier) {
+  async linkGoogleAccount(authorizationCode, codeVerifier, _opciones) {
     throw new Error('Method not implemented: linkGoogleAccount');
   }
 

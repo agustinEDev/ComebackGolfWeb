@@ -32,6 +32,7 @@ vi.mock('../composition', () => ({
 }));
 const estado = vi.hoisted(() => ({ verificadores: 0 }));
 vi.mock('../utils/googleOAuth', () => ({
+  VUELTA_DE_LA_APP: '/auth/google/app-callback',
   verifyOAuthState: () => ({ flow: 'login', valid: true }),
   recogeLaVueltaDeGoogleConSuCuenta: () => null,
   recogeElVerificadorDeGoogle: () => {
@@ -76,6 +77,7 @@ describe('GoogleCallback · el código se canjea una vez', () => {
     expect(googleLoginUseCase.execute).toHaveBeenCalledWith(
       'abc',
       'v'.repeat(43),
+      { desdeLaApp: false },
     );
     expect(estado.verificadores).toBe(1);
     expect(screen.queryByText(/google\./)).not.toBeInTheDocument();

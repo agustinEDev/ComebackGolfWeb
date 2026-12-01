@@ -25,6 +25,7 @@ const RUTAS_PUBLICAS = [
   '/cookies',
   '/legal',
   '/auth/google/callback',
+  '/auth/google/app-callback',
 ];
 
 /** La clasificacion compartida de una competicion. */

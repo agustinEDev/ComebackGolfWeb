@@ -2,6 +2,17 @@
 const MARCA_DE_LA_APP_NATIVA = /(^|\s)ComebackGolfApp(\/\S*)?(\s|$)/;
 
 /**
+ * La app de las tiendas (ComebackGolfApp, Capacitor), y solo ella: no la
+ * instalada desde la web. Quien la necesita distinguir es la ida a Google
+ * (ADR-014), que alli sale al navegador del sistema y vuelve por un App Link.
+ * Falsificar la marca no da nada: cambia donde guarda ESE navegador su propio
+ * nonce y su propio verifier, y con que direccion de vuelta pide SU codigo.
+ */
+export function esLaAppDeLasTiendas() {
+  return MARCA_DE_LA_APP_NATIVA.test(navigator.userAgent);
+}
+
+/**
  * Detecta si la aplicacion corre instalada (standalone) en lugar de en una
  * pestana del navegador: la de las tiendas, por su marca en el userAgent, o la
  * instalada desde la web.

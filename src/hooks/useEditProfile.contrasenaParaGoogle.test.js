@@ -12,6 +12,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useEditProfile } from './useEditProfile';
+import { MARGEN_AL_VOLVER_MS } from './useVueltaSinEntrar';
 import * as composition from '../composition';
 import * as useAuthHook from './useAuth';
 
@@ -133,6 +134,57 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
     expect(googleOAuth.buildGoogleOAuthUrl).toHaveBeenCalledTimes(1);
     expect(result.current.isGoingToGoogle).toBe(true);
     await act(async () => termina('https://google/vincular'));
+  });
+
+  it('H2d: en la app, si se vuelve de Google sin vincular, «Vincular» sirve otra vez (ADR-014)', async () => {
+    // Alli salir a Google no descarga la pagina: sin esto quedaba desactivado
+    // hasta recargar la app
+    const result = await monta(false);
+    await act(async () => result.current.handleLinkGoogle());
+    expect(result.current.isGoingToGoogle).toBe(true);
+
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        document.dispatchEvent(new window.Event('visibilitychange'));
+      });
+      act(() => vi.advanceTimersByTime(MARGEN_AL_VOLVER_MS));
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(result.current.isGoingToGoogle).toBe(false);
+    // Y de verdad: otra pulsacion vuelve a salir a Google
+    await act(async () => result.current.handleLinkGoogle());
+    expect(googleOAuth.buildGoogleOAuthUrl).toHaveBeenCalledTimes(2);
+  });
+
+  it('H2e: en la app, con contraseña: al volver de Google sin vincular se cierra la ventana (ADR-014)', async () => {
+    // Se quedaba abierta en «Comprobando…»: esperaba una página que en la app no
+    // se va. Cerrada, «Vincular» vuelve a servir desde el principio
+    const result = await monta(true);
+    act(() => result.current.handleLinkGoogle());
+    composition.reauthenticateUseCase.execute.mockResolvedValue({
+      expiresIn: 300,
+    });
+    await act(async () => {
+      await result.current.confirmaContrasenaParaGoogle('Clave-Buena-1');
+    });
+    expect(result.current.isGooglePasswordOpen).toBe(true);
+    expect(result.current.isGoingToGoogle).toBe(true);
+
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        document.dispatchEvent(new window.Event('visibilitychange'));
+      });
+      act(() => vi.advanceTimersByTime(MARGEN_AL_VOLVER_MS));
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(result.current.isGooglePasswordOpen).toBe(false);
+    expect(result.current.isGoingToGoogle).toBe(false);
   });
 
   it('H2b: sin contraseña, si no se puede montar la ida a Google, lo dice (fase 3)', async () => {

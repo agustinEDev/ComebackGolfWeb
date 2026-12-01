@@ -57,4 +57,42 @@ describe('ApiAuthRepository · canje de Google con PKCE', () => {
       }),
     });
   });
+
+  // La vuelta de la app de las tiendas (ADR-014; backend ADR-058)
+  it.each([
+    ['googleLogin', '/api/v1/auth/google'],
+    ['linkGoogleAccount', '/api/v1/auth/google/link'],
+  ])(
+    '%s: desde la app manda from_app, y solo entonces',
+    async (metodo, ruta) => {
+      api.default.mockResolvedValue({ user: usuario, csrf_token: 'c' });
+      const cuerpoDe = async (...opciones) => {
+        api.default.mockClear();
+        await new ApiAuthRepository()[metodo]('codigo', VERIFIER, ...opciones);
+        expect(api.default).toHaveBeenCalledWith(ruta, expect.anything());
+        return JSON.parse(api.default.mock.calls[0][1].body);
+      };
+
+      expect(await cuerpoDe({ desdeLaApp: true })).toEqual({
+        authorization_code: 'codigo',
+        code_verifier: VERIFIER,
+        from_app: true,
+      });
+      // Sin el campo el backend canjea con la direccion de la web: no se manda
+      // ni un false, y solo un true de verdad cuenta
+      for (const opciones of [
+        [],
+        [{}],
+        [{ desdeLaApp: false }],
+        [{ desdeLaApp: 'true' }],
+        [{ desdeLaApp: 1 }],
+        [undefined],
+      ]) {
+        expect(await cuerpoDe(...opciones), JSON.stringify(opciones)).toEqual({
+          authorization_code: 'codigo',
+          code_verifier: VERIFIER,
+        });
+      }
+    },
+  );
 });
