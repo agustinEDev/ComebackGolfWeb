@@ -137,6 +137,11 @@ describe('AppStart', () => {
     // El sello, de marca de agua fija detras de toda la pantalla, como en la
     // portada web: no un dibujo dentro de un bloque que lo corte
     expect(container.firstChild.className).toContain('marca-de-agua');
+    // Centrado detrás del logotipo, para que ocupe el hueco de arriba (Agustín,
+    // en el iPhone, 1 dic 2026); la portada web y el inicio siguen con el suyo
+    expect(container.firstChild).toHaveClass(
+      'marca-de-agua-monograma-centrada',
+    );
     // El logo y el sello en la tinta del tema: van las dos y el CSS esconde la
     // que no toca. Con la lima fija, en claro se veria el color del oscuro
     const fuentes = [...container.querySelectorAll('img')].map((i) =>
@@ -245,5 +250,20 @@ describe('los textos de la pantalla existen en los dos idiomas', () => {
       expect(en.appStart?.[clave], `falta en en: ${clave}`).toBeTruthy();
       expect(en.appStart?.[clave]).not.toContain('appStart.');
     }
+  });
+});
+
+describe('el sello de la portada de las apps', () => {
+  it('va más arriba que el de la portada web, y solo en esta pantalla', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/index.css', 'utf8');
+    const base = css.indexOf('.marca-de-agua-monograma::before');
+    const centrada = css.indexOf('.marca-de-agua-monograma-centrada::before');
+    // Después de la regla general, que si no la pisaría
+    expect(base).toBeGreaterThan(-1);
+    expect(centrada).toBeGreaterThan(base);
+    const regla = css.slice(centrada, css.indexOf('}', centrada));
+    expect(regla).toMatch(/background-position:\s*0 0,\s*center 42%;/);
+    expect(css.slice(base, css.indexOf('}', base))).toMatch(/center 58%/);
   });
 });

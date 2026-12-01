@@ -85,7 +85,7 @@ const AppStart = () => {
   // privacidad alcanzable sin sesion
   return (
     <div
-      className={`flex min-h-[100dvh] w-full flex-col bg-fondo text-tinta ${marcaDeAguaDelMonograma()}`}
+      className={`flex min-h-[100dvh] w-full flex-col bg-fondo text-tinta ${marcaDeAguaDelMonograma()} marca-de-agua-monograma-centrada`}
     >
       <div className="flex flex-1 flex-col items-center justify-center px-6 pb-4 pt-[calc(2rem+env(safe-area-inset-top))]">
         {/* El wordmark, que ya es el nombre; para el lector de pantalla, el

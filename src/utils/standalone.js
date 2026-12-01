@@ -63,3 +63,14 @@ export function detectStandalone() {
     window.matchMedia('(display-mode: standalone)').matches
   );
 }
+
+/**
+ * A dónde se vuelve sin sesión, al cerrarla: la puerta de entrada del sitio en
+ * que se está. En las apps (la de las tiendas y la web instalada), su portada,
+ * `/start`; en el navegador, la portada web. Dentro de las apps la portada web
+ * solo se ve pidiéndola («Qué es Comeback Golf»): aterrizar en ella al salir,
+ * con su botón de crear cuenta, era como haber salido de la app (Agustín, en el
+ * iPhone, 1 dic 2026).
+ * @returns {'/start'|'/'}
+ */
+export const inicioSinSesion = () => (detectStandalone() ? '/start' : '/');
