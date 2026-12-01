@@ -7,6 +7,7 @@ import {
   verifyOAuthState,
   recogeLaVueltaDeGoogleConSuCuenta,
   recogeElVerificadorDeGoogle,
+  VUELTA_DE_LA_APP,
 } from '../utils/googleOAuth';
 import {
   olvidaLaVueltaTrasEntrar,
@@ -46,7 +47,7 @@ const enlaceDeVueltaALaApp = (searchParams) => {
     if (valor) vuelta.set(clave, valor);
   }
   if (!vuelta.has('code') && !vuelta.has('error')) return null;
-  return `intent://${globalThis.location.host}/auth/google/callback?${vuelta.toString()}#Intent;scheme=https;package=${PAQUETE_DE_LA_APP};end`;
+  return `intent://${globalThis.location.host}${VUELTA_DE_LA_APP}?${vuelta.toString()}#Intent;scheme=https;package=${PAQUETE_DE_LA_APP};end`;
 };
 
 const GoogleCallback = () => {
@@ -138,14 +139,19 @@ const GoogleCallback = () => {
     try {
       if (parsedFlow === 'link') {
         // Link Google account flow
-        await linkGoogleAccountUseCase.execute(code, codeVerifier);
+        await linkGoogleAccountUseCase.execute(code, codeVerifier, {
+          desdeLaApp: deLaApp === true,
+        });
         customToast.success(t('google.linkSuccess'));
         navigate('/profile/edit', { replace: true });
       } else {
         // Login/register flow. La vuelta ya se recogió arriba
+        // `deLaApp` con un state valido: el nonce guardado lleva la marca, asi
+        // que esta ida salio de la app, con su direccion de vuelta
         const { user, csrfToken, isNewUser } = await googleLoginUseCase.execute(
           code,
           codeVerifier,
+          { desdeLaApp: deLaApp === true },
         );
 
         // Update auth context

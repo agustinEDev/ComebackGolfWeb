@@ -16,7 +16,7 @@ class LinkGoogleAccountUseCase {
    * @param {string} codeVerifier - El verifier de PKCE guardado al empezar la ida (fase 3).
    * @returns {Promise<{message: string, provider: string, providerEmail: string}>}
    */
-  async execute(authorizationCode, codeVerifier) {
+  async execute(authorizationCode, codeVerifier, { desdeLaApp = false } = {}) {
     if (
       !authorizationCode ||
       typeof authorizationCode !== 'string' ||
@@ -30,9 +30,12 @@ class LinkGoogleAccountUseCase {
       throw new Error('Code verifier is required');
     }
 
+    // Si el codigo se pidio desde la app de las tiendas, con su direccion de
+    // vuelta: el backend tiene que canjearlo con esa misma (ADR-014)
     return await this.authRepository.linkGoogleAccount(
       authorizationCode.trim(),
       codeVerifier,
+      { desdeLaApp: desdeLaApp === true },
     );
   }
 }

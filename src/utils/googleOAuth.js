@@ -18,6 +18,23 @@ const VIDA_EN_LA_APP_MS = 10 * 60 * 1000;
 // en el navegador, la pagina de vuelta la reconoce y la devuelve a la app. No
 // autoriza nada: el nonce sigue teniendo que ser el guardado
 const MARCA_DE_LA_APP = '.app';
+
+/**
+ * La ruta de vuelta de Google de la app de las tiendas (ADR-014; backend ADR-058).
+ * Es SOLO suya: la app la reclama con un App Link, y si reclamase la de la web
+ * Android le daria tambien las vueltas de quien entra desde el navegador.
+ */
+export const VUELTA_DE_LA_APP = '/auth/google/app-callback';
+
+/**
+ * La direccion de vuelta de la app: el origen de la de la web, con su ruta. El
+ * backend la calcula igual a partir de la suya, y Google compara las dos letra a
+ * letra, asi que el origen va como lo escribe el navegador (`URL.origin`).
+ * @param {string} redirectUri La direccion de vuelta de la web
+ * @returns {string}
+ */
+const vueltaDeLaApp = (redirectUri) =>
+  `${new globalThis.URL(redirectUri).origin}${VUELTA_DE_LA_APP}`;
 const NONCE_DE_LA_APP = /^[a-f0-9]{32}\.app$/;
 
 /** Guarda un secreto de la ida a Google. Lanza si no hay almacenamiento. */
@@ -214,7 +231,8 @@ export async function buildGoogleOAuthUrl(flow = 'login') {
 
   const verifier = generaElVerificador();
   const codeChallenge = await retoDelVerificador(verifier);
-  const nonce = esLaAppDeLasTiendas()
+  const enLaApp = esLaAppDeLasTiendas();
+  const nonce = enLaApp
     ? `${generateNonce()}${MARCA_DE_LA_APP}`
     : generateNonce();
   guardaElSecreto(OAUTH_STATE_KEY, nonce);
@@ -224,7 +242,7 @@ export async function buildGoogleOAuthUrl(flow = 'login') {
 
   const params = new URLSearchParams({
     client_id: clientId,
-    redirect_uri: redirectUri,
+    redirect_uri: enLaApp ? vueltaDeLaApp(redirectUri) : redirectUri,
     response_type: 'code',
     scope: 'openid email profile',
     // Sin `access_type: 'offline'`: el backend no usa el refresh token de Google. Y

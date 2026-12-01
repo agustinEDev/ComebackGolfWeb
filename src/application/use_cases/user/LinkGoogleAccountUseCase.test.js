@@ -43,6 +43,7 @@ describe('LinkGoogleAccountUseCase', () => {
       expect(mockAuthRepository.linkGoogleAccount).toHaveBeenCalledWith(
         'auth-code',
         VERIFIER,
+        { desdeLaApp: false },
       );
       expect(result).toEqual(mockResult);
     });
@@ -85,4 +86,35 @@ describe('LinkGoogleAccountUseCase · PKCE (fase 3)', () => {
     ).rejects.toThrow('Code verifier is required');
     expect(authRepository.linkGoogleAccount).not.toHaveBeenCalled();
   });
+});
+
+// La vuelta de la app de las tiendas (ADR-014)
+describe('LinkGoogleAccountUseCase · desde la app de las tiendas', () => {
+  const mockAuthRepository = { linkGoogleAccount: vi.fn() };
+  const createUseCase = () =>
+    new LinkGoogleAccountUseCase({ authRepository: mockAuthRepository });
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each([
+    [{ desdeLaApp: true }, true],
+    [{ desdeLaApp: false }, false],
+    [{}, false],
+    [undefined, false],
+    // Solo un true de verdad
+    [{ desdeLaApp: 'true' }, false],
+    [{ desdeLaApp: 1 }, false],
+  ])(
+    'con %j le dice al repositorio desdeLaApp=%s',
+    async (opciones, esperado) => {
+      mockAuthRepository.linkGoogleAccount.mockResolvedValue({});
+
+      await createUseCase().execute('codigo', VERIFIER, opciones);
+
+      expect(mockAuthRepository.linkGoogleAccount).toHaveBeenCalledWith(
+        'codigo',
+        VERIFIER,
+        { desdeLaApp: esperado },
+      );
+    },
+  );
 });

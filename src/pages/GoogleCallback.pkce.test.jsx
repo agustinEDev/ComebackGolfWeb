@@ -34,6 +34,7 @@ const estado = vi.hoisted(() => ({
   vueltas: 0,
 }));
 vi.mock('../utils/googleOAuth', () => ({
+  VUELTA_DE_LA_APP: '/auth/google/app-callback',
   verifyOAuthState: () => ({ flow: estado.flow, valid: estado.valid }),
   recogeLaVueltaDeGoogle: () => null,
   recogeLaVueltaDeGoogleConSuCuenta: () => {
@@ -83,7 +84,9 @@ describe('GoogleCallback · PKCE (fase 3)', () => {
     abrir('?code=abc&state=ok');
 
     await waitFor(() =>
-      expect(googleLoginUseCase.execute).toHaveBeenCalledWith('abc', VERIFIER),
+      expect(googleLoginUseCase.execute).toHaveBeenCalledWith('abc', VERIFIER, {
+        desdeLaApp: false,
+      }),
     );
   });
 
@@ -98,6 +101,7 @@ describe('GoogleCallback · PKCE (fase 3)', () => {
       expect(linkGoogleAccountUseCase.execute).toHaveBeenCalledWith(
         'abc',
         VERIFIER,
+        { desdeLaApp: false },
       ),
     );
   });

@@ -45,7 +45,7 @@ class IAuthRepository {
    * @param {string} codeVerifier - El verifier de PKCE de la ida (fase 3).
    * @returns {Promise<{user: import('../entities/User').default, csrfToken: string, isNewUser: boolean}>}
    */
-  async googleLogin(authorizationCode, codeVerifier) {
+  async googleLogin(authorizationCode, codeVerifier, _opciones) {
     throw new Error('Method not implemented: googleLogin');
   }
 
@@ -65,7 +65,7 @@ class IAuthRepository {
    * @param {string} codeVerifier - El verifier de PKCE de la ida (fase 3).
    * @returns {Promise<{message: string, provider: string, providerEmail: string}>}
    */
-  async linkGoogleAccount(authorizationCode, codeVerifier) {
+  async linkGoogleAccount(authorizationCode, codeVerifier, _opciones) {
     throw new Error('Method not implemented: linkGoogleAccount');
   }
 

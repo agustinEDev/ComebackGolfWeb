@@ -25,7 +25,8 @@ vi.mock('../utils/saleA', () => ({ saleA: vi.fn() }));
 
 const { saleA } = await import('../utils/saleA');
 const { buildGoogleOAuthUrl } = await import('../utils/googleOAuth');
-const { googleLoginUseCase } = await import('../composition');
+const { googleLoginUseCase, linkGoogleAccountUseCase } =
+  await import('../composition');
 const { default: GoogleCallback } = await import('./GoogleCallback');
 
 const CHROME =
@@ -39,11 +40,11 @@ const conUserAgent = (valor) =>
   });
 
 const abrir = (query) => {
-  window.history.replaceState(null, '', `/auth/google/callback${query}`);
+  window.history.replaceState(null, '', `/auth/google/app-callback${query}`);
   render(
     <BrowserRouter>
       <Routes>
-        <Route path="/auth/google/callback" element={<GoogleCallback />} />
+        <Route path="/auth/google/app-callback" element={<GoogleCallback />} />
       </Routes>
     </BrowserRouter>,
   );
@@ -57,7 +58,7 @@ describe('GoogleCallback con el state de verdad · ida en la app', () => {
     sessionStorage.clear();
   });
 
-  const idaEnLaApp = async () => {
+  const idaEnLaApp = async (flow = 'login') => {
     const datos = {};
     vi.stubGlobal('localStorage', {
       getItem: (k) => (k in datos ? datos[k] : null),
@@ -73,7 +74,11 @@ describe('GoogleCallback con el state de verdad · ida en la app', () => {
     import.meta.env.VITE_GOOGLE_REDIRECT_URI =
       'https://www.comebackgolf.com/auth/google/callback';
     conUserAgent(APP);
-    const url = new globalThis.URL(await buildGoogleOAuthUrl('login'));
+    const url = new globalThis.URL(await buildGoogleOAuthUrl(flow));
+    // La ida de la app pide el codigo con SU direccion de vuelta
+    expect(url.searchParams.get('redirect_uri')).toBe(
+      'https://www.comebackgolf.com/auth/google/app-callback',
+    );
     return url.searchParams.get('state');
   };
 
@@ -89,6 +94,10 @@ describe('GoogleCallback con el state de verdad · ida en la app', () => {
     fireEvent.click(boton);
     expect(saleA).toHaveBeenCalledWith(
       expect.stringContaining(`state=${encodeURIComponent(state)}#Intent;`),
+    );
+    // A la direccion que reclama la app, no a la de la web
+    expect(saleA.mock.calls[0][0]).toMatch(
+      /^intent:\/\/[^/]+\/auth\/google\/app-callback\?/,
     );
     expect(googleLoginUseCase.execute).not.toHaveBeenCalled();
   });
@@ -107,8 +116,27 @@ describe('GoogleCallback con el state de verdad · ida en la app', () => {
       expect(googleLoginUseCase.execute).toHaveBeenCalledWith(
         'abc',
         expect.stringMatching(/^[A-Za-z0-9\-._~]{43,128}$/),
+        // Y le dice al backend que canjee con la direccion de la app
+        { desdeLaApp: true },
       ),
     );
     expect(saleA).not.toHaveBeenCalled();
+  });
+
+  it('vincular desde la app tambien le dice al backend que viene de la app', async () => {
+    // El mismo canje con la direccion de la app: sin esto Google lo rechaza
+    const state = await idaEnLaApp('link');
+    linkGoogleAccountUseCase.execute.mockReturnValue(new Promise(() => {}));
+
+    abrir(`?code=abc&state=${encodeURIComponent(state)}`);
+
+    await waitFor(() =>
+      expect(linkGoogleAccountUseCase.execute).toHaveBeenCalledWith(
+        'abc',
+        expect.stringMatching(/^[A-Za-z0-9\-._~]{43,128}$/),
+        { desdeLaApp: true },
+      ),
+    );
+    expect(googleLoginUseCase.execute).not.toHaveBeenCalled();
   });
 });

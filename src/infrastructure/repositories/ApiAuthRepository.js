@@ -164,7 +164,11 @@ class ApiAuthRepository extends IAuthRepository {
   /**
    * @override
    */
-  async googleLogin(authorizationCode, codeVerifier) {
+  async googleLogin(
+    authorizationCode,
+    codeVerifier,
+    { desdeLaApp = false } = {},
+  ) {
     // Sin 423 que traducir: el bloqueo por fallos de contraseña no frena a Google (BE #732)
     // Con el verifier de PKCE: sin él, un código robado se podría canjear (fase 3)
     const data = await apiRequest('/api/v1/auth/google', {
@@ -172,6 +176,8 @@ class ApiAuthRepository extends IAuthRepository {
       body: JSON.stringify({
         authorization_code: authorizationCode,
         code_verifier: codeVerifier,
+        // Solo cuando es verdad: sin el campo, el canje es el de siempre
+        ...(desdeLaApp === true ? { from_app: true } : {}),
       }),
     });
 
@@ -196,12 +202,18 @@ class ApiAuthRepository extends IAuthRepository {
   /**
    * @override
    */
-  async linkGoogleAccount(authorizationCode, codeVerifier) {
+  async linkGoogleAccount(
+    authorizationCode,
+    codeVerifier,
+    { desdeLaApp = false } = {},
+  ) {
     const data = await apiRequest('/api/v1/auth/google/link', {
       method: 'POST',
       body: JSON.stringify({
         authorization_code: authorizationCode,
         code_verifier: codeVerifier,
+        // Solo cuando es verdad: sin el campo, el canje es el de siempre
+        ...(desdeLaApp === true ? { from_app: true } : {}),
       }),
     });
 

@@ -41,6 +41,7 @@ const estado = vi.hoisted(() => ({
   enLaApp: false,
 }));
 vi.mock('../utils/googleOAuth', () => ({
+  VUELTA_DE_LA_APP: '/auth/google/app-callback',
   verifyOAuthState: () => ({
     flow: 'login',
     valid: estado.valid,
@@ -74,11 +75,11 @@ const conUserAgent = (valor) =>
 const STATE = `login:${'a'.repeat(32)}.app`;
 
 const abrir = (query) => {
-  window.history.replaceState(null, '', `/auth/google/callback${query}`);
+  window.history.replaceState(null, '', `/auth/google/app-callback${query}`);
   render(
     <BrowserRouter>
       <Routes>
-        <Route path="/auth/google/callback" element={<GoogleCallback />} />
+        <Route path="/auth/google/app-callback" element={<GoogleCallback />} />
       </Routes>
     </BrowserRouter>,
   );
@@ -108,7 +109,7 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
 
     await waitFor(() => expect(botonALaApp()).toBeInTheDocument());
     expect(destinoDelBoton()).toBe(
-      `intent://${window.location.host}/auth/google/callback?code=4%2F0Abc-d_e&state=${encodeURIComponent(STATE)}#Intent;scheme=https;package=com.comebackgolf.app;end`,
+      `intent://${window.location.host}/auth/google/app-callback?code=4%2F0Abc-d_e&state=${encodeURIComponent(STATE)}#Intent;scheme=https;package=com.comebackgolf.app;end`,
     );
     expect(screen.getByText('google.backToAppTitle')).toBeInTheDocument();
     expect(screen.queryByText('google.callbackError')).not.toBeInTheDocument();
@@ -212,12 +213,15 @@ describe('GoogleCallback · la vuelta de la app que acaba en el navegador', () =
       window.history.replaceState(
         null,
         '',
-        `/auth/google/callback?code=CODIGO-SECRETO&state=${encodeURIComponent(STATE)}`,
+        `/auth/google/app-callback?code=CODIGO-SECRETO&state=${encodeURIComponent(STATE)}`,
       );
       return render(
         <BrowserRouter>
           <Routes>
-            <Route path="/auth/google/callback" element={<GoogleCallback />} />
+            <Route
+              path="/auth/google/app-callback"
+              element={<GoogleCallback />}
+            />
           </Routes>
         </BrowserRouter>,
       );

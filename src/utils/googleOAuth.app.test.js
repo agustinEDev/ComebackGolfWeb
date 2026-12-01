@@ -4,6 +4,7 @@ import {
   buildGoogleOAuthUrl,
   verifyOAuthState,
   recogeElVerificadorDeGoogle,
+  VUELTA_DE_LA_APP,
 } from './googleOAuth';
 import { esLaAppDeLasTiendas } from './standalone';
 
@@ -24,6 +25,8 @@ import { esLaAppDeLasTiendas } from './standalone';
  *   A6  vuelta sin la marca, o con una parecida       | `deLaApp` false
  *   A7  app: lo guardado esta roto                    | no vale, sin lanzar
  *   A8  app: sin almacenamiento                       | no vale, sin lanzar
+ *   A9  la direccion de vuelta de la ida              | la de la app en la app; la de la web fuera
+ *   A10 la de la app                                  | el origen de la configurada + su ruta
  */
 const NAVEGADOR =
   'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36';
@@ -84,6 +87,55 @@ describe('Google dentro de la app de las tiendas', () => {
     conUserAgent(`${NAVEGADOR} NotComebackGolfApp`);
     expect(esLaAppDeLasTiendas()).toBe(false);
   });
+
+  const redirectDe = async () =>
+    new URL(await buildGoogleOAuthUrl('login')).searchParams.get(
+      'redirect_uri',
+    );
+
+  it('A9: la app pide el codigo con SU direccion de vuelta; el navegador, con la de la web', async () => {
+    // Si la app usara la de la web y la reclamase, Android le daria tambien las
+    // vueltas de quien entra desde el navegador (ADR-014)
+    conUserAgent(NAVEGADOR);
+    expect(await redirectDe()).toBe(
+      'https://www.comebackgolf.com/auth/google/callback',
+    );
+
+    conUserAgent(APP);
+    expect(await redirectDe()).toBe(
+      'https://www.comebackgolf.com/auth/google/app-callback',
+    );
+    expect(VUELTA_DE_LA_APP).toBe('/auth/google/app-callback');
+  });
+
+  it.each([
+    [
+      'http://localhost:5173/auth/google/callback',
+      'http://localhost:5173/auth/google/app-callback',
+    ],
+    [
+      'https://www.comebackgolf.com:443/auth/google/callback?x=1#y',
+      'https://www.comebackgolf.com/auth/google/app-callback',
+    ],
+    [
+      'HTTPS://WWW.ComebackGolf.COM/otra/ruta',
+      'https://www.comebackgolf.com/auth/google/app-callback',
+    ],
+    [
+      'http://[0:0:0:0:0:0:0:1]:5173/auth/google/callback',
+      'http://[::1]:5173/auth/google/app-callback',
+    ],
+  ])(
+    'A10: de %s queda su origen, como lo calcula el backend',
+    async (configurada, esperada) => {
+      // Google compara letra a letra la del codigo con la del canje, que
+      // calcula el backend a partir de la suya (backend ADR-058)
+      import.meta.env.VITE_GOOGLE_REDIRECT_URI = configurada;
+      conUserAgent(APP);
+
+      expect(await redirectDe()).toBe(esperada);
+    },
+  );
 
   it('A1: en el navegador nada cambia: sin marca y en sessionStorage', async () => {
     conUserAgent(NAVEGADOR);

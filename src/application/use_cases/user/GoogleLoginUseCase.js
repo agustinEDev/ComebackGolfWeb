@@ -16,7 +16,7 @@ class GoogleLoginUseCase {
    * @param {string} codeVerifier - El verifier de PKCE guardado al empezar la ida (fase 3).
    * @returns {Promise<{user: import('../../../domain/entities/User').default, csrfToken: string, isNewUser: boolean}>}
    */
-  async execute(authorizationCode, codeVerifier) {
+  async execute(authorizationCode, codeVerifier, { desdeLaApp = false } = {}) {
     if (
       !authorizationCode ||
       typeof authorizationCode !== 'string' ||
@@ -30,9 +30,12 @@ class GoogleLoginUseCase {
       throw new Error('Code verifier is required');
     }
 
+    // Si el codigo se pidio desde la app de las tiendas, con su direccion de
+    // vuelta: el backend tiene que canjearlo con esa misma (ADR-014)
     return await this.authRepository.googleLogin(
       authorizationCode.trim(),
       codeVerifier,
+      { desdeLaApp: desdeLaApp === true },
     );
   }
 }
