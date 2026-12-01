@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.98.1] - 2026-12-01
+
+Solo textos legales: sin cambios de pantalla ni de comportamiento.
+
 ### Fixed
 
 - **La Política de Privacidad y el Aviso legal dicen todos los momentos en que se consulta la
