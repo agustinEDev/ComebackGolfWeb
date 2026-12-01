@@ -11,6 +11,7 @@ import {
   ENLACE_SECUNDARIO,
 } from '../components/auth/clasesDeAcceso';
 import { laPantallaEstaLista } from '../utils/cortinaDeArranque';
+import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
 
 /**
  * Por donde arranca la aplicacion instalada (FE #465).
@@ -137,6 +138,7 @@ const AppStart = () => {
               es esto sin que compita con lo que de verdad se viene a hacer */}
           <Link
             to="/"
+            state={DESDE_LA_PORTADA_DE_LAS_APPS}
             className="mt-4 block text-center text-sm text-tinta-suave underline underline-offset-4"
           >
             {t('appStart.whatIsThis')}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 
 /**
@@ -262,5 +262,30 @@ describe('los textos de la pantalla existen en los dos idiomas', () => {
       expect(en.appStart?.[clave], `falta en en: ${clave}`).toBeTruthy();
       expect(en.appStart?.[clave]).not.toContain('appStart.');
     }
+  });
+});
+
+describe('«Qué es Comeback Golf»', () => {
+  it('lleva a la landing con la marca que la deja verse dentro de la app', async () => {
+    const { useLocation } = await import('react-router');
+    const { DESDE_LA_PORTADA_DE_LAS_APPS } =
+      await import('../utils/standalone');
+    const Destino = () => (
+      <p data-testid="destino">{JSON.stringify(useLocation().state)}</p>
+    );
+    render(
+      <MemoryRouter initialEntries={['/start']}>
+        <Routes>
+          <Route path="/start" element={<AppStart />} />
+          <Route path="/" element={<Destino />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByText('appStart.whatIsThis'));
+
+    expect(screen.getByTestId('destino')).toHaveTextContent(
+      JSON.stringify(DESDE_LA_PORTADA_DE_LAS_APPS),
+    );
   });
 });

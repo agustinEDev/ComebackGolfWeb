@@ -83,3 +83,13 @@ export const inicioSinSesion = () => inicioSegun(detectStandalone());
  * @returns {'/start'|'/'}
  */
 export const inicioSegun = (enLaApp) => (enLaApp ? '/start' : '/');
+
+/**
+ * La marca con que «Qué es Comeback Golf» lleva a la landing: dentro de las
+ * apps es el ÚNICO camino a ella, y la landing manda a la portada de las apps
+ * a quien llegue sin esta marca. Va en el `state` de la navegación, que el
+ * navegador guarda con la entrada del historial: sobrevive a una recarga.
+ */
+export const DESDE_LA_PORTADA_DE_LAS_APPS = Object.freeze({
+  desdeLaPortadaDeLasApps: true,
+});

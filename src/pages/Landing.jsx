@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Navigate, useNavigate, useNavigationType } from 'react-router';
+import { Navigate, useLocation, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Download, Share, Trophy, Users, Zap } from 'lucide-react';
@@ -8,7 +8,6 @@ import Footer from '../components/layout/Footer';
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { useRedirectIfAuthenticated } from '../hooks/useRedirectIfAuthenticated';
 import { useStandalone } from '../hooks/useStandalone';
-import { ARRANCO_EN_LA_PORTADA } from '../utils/appStartup';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import { laPantallaEstaLista } from '../utils/cortinaDeArranque';
 import InstallInstructionsModal from '../components/ui/InstallInstructionsModal';
@@ -42,27 +41,25 @@ const Landing = () => {
     install,
   } = useInstallPrompt();
   const esAplicacionInstalada = useStandalone();
-  // Solo el ARRANQUE, no cualquier visita a `/`: dentro de la aplicación
-  // instalada el logo de la cabecera y «Características» apuntan a `/` y a
-  // `/#features`, y sin esta condición rebotaban al panel desde Términos o
-  // Privacidad dejando la portada inalcanzable.
+  // Dentro de la app el inicio es siempre la portada de las apps, y a esta
+  // pantalla solo se llega por su enlace «Qué es Comeback Golf» (Agustín, 1 dic
+  // 2026). Cualquier otro camino —abrir la app en `/`, el logo de la cabecera
+  // desde Términos, verificar el correo, la página no encontrada, un enlace
+  // compartido que Android abra dentro— manda a `/start`. En el navegador, la
+  // landing de siempre.
   //
-  // Son dos preguntas distintas y hacen falta las dos. `ARRANCO_EN_LA_PORTADA`
-  // mira por dónde se entró, que se decide en el arranque. El tipo de
-  // navegación distingue esa entrada de una llegada por enlace dentro de la
-  // aplicación: la primera es `POP` y un enlace es `PUSH`, así que quien se
-  // registre desde la portada y luego pulse el logo ya no sale rebotado.
-  //
-  // Ninguna de las dos escribe nada aquí: la marca se anota al cargar el
-  // paquete, y un render descartado y reintentado no puede consumirla en
-  // silencio.
-  const tipoDeNavegacion = useNavigationType();
-  const esElArranque = ARRANCO_EN_LA_PORTADA && tipoDeNavegacion === 'POP';
-  // Arrancando la aplicacion instalada, esta pantalla no se pinta: manda a la
-  // portada de las apps (/start). Hay que saberlo ANTES del aviso a la cortina
-  const vaAlAcceso = esAplicacionInstalada && esElArranque;
+  // La marca es `DESDE_LA_PORTADA_DE_LAS_APPS` (utils/standalone). Se mira al MONTARSE: los saltos dentro de la propia landing (el ancla de
+  // «Características») no la desmontan y no la echan. La marca va en el
+  // `state`, que el navegador guarda con la entrada del historial, así que una
+  // recarga —la del service worker al entrar una versión nueva— la conserva.
+  const { state: estadoDeLaLlegada } = useLocation();
+  const [vieneDeSuEnlace] = useState(
+    () => estadoDeLaLlegada?.desdeLaPortadaDeLasApps === true,
+  );
+  // Hay que saberlo ANTES del aviso a la cortina
+  const vaAlAcceso = esAplicacionInstalada && !vieneDeSuEnlace;
   const comprobandoSesion = useRedirectIfAuthenticated({
-    enabled: esAplicacionInstalada && esElArranque,
+    enabled: vaAlAcceso,
     // Igual que `/start`: sin este, un arranque sin cobertura agotaba aqui los
     // cinco segundos de la comprobacion, redirigia a /start y alli se
     // gastaban otros cinco. Diez segundos para entrar a anotar en el campo
@@ -116,18 +113,9 @@ const Landing = () => {
     return <FullScreenLoader />;
   }
 
-  // Arrancando la aplicacion instalada, a la portada de las apps y no a esta. Los
-  // iconos anteriores a FE #465 abren por aqui —iOS guarda la URL al crear el
-  // acceso directo y no la cambia al cambiar el manifiesto—, asi que quien no
-  // tenga sesion se quedaba mirando la pagina de marketing al abrir SU
-  // aplicacion. Dentro, la portada solo debe verse pulsando su enlace del pie,
-  // y eso llega como navegacion `PUSH`, que `esElArranque` distingue.
-  //
-  // Alcanza a MAS que a los iconos viejos, y es a proposito: cualquier entrada
-  // en `/` desde la aplicacion instalada cuenta, incluido un enlace compartido
-  // que Android abra dentro de ella. Quien lo reciba vera el acceso en vez de la
-  // portada que le querian enseñar, y llegara a ella por «que es esto». Se
-  // asume: dentro de la aplicacion, la pagina de marketing no aparece sola.
+  // Dentro de la app, a la portada de las apps y no a esta (ver arriba). Los
+  // iconos anteriores a FE #465 también abren por aquí: iOS guarda la URL al
+  // crear el acceso directo y no la cambia al cambiar el manifiesto.
   if (vaAlAcceso) {
     return <Navigate to="/start" replace />;
   }

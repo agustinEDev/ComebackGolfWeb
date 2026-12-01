@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, Link } from 'react-router';
+import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
 
 // Lo que deciden: si la aplicacion corre instalada, y que hace el hook que
 // resuelve la sesion —redirigir, seguir comprobando o no hacer nada—.
@@ -47,6 +48,7 @@ vi.mock('../components/layout/Header', () => ({
       data-solo-monograma={String(Boolean(soloMonograma))}
     >
       <Link to="/terms">a terminos</Link>
+      <Link to="/#features">caracteristicas</Link>
     </header>
   ),
 }));
@@ -72,9 +74,9 @@ vi.mock('react-i18next', () => ({
  * arrancado en `/` —que es justo lo que hacia que pasaran incluso borrando la
  * comprobacion que dicen vigilar—.
  */
-const abrirLaAplicacion = async (rutaDeEntrada = '/') => {
+const abrirLaAplicacion = async (rutaDeEntrada = '/', estado) => {
   sessionStorage.clear();
-  return recargarLaPagina(rutaDeEntrada);
+  return recargarLaPagina(rutaDeEntrada, estado);
 };
 
 /**
@@ -82,14 +84,16 @@ const abrirLaAplicacion = async (rutaDeEntrada = '/') => {
  * respeta `sessionStorage`. Es lo que hace el service worker por su cuenta al
  * entrar una version nueva.
  */
-const recargarLaPagina = async (rutaDeEntrada = '/') => {
+const recargarLaPagina = async (rutaDeEntrada = '/', estado) => {
   vi.resetModules();
   window.history.replaceState({}, '', rutaDeEntrada);
 
   const { default: Landing } = await import('./Landing');
 
+  // El navegador guarda el `state` de cada entrada del historial y React Router
+  // lo recupera al recargar: una recarga es entrar con el mismo
   return render(
-    <MemoryRouter initialEntries={[rutaDeEntrada]}>
+    <MemoryRouter initialEntries={[{ pathname: rutaDeEntrada, state: estado }]}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/dashboard" element={<div data-testid="panel" />} />
@@ -97,17 +101,39 @@ const recargarLaPagina = async (rutaDeEntrada = '/') => {
           path="/start"
           element={
             <div data-testid="acceso">
-              <Link to="/">que es esto</Link>
+              <Link to="/" state={DESDE_LA_PORTADA_DE_LAS_APPS}>
+                que es esto
+              </Link>
             </div>
           }
         />
         <Route path="/terms" element={<Link to="/">al inicio</Link>} />
+        <Route path="/pricing" element={<Link to="/">al inicio</Link>} />
       </Routes>
     </MemoryRouter>,
   );
 };
 
-describe('Landing · abrir la aplicacion instalada', () => {
+/**
+ * Dentro de la app el inicio es siempre la portada de las apps, y a la landing
+ * solo se llega por su enlace «Qué es Comeback Golf» (Agustín, 1 dic 2026).
+ * En el navegador, la landing de siempre.
+ *
+ *   caso                                              | qué se ve
+ *   --------------------------------------------------|-------------------------
+ *   L1  app: abrirla en `/`                           | portada de las apps, y busca la sesión
+ *   L2  navegador: `/`                                | landing, sin buscar la sesión
+ *   L3  app: «al inicio» desde Términos               | portada de las apps
+ *   L4  app: «Qué es Comeback Golf»                   | landing, sin buscar la sesión
+ *   L5  app: recargar la landing a la que se llegó así| landing
+ *   L6  app: el ancla de la landing (#features)       | landing
+ *   L7  app: de la landing a Precios y «al inicio»    | portada de las apps
+ *   L8  app: arrancó en otra pantalla y luego `/`     | portada de las apps
+ *   L8b app: `/` con otro `state`                     | portada de las apps
+ *   L9  app: mientras busca la sesión                 | nada de la landing
+ *   L10 instalar: en el navegador sí, en la app no    |
+ */
+describe('Landing · dentro de la app, solo por «Qué es Comeback Golf»', () => {
   beforeEach(() => {
     instalada = false;
     comprobando = false;
@@ -115,52 +141,40 @@ describe('Landing · abrir la aplicacion instalada', () => {
     usosDelHook.length = 0;
   });
 
-  it('busca la sesion cuando se abre desde el icono', async () => {
+  it('L1: abrir la app en `/` lleva a la portada de las apps y busca la sesión', async () => {
     instalada = true;
 
     await abrirLaAplicacion();
 
+    expect(screen.getByTestId('acceso')).toBeInTheDocument();
+    expect(screen.queryByText('hero.title')).not.toBeInTheDocument();
     expect(usosDelHook.at(-1)).toMatchObject({
       enabled: true,
       entrarSinRed: true,
     });
   });
 
-  it('no la busca en el navegador: ahi la portada tiene sentido', async () => {
-    instalada = false;
-
+  it('L2: en el navegador, la landing, sin gastar una petición en buscar la sesión', async () => {
     await abrirLaAplicacion();
 
-    // Y de paso no se gasta una peticion autenticada en cada visita anonima a
-    // la pagina publica mas visitada
+    expect(screen.getByText('hero.title')).toBeInTheDocument();
     expect(usosDelHook.at(-1)).toMatchObject({ enabled: false });
   });
 
-  it('no la busca al volver a la portada desde dentro de la aplicacion', async () => {
-    // El logo de la cabecera y «Caracteristicas» apuntan a `/`: si cada visita
-    // rebotara al panel, la portada quedaria inalcanzable desde Terminos o
-    // Privacidad. Se llega por enlace, que es una navegacion PUSH, y no por la
-    // entrada de la aplicacion.
+  it('L3: en la app, «al inicio» desde Términos lleva a la portada de las apps', async () => {
     instalada = true;
 
     await abrirLaAplicacion('/terms');
-    expect(usosDelHook).toHaveLength(0);
-
     fireEvent.click(screen.getByText('al inicio'));
 
-    expect(usosDelHook.at(-1)).toMatchObject({ enabled: false });
+    expect(screen.getByTestId('acceso')).toBeInTheDocument();
+    expect(screen.queryByText('hero.title')).not.toBeInTheDocument();
   });
 
-  it('a la portada se llega por su enlace, y ahi no rebota', async () => {
-    // Arrancar en `/` ya no enseña la portada —lleva al formulario—, asi que el
-    // camino que queda es el enlace del pie. Y por ahi no puede rebotar: quien
-    // pulsa «que es esto» quiere ver la portada, no volver al panel. Es PUSH,
-    // no la entrada de la aplicacion
+  it('L4: «Qué es Comeback Golf» abre la landing entera, sin rebotar', async () => {
     instalada = true;
 
     await abrirLaAplicacion('/');
-    expect(screen.getByTestId('acceso')).toBeInTheDocument();
-
     fireEvent.click(screen.getByText('que es esto'));
 
     expect(screen.getByText('hero.title')).toBeInTheDocument();
@@ -178,50 +192,61 @@ describe('Landing · abrir la aplicacion instalada', () => {
     expect(usosDelHook.at(-1)).toMatchObject({ enabled: false });
   });
 
-  it('no la busca cuando el service worker recarga la pagina', async () => {
-    // Al entrar una version nueva, el service worker recarga solo. Si esa
-    // recarga contara como arranque, se llevaria al panel a quien estuviera
-    // leyendo la portada.
+  it('L5: recargar la landing a la que se llegó por su enlace la deja donde está', async () => {
+    // Lo hace el service worker solo al entrar una versión nueva: llevarse a
+    // la portada de las apps a quien estaba leyendo sería un salto sin motivo
+    instalada = true;
+
+    await recargarLaPagina('/', DESDE_LA_PORTADA_DE_LAS_APPS);
+
+    expect(screen.getByText('hero.title')).toBeInTheDocument();
+    expect(usosDelHook.at(-1)).toMatchObject({ enabled: false });
+  });
+
+  it('L6: el ancla de «Características» no echa de la landing', async () => {
     instalada = true;
 
     await abrirLaAplicacion('/');
-    expect(usosDelHook.at(-1)).toMatchObject({
-      enabled: true,
-      entrarSinRed: true,
-    });
+    fireEvent.click(screen.getByText('que es esto'));
+    fireEvent.click(screen.getByText('caracteristicas'));
 
-    // Sin tocar `sessionStorage`: la pestana es la misma
-    await recargarLaPagina('/');
-
-    expect(usosDelHook.at(-1)).toMatchObject({ enabled: false });
+    expect(screen.getByText('hero.title')).toBeInTheDocument();
+    expect(screen.queryByTestId('acceso')).not.toBeInTheDocument();
   });
 
-  it('no la busca si la aplicacion arranco en otra pantalla', async () => {
-    // La aplicacion instalada de Android captura los enlaces de su ambito: un
-    // enlace compartido a una clasificacion abre AHI, y el primer toque en el
-    // logo montaba la portada por primera vez. Si eso contara como arranque,
-    // quien entrara por un enlace no veria la portada nunca.
+  it('L7: de la landing a Precios y «al inicio», a la portada de las apps', async () => {
+    instalada = true;
+
+    await abrirLaAplicacion('/');
+    fireEvent.click(screen.getByText('que es esto'));
+    expect(screen.getByText('hero.title')).toBeInTheDocument();
+    // La cabecera simulada lleva a Términos; vale igual que Precios
+    fireEvent.click(screen.getByText('a terminos'));
+    fireEvent.click(screen.getByText('al inicio'));
+
+    expect(screen.getByTestId('acceso')).toBeInTheDocument();
+  });
+
+  it('L8: arrancada en otra pantalla, `/` también lleva a la portada de las apps', async () => {
+    // Un enlace compartido que Android abre dentro de la app, y luego el logo
     instalada = true;
 
     await abrirLaAplicacion('/competitions/7/leaderboard');
-    window.history.replaceState({}, '', '/');
-    await import('./Landing').then(({ default: Landing }) =>
-      render(
-        <MemoryRouter initialEntries={['/']}>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/start" element={<div data-testid="acceso" />} />
-          </Routes>
-        </MemoryRouter>,
-      ),
-    );
+    await recargarLaPagina('/');
 
-    expect(usosDelHook.at(-1)).toMatchObject({ enabled: false });
+    expect(screen.getByTestId('acceso')).toBeInTheDocument();
   });
 
-  it('no pinta la portada mientras resuelve la sesion', async () => {
-    // Si se pintara, apareceria entera para desaparecer un segundo despues; en
-    // una instancia fria eso son segundos de la pantalla equivocada
+  it('L8b: con otro `state` (el de una redirección), también a la portada de las apps', async () => {
+    instalada = true;
+
+    await abrirLaAplicacion('/', { from: '/dashboard' });
+
+    expect(screen.getByTestId('acceso')).toBeInTheDocument();
+  });
+
+  it('L9: no pinta la landing mientras busca la sesión', async () => {
+    // Apareceria entera para desaparecer un segundo despues
     instalada = true;
     comprobando = true;
 
@@ -230,31 +255,7 @@ describe('Landing · abrir la aplicacion instalada', () => {
     expect(screen.queryByText('hero.title')).not.toBeInTheDocument();
   });
 
-  it('arrancando la aplicacion SIN sesion, al formulario y no a la portada', async () => {
-    // Los iconos anteriores a FE #465 abren por aqui, asi que quien no tenga
-    // sesion se quedaba mirando la pagina de marketing al abrir SU aplicacion.
-    // Dentro, la portada solo se ve pulsando su enlace del pie
-    instalada = true;
-    comprobando = false;
-
-    await abrirLaAplicacion();
-
-    expect(screen.getByTestId('acceso')).toBeInTheDocument();
-    expect(screen.queryByText('hero.title')).not.toBeInTheDocument();
-  });
-
-  it('en el navegador la portada se sigue viendo', async () => {
-    instalada = false;
-    comprobando = false;
-
-    await abrirLaAplicacion();
-
-    expect(screen.getByText('hero.title')).toBeInTheDocument();
-  });
-
-  it('caso 11: en el navegador la portada ofrece instalar', async () => {
-    instalada = false;
-
+  it('L10: en el navegador la landing ofrece instalar', async () => {
     await abrirLaAplicacion();
 
     expect(
@@ -262,9 +263,9 @@ describe('Landing · abrir la aplicacion instalada', () => {
     ).toBeInTheDocument();
   });
 
-  it('caso 11: dentro de la aplicacion, la portada no ofrece instalarla otra vez', async () => {
-    // Se llega por «Qué es Comeback Golf». En la app de las tiendas el botón no
-    // llevaba a nada, y en la instalada desde la web solo decía que ya lo estaba
+  it('L10: dentro de la app, la landing no ofrece instalarla otra vez', async () => {
+    // En la app de las tiendas el botón no llevaba a nada, y en la instalada
+    // desde la web solo decía que ya lo estaba
     instalada = true;
 
     await abrirLaAplicacion('/');
@@ -327,10 +328,9 @@ describe('Landing y la cortina del arranque', () => {
     expect(sigueLaCortina()).toBe(true);
   });
 
-  it('llegando por el enlace del pie, la portada SI la levanta', async () => {
+  it('llegando por «Qué es Comeback Golf», la portada SI la levanta', async () => {
     // Ahi la portada se pinta de verdad, asi que es ella quien releva a la capa
-    await abrirLaAplicacion('/terms');
-    fireEvent.click(screen.getByText('al inicio'));
+    await abrirLaAplicacion('/', DESDE_LA_PORTADA_DE_LAS_APPS);
 
     expect(screen.getByText('hero.title')).toBeInTheDocument();
     expect(sigueLaCortina()).toBe(false);
