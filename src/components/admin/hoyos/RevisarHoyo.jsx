@@ -471,7 +471,7 @@ const RevisarHoyo = ({ golfCourseId, nombre, numeroDeHoyo, onCerrar }) => {
           </Suspense>
         )}
       </div>
-      <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto p-4 md:w-96 md:flex-none">
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-y-auto p-4 md:w-96 md:flex-none md:pt-[calc(1rem+env(safe-area-inset-top))]">
         <div className="flex items-start justify-between gap-2">
           <h2
             id="titulo-revisar-hoyo"

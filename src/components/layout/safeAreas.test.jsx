@@ -126,4 +126,18 @@ describe('safe areas', () => {
       expect(read(path)).toContain(clase);
     },
   );
+
+  it('centred dialogs are centred below the status bar, not over it', () => {
+    // A dialog at its maximum height, centred over the whole screen, could
+    // reach under a tall status bar (CodeRabbit). Only the top: on the
+    // installed iPhone app it is 0 and nothing moves
+    const shell = read('src/components/ui/ModalShell.jsx');
+    expect(shell).toContain("'items-center pt-[env(safe-area-inset-top)]'");
+  });
+
+  it('the hole review panel beside the map keeps clear of the status bar', () => {
+    expect(read('src/components/admin/hoyos/RevisarHoyo.jsx')).toContain(
+      'md:pt-[calc(1rem+env(safe-area-inset-top))]',
+    );
+  });
 });

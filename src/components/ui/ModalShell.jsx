@@ -135,7 +135,10 @@ const ModalShell = ({
           ? 'items-start overflow-y-auto pt-[calc(2rem+env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]'
           : hojaInferior
             ? 'items-end md:items-center'
-            : 'items-center'
+            : // Centrada por debajo de la barra de estado: a su altura máxima
+              // no llega bajo ella en la app de Android (CodeRabbit). Solo arriba:
+              // en el iPhone instalado vale 0
+              'items-center pt-[env(safe-area-inset-top)]'
       }`}
       role="dialog"
       // Un diálogo que pinta sus propios colores en los dos temas (el mapa del
