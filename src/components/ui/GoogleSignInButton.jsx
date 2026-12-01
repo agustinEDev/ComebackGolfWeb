@@ -1,5 +1,5 @@
 import { AL_PASAR } from './clasesDeComportamiento';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useLocation } from 'react-router';
@@ -22,6 +22,26 @@ const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
   // segundo clic generaría otro par de PKCE y pisaría el verifier del primero. React
   // pinta el cambio antes del siguiente clic (evento discreto), así que basta el estado
   const [yendoAGoogle, setYendoAGoogle] = useState(false);
+
+  // Si la página sigue aquí y vuelve a verse, no se entró: el botón sirve otra
+  // vez. Pasa dentro de la app de las tiendas (ADR-014), donde Google se abre en
+  // una pestaña del navegador por encima y esta página no se descarga, y en un
+  // navegador que la recupera de su caché al volver atrás
+  useEffect(() => {
+    if (!yendoAGoogle) return undefined;
+    const alVerse = () => {
+      if (document.visibilityState === 'visible') setYendoAGoogle(false);
+    };
+    const alRecuperarse = (evento) => {
+      if (evento.persisted) setYendoAGoogle(false);
+    };
+    document.addEventListener('visibilitychange', alVerse);
+    globalThis.addEventListener('pageshow', alRecuperarse);
+    return () => {
+      document.removeEventListener('visibilitychange', alVerse);
+      globalThis.removeEventListener('pageshow', alRecuperarse);
+    };
+  }, [yendoAGoogle]);
 
   // Asíncrono: el reto de PKCE se calcula con `crypto.subtle` (fase 3)
   const handleClick = async () => {

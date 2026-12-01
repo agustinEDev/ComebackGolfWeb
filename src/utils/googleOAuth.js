@@ -1,6 +1,59 @@
 /* global crypto, TextEncoder */
+import { esLaAppDeLasTiendas } from './standalone';
+
 // deepcode ignore HardcodedNonCryptoSecret: This is a sessionStorage key name, not a secret value. The actual secret is the cryptographically random nonce generated via crypto.getRandomValues().
 const OAUTH_STATE_KEY = 'google_oauth_state_token';
+
+// Dentro de la app de las tiendas (ADR-014), Google se abre en el navegador del
+// sistema y la vuelta entra en la app por su App Link. Mientras, Android puede
+// cerrar la app: `sessionStorage` moriria con ella y la vuelta fallaria siempre
+// en los telefonos justos de memoria. Alli el nonce y el verifier van en
+// `localStorage`, con diez minutos de vida y de un solo uso. En el navegador,
+// como siempre: en la pestaña.
+const VIDA_EN_LA_APP_MS = 10 * 60 * 1000;
+
+// La marca que lleva el nonce de una ida hecha desde la app: si su vuelta acaba
+// en el navegador, la pagina de vuelta la reconoce y la devuelve a la app. No
+// autoriza nada: el nonce sigue teniendo que ser el guardado
+const MARCA_DE_LA_APP = '.app';
+const NONCE_DE_LA_APP = /^[a-f0-9]{32}\.app$/;
+
+/** Guarda un secreto de la ida a Google. Lanza si no hay almacenamiento. */
+function guardaElSecreto(clave, valor) {
+  if (!esLaAppDeLasTiendas()) {
+    sessionStorage.setItem(clave, valor);
+    return;
+  }
+  globalThis.localStorage.setItem(
+    clave,
+    JSON.stringify({ valor, hasta: Date.now() + VIDA_EN_LA_APP_MS }),
+  );
+}
+
+/**
+ * El secreto guardado, una sola vez: se borra al leerlo, valga o no. Null si no
+ * hay, si caduco, si esta roto o si no hay almacenamiento.
+ * @returns {string|null}
+ */
+function recogeElSecreto(clave) {
+  try {
+    if (!esLaAppDeLasTiendas()) {
+      const valor = sessionStorage.getItem(clave);
+      sessionStorage.removeItem(clave);
+      return valor;
+    }
+    const crudo = globalThis.localStorage.getItem(clave);
+    globalThis.localStorage.removeItem(clave);
+    const guardado = JSON.parse(crudo);
+    return typeof guardado?.valor === 'string' &&
+      typeof guardado.hasta === 'number' &&
+      Date.now() <= guardado.hasta
+      ? guardado.valor
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Generate a cryptographically secure random nonce.
@@ -130,13 +183,7 @@ async function retoDelVerificador(verifier) {
  * @returns {string|null}
  */
 export function recogeElVerificadorDeGoogle() {
-  let verifier;
-  try {
-    verifier = sessionStorage.getItem(VERIFIER_KEY);
-    sessionStorage.removeItem(VERIFIER_KEY);
-  } catch {
-    return null;
-  }
+  const verifier = recogeElSecreto(VERIFIER_KEY);
   return typeof verifier === 'string' && FORMA_DEL_VERIFIER.test(verifier)
     ? verifier
     : null;
@@ -164,9 +211,11 @@ export async function buildGoogleOAuthUrl(flow = 'login') {
 
   const verifier = generaElVerificador();
   const codeChallenge = await retoDelVerificador(verifier);
-  const nonce = generateNonce();
-  sessionStorage.setItem(OAUTH_STATE_KEY, nonce);
-  sessionStorage.setItem(VERIFIER_KEY, verifier);
+  const nonce = esLaAppDeLasTiendas()
+    ? `${generateNonce()}${MARCA_DE_LA_APP}`
+    : generateNonce();
+  guardaElSecreto(OAUTH_STATE_KEY, nonce);
+  guardaElSecreto(VERIFIER_KEY, verifier);
 
   const state = `${flow}:${nonce}`;
 
@@ -189,27 +238,29 @@ export async function buildGoogleOAuthUrl(flow = 'login') {
 /**
  * Parse and verify the OAuth state parameter against stored nonce.
  * @param {string} state - The state parameter from the OAuth callback.
- * @returns {{ flow: string, valid: boolean }} The parsed flow and whether the nonce is valid.
+ * @returns {{ flow: string, valid: boolean, deLaApp: boolean }} The parsed flow,
+ *   whether the nonce is valid, and whether the trip started in the store app
+ *   (ADR-014): its return may land in the browser, which holds no nonce.
  */
 export function verifyOAuthState(state) {
   if (!state) {
-    return { flow: 'login', valid: false };
+    return { flow: 'login', valid: false, deLaApp: false };
   }
 
   const separatorIndex = state.indexOf(':');
   if (separatorIndex === -1) {
     // Legacy state without nonce (just flow name) — treat as invalid
-    return { flow: state, valid: false };
+    return { flow: state, valid: false, deLaApp: false };
   }
 
   const flow = state.substring(0, separatorIndex);
   const nonce = state.substring(separatorIndex + 1);
 
-  const storedNonce = sessionStorage.getItem(OAUTH_STATE_KEY);
-  sessionStorage.removeItem(OAUTH_STATE_KEY);
+  const storedNonce = recogeElSecreto(OAUTH_STATE_KEY);
 
   return {
     flow,
     valid: Boolean(storedNonce && storedNonce === nonce),
+    deLaApp: NONCE_DE_LA_APP.test(nonce),
   };
 }

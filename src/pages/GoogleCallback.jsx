@@ -17,8 +17,30 @@ import { stripSecretsFromAddressBar } from '../utils/stripSecretsFromAddressBar'
 import customToast from '../utils/toast';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import { registraElFallo } from '../utils/registraElFallo';
+import { esLaAppDeLasTiendas } from '../utils/standalone';
 import EstadoDeAcceso from '../components/auth/EstadoDeAcceso';
 import { ENLACE_PRINCIPAL } from '../components/auth/clasesDeAcceso';
+
+// El identificador de la app de Android (capacitor.config.json de ComebackGolfApp)
+const PAQUETE_DE_LA_APP = 'com.comebackgolf.app';
+
+/**
+ * El enlace que abre la app de Android con esta misma vuelta (ADR-014): un
+ * `intent:` de Chrome dirigido SOLO a nuestro paquete. Lleva el código o el
+ * error y el state, y nada más de lo que traiga la URL; van escapados, así que
+ * nada de lo que llegue puede cerrar la consulta y escribir su propio destino.
+ * El código no sirve sin el verifier, que no ha salido de la app.
+ * @returns {string|null} Null si no hay ni código ni error que devolver
+ */
+const enlaceDeVueltaALaApp = (searchParams) => {
+  const vuelta = new globalThis.URLSearchParams();
+  for (const clave of ['code', 'error', 'state']) {
+    const valor = searchParams.get(clave);
+    if (valor) vuelta.set(clave, valor);
+  }
+  if (!vuelta.has('code') && !vuelta.has('error')) return null;
+  return `intent://${globalThis.location.host}/auth/google/callback?${vuelta.toString()}#Intent;scheme=https;package=${PAQUETE_DE_LA_APP};end`;
+};
 
 const GoogleCallback = () => {
   const { t } = useTranslation('auth');
@@ -28,6 +50,7 @@ const GoogleCallback = () => {
   const hasProcessed = useRef(false);
   const [error, setError] = useState(null);
   const [flow, setFlow] = useState('login');
+  const [vueltaALaApp, setVueltaALaApp] = useState(null);
 
   // El code y el state, ya leidos por el router: fuera de la barra, antes de
   // que Replay grabe el href de la pagina y de que acabe en el Referer
@@ -54,8 +77,25 @@ const GoogleCallback = () => {
     const vuelta = recogeLaVueltaDeGoogleConSuCuenta();
 
     // Verify CSRF nonce from state parameter
-    const { flow: parsedFlow, valid } = verifyOAuthState(stateParam);
+    const { flow: parsedFlow, valid, deLaApp } = verifyOAuthState(stateParam);
     setFlow(parsedFlow);
+
+    // La ida salió de la app de las tiendas y la vuelta ha acabado en el
+    // navegador: Android no se la entregó a la app (ADR-014). Aquí no hay ni
+    // nonce ni verifier, así que no es un error: se devuelve a la app, que es
+    // quien los tiene y quien la comprobará. Solo en Android: el enlace es suyo
+    if (
+      !valid &&
+      deLaApp &&
+      !esLaAppDeLasTiendas() &&
+      /android/i.test(navigator.userAgent)
+    ) {
+      const enlace = enlaceDeVueltaALaApp(searchParams);
+      if (enlace) {
+        setVueltaALaApp(enlace);
+        return;
+      }
+    }
 
     if (!valid) {
       setError(t('google.callbackError'));
@@ -182,6 +222,20 @@ const GoogleCallback = () => {
     hasProcessed.current = true;
     procesaLaVuelta();
   }, []);
+
+  if (vueltaALaApp) {
+    return (
+      <EstadoDeAcceso
+        dibujo="green"
+        titulo={t('google.backToAppTitle')}
+        texto={t('google.backToAppText')}
+      >
+        <a href={vueltaALaApp} className={ENLACE_PRINCIPAL}>
+          {t('google.backToApp')}
+        </a>
+      </EstadoDeAcceso>
+    );
+  }
 
   if (error) {
     return (

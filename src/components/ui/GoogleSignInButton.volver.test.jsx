@@ -1,0 +1,149 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  act,
+} from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+
+/**
+ * Dentro de la app de las tiendas (ADR-014), salir a Google NO descarga la
+ * pagina: Google se abre en una pestaña del navegador por encima y la app se
+ * queda debajo. Si se cancela alli, al volver el boton tiene que servir otra vez.
+ *
+ *   B1  se pulsa                                   | desactivado mientras se sale
+ *   B2  la pagina vuelve a verse                   | activo otra vez
+ *   B3  la pagina se oculta (se abre la pestaña)   | sigue desactivado
+ *   B4  el navegador la recupera de su cache       | activo otra vez
+ *   B5  sin haber pulsado, volver a verse          | no cambia nada
+ */
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (clave) => clave }),
+}));
+vi.mock('framer-motion', () => ({
+  motion: {
+    button: ({ children, ...props }) => (
+      <button
+        {...Object.fromEntries(
+          Object.entries(props).filter(([k]) => !k.startsWith('while')),
+        )}
+      >
+        {children}
+      </button>
+    ),
+  },
+}));
+vi.mock('../../utils/googleOAuth', () => ({
+  guardaLaVueltaDeGoogle: vi.fn(),
+  buildGoogleOAuthUrl: vi.fn(() => '#google'),
+}));
+
+const { default: GoogleSignInButton } = await import('./GoogleSignInButton');
+const { buildGoogleOAuthUrl } = await import('../../utils/googleOAuth');
+
+let visibilidad = 'visible';
+const cambiaLaVisibilidad = (valor) => {
+  visibilidad = valor;
+  act(() => {
+    document.dispatchEvent(new window.Event('visibilitychange'));
+  });
+};
+
+const pintar = () =>
+  render(
+    <MemoryRouter>
+      <GoogleSignInButton />
+    </MemoryRouter>,
+  );
+
+describe('GoogleSignInButton · volver sin haber entrado', () => {
+  beforeEach(() => {
+    visibilidad = 'visible';
+    Object.defineProperty(document, 'visibilityState', {
+      get: () => visibilidad,
+      configurable: true,
+    });
+  });
+  afterEach(() => {
+    delete document.visibilityState;
+    vi.clearAllMocks();
+  });
+
+  const pulsar = async () => {
+    fireEvent.click(screen.getByRole('button'));
+    await waitFor(() => expect(buildGoogleOAuthUrl).toHaveBeenCalled());
+    expect(screen.getByRole('button')).toBeDisabled();
+  };
+
+  it('B1 y B2: desactivado al salir, y activo cuando la pagina vuelve a verse', async () => {
+    pintar();
+    await pulsar();
+
+    cambiaLaVisibilidad('hidden');
+    cambiaLaVisibilidad('visible');
+
+    expect(screen.getByRole('button')).toBeEnabled();
+  });
+
+  it('B3: al ocultarse sigue desactivado', async () => {
+    pintar();
+    await pulsar();
+
+    cambiaLaVisibilidad('hidden');
+
+    expect(screen.getByRole('button')).toBeDisabled();
+  });
+
+  it('B4: recuperada de la cache del navegador, activo otra vez', async () => {
+    pintar();
+    await pulsar();
+
+    act(() => {
+      const evento = new window.Event('pageshow');
+      evento.persisted = true;
+      window.dispatchEvent(evento);
+    });
+
+    expect(screen.getByRole('button')).toBeEnabled();
+  });
+
+  it('B4: un pageshow normal, de carga, no lo reactiva', async () => {
+    pintar();
+    await pulsar();
+
+    act(() => {
+      const evento = new window.Event('pageshow');
+      evento.persisted = false;
+      window.dispatchEvent(evento);
+    });
+
+    expect(screen.getByRole('button')).toBeDisabled();
+  });
+
+  it('B5: tras volver, otra pulsacion sale otra vez a Google', async () => {
+    pintar();
+    await pulsar();
+    cambiaLaVisibilidad('hidden');
+    cambiaLaVisibilidad('visible');
+
+    fireEvent.click(screen.getByRole('button'));
+
+    await waitFor(() => expect(buildGoogleOAuthUrl).toHaveBeenCalledTimes(2));
+  });
+
+  it('desmontado, no deja escuchas', async () => {
+    const quitar = vi.spyOn(document, 'removeEventListener');
+    const { unmount } = pintar();
+    await pulsar();
+
+    unmount();
+
+    expect(quitar).toHaveBeenCalledWith(
+      'visibilitychange',
+      expect.any(Function),
+    );
+    quitar.mockRestore();
+  });
+});
