@@ -33,7 +33,8 @@ import { BOTON_PRINCIPAL } from './clasesDeAcceso';
  * pantalla de arranque de la aplicación instalada pide lo mismo (FE #465). Un
  * segundo formulario copiado habría duplicado el límite de intentos y el
  * borrado de la contraseña al fallar, que son reglas de seguridad, y esas
- * divergen en silencio.
+ * divergen en silencio. Hoy solo lo usa `Login`: la portada de las apps lleva a
+ * `/login` con «Entrar con correo», así que sigue habiendo un único formulario.
  *
  * No decide su marco: quien lo use pone alrededor la marca, el titular y la
  * salida que corresponda a su pantalla.
