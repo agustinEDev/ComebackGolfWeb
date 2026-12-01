@@ -1191,3 +1191,33 @@ describe('un solo nombre para los Términos', () => {
     );
   });
 });
+
+// Revisión de la baja y las denuncias (1 dic 2026): la privacidad dice qué se guarda
+// de una denuncia y cuánto, y la baja nombra la inscripción en una competición que
+// no ha terminado, que también desactiva en vez de borrar (un jugador emparejado
+// descuadraría los partidos de los demás)
+describe('denuncias y baja con una competición en marcha', () => {
+  it.each([
+    ['es', es, /denuncias?/i, /motivo/i, /se borra[n]? .*(eliminar|elimina)/i],
+    ['en', en, /report/i, /reason/i, /deleted .*(delete|deleted)/i],
+  ])(
+    '%s: la privacidad cuenta qué se guarda de una denuncia y cuándo se borra',
+    (_i, textos, denuncia, motivo, borrado) => {
+      const datos = textos.privacy.section2.content;
+      const linea = datos.split('\n').find((l) => denuncia.test(l)) ?? '';
+      expect(linea).toMatch(motivo);
+      expect(textos.privacy.section9.content).toMatch(borrado);
+    },
+  );
+
+  it.each([
+    ['es', es, /inscrit[oa] en una competición que no ha terminado/i],
+    ['en', en, /enrolled in a competition that has not finished/i],
+  ])(
+    '%s: la baja nombra la competición en marcha en privacidad, términos y la página',
+    (_i, textos, enMarcha) => {
+      expect(textos.privacy.section9.content).toMatch(enMarcha);
+      expect(textos.terms.section8.content).toMatch(enMarcha);
+    },
+  );
+});

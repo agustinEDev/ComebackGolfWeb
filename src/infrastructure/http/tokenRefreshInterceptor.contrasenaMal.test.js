@@ -13,6 +13,8 @@
  *   W6  POST /users/me/delete        | contraseña mal            | se devuelve, sin refrescar
  *       (eliminar la cuenta, 1 dic 2026)
  *   W7  POST /users/me/delete        | token caducado            | se refresca y se repite
+ *   W8  POST /users/me/deletion-code | cualquier 401             | se refresca: la ruta se compara entera
+ *   W9  la de eliminar, con origen y consulta | contraseña mal | se devuelve, sin refrescar
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 // Como en la app: la respuesta de la interfaz al transporte, registrada antes de nada
@@ -129,6 +131,27 @@ describe('el interceptor no repite un 401 por contraseña mal escrita', () => {
 
     expect(r.status).toBe(200);
     expect(refrescos()).toBe(1);
+  });
+
+  it.each([
+    ['W8', '/api/v1/users/me/deletion-code'],
+    ['W9', 'http://localhost:8000/api/v1/users/me/delete?x=1'],
+  ])('%s: la ruta se compara entera (%s)', async (caso, ruta) => {
+    con(CONTRASENA_MAL);
+
+    const r = await fetchWithTokenRefresh(ruta, {
+      method: 'POST',
+      headers: {},
+    });
+
+    // W8: pedir el código no lleva contraseña: un 401 es de la sesión y se
+    // refresca, aunque su ruta empiece como la de eliminar (revisión).
+    // W9: con origen y consulta, sigue siendo la de eliminar: no se refresca
+    if (caso === 'W8') expect(refrescos()).toBe(1);
+    else {
+      expect(r.status).toBe(401);
+      expect(refrescos()).toBe(0);
+    }
   });
 
   it('W4: otra ruta se refresca como siempre', async () => {
