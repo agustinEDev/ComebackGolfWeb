@@ -336,6 +336,11 @@ describe('Torneos con loader', () => {
     const titulo = await screen.findByText('myCompetitions.noCompetitionsYet');
     expect(titulo.className.split(' ')).toContain('text-center');
     const boton = screen.getByTestId('crear-la-primera');
+    expect(boton).toHaveAttribute('type', 'button');
+    // Centrado por la caja que lo contiene
+    expect(boton.parentElement.className.split(' ')).toEqual(
+      expect.arrayContaining(['flex', 'flex-col', 'items-center']),
+    );
     expect(boton.className.split(' ')).toEqual(
       expect.arrayContaining(['max-w-full', 'text-center']),
     );

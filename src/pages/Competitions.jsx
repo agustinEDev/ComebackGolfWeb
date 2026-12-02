@@ -332,6 +332,7 @@ const Competitions = () => {
             // Todo centrado y el botón solo con texto (2 dic 2026, visto en el
             // Android con la letra grande: el «+» quedaba suelto con dos líneas)
             <motion.button
+              type="button"
               data-testid="crear-la-primera"
               onClick={handleCreateCompetition}
               whileHover={{ scale: 1.02 }}
