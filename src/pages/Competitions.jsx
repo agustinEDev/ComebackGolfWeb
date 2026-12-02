@@ -318,7 +318,7 @@ const Competitions = () => {
           ) : (
             <AlertCircle className="w-16 h-16 text-tinta-suave mb-4" />
           )}
-          <p className="text-tinta font-semibold text-lg mb-2">
+          <p className="text-tinta font-semibold text-lg mb-2 text-center">
             {searchQuery || statusFilter !== 'ALL'
               ? t('myCompetitions.noCompetitionsFound')
               : t('myCompetitions.noCompetitionsYet')}
@@ -329,20 +329,17 @@ const Competitions = () => {
               : t('myCompetitions.createFirstCompetition')}
           </p>
           {!searchQuery && statusFilter === 'ALL' && (
-            // Con la letra grande de Android el texto pasa a dos líneas: el «+»
-            // se queda pegado a la primera y el texto, centrado y sin salirse
-            // de la tarjeta (2 dic 2026; antes el «+» quedaba lejos)
+            // Todo centrado y el botón solo con texto (2 dic 2026, visto en el
+            // Android con la letra grande: el «+» quedaba suelto con dos líneas)
             <motion.button
+              type="button"
               data-testid="crear-la-primera"
               onClick={handleCreateCompetition}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              className="inline-flex max-w-full items-start justify-center gap-2 px-5 py-2.5 text-center bg-contraste text-sobre-contraste rounded-lg font-medium hover:opacity-90 transition-colors"
+              className="max-w-full break-words px-5 py-2.5 text-center bg-contraste text-sobre-contraste rounded-lg font-medium hover:opacity-90 transition-colors"
             >
-              <Plus className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 break-words">
-                {t('myCompetitions.createYourFirstCompetition')}
-              </span>
+              {t('myCompetitions.createYourFirstCompetition')}
             </motion.button>
           )}
         </div>

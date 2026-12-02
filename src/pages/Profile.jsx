@@ -206,10 +206,12 @@ const Profile = () => {
                   <div className="mb-4">
                     {/* Un nombre largo de una sola palabra («Emmadominguez») se
                         parte: no cabe a 360 px con la letra grande de Android y
-                        se salía de la tarjeta (2 dic 2026) */}
+                        se salía de la tarjeta (2 dic 2026). Y a 24 px en el móvil
+                        (30 desde sm): a 30 px, con esa letra, «Domínguez» no cabía
+                        en una línea y se partía en «Domíngue|z» */}
                     <h2
                       data-testid="profile-name"
-                      className="min-w-0 break-words text-3xl font-bold text-tinta mb-2"
+                      className="min-w-0 break-words text-2xl font-bold text-tinta mb-2 sm:text-3xl"
                     >
                       {fullName}
                     </h2>
