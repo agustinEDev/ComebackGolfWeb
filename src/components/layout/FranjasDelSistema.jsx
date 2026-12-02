@@ -10,8 +10,11 @@ const FRANJA = 'franja-del-sistema pointer-events-none fixed inset-x-0 z-[25]';
  * leía a través de ellas. Miden lo que mide cada barra
  * (`env(safe-area-inset-*)`): sin barra, nada.
  *
- * El color, `--fondo-de-la-pagina` (en `index.css`): el fondo del tema, o el
- * de la página si lo cambia —se marca con `data-fondo-de-la-pagina`—. Por
+ * El color, uno para cada una (`--franja-arriba`, `--franja-abajo`, en
+ * `index.css`): el fondo del tema, o el de la página si lo cambia —se marca con
+ * `data-fondo-de-la-pagina`—. Lo que pinta su propia zona segura y se mueve con
+ * la página (el pie, el aviso de Términos) se pone encima con
+ * `data-zona-segura-propia`. Por
  * encima del contenido (los `z-10` y `z-20` de dentro de las páginas) y por
  * debajo de lo que ya pinta su propia zona segura: la barra de entregar la
  * tarjeta (30), la navegación inferior (40), los diálogos y el aviso sin
@@ -29,11 +32,13 @@ const FranjasDelSistema = () => {
       <div
         aria-hidden="true"
         data-testid="franja-de-arriba"
+        data-franja="arriba"
         className={`${FRANJA} top-0 h-[env(safe-area-inset-top)]`}
       />
       <div
         aria-hidden="true"
         data-testid="franja-de-abajo"
+        data-franja="abajo"
         className={`${FRANJA} bottom-0 h-[env(safe-area-inset-bottom)]`}
       />
     </>

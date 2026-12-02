@@ -1,9 +1,15 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import AuthContext from '../contexts/AuthContext.jsx';
 import {
+  hayUnaConsultaEnVuelo,
   loQueHaySobreLaSesion,
   suscribeALaSesion,
 } from '../services/sesionCompartida';
-import { estadoDeLaSesion } from '../services/sesionEnPaginaPublica';
+import {
+  ESTADO_DE_LA_SESION,
+  estadoDeLaSesion,
+} from '../services/sesionEnPaginaPublica';
+import { clearUserContext } from '../utils/sentryHelpers';
 
 /** Si el dispositivo guarda un usuario. `localStorage` puede lanzar (Safari
  *  bloqueando cookies, un WebView incrustado): entonces, como si no. */
@@ -13,6 +19,21 @@ const hayUsuarioGuardado = () => {
   } catch {
     return false;
   }
+};
+
+/**
+ * La pregunta de ESTA carga de página, con su respuesta (revisión de la PR
+ * #121). Sin esto, con un `user` rancio guardado y la sesión muerta, cada
+ * página pública que se abría volvía a preguntar: la respuesta negativa no se
+ * anota en ningún sitio (no se toca lo guardado: quitarlo es cosa de quien
+ * sale). Vive en el módulo, que dura lo que dura la carga.
+ * @type {Promise<string>|null}
+ */
+let laPreguntaDeEstaCarga = null;
+
+/** Solo para las pruebas: olvida la pregunta de esta carga. */
+export const olvidaLaPreguntaDeEstaCarga = () => {
+  laPreguntaDeEstaCarga = null;
 };
 
 /**
@@ -32,28 +53,48 @@ const hayUsuarioGuardado = () => {
  *
  * Y solo si hay algo guardado, como en las pantallas de acceso: el visitante
  * anónimo, el caso común, no toca la red. El `user` guardado decide si se
- * PREGUNTA, nunca si hay sesión: sobrevive a las cookies.
+ * PREGUNTA, nunca si hay sesión: sobrevive a las cookies. Una vez por carga:
+ * si ya hay una consulta de la sesión en camino, se espera a ella; si esta
+ * carga ya preguntó, vale lo que se contestó.
+ *
+ * Con el dispositivo revocado se limpia como «Volver» de los textos legales
+ * (`VolverDeLoLegal`): lo de la cuenta y el contexto de Sentry, sin la salida a
+ * `/login` del cierre por revocación. Con la sesión solo caducada, nada.
  *
  * Mientras no se sabe, `null`: la cabecera de siempre, la pública, como hacen
  * «Eliminar mi cuenta» y la clasificación compartida.
  *
  * @param {object} [opciones]
  * @param {boolean} [opciones.preguntar=true] - `false` donde la página ya
- *   pregunta por su cuenta (la portada, con `useRedirectIfAuthenticated`, que
- *   también la anota): no se repite la petición.
+ *   pregunta por su cuenta (la portada en la app, con
+ *   `useRedirectIfAuthenticated`): no se repite la petición.
  * @returns {object|null} El usuario, o `null` si no hay sesión o aún no se sabe
  */
 export const useSesionEnPaginaPublica = ({ preguntar = true } = {}) => {
   const estado = useSyncExternalStore(suscribeALaSesion, loQueHaySobreLaSesion);
+  // Opcional: fuera del proveedor (pruebas de una página suelta) no hay nada
+  // que limpiar
+  const clearAuth = useContext(AuthContext)?.clearAuth;
   // Se decide al montar: lo que pase después lo cuenta la sesión compartida
   const [hayQuePreguntar] = useState(() => preguntar && hayUsuarioGuardado());
 
   useEffect(() => {
     if (!hayQuePreguntar || loQueHaySobreLaSesion().resuelta) return;
-    // Con sesión, la anota y la suscripción de arriba repinta; sin ella no
-    // toca nada: quitar lo guardado es cosa de quien sale, no de una cabecera
-    estadoDeLaSesion().catch(() => {});
-  }, [hayQuePreguntar]);
+    // La consulta compartida ya va a contestar, y la suscripción repinta
+    if (hayUnaConsultaEnVuelo()) return;
+    if (laPreguntaDeEstaCarga) return;
+
+    // Con sesión, la anota y la suscripción de arriba repinta
+    laPreguntaDeEstaCarga = estadoDeLaSesion()
+      .then((respuesta) => {
+        if (respuesta === ESTADO_DE_LA_SESION.REVOCADA) {
+          clearAuth?.();
+          clearUserContext();
+        }
+        return respuesta;
+      })
+      .catch(() => ESTADO_DE_LA_SESION.NO_SABIDA);
+  }, [hayQuePreguntar, clearAuth]);
 
   return estado.user ?? null;
 };

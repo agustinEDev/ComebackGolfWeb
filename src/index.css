@@ -1073,24 +1073,43 @@ body:has([data-aviso-arriba]) header[data-cabecera] {
 }
 
 /* Las franjas bajo las barras del sistema en la app de Android
-   (`FranjasDelSistema`, 2 dic 2026). Pintan el fondo del tema, que es el de la
-   cabecera de la app (`bg-fondo`): en reposo, la franja de arriba cae sobre su
-   zona segura y no se nota. Una página con otro fondo lo dice con
-   `data-fondo-de-la-pagina` en su contenedor: el 404 (gris, sin cabecera) y las
-   públicas (blanco, que en oscuro no es el fondo), estas solo con la cabecera
-   pública, que es transparente; con la de la app, la de su cabecera.
+   (`FranjasDelSistema`, 2 dic 2026). Cada una con su color, el de lo que tiene
+   debajo: `--franja-arriba` y `--franja-abajo`, por defecto el fondo del tema,
+   que es también el de la cabecera de la app (`bg-fondo`).
+
+   Una página con otro fondo lo dice con `data-fondo-de-la-pagina` en su
+   contenedor: el 404 (gris, sin cabecera) y las públicas (blanco, que en
+   oscuro no es el fondo). Arriba, el blanco solo con la cabecera pública, que
+   es transparente; con la de la app manda la suya, que es la que queda bajo la
+   franja en reposo. Abajo, siempre el de la página.
    La clasificación (gris) NO lo dice: lleva la cabecera de la app encima, y en
-   reposo se vería una banda gris sobre ella, peor que el gris de la página
-   pasando bajo una franja del color de la cabecera al desplazarse */
-.franja-del-sistema {
-  background-color: var(--fondo-de-la-pagina, var(--cbg-fondo));
+   reposo se vería una banda gris sobre ella.
+
+   Lo que pinta su propia zona segura y se mueve con la página (el pie gris de
+   las públicas, el aviso de Términos pendientes, el panel Deep Forest del
+   acceso en una tableta) queda por ENCIMA de las franjas con
+   `data-zona-segura-propia`: al llegar a su sitio, se ve su color y no una
+   banda del fondo (revisión de la PR #121) */
+[data-franja='arriba'] {
+  background-color: var(--franja-arriba, var(--cbg-fondo));
+}
+[data-franja='abajo'] {
+  background-color: var(--franja-abajo, var(--cbg-fondo));
+}
+[data-zona-segura-propia] {
+  position: relative;
+  z-index: 26;
 }
 /* Reglas aparte: un navegador sin `:has()` descarta la lista entera */
+body:has([data-fondo-de-la-pagina='blanco']) {
+  --franja-abajo: var(--color-white);
+}
 body:has([data-fondo-de-la-pagina='blanco']):not(
     :has(header[data-cabecera='app'])
   ) {
-  --fondo-de-la-pagina: var(--color-white);
+  --franja-arriba: var(--color-white);
 }
 body:has([data-fondo-de-la-pagina='gris']) {
-  --fondo-de-la-pagina: var(--color-gray-50);
+  --franja-arriba: var(--color-gray-50);
+  --franja-abajo: var(--color-gray-50);
 }

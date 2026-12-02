@@ -442,6 +442,11 @@ const pideAlBackend = async (miGeneracion) => {
 /** Lo que se sabe ahora mismo, sin tocar la red. */
 export const loQueHaySobreLaSesion = () => instantanea;
 
+/** Si ya hay una consulta (o su reintento) en camino: quien quiera preguntar
+ *  por otro lado espera a su respuesta en vez de abrir otra petición. */
+export const hayUnaConsultaEnVuelo = () =>
+  enVuelo !== null || reintento !== null;
+
 // El reintento del refresco necesita saber quién es esta pestaña (BE #734)
 registraElUsuarioDeLaPestana(() => instantanea.user);
 

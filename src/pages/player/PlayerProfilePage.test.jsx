@@ -214,17 +214,33 @@ describe('PlayerProfilePage', () => {
     });
 
     // LG6: con la letra grande, el texto baja bajo la foto en vez de quedarse
-    // en una columna estrechísima: parte de 8rem, que crece con la letra
-    it('LG6: the text block wraps below the photo when it does not fit', async () => {
+    // en una columna estrechísima: parte de 8rem, que crece con la letra. Y
+    // baja JUNTO con el «···», que sigue a la derecha del nombre (LG7,
+    // revisión de la PR #121: se quedaba solo en otra fila, a la izquierda)
+    it('LG6/LG7: text and menu wrap together below the photo', async () => {
       renderProfile();
 
       const ficha = await screen.findByTestId('player-profile-card');
       expect(ficha.className.split(' ')).toContain('flex-wrap');
-      const texto = screen.getByTestId('player-profile-texto');
-      expect(texto.className.split(' ')).toEqual(
-        expect.arrayContaining(['min-w-0', 'flex-[1_1_8rem]']),
+      const juntos = screen.getByTestId('player-profile-texto-y-menu');
+      expect(juntos.parentElement).toBe(ficha);
+      expect(juntos.className.split(' ')).toEqual(
+        expect.arrayContaining(['flex', 'min-w-0', 'flex-[1_1_8rem]']),
       );
-      expect(texto.className.split(' ')).not.toContain('flex-1');
+      expect(juntos.className.split(' ')).not.toContain('flex-wrap');
+      const texto = screen.getByTestId('player-profile-texto');
+      expect(texto.parentElement).toBe(juntos);
+      expect(texto.className.split(' ')).toEqual(
+        expect.arrayContaining(['min-w-0', 'flex-1']),
+      );
+      // El menú, en el mismo bloque y después del texto
+      const menu = within(juntos).getByRole('button', {
+        name: /playerProfile:menu|more|options/i,
+      });
+      expect(
+        texto.compareDocumentPosition(menu) &
+          globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it('offers a way back to the feed, which the desktop header does not give', async () => {

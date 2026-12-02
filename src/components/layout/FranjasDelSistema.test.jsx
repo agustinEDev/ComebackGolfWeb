@@ -25,12 +25,20 @@ import { esLaAppDeAndroid } from '../../utils/standalone';
  *       lectores de pantalla no las ven
  *   F8  capas: por encima del contenido (z-20), por debajo de la barra de
  *       entregar (30), la navegación inferior (40) y los diálogos (50)
- *   F9  el color: `--fondo-de-la-pagina`, o el fondo del tema (claro y
- *       oscuro); el 404, sin cabecera y en gris, lo cambia
+ *   F9  el color, uno para cada franja (`--franja-arriba`, `--franja-abajo`),
+ *       por defecto el fondo del tema (claro y oscuro); el 404, sin cabecera
+ *       y en gris, cambia los dos
  *   F10 la aplicación las monta
  *   F11 las públicas (fondo blanco, que en oscuro no es el del tema) lo dicen,
- *       y solo cuenta con la cabecera pública: con la de la app, manda la
- *       suya, que es la que queda bajo la franja en reposo
+ *       y arriba solo cuenta con la cabecera pública: con la de la app, manda
+ *       la suya, que es la que queda bajo la franja en reposo. Abajo, siempre
+ *       el de la página (también con sesión: blanco en oscuro es #273328)
+ *   F12 lo que pinta su propia zona segura y se mueve con la página (el pie,
+ *       el aviso de Términos pendientes, el panel Deep Forest del acceso) va
+ *       por encima de las franjas: si no, en reposo quedaba una banda
+ *
+ * (El color de verdad, con `:has()`, se mide en Chromium contra `npm run
+ * preview`: jsdom no lo resuelve.)
  */
 const UA = {
   appAndroid:
@@ -146,14 +154,27 @@ describe('FranjasDelSistema', () => {
     }
   });
 
-  it('F9: su color es el fondo de la página, por defecto el del tema', () => {
-    const css = leer('src/index.css');
+  it('F9: cada franja con su color, por defecto el del tema', () => {
+    conUserAgent(UA.appAndroid);
+    render(<FranjasDelSistema />);
+    expect(screen.getByTestId('franja-de-arriba')).toHaveAttribute(
+      'data-franja',
+      'arriba',
+    );
+    expect(screen.getByTestId('franja-de-abajo')).toHaveAttribute(
+      'data-franja',
+      'abajo',
+    );
 
+    const css = leer('src/index.css');
     expect(css).toMatch(
-      /\.franja-del-sistema\s*\{\s*background-color:\s*var\(--fondo-de-la-pagina,\s*var\(--cbg-fondo\)\);/,
+      /\[data-franja='arriba'\]\s*\{\s*background-color:\s*var\(--franja-arriba,\s*var\(--cbg-fondo\)\);/,
     );
     expect(css).toMatch(
-      /body:has\(\[data-fondo-de-la-pagina='gris'\]\)\s*\{\s*--fondo-de-la-pagina:\s*var\(--color-gray-50\);/,
+      /\[data-franja='abajo'\]\s*\{\s*background-color:\s*var\(--franja-abajo,\s*var\(--cbg-fondo\)\);/,
+    );
+    expect(css).toMatch(
+      /body:has\(\[data-fondo-de-la-pagina='gris'\]\)\s*\{\s*--franja-arriba:\s*var\(--color-gray-50\);\s*--franja-abajo:\s*var\(--color-gray-50\);/,
     );
     expect(leer('src/pages/public/NotFound.jsx')).toContain(
       'data-fondo-de-la-pagina="gris"',
@@ -172,12 +193,35 @@ describe('FranjasDelSistema', () => {
     expect(leer(ruta)).toContain('data-fondo-de-la-pagina="blanco"');
   });
 
-  it('F11: el blanco solo cuenta sin la cabecera de la app', () => {
-    expect(leer('src/index.css')).toMatch(
-      /body:has\(\[data-fondo-de-la-pagina='blanco'\]\):not\(\s*:has\(header\[data-cabecera='app'\]\)\s*\)\s*\{\s*--fondo-de-la-pagina:\s*var\(--color-white\);/,
+  it('F11: arriba, el blanco solo sin la cabecera de la app; abajo, siempre', () => {
+    const css = leer('src/index.css');
+    expect(css).toMatch(
+      /body:has\(\[data-fondo-de-la-pagina='blanco'\]\):not\(\s*:has\(header\[data-cabecera='app'\]\)\s*\)\s*\{\s*--franja-arriba:\s*var\(--color-white\);\s*\}/,
+    );
+    expect(css).toMatch(
+      /body:has\(\[data-fondo-de-la-pagina='blanco'\]\)\s*\{\s*--franja-abajo:\s*var\(--color-white\);\s*\}/,
     );
     expect(leer('src/components/layout/HeaderAuth.jsx')).toContain(
       'data-cabecera="app"',
+    );
+  });
+
+  it('F12: lo que pinta su propia zona segura va por encima de las franjas', () => {
+    expect(leer('src/index.css')).toMatch(
+      /\[data-zona-segura-propia\]\s*\{\s*position:\s*relative;\s*z-index:\s*26;/,
+    );
+    for (const ruta of [
+      'src/components/layout/Footer.jsx',
+      'src/components/ui/AvisoTerminosPendientes.jsx',
+      'src/components/auth/MarcoDeAcceso.jsx',
+    ]) {
+      expect(leer(ruta)).toContain('data-zona-segura-propia');
+    }
+    // 26, justo encima de la franja (25) y por debajo de lo demás
+    conUserAgent(UA.appAndroid);
+    render(<FranjasDelSistema />);
+    expect(screen.getByTestId('franja-de-arriba').className).toContain(
+      'z-[25]',
     );
   });
 

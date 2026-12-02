@@ -114,6 +114,8 @@ export const SettingsControlRow = ({
         )}
       </span>
     </span>
-    <div className="ml-auto shrink-0">{children}</div>
+    {/* Sin control no se pinta: un hueco vacío ocupaba su `gap` y podía
+        bajar solo a otra fila (revisión de la PR #121) */}
+    {children ? <div className="ml-auto shrink-0">{children}</div> : null}
   </div>
 );

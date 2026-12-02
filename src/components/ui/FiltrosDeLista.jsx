@@ -7,7 +7,8 @@ import { AL_PASAR, ELEGIDO } from './clasesDeComportamiento';
  *
  * La letra es pequeña (11 px, en rem para que crezca con la del móvil) y el
  * margen poco: con la letra de Android al 145 %, las tres caben a partes iguales
- * en un móvil de 360 px. Con 14 px se pisaban (2 dic 2026).
+ * en un móvil de 360 px. Con 14 px se pisaban (2 dic 2026). Solo en el móvil:
+ * desde `sm` hay sitio y vuelven los 14 px de siempre (revisión de la PR #121).
  *
  * Y si aun así no caben (la Montserrat de verdad es más ancha que en las
  * pruebas: «Finalizados» se salía de su cápsula en Chrome), la última baja a
@@ -43,7 +44,7 @@ const FiltrosDeLista = ({
           type="button"
           aria-pressed={elegido}
           onClick={() => alCambiar(opcion.valor)}
-          className={`min-h-[44px] min-w-fit flex-1 whitespace-nowrap rounded-full px-1 text-[0.6875rem] font-semibold tracking-tight transition-colors ${
+          className={`min-h-[44px] min-w-fit flex-1 whitespace-nowrap rounded-full px-1 text-[0.6875rem] font-semibold tracking-tight transition-colors sm:px-2 sm:text-sm sm:tracking-normal ${
             elegido ? ELEGIDO : `border border-borde text-tinta ${AL_PASAR}`
           }`}
         >

@@ -13,9 +13,10 @@ import FiltrosDeLista from './FiltrosDeLista';
  *       su parte, la cápsula no se estrecha por debajo de él y la última baja
  *       a una segunda fila (envuelve, no desborda). Cada una, 44 px de alto
  *       (2 dic 2026: «Finalizados» se salía con la Montserrat de verdad)
- *   L5  letra de 11 px (en rem: crece con la del móvil), poco margen y algo
- *       más juntas: con la letra de Android al 145 %, «Finalizados» cabe en
- *       un móvil de 360 px (2 dic 2026, muestra elegida por Agustín)
+ *   L5  en el móvil, letra de 11 px (en rem: crece con la del móvil), poco
+ *       margen y algo más juntas: con la letra de Android al 145 %,
+ *       «Finalizados» cabe en un móvil de 360 px (2 dic 2026, muestra elegida
+ *       por Agustín). Desde `sm`, como antes: 14 px, `px-2`, sin apretar
  */
 const OPCIONES = [
   { valor: 'A', texto: 'Activos' },
@@ -93,14 +94,22 @@ describe('FiltrosDeLista', () => {
     }
   });
 
-  it('L5: letra de 11 px en rem, poco margen y algo más junta', () => {
+  it('L5: en el móvil, 11 px en rem, poco margen y algo más junta; desde sm, como antes', () => {
     pinta('A');
 
     for (const boton of screen.getAllByRole('button')) {
       const clases = boton.className.split(' ');
       expect(clases).toEqual(
-        expect.arrayContaining(['text-[0.6875rem]', 'px-1', 'tracking-tight']),
+        expect.arrayContaining([
+          'text-[0.6875rem]',
+          'px-1',
+          'tracking-tight',
+          'sm:text-sm',
+          'sm:px-2',
+          'sm:tracking-normal',
+        ]),
       );
+      // Sin variante, solo lo del móvil
       expect(clases).not.toContain('text-sm');
       expect(clases).not.toContain('px-2');
     }

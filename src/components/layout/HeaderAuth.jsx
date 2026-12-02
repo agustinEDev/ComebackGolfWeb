@@ -6,7 +6,7 @@ import { useLogout } from '../../hooks/useLogout';
 import { resolveScreen } from './screenTitles';
 import { useGoBack } from '../../hooks/useGoBack';
 import LanguageSwitcher from '../ui/LanguageSwitcher';
-import { Wordmark } from '../ui/BrandMark';
+import BrandMark, { Wordmark } from '../ui/BrandMark';
 import InsigniaDeNovedades from '../feed/InsigniaDeNovedades';
 import { useNovedadesDeActividad } from '../../hooks/useNovedadesDeActividad';
 import { inicioSinSesion } from '../../utils/standalone';
@@ -42,6 +42,9 @@ const NAVEGACION = [
  *   flecha de volver pero no pinta el título: el `<h1>` es de la página.
  * @param {import('react').ReactNode} [acciones] - Lo que va a la derecha de la
  *   cabecera: el conmutador de tema en Inicio, el «+» en Torneos.
+ * @param {boolean} [soloMonograma] - El monograma en lugar del nombre: la página
+ *   ya enseña el logo grande (la portada, con sesión). Un solo logo por vista
+ *   (Agustín, 25 nov 2026); revisión de la PR #121.
  */
 const HeaderAuth = ({
   user,
@@ -51,6 +54,7 @@ const HeaderAuth = ({
   marca = false,
   tituloEnLaPagina = false,
   acciones,
+  soloMonograma = false,
 }) => {
   const { t } = useTranslation('common');
   const navigate = useNavigate();
@@ -194,11 +198,15 @@ const HeaderAuth = ({
               {/* En una línea y a 50 px: Agustín lo eligió entre 38, 44, 50 y 56
                 viéndolos en el móvil. En pantallas de menos de 360 px, a 42,
                 para que quepa con la flecha y la acción */}
-              <Wordmark
-                forma="linea"
-                className="h-[42px] w-auto min-[360px]:h-[50px]"
-                title={t('brandMarkAlt')}
-              />
+              {soloMonograma ? (
+                <BrandMark className="h-10 w-auto" title={t('brandMarkAlt')} />
+              ) : (
+                <Wordmark
+                  forma="linea"
+                  className="h-[42px] w-auto min-[360px]:h-[50px]"
+                  title={t('brandMarkAlt')}
+                />
+              )}
             </Link>
           </div>
           {acciones}
@@ -213,11 +221,15 @@ const HeaderAuth = ({
           data-testid="marca-en-ancho"
           className="hidden min-w-0 md:flex items-center transition-opacity hover:opacity-80"
         >
-          <Wordmark
-            forma="linea"
-            className="h-9 w-auto"
-            title={t('brandMarkAlt')}
-          />
+          {soloMonograma ? (
+            <BrandMark className="h-12 w-auto" title={t('brandMarkAlt')} />
+          ) : (
+            <Wordmark
+              forma="linea"
+              className="h-9 w-auto"
+              title={t('brandMarkAlt')}
+            />
+          )}
         </Link>
 
         {novedades > 0 && (

@@ -32,6 +32,10 @@ const renderHeader = (ruta = '/', props = {}) =>
  *   M3  desde lg     | en la barra completa          | monograma + nombre
  *   M4  el menú      | al pulsar una acción se cierra; sigue siendo el botón
  *                    | con su nombre accesible de siempre
+ *   M5  el botón     | dice si está abierto (`aria-expanded`) y qué abre
+ *                    | (`aria-controls`, el id del menú)
+ *   M6  Escape       | cierra el menú y devuelve el foco al botón
+ *                    | (revisión de la PR #121)
  */
 describe('Header', () => {
   it('L3: en la portada el idioma sigue en la barra', () => {
@@ -94,6 +98,46 @@ describe('Header', () => {
     expect(
       screen.getByTestId('acciones-en-el-menu').className.split(' '),
     ).toContain('md:hidden');
+  });
+
+  it('M5: el botón dice si está abierto y qué abre', () => {
+    renderHeader();
+    const boton = screen.getByRole('button', { name: 'header.toggleMenu' });
+
+    expect(boton).toHaveAttribute('aria-expanded', 'false');
+    expect(boton).not.toHaveAttribute('aria-controls');
+
+    fireEvent.click(boton);
+
+    expect(boton).toHaveAttribute('aria-expanded', 'true');
+    expect(boton.getAttribute('aria-controls')).toBe(
+      screen.getByTestId('mobile-menu').id,
+    );
+  });
+
+  it('M6: Escape cierra el menú y el foco vuelve al botón', () => {
+    renderHeader();
+    const boton = screen.getByRole('button', { name: 'header.toggleMenu' });
+    fireEvent.click(boton);
+    const registrarse = within(screen.getByTestId('mobile-menu')).getByText(
+      'header.register',
+    );
+    registrarse.focus();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(screen.queryByTestId('mobile-menu')).not.toBeInTheDocument();
+    expect(boton).toHaveFocus();
+    expect(boton).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('M6b: otra tecla no lo cierra', () => {
+    renderHeader();
+    fireEvent.click(screen.getByRole('button', { name: 'header.toggleMenu' }));
+
+    fireEvent.keyDown(document, { key: 'Enter' });
+
+    expect(screen.getByTestId('mobile-menu')).toBeInTheDocument();
   });
 
   it('M4: pulsar una acción del menú lo cierra', () => {

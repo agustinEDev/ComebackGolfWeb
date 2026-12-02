@@ -21,10 +21,36 @@ import { resolve } from 'node:path';
  *       |                    | que no   |                       | nada
  *   S7  `localStorage` lanza | —        | la pública            | no
  *   S8  las páginas públicas que llevaban la pública usan esta
+ *
+ * Revisión de la PR #121:
+ *
+ *   S9   montar otra vez en la misma carga tras un «no» | no vuelve a preguntar
+ *   S10  con una consulta de la sesión ya en camino     | no abre otra: espera
+ *   S11  el dispositivo está revocado                   | limpia lo de la
+ *        |                                              | cuenta y Sentry; con
+ *        |                                              | la sesión caducada, no
+ *   S12  `soloMonograma` llega a las DOS cabeceras: con sesión, la de la app
+ *        tampoco repite el logo de la portada (uno por vista)
  */
 const estadoDeLaSesion = vi.hoisted(() => vi.fn());
 vi.mock('../../services/sesionEnPaginaPublica', () => ({
+  ESTADO_DE_LA_SESION: {
+    CONFIRMADA: 'confirmada',
+    MUERTA: 'muerta',
+    REVOCADA: 'revocada',
+    NO_SABIDA: 'no-sabida',
+  },
   estadoDeLaSesion: (...a) => estadoDeLaSesion(...a),
+}));
+// Para S10: si hay una consulta en camino lo decide la prueba
+const enVuelo = vi.hoisted(() => ({ ahora: false }));
+vi.mock('../../services/sesionCompartida', async (original) => ({
+  ...(await original()),
+  hayUnaConsultaEnVuelo: () => enVuelo.ahora,
+}));
+const clearUserContext = vi.hoisted(() => vi.fn());
+vi.mock('../../utils/sentryHelpers', () => ({
+  clearUserContext: () => clearUserContext(),
 }));
 vi.mock('./Header', () => ({
   default: ({ soloMonograma }) => (
@@ -35,8 +61,12 @@ vi.mock('./Header', () => ({
   ),
 }));
 vi.mock('./HeaderAuth', () => ({
-  default: ({ user }) => (
-    <header data-testid="cabecera-de-la-app" data-usuario={user.id} />
+  default: ({ user, soloMonograma }) => (
+    <header
+      data-testid="cabecera-de-la-app"
+      data-usuario={user.id}
+      data-solo-monograma={String(soloMonograma)}
+    />
   ),
 }));
 
@@ -44,6 +74,9 @@ const { anotaLaSesion, reiniciaLaSesionCompartida, olvidaLaSesion } =
   await import('../../services/sesionCompartida');
 const { default: CabeceraDePaginaPublica } =
   await import('./CabeceraDePaginaPublica');
+const { olvidaLaPreguntaDeEstaCarga } =
+  await import('../../hooks/useSesionEnPaginaPublica');
+const { default: AuthContext } = await import('../../contexts/AuthContext.jsx');
 
 const USUARIO = { id: 'u-1', first_name: 'Ana', last_name: 'Alba' };
 
@@ -60,6 +93,9 @@ const conGuardado = (valor) => {
 describe('CabeceraDePaginaPublica', () => {
   beforeEach(() => {
     reiniciaLaSesionCompartida();
+    olvidaLaPreguntaDeEstaCarga();
+    enVuelo.ahora = false;
+    clearUserContext.mockReset();
     estadoDeLaSesion.mockReset();
     estadoDeLaSesion.mockResolvedValue('no-sabida');
   });
@@ -177,5 +213,86 @@ describe('CabeceraDePaginaPublica', () => {
 
     expect(fuente).toContain('<CabeceraDePaginaPublica');
     expect(fuente).not.toMatch(/<Header\b/);
+  });
+
+  it('S9: tras un «no», montar otra vez en la misma carga no vuelve a preguntar', async () => {
+    conGuardado('{"id":"u-1"}');
+    estadoDeLaSesion.mockResolvedValue('muerta');
+
+    const primera = render(<CabeceraDePaginaPublica />);
+    await act(async () => {});
+    primera.unmount();
+    render(<CabeceraDePaginaPublica />);
+    await act(async () => {});
+
+    expect(estadoDeLaSesion).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('cabecera-publica')).toBeInTheDocument();
+  });
+
+  it('S9b: dos a la vez en la misma carga comparten la pregunta', async () => {
+    conGuardado('{"id":"u-1"}');
+
+    render(
+      <>
+        <CabeceraDePaginaPublica />
+        <CabeceraDePaginaPublica />
+      </>,
+    );
+    await act(async () => {});
+
+    expect(estadoDeLaSesion).toHaveBeenCalledTimes(1);
+  });
+
+  it('S10: con una consulta de la sesión ya en camino, no abre otra', async () => {
+    conGuardado('{"id":"u-1"}');
+    enVuelo.ahora = true;
+
+    render(<CabeceraDePaginaPublica />);
+    await act(async () => {});
+
+    expect(estadoDeLaSesion).not.toHaveBeenCalled();
+    // Y cuando esa contesta, la suscripción repinta
+    await act(async () => {
+      anotaLaSesion(USUARIO);
+    });
+    expect(screen.getByTestId('cabecera-de-la-app')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['revocada', 1],
+    ['muerta', 0],
+    ['no-sabida', 0],
+  ])(
+    'S11: si responde «%s», limpia lo de la cuenta %i veces',
+    async (respuesta, veces) => {
+      conGuardado('{"id":"u-1"}');
+      estadoDeLaSesion.mockResolvedValue(respuesta);
+      const clearAuth = vi.fn();
+
+      render(
+        <AuthContext.Provider value={{ clearAuth }}>
+          <CabeceraDePaginaPublica />
+        </AuthContext.Provider>,
+      );
+      await act(async () => {});
+
+      expect(clearAuth).toHaveBeenCalledTimes(veces);
+      expect(clearUserContext).toHaveBeenCalledTimes(veces);
+    },
+  );
+
+  it.each([
+    [true, 'con sesión'],
+    [false, 'sin sesión'],
+  ])('S12: `soloMonograma` llega a la cabecera (%s · %s)', (conSesion) => {
+    conGuardado(conSesion ? '{"id":"u-1"}' : null);
+    if (conSesion) anotaLaSesion(USUARIO);
+
+    render(<CabeceraDePaginaPublica soloMonograma />);
+
+    const cabecera = screen.getByTestId(
+      conSesion ? 'cabecera-de-la-app' : 'cabecera-publica',
+    );
+    expect(cabecera).toHaveAttribute('data-solo-monograma', 'true');
   });
 });

@@ -36,6 +36,7 @@ vi.mock('react-i18next', () => ({
  *        |                             | página                     |
  *   K5   perfil: fila «Idioma»       | el selector la empujaba    | el control baja a la
  *        |                             |                            | derecha; etiqueta de 10rem
+ *   K5b  fila sin control            | un hueco vacío con su gap  | sin control, sin hueco
  *   K6   panel: «Hándicap»           | no cabía en su tercio      | guion y menos margen
  *   K7   editar perfil: «Vincular    | 22 px de scroll lateral    | la fila envuelve, el botón
  *        | Google»                     |                            | baja a la derecha
@@ -137,6 +138,14 @@ describe('letra grande: nada se sale', () => {
     expect(
       clases(screen.getByRole('button', { name: 'ES' }).parentElement),
     ).toEqual(expect.arrayContaining(['ml-auto', 'shrink-0']));
+  });
+
+  it('K5b: sin control, no pinta su hueco', () => {
+    render(<SettingsControlRow label="Solo texto" />);
+
+    const fila = screen.getByTestId('fila-con-control');
+    expect(fila.children).toHaveLength(1);
+    expect(fila.querySelector('.ml-auto')).toBeNull();
   });
 
   it('K6: la etiqueta de las cifras del panel se parte con guion', () => {

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../ui/LanguageSwitcher';
@@ -19,6 +19,8 @@ const Header = ({ soloMonograma = false }) => {
   const isLandingPage = location.pathname === '/';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef(null);
+  const botonDelMenuRef = useRef(null);
+  const idDelMenu = useId();
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -35,12 +37,23 @@ const Header = ({ soloMonograma = false }) => {
       }
     };
 
+    // Con Escape se cierra y el foco vuelve al botón: si estaba dentro, al
+    // desaparecer el menú caería al body (revisión de la PR #121, ahora que
+    // el menú lleva «Registrarse» y «Entrar» en el móvil)
+    const handleEscape = (event) => {
+      if (event.key !== 'Escape') return;
+      setIsMobileMenuOpen(false);
+      botonDelMenuRef.current?.focus();
+    };
+
     if (isMobileMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
     };
   }, [isMobileMenuOpen]);
 
@@ -144,7 +157,11 @@ const Header = ({ soloMonograma = false }) => {
       {/* Mobile Menu Button */}
       <div className="lg:hidden relative" ref={mobileMenuRef}>
         <button
+          ref={botonDelMenuRef}
+          type="button"
           onClick={toggleMobileMenu}
+          aria-expanded={isMobileMenuOpen}
+          aria-controls={isMobileMenuOpen ? idDelMenu : undefined}
           className="flex items-center justify-center w-10 h-10 rounded-lg hover:bg-gray-100 transition-colors"
           aria-label={t('header.toggleMenu')}
         >
@@ -168,6 +185,7 @@ const Header = ({ soloMonograma = false }) => {
         {/* Mobile Dropdown Menu */}
         {isMobileMenuOpen && (
           <div
+            id={idDelMenu}
             data-testid="mobile-menu"
             className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50"
           >

@@ -9,7 +9,8 @@ import { useSesionEnPaginaPublica } from '../../hooks/useSesionEnPaginaPublica';
  * 2026, en el móvil: los textos legales abiertos desde Ajustes salían con
  * ellos). De dónde sale la sesión, en `useSesionEnPaginaPublica`.
  *
- * @param {boolean} [soloMonograma] - Para la pública: ver `Header`
+ * @param {boolean} [soloMonograma] - La página ya lleva el logo grande (la
+ *   portada): las dos cabeceras se quedan con el monograma. Ver `Header`
  * @param {boolean} [preguntar] - Ver `useSesionEnPaginaPublica`
  */
 const CabeceraDePaginaPublica = ({
@@ -19,7 +20,7 @@ const CabeceraDePaginaPublica = ({
   const user = useSesionEnPaginaPublica({ preguntar });
 
   return user ? (
-    <HeaderAuth user={user} />
+    <HeaderAuth user={user} soloMonograma={soloMonograma} />
   ) : (
     <Header soloMonograma={soloMonograma} />
   );
