@@ -53,6 +53,38 @@ setting it. The CSP must allow the Sentry ingest host in `connect-src` (see
 **The variable changed but the behaviour did not.** It is read at build time: deploy again. Returning users
 may keep the previous version until the service worker updates.
 
+## Files for the store apps (`/.well-known/`)
+
+`public/.well-known/` holds two files that the store apps depend on, guarded by
+`.github/scripts/test_endurecimiento.py`:
+
+- `assetlinks.json` — Android verifies the App Link of Google's return
+  (`/auth/google/app-callback`) against it. Its extension gives it the right type.
+- `apple-app-site-association` — iOS needs it (`webcredentials`) for the Google sign-in session to
+  return to the app. It has **no extension**, so each Static Site that serves `www.comebackgolf.com`
+  needs a header rule: **Settings → Headers → Add rule**, path
+  `/.well-known/apple-app-site-association`, name `Content-Type`, value `application/json`. The Kind
+  gets the same from `nginx.conf`.
+
+Check both after a deploy (no redirect, JSON):
+
+```bash
+curl -sI https://www.comebackgolf.com/.well-known/assetlinks.json | grep -i content-type
+curl -sI https://www.comebackgolf.com/.well-known/apple-app-site-association | grep -i content-type
+```
+
+Apple and Google fetch these files from their own servers, through Cloudflare: make sure no bot or country
+rule challenges `/.well-known/*`, and check with their own tools, not only from your machine:
+
+```bash
+curl -s https://app-site-association.cdn-apple.com/a/v1/www.comebackgolf.com   # what Apple's CDN holds
+adb shell pm get-app-links com.comebackgolf.app                                 # Android: «verified»
+```
+
+Once both files are live, add them to `.github/scripts/cabeceras_de_produccion.json` with the exact
+`content-type` production returns, so the daily check keeps watching them (not before: it would fail every
+day until the release).
+
 ## References
 
 - [Render: environment variables](https://render.com/docs/environment-variables)
