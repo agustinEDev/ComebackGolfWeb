@@ -260,21 +260,22 @@ describe('Política de Privacidad', () => {
   // pasa a llamarse Comeback Golf) y el 27 nov 2026 (contacto hola@).
   // Privacidad y Aviso legal, el 1 dic 2026: la RFEG también se consulta al
   // registrarse y al entrar. Y el mismo día Privacidad y Términos: la cuenta se
-  // elimina desde la aplicación y a un jugador se le denuncia desde su perfil
+  // elimina desde la aplicación y a un jugador se le denuncia desde su perfil. Y el 2 dic 2026,
+  // Privacidad y Términos: eliminar la cuenta la anonimiza, salvo con algo en juego
   it.each([
     [
       'es',
       es,
-      '1 de diciembre de 2026',
-      '1 de diciembre de 2026',
+      '2 de diciembre de 2026',
+      '2 de diciembre de 2026',
       '16 de noviembre de 2026',
       '1 de diciembre de 2026',
     ],
     [
       'en',
       en,
-      '1 December 2026',
-      '1 December 2026',
+      '2 December 2026',
+      '2 December 2026',
       '16 November 2026',
       '1 December 2026',
     ],
