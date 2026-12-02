@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.99.1] - 2026-12-02
+
+### Fixed
+
+- **Android's large system font no longer breaks the app.** Inside the Android app the WebView
+  follows the phone's font size; with it large (130–145 %), text overflowed or pushed the page
+  sideways. Now nothing scrolls sideways on any screen at 360 px with the font at 145 %: the
+  tournament filters drop to 11 px on mobile and wrap as a last resort, names and labels break
+  between words (hyphenating where needed), the profile stats cards stack, and the settings
+  rows, the competition detail, the friends tabs, the Google row of «Editar perfil», the
+  tournament cards and the legal pages wrap instead of overflowing. The empty-state button now
+  reads «Crear tu primera competición».
+- **Scrolled text no longer shows through the Android bars.** Inside the Android app, two fixed
+  strips in the page background cover the status bar and the navigation bar; banners that paint
+  their own safe area keep their colour at rest.
+- **Public pages with a session show the app header**, without «Registrarse» and «Entrar»; the
+  session is checked once per page load and a late answer can never bring back a previous
+  account. Without a session, the mobile header shows the logotype on one line and moves
+  «Registrarse» and «Entrar» into the ☰ menu, which now reports whether it is open and closes
+  with Escape. The landing keeps a single logo with or without a session.
+
 ## [2.99.0] - 2026-12-02
 
 ### Added
