@@ -62,9 +62,10 @@ const MarcoDeAcceso = ({
           // logo y los iconos en lima y el texto en arena. El foco, en lima: en
           // claro es Forest y sobre el panel no se veía
           data-paleta="propia"
-          // En una tableta Android, por encima de las franjas de las barras
-          // del sistema: su Deep Forest llega a los bordes
-          data-zona-segura-propia
+          // En una tableta Android, sus bandas de las barras del sistema por
+          // encima de las franjas: su Deep Forest llega a los bordes
+          data-zona-segura-arriba
+          data-zona-segura-abajo
           className="hidden lg:flex lg:w-1/2 relative bg-forest overflow-hidden [--cbg-foco:var(--cbg-lime)]"
         >
           {/* El sello CG, grande y tenue, de marca de agua: decorativo */}

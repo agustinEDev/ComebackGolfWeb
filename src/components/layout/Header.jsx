@@ -37,25 +37,25 @@ const Header = ({ soloMonograma = false }) => {
       }
     };
 
-    // Con Escape se cierra y el foco vuelve al botón: si estaba dentro, al
-    // desaparecer el menú caería al body (revisión de la PR #121, ahora que
-    // el menú lleva «Registrarse» y «Entrar» en el móvil)
-    const handleEscape = (event) => {
-      if (event.key !== 'Escape') return;
-      setIsMobileMenuOpen(false);
-      botonDelMenuRef.current?.focus();
-    };
-
     if (isMobileMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('keydown', handleEscape);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
     };
   }, [isMobileMenuOpen]);
+
+  // Escape cierra el menú, pero solo con el foco en él o en su botón: el
+  // manejador va en su envoltorio y no en `document`, para no robar el Escape a
+  // otros componentes (revisión de la PR #121). Si llega aquí, el foco está en
+  // el botón o DENTRO del menú, que al desaparecer lo dejaría caer al body: en
+  // los dos casos acaba en el botón
+  const alPulsarUnaTecla = (event) => {
+    if (event.key !== 'Escape' || !isMobileMenuOpen) return;
+    setIsMobileMenuOpen(false);
+    botonDelMenuRef.current?.focus();
+  };
 
   return (
     <header
@@ -155,7 +155,11 @@ const Header = ({ soloMonograma = false }) => {
       </div>
 
       {/* Mobile Menu Button */}
-      <div className="lg:hidden relative" ref={mobileMenuRef}>
+      <div
+        className="lg:hidden relative"
+        ref={mobileMenuRef}
+        onKeyDown={alPulsarUnaTecla}
+      >
         <button
           ref={botonDelMenuRef}
           type="button"

@@ -16,7 +16,7 @@
  * #938). Se pregunta siempre; solo se pulsa a petición.
  */
 
-import { anotaLaSesion } from './sesionCompartida';
+import { reservaLaAnotacion } from './sesionCompartida';
 import { preguntaLaSesionSinInterceptor } from './sondaDeSesion';
 
 /** Más allá de esto se da por no sabido: quien pulsa no se queda esperando. */
@@ -42,6 +42,11 @@ export const ESTADO_DE_LA_SESION = Object.freeze({
  *   lo decide quien llama; en la duda, a la portada.
  */
 export const estadoDeLaSesion = async () => {
+  // Antes de preguntar: si mientras tanto se cierra la sesión o se entra con
+  // otra cuenta, la respuesta ya no vale para nada —ni para anotarla, ni para
+  // limpiar por un «revocado» que era de la cuenta de antes— (CodeRabbit, PR
+  // #121)
+  const reserva = reservaLaAnotacion();
   const corte = new AbortController();
   let vencido = false;
   let temporizador;
@@ -57,15 +62,19 @@ export const estadoDeLaSesion = async () => {
   const pregunta = async () => {
     try {
       const resultado = await preguntaLaSesionSinInterceptor(corte.signal);
-      // Tarde no manda: la página ya se fue a la portada
-      if (vencido) return ESTADO_DE_LA_SESION.NO_SABIDA;
+      // Tarde no manda: la página ya se fue a la portada, o la sesión cambió
+      if (vencido || !reserva.sigueVigente()) {
+        return ESTADO_DE_LA_SESION.NO_SABIDA;
+      }
 
       if (resultado.estado === 'revocada') return ESTADO_DE_LA_SESION.REVOCADA;
       if (resultado.estado === 'rechazada') return ESTADO_DE_LA_SESION.MUERTA;
       if (resultado.estado !== 'ok') return ESTADO_DE_LA_SESION.NO_SABIDA;
 
       // Ya se ha preguntado: el panel no tiene por qué volver a hacerlo
-      anotaLaSesion(resultado.usuario);
+      if (!reserva.anota(resultado.usuario)) {
+        return ESTADO_DE_LA_SESION.NO_SABIDA;
+      }
       return ESTADO_DE_LA_SESION.CONFIRMADA;
     } finally {
       clearTimeout(temporizador);

@@ -15,9 +15,20 @@ vi.mock('../../infrastructure/http/tokenRefreshInterceptor', () => ({
   fetchWithTokenRefresh: vi.fn(),
 }));
 
-vi.mock('../../services/sesionCompartida', () => ({
-  anotaLaSesion: vi.fn(),
-}));
+// La reserva vigente anota con `anotaLaSesion`: así se sigue viendo qué se anotó
+vi.mock('../../services/sesionCompartida', () => {
+  const anotaLaSesion = vi.fn();
+  return {
+    anotaLaSesion,
+    reservaLaAnotacion: () => ({
+      sigueVigente: () => true,
+      anota: (usuario) => {
+        anotaLaSesion(usuario);
+        return true;
+      },
+    }),
+  };
+});
 
 vi.mock('../../utils/sentryHelpers', () => ({
   clearUserContext: vi.fn(),

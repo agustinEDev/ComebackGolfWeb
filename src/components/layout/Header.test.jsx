@@ -34,8 +34,12 @@ const renderHeader = (ruta = '/', props = {}) =>
  *                    | con su nombre accesible de siempre
  *   M5  el botón     | dice si está abierto (`aria-expanded`) y qué abre
  *                    | (`aria-controls`, el id del menú)
- *   M6  Escape       | cierra el menú y devuelve el foco al botón
- *                    | (revisión de la PR #121)
+ *   M6  Escape con el foco DENTRO del menú | lo cierra y el foco vuelve
+ *                    | al botón (revisión de la PR #121)
+ *   M6c Escape con el foco en el botón | lo cierra; el foco sigue ahí
+ *   M6d Escape con el foco FUERA (en otro componente) | no lo toca: el
+ *                    | manejador va en el envoltorio, no en `document`
+ *                    | (CodeRabbit, PR #121)
  */
 describe('Header', () => {
   it('L3: en la portada el idioma sigue en la barra', () => {
@@ -124,7 +128,7 @@ describe('Header', () => {
     );
     registrarse.focus();
 
-    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(registrarse, { key: 'Escape' });
 
     expect(screen.queryByTestId('mobile-menu')).not.toBeInTheDocument();
     expect(boton).toHaveFocus();
@@ -133,11 +137,42 @@ describe('Header', () => {
 
   it('M6b: otra tecla no lo cierra', () => {
     renderHeader();
-    fireEvent.click(screen.getByRole('button', { name: 'header.toggleMenu' }));
+    const boton = screen.getByRole('button', { name: 'header.toggleMenu' });
+    fireEvent.click(boton);
 
-    fireEvent.keyDown(document, { key: 'Enter' });
+    fireEvent.keyDown(boton, { key: 'Enter' });
 
     expect(screen.getByTestId('mobile-menu')).toBeInTheDocument();
+  });
+
+  it('M6c: con el foco en el botón, Escape lo cierra y el foco se queda', () => {
+    renderHeader();
+    const boton = screen.getByRole('button', { name: 'header.toggleMenu' });
+    fireEvent.click(boton);
+    boton.focus();
+
+    fireEvent.keyDown(boton, { key: 'Escape' });
+
+    expect(screen.queryByTestId('mobile-menu')).not.toBeInTheDocument();
+    expect(boton).toHaveFocus();
+  });
+
+  it('M6d: un Escape de otro componente no lo cierra ni mueve el foco', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Header />
+        <input aria-label="otro" />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'header.toggleMenu' }));
+    const otro = screen.getByLabelText('otro');
+    otro.focus();
+
+    fireEvent.keyDown(otro, { key: 'Escape' });
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(screen.getByTestId('mobile-menu')).toBeInTheDocument();
+    expect(otro).toHaveFocus();
   });
 
   it('M4: pulsar una acción del menú lo cierra', () => {

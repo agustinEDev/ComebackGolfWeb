@@ -1085,20 +1085,42 @@ body:has([data-aviso-arriba]) header[data-cabecera] {
    La clasificación (gris) NO lo dice: lleva la cabecera de la app encima, y en
    reposo se vería una banda gris sobre ella.
 
-   Lo que pinta su propia zona segura y se mueve con la página (el pie gris de
-   las públicas, el aviso de Términos pendientes, el panel Deep Forest del
-   acceso en una tableta) queda por ENCIMA de las franjas con
-   `data-zona-segura-propia`: al llegar a su sitio, se ve su color y no una
-   banda del fondo (revisión de la PR #121) */
+   Lo que pinta su propia zona segura y se mueve con la página (el aviso de
+   Términos pendientes, arriba; el pie gris de las públicas, abajo; el panel
+   Deep Forest del acceso en una tableta) pone SOLO esa banda por encima de la
+   franja, con `data-zona-segura-arriba` / `data-zona-segura-abajo`: un
+   pseudo-elemento de su color, del alto de la zona, a z-index 26. En reposo se
+   ve su color y no una banda del fondo; al desplazarse, su texto pasa por
+   debajo de la franja como todo lo demás (CodeRabbit, PR #121: con el bloque
+   entero encima, el texto del aviso seguía viéndose bajo la barra de estado).
+   El elemento no crea contexto de apilado (sin z-index), así que el 26 del
+   pseudo-elemento cuenta contra el 25 de las franjas */
 [data-franja='arriba'] {
   background-color: var(--franja-arriba, var(--cbg-fondo));
 }
 [data-franja='abajo'] {
   background-color: var(--franja-abajo, var(--cbg-fondo));
 }
-[data-zona-segura-propia] {
+[data-zona-segura-arriba],
+[data-zona-segura-abajo] {
   position: relative;
+}
+[data-zona-segura-arriba]::before,
+[data-zona-segura-abajo]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
   z-index: 26;
+  pointer-events: none;
+  background-color: inherit;
+}
+[data-zona-segura-arriba]::before {
+  top: 0;
+  height: env(safe-area-inset-top, 0px);
+}
+[data-zona-segura-abajo]::after {
+  bottom: 0;
+  height: env(safe-area-inset-bottom, 0px);
 }
 /* Reglas aparte: un navegador sin `:has()` descarta la lista entera */
 body:has([data-fondo-de-la-pagina='blanco']) {

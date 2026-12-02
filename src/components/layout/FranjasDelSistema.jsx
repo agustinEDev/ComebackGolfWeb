@@ -13,8 +13,8 @@ const FRANJA = 'franja-del-sistema pointer-events-none fixed inset-x-0 z-[25]';
  * El color, uno para cada una (`--franja-arriba`, `--franja-abajo`, en
  * `index.css`): el fondo del tema, o el de la página si lo cambia —se marca con
  * `data-fondo-de-la-pagina`—. Lo que pinta su propia zona segura y se mueve con
- * la página (el pie, el aviso de Términos) se pone encima con
- * `data-zona-segura-propia`. Por
+ * la página (el pie, el aviso de Términos) pone encima SOLO esa banda, con
+ * `data-zona-segura-arriba` / `data-zona-segura-abajo`. Por
  * encima del contenido (los `z-10` y `z-20` de dentro de las páginas) y por
  * debajo de lo que ya pinta su propia zona segura: la barra de entregar la
  * tarjeta (30), la navegación inferior (40), los diálogos y el aviso sin

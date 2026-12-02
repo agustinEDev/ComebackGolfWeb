@@ -510,6 +510,32 @@ export const consultaLaSesion = ({ forzar = false } = {}) => {
 };
 
 /**
+ * Para quien pregunta por la sesión por su lado (la sonda sin interceptor de
+ * las páginas públicas) y quiere anotar la respuesta cuando llegue: se reserva
+ * ANTES de preguntar y devuelve con qué anotarla. Si entre tanto se cerró la
+ * sesión, se entró con otra cuenta o alguien la anotó, la respuesta llega tarde
+ * y no se escribe: si no, devolvería la cuenta de antes (CodeRabbit, PR #121).
+ * La misma regla que las consultas de aquí (`sigoValiendo`), sin sacar la
+ * generación del módulo.
+ *
+ * @returns {{ sigueVigente: () => boolean,
+ *   anota: (usuarioDelBackend: object) => boolean }} `anota` solo escribe si
+ *   sigue vigente, y dice si lo hizo
+ */
+export const reservaLaAnotacion = () => {
+  const mia = generacion;
+  const sigueVigente = () => mia === generacion && !seVa;
+  return {
+    sigueVigente,
+    anota: (usuarioDelBackend) => {
+      if (!sigueVigente()) return false;
+      anotaLaSesion(usuarioDelBackend);
+      return true;
+    },
+  };
+};
+
+/**
  * Acaba de confirmarse la sesión: se anota sin gastar otra consulta.
  *
  * **Solo con lo que devuelve el backend.** Lo que hay en `AuthContext` es una

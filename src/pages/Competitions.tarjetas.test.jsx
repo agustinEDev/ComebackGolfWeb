@@ -375,14 +375,46 @@ describe('Mis competiciones · tarjetas (FE #846)', () => {
 
     const titulo = within(c).getByTestId('nombre-de-la-competicion');
     const bloque = titulo.parentElement;
-    expect(bloque.className.split(' ')).toEqual(
-      expect.arrayContaining(['absolute', 'inset-x-4']),
-    );
+    expect(bloque.className.split(' ')).toContain('relative');
     expect(bloque.className.split(' ')).not.toContain('flex');
     // La flecha no es hermana del título, sino de la fila que viene debajo
     const flecha = c.querySelector('span.bg-lime');
     expect(flecha.parentElement).not.toBe(bloque);
     expect(bloque.contains(flecha)).toBe(true);
+  });
+
+  // 14c (CodeRabbit, PR #121): con la letra grande el nombre no puede montarse
+  // sobre la insignia de estado. Van en el flujo de una columna con alto
+  // mínimo: la insignia arriba, el bloque del nombre abajo, y la portada crece
+  it('14c · la insignia y el nombre no se pisan: columna con alto mínimo', async () => {
+    const [c] = await tarjeta([competicion({ name: 'Bateria2 Kind tope' })]);
+
+    const portada = within(c).getByTestId('portada-de-la-tarjeta');
+    const clases = portada.className.split(' ');
+    expect(clases).toEqual(
+      expect.arrayContaining([
+        'relative',
+        'flex',
+        'flex-col',
+        'justify-between',
+        'min-h-40',
+      ]),
+    );
+    expect(clases).not.toContain('h-40');
+    const estado = within(c).getByTestId('estado-en-la-portada');
+    const bloque = within(c).getByTestId(
+      'nombre-de-la-competicion',
+    ).parentElement;
+    for (const pieza of [estado, bloque]) {
+      expect(pieza.parentElement).toBe(portada);
+      expect(pieza.className).not.toMatch(/(^|\s)absolute(\s|$)/);
+      // Por encima de la ilustración y el velo, que sí son absolutos
+      expect(pieza.className.split(' ')).toContain('relative');
+    }
+    expect(
+      estado.compareDocumentPosition(bloque) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('15 · cada torneo lleva su portada, y es decorativa', async () => {

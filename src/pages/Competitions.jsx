@@ -391,7 +391,14 @@ const Competitions = () => {
                     bajo el título para que se lea. Los colores van fijos —Sand
                     sobre el velo, la flecha en lima—: es una imagen y no cambia
                     con el tema */}
-                <div className="relative h-40">
+                {/* En columna y con alto MÍNIMO, no fijo: la insignia arriba y
+                    el nombre abajo, en el flujo, así que nunca se pisan; con
+                    la letra grande de Android la portada crece en vez de
+                    montarlos (CodeRabbit, PR #121) */}
+                <div
+                  data-testid="portada-de-la-tarjeta"
+                  className="relative flex min-h-40 flex-col justify-between gap-3 p-4"
+                >
                   <PortadaDeTorneo
                     semilla={competition.id}
                     className="absolute inset-0 h-full w-full"
@@ -400,7 +407,10 @@ const Competitions = () => {
                     aria-hidden="true"
                     className="absolute inset-0 bg-linear-to-t from-forest/95 via-forest/70 to-forest/15"
                   />
-                  <span className="absolute left-4 top-4 rounded-full bg-sand px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-forest">
+                  <span
+                    data-testid="estado-en-la-portada"
+                    className="relative self-start rounded-full bg-sand px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-forest"
+                  >
                     {competition.status && t(`status.${competition.status}`)}
                   </span>
                   {/* El nombre, a todo el ancho; la flecha, a la altura de
@@ -408,7 +418,7 @@ const Competitions = () => {
                       flecha el nombre se quedaba sin sitio y se partía a media
                       palabra («BATERI / A2 KIN…», 2 dic 2026). Se parte entre
                       palabras, y una palabra que no quepa sola, con guion */}
-                  <div className="absolute inset-x-4 bottom-4">
+                  <div className="relative">
                     <h3
                       data-testid="nombre-de-la-competicion"
                       className="line-clamp-2 break-words hyphens-auto text-xl font-black uppercase leading-tight tracking-wide text-sand"

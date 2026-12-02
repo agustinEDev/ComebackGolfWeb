@@ -34,8 +34,11 @@ import { esLaAppDeAndroid } from '../../utils/standalone';
  *       la suya, que es la que queda bajo la franja en reposo. Abajo, siempre
  *       el de la página (también con sesión: blanco en oscuro es #273328)
  *   F12 lo que pinta su propia zona segura y se mueve con la página (el pie,
- *       el aviso de Términos pendientes, el panel Deep Forest del acceso) va
- *       por encima de las franjas: si no, en reposo quedaba una banda
+ *       el aviso de Términos pendientes, el panel Deep Forest del acceso) pone
+ *       SOLO esa banda por encima de las franjas (un pseudo-elemento de su
+ *       color a z-index 26, del alto de la zona): en reposo se ve su color, y
+ *       al desplazarse su texto pasa por debajo, como todo (CodeRabbit, PR
+ *       #121). El elemento no lleva z-index: no crea contexto de apilado
  *
  * (El color de verdad, con `:has()`, se mide en Chromium contra `npm run
  * preview`: jsdom no lo resuelve.)
@@ -206,16 +209,30 @@ describe('FranjasDelSistema', () => {
     );
   });
 
-  it('F12: lo que pinta su propia zona segura va por encima de las franjas', () => {
-    expect(leer('src/index.css')).toMatch(
-      /\[data-zona-segura-propia\]\s*\{\s*position:\s*relative;\s*z-index:\s*26;/,
+  it('F12: solo la banda de la zona segura va por encima de las franjas', () => {
+    const css = leer('src/index.css');
+    // El elemento, posicionado pero SIN z-index: su texto queda debajo
+    expect(css).toMatch(
+      /\[data-zona-segura-arriba\],\s*\[data-zona-segura-abajo\]\s*\{\s*position:\s*relative;\s*\}/,
     );
-    for (const ruta of [
-      'src/components/layout/Footer.jsx',
-      'src/components/ui/AvisoTerminosPendientes.jsx',
-      'src/components/auth/MarcoDeAcceso.jsx',
+    // La banda: su color, a 26, del alto de la zona
+    expect(css).toMatch(
+      /\[data-zona-segura-arriba\]::before,\s*\[data-zona-segura-abajo\]::after\s*\{[^}]*z-index:\s*26;[^}]*background-color:\s*inherit;/,
+    );
+    expect(css).toMatch(
+      /\[data-zona-segura-arriba\]::before\s*\{\s*top:\s*0;\s*height:\s*env\(safe-area-inset-top,\s*0px\);/,
+    );
+    expect(css).toMatch(
+      /\[data-zona-segura-abajo\]::after\s*\{\s*bottom:\s*0;\s*height:\s*env\(safe-area-inset-bottom,\s*0px\);/,
+    );
+    expect(css).not.toContain('data-zona-segura-propia');
+    for (const [ruta, marcas] of [
+      ['src/components/ui/AvisoTerminosPendientes.jsx', ['arriba']],
+      ['src/components/layout/Footer.jsx', ['abajo']],
+      ['src/components/auth/MarcoDeAcceso.jsx', ['arriba', 'abajo']],
     ]) {
-      expect(leer(ruta)).toContain('data-zona-segura-propia');
+      for (const marca of marcas)
+        expect(leer(ruta)).toContain(`data-zona-segura-${marca}`);
     }
     // 26, justo encima de la franja (25) y por debajo de lo demás
     conUserAgent(UA.appAndroid);
