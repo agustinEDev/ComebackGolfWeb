@@ -61,9 +61,30 @@ export const CUENTA_EN_JUEGO = 'ACCOUNT_IN_ACTIVE_COMPETITION';
 /** La cuenta ya se eliminó: queda «Jugador eliminado» y no se toca más. */
 export const CUENTA_ELIMINADA = 'ACCOUNT_ANONYMIZED';
 
+/**
+ * Si la cuenta que se gestiona ya estaba eliminada (2 dic 2026): reactivarla o
+ * editarla da 409 `ACCOUNT_ANONYMIZED`, y eliminarla otra vez, 404.
+ *
+ * @param {any} error
+ * @param {{alEliminar?: boolean}} [opciones]
+ */
+export const esCuentaYaEliminada = (error, { alEliminar = false } = {}) =>
+  error?.errorCode === CUENTA_ELIMINADA ||
+  (alEliminar && error?.status === 404);
+
 // Los papeles que la API manda para cada tipo; uno que no se conoce lleva el genérico
 const ROLES = {
-  competition: ['enrolled', 'organizer', 'captain', 'vice_captain', 'paired'],
+  // `requested`: su solicitud para entrar, pendiente; `invited`: una invitación
+  // que no ha respondido
+  competition: [
+    'enrolled',
+    'organizer',
+    'captain',
+    'vice_captain',
+    'paired',
+    'requested',
+    'invited',
+  ],
   quick_match: ['creator', 'player'],
 };
 const TODOS_LOS_ROLES = new Set(Object.values(ROLES).flat());
@@ -76,6 +97,28 @@ const FORMATO_DE_LA_PARTIDA = {
 };
 
 const PREFIJO = 'common:accountBlocking';
+
+// Una fecha con hora ISO, con su huso o en UTC: `2026-12-01T18:30:00+01:00`
+const FECHA_Y_HORA =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/;
+
+/**
+ * El día de una partida rápida, en el idioma de quien mira. La API manda el
+ * instante con su huso (2 dic 2026): el día es el de ese instante en el huso de
+ * quien mira, sin la hora. Un día sin hora vale igual; lo que no es una fecha, null.
+ */
+const diaDeLaPartida = (nombre, idioma) => {
+  if (!FECHA_Y_HORA.test(nombre))
+    return diaEnElIdioma(nombre, idioma, FORMATO_DE_LA_PARTIDA);
+  const instante = new Date(nombre);
+  if (Number.isNaN(instante.getTime())) return null;
+  // Un idioma que `Intl` no entiende («es_ES») lanza: entonces, el del navegador
+  try {
+    return instante.toLocaleDateString(idioma, FORMATO_DE_LA_PARTIDA);
+  } catch {
+    return instante.toLocaleDateString(undefined, FORMATO_DE_LA_PARTIDA);
+  }
+};
 
 /**
  * La clave del papel de la cuenta en lo que la bloquea: «organizador», «jugador»…
@@ -116,10 +159,8 @@ const describeElBloqueo = (bloqueo, idioma, indice) => {
     };
   }
   if (tipo === 'quick_match') {
-    // El nombre de una partida rápida es su día; si no se lee, tal cual
-    const dia = nombre
-      ? (diaEnElIdioma(nombre, idioma, FORMATO_DE_LA_PARTIDA) ?? nombre)
-      : null;
+    // El nombre de una partida rápida es su fecha; si no se lee, tal cual
+    const dia = nombre ? (diaDeLaPartida(nombre, idioma) ?? nombre) : null;
     return {
       clave,
       ruta: id ? `/quick-matches/${encodeURIComponent(id)}/scoring` : null,

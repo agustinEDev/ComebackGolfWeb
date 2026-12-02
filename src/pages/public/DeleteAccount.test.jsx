@@ -104,7 +104,13 @@ const enJuego = (blocking) =>
   });
 const BLOQUEOS = [
   { type: 'competition', id: 'c1', name: 'Copa de Otoño', role: 'organizer' },
-  { type: 'quick_match', id: 'q1', name: '2026-12-01', role: 'player' },
+  // La API manda el instante de la partida, con su huso (2 dic 2026)
+  {
+    type: 'quick_match',
+    id: 'q1',
+    name: '2026-12-01T18:30:00+01:00',
+    role: 'player',
+  },
 ];
 
 let mockEstadoDelLogin;
@@ -349,7 +355,7 @@ describe('Eliminar mi cuenta · está en algo que no ha terminado (409)', () => 
       'common:accountBlocking.role.organizer',
     );
 
-    const dia = new Date(2026, 11, 1).toLocaleDateString('es', {
+    const dia = new Date('2026-12-01T18:30:00+01:00').toLocaleDateString('es', {
       day: 'numeric',
       month: 'long',
       year: 'numeric',

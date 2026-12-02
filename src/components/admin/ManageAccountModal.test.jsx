@@ -11,10 +11,15 @@ import ManageAccountModal from './ManageAccountModal';
  *   M1  | 409 ACCOUNT_IN_ACTIVE_COMPETITION, lista | «No se puede eliminar mientras…», cada
  *       |                                          | cosa con su nombre y su papel (sin
  *       |                                          | enlaces), la pista; vuelve a desactivar
- *   M2  | 409 sin código ni lista (antiguo)        | el mismo aviso, sin lista
+ *   M1b | ACCOUNT_IN_ACTIVE_COMPETITION sin lista  | el aviso, sin lista
+ *   M2  | otro 409 (sin ese código)                | el texto del error, en su caja; sin
+ *       |                                          | aviso de bloqueo; eliminar sigue ahí
  *   M3  | 409 ACCOUNT_ANONYMIZED al reactivar      | «Esta cuenta ya está eliminada», sin el
  *       |                                          | aviso de bloqueo
- *   M4  | 409 ACCOUNT_ANONYMIZED al eliminar       | igual
+ *   M4  | 404 al eliminar (ya eliminada; lo que    | igual
+ *       | de verdad responde la API)               |
+ *   M5  | 404 al reactivar                         | el texto del error, no «ya eliminada»
+ *   X1  | las dos cajas                            | role="alert": se anuncian al salir
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -149,9 +154,10 @@ describe('ManageAccountModal', () => {
     await waitFor(() => expect(onDelete).toHaveBeenCalled());
   });
 
-  it('shows the blocked message when onDelete rejects with a 409', async () => {
+  it('M1b: shows the blocked message when onDelete rejects with a 409 ACCOUNT_IN_ACTIVE_COMPETITION', async () => {
     const error = new Error('has created one or more quick matches');
     error.status = 409;
+    error.errorCode = 'ACCOUNT_IN_ACTIVE_COMPETITION';
     const onDelete = vi.fn().mockRejectedValue(error);
     render(
       <ManageAccountModal
@@ -175,12 +181,12 @@ describe('ManageAccountModal', () => {
       screen.getByRole('button', { name: 'manageModal.confirmDelete' }),
     );
 
-    expect(
-      await screen.findByText('manageModal.deleteBlockedTitle'),
-    ).toBeInTheDocument();
+    const titulo = await screen.findByText('manageModal.deleteBlockedTitle');
+    expect(titulo.closest('[role="alert"]')).not.toBeNull();
     expect(
       screen.getByText('manageModal.deleteBlockedHint'),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('shows a generic error for non-409 failures', async () => {
@@ -298,8 +304,8 @@ describe('ManageAccountModal', () => {
     ).toBeInTheDocument();
   });
 
-  it('M2: un 409 sin lista, el mismo aviso sin lista', async () => {
-    const error = new Error('x');
+  it('M2: otro 409 dice su texto, sin el aviso de bloqueo', async () => {
+    const error = new Error('The account changed meanwhile');
     error.status = 409;
     render(
       <ManageAccountModal
@@ -312,10 +318,15 @@ describe('ManageAccountModal', () => {
 
     eliminaConfirmando();
 
+    const aviso = await screen.findByRole('alert');
+    expect(aviso).toHaveTextContent('The account changed meanwhile');
     expect(
-      await screen.findByText('manageModal.deleteBlockedTitle'),
+      screen.queryByText('manageModal.deleteBlockedTitle'),
+    ).not.toBeInTheDocument();
+    // Eliminar sigue ofrecido: no está bloqueada
+    expect(
+      screen.getByRole('radio', { name: /manageModal.deleteOption/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('M3: reactivar una cuenta ya eliminada lo dice', async () => {
@@ -340,21 +351,44 @@ describe('ManageAccountModal', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('M4: eliminar una cuenta ya eliminada lo dice', async () => {
+  it('M4: eliminar una cuenta ya eliminada (404) lo dice, en una caja que se anuncia', async () => {
+    const noEsta = Object.assign(new Error('User not found'), { status: 404 });
     render(
       <ManageAccountModal
         user={activeUser}
         onToggleActive={vi.fn()}
-        onDelete={vi.fn().mockRejectedValue(conflicto('ACCOUNT_ANONYMIZED'))}
+        onDelete={vi.fn().mockRejectedValue(noEsta)}
         onCancel={vi.fn()}
       />,
     );
 
     eliminaConfirmando();
 
-    expect(await screen.findByText('users.alreadyDeleted')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'users.alreadyDeleted',
+    );
     expect(
       screen.queryByText('manageModal.deleteBlockedTitle'),
     ).not.toBeInTheDocument();
+  });
+
+  it('M5: un 404 al reactivar no es «ya eliminada»', async () => {
+    const noEsta = Object.assign(new Error('User not found'), { status: 404 });
+    render(
+      <ManageAccountModal
+        user={inactiveUser}
+        onToggleActive={vi.fn().mockRejectedValue(noEsta)}
+        onDelete={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'manageModal.confirmReactivate' }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'User not found',
+    );
   });
 });

@@ -221,6 +221,8 @@
       "captain": "capitán",
       "vice_captain": "vicecapitán",
       "paired": "emparejado",
+      "requested": "solicitud pendiente",
+      "invited": "invitación sin responder",
       "creator": "creador",
       "player": "jugador",
       "unknown": "participa"

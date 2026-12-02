@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { mensajeDelError } from '../../utils/mensajeDelError';
 import {
   bloqueosDelBorrado,
-  CUENTA_ELIMINADA,
+  esCuentaYaEliminada,
 } from '../../utils/erroresDeBorrarYDenunciar';
 import LoQueSigueEnJuego from '../ui/LoQueSigueEnJuego';
 import {
@@ -31,7 +31,8 @@ import {
  * rechaza (409 `ACCOUNT_IN_ACTIVE_COMPETITION`) mientras esté en una competición
  * o una partida que no ha terminado: se dice cuáles, se vuelve a desactivar o
  * reactivar y se puede confirmar eso sin cerrar. Una cuenta ya eliminada (409
- * `ACCOUNT_ANONYMIZED`) lo dice.
+ * `ACCOUNT_ANONYMIZED`, o 404 al eliminarla otra vez) lo dice. Cualquier otro
+ * fallo, también otro 409, dice su texto.
  */
 const ManageAccountModal = ({ user, onToggleActive, onDelete, onCancel }) => {
   const { t, i18n } = useTranslation('admin');
@@ -57,11 +58,12 @@ const ManageAccountModal = ({ user, onToggleActive, onDelete, onCancel }) => {
         await onToggleActive();
       }
     } catch (err) {
-      if (err?.errorCode === CUENTA_ELIMINADA) {
+      const enJuego = bloqueosDelBorrado(err, i18n?.language);
+      if (esCuentaYaEliminada(err, { alEliminar: option === 'delete' })) {
         setError(t('users.alreadyDeleted'));
-      } else if (err.status === 409 || err.statusCode === 409) {
+      } else if (enJuego) {
         setBlocked(true);
-        setBloqueos(bloqueosDelBorrado(err, i18n?.language));
+        setBloqueos(enJuego);
         setOption(safeOption);
       } else {
         setError(mensajeDelError(err, t('manageModal.genericError')));
@@ -110,13 +112,19 @@ const ManageAccountModal = ({ user, onToggleActive, onDelete, onCancel }) => {
 
         <div className="p-6 space-y-4">
           {error && (
-            <div className="bg-error-suave text-error text-sm rounded-lg p-3">
+            <div
+              role="alert"
+              className="bg-error-suave text-error text-sm rounded-lg p-3"
+            >
               {error}
             </div>
           )}
 
           {blocked && (
-            <div className="bg-aviso-suave text-tinta rounded-lg p-3 flex gap-2">
+            <div
+              role="alert"
+              className="bg-aviso-suave text-tinta rounded-lg p-3 flex gap-2"
+            >
               <AlertTriangle className="w-5 h-5 text-aviso flex-shrink-0 mt-0.5" />
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-tinta">

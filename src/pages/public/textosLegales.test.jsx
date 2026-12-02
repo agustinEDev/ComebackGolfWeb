@@ -1262,6 +1262,40 @@ describe('denuncias y baja con una competición en marcha', () => {
       );
     },
   );
+
+  // 2 dic 2026 (revisión): la API también bloquea con una solicitud pendiente, una
+  // invitación sin responder, siendo vicecapitán o estando emparejado
+  it.each([
+    [
+      'es',
+      es,
+      [
+        /solicitud/i,
+        /invitación sin responder/i,
+        /vicecapitán/i,
+        /emparejad[oa]/i,
+      ],
+      /(solicitud|invitación) pendiente/i,
+    ],
+    [
+      'en',
+      en,
+      [/request/i, /unanswered invitation/i, /vice-captain/i, /paired/i],
+      /pending request or invitation/i,
+    ],
+  ])(
+    '%s: la baja dice también la solicitud, la invitación, el vicecapitán y el emparejado',
+    (_i, textos, casos, enLaPagina) => {
+      for (const bloque of [
+        textos.privacy.section9.content,
+        textos.terms.section8.content,
+      ])
+        for (const caso of casos) expect(bloque).toMatch(caso);
+      expect(perfiles[_i].deleteAccount.whatHappens.blocked).toMatch(
+        enLaPagina,
+      );
+    },
+  );
 });
 
 // CodeRabbit (PR #117): la base de la ubicación (apartado 3) nombra también la app,

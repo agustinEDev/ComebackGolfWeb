@@ -5,7 +5,7 @@ import { X, Loader } from 'lucide-react';
 import CampoDeHandicap from '../ui/CampoDeHandicap';
 import { useTranslation } from 'react-i18next';
 import { mensajeDelError } from '../../utils/mensajeDelError';
-import { CUENTA_ELIMINADA } from '../../utils/erroresDeBorrarYDenunciar';
+import { esCuentaYaEliminada } from '../../utils/erroresDeBorrarYDenunciar';
 import { AL_PULSAR_BOTON, PRINCIPAL, SECUNDARIO } from '../ui/clasesDeBoton';
 
 /**
@@ -45,7 +45,7 @@ const EditUserModal = ({ user, onSubmit, onCancel }) => {
       setError(
         err?.errorCode === 'EMAIL_ALREADY_IN_USE'
           ? t('editModal.emailAlreadyInUse')
-          : err?.errorCode === CUENTA_ELIMINADA
+          : esCuentaYaEliminada(err)
             ? t('users.alreadyDeleted')
             : mensajeDelError(err, t('editModal.error')),
       );

@@ -247,7 +247,10 @@ describe('AdminUsersTable · móvil', () => {
  *   E2  | su ficha            | estado «Cuenta eliminada»; las tres acciones apagadas
  *   E3  | tabla del ordenador | «Cuenta eliminada» en el estado; los tres botones
  *       |                     | apagados y pulsarlos no hace nada
- *   E4  | desactivada sin más | como siempre: «Desactivada» y botones vivos
+ *   E4  | desactivada sin más | como siempre: «Desactivada» y botones vivos, sin
+ *       |                     | descripción
+ *   E5  | cada botón apagado  | conserva el nombre de la acción y explica por qué:
+ *       |                     | descripción accesible y `title` «ya está eliminada»
  */
 const ELIMINADA = {
   ...LUIS,
@@ -284,6 +287,13 @@ describe('AdminUsersTable · cuenta eliminada', () => {
     ]) {
       const boton = within(ficha()).getByRole('button', { name: nombre });
       expect(boton).toBeDisabled();
+      // E5
+      expect(boton).toHaveAccessibleDescription('users.alreadyDeleted');
+      expect(boton).toHaveAttribute('title', 'users.alreadyDeleted');
+      // La descripción sale del texto al que apunta, no solo del `title`
+      expect(
+        document.getElementById(boton.getAttribute('aria-describedby')),
+      ).toHaveTextContent('users.alreadyDeleted');
       fireEvent.click(boton);
     }
     expect(manos.onEdit).not.toHaveBeenCalled();
@@ -305,8 +315,20 @@ describe('AdminUsersTable · cuenta eliminada', () => {
     ).not.toBeInTheDocument();
     const botones = within(filaDeLaTabla).getAllByRole('button');
     expect(botones).toHaveLength(3);
+    // E5: el nombre de la acción se queda
+    expect(botones.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'users.editTooltip',
+      'users.reactivateTooltip',
+      'users.deleteTooltip',
+    ]);
     for (const boton of botones) {
       expect(boton).toBeDisabled();
+      expect(boton).toHaveAccessibleDescription('users.alreadyDeleted');
+      expect(boton).toHaveAttribute('title', 'users.alreadyDeleted');
+      // La descripción sale del texto al que apunta, no solo del `title`
+      expect(
+        document.getElementById(boton.getAttribute('aria-describedby')),
+      ).toHaveTextContent('users.alreadyDeleted');
       fireEvent.click(boton);
     }
     expect(manos.onEdit).not.toHaveBeenCalled();
@@ -323,7 +345,9 @@ describe('AdminUsersTable · cuenta eliminada', () => {
     expect(
       within(filaDeLaTabla).getByText('users.statusInactive'),
     ).toBeInTheDocument();
-    for (const boton of within(filaDeLaTabla).getAllByRole('button'))
+    for (const boton of within(filaDeLaTabla).getAllByRole('button')) {
       expect(boton).toBeEnabled();
+      expect(boton).not.toHaveAccessibleDescription('users.alreadyDeleted');
+    }
   });
 });

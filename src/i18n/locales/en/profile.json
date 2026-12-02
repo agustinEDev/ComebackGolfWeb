@@ -228,7 +228,7 @@
     "whatHappens": {
       "now": "It is deleted at once: we erase your name, email, photo, handicap, friendships and activity, and your sessions are closed.",
       "kept": "Your results, scorecards and the tournaments and matches you created stay for the other players, under the name «Jugador eliminado» (deleted player).",
-      "blocked": "It cannot be deleted while you are in a competition or a match that has not finished: we will tell you which ones.",
+      "blocked": "It cannot be deleted while you are in a competition or a match that has not finished (also if you have a pending request or invitation): we will tell you which ones.",
       "terms": "The proof that you accepted the Terms is kept for 3 years."
     },
     "privacyLink": "Read the Privacy Policy",

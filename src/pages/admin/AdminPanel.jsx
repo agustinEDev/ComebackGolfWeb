@@ -56,6 +56,7 @@ import FullScreenLoader from '../../components/ui/FullScreenLoader';
 import BlockLoader from '../../components/ui/BlockLoader';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../../utils/barraInferior';
 import { mensajeDelError } from '../../utils/mensajeDelError';
+import { esCuentaYaEliminada } from '../../utils/erroresDeBorrarYDenunciar';
 import {
   esLoPendienteAlTerminar,
   textoDeLoPendienteAlTerminar,
@@ -131,23 +132,6 @@ const PESTAÑAS = {
     { id: 'allCourses', ver: 'campos', label: 'holeTabs.allCourses' },
   ],
 };
-
-/**
- * Cómo queda una fila tras eliminar la cuenta: lo que hace la API al anonimizarla
- * (nombre «Jugador eliminado», sin alias ni hándicap, desactivada).
- */
-const comoEliminada = (usuario) => ({
-  ...usuario,
-  firstName: 'Jugador',
-  lastName: 'eliminado',
-  alias: null,
-  handicap: null,
-  // El correo real se ha borrado: el de relleno con el que la deja la API
-  email: `deleted-${usuario.id}@deleted.example`,
-  pendingEmail: null,
-  isActive: false,
-  isAnonymized: true,
-});
 
 /**
  * AdminPanel Page
@@ -234,34 +218,35 @@ const AdminPanel = () => {
       },
     });
 
-  const { cargando: isLoadingUsers } = useCargaCancelableEffect(
-    () =>
-      listAdminUsersUseCase.execute({
-        search: search || undefined,
-        isAdmin: roleFilter === '' ? undefined : roleFilter === 'admin',
-        isActive: statusFilter === '' ? undefined : statusFilter === 'active',
-        emailVerified:
-          verifiedFilter === '' ? undefined : verifiedFilter === 'verified',
-        limit: PAGE_SIZE,
-        offset,
-      }),
-    [user, search, roleFilter, statusFilter, verifiedFilter, offset, t],
-    {
-      activa: Boolean(user) && activeTab === 'users',
-      alCargar: (data) => {
-        setUsers(data.users);
-        setTotalCount(data.totalCount);
+  const { cargando: isLoadingUsers, recargar: recargarUsuarios } =
+    useCargaCancelableEffect(
+      () =>
+        listAdminUsersUseCase.execute({
+          search: search || undefined,
+          isAdmin: roleFilter === '' ? undefined : roleFilter === 'admin',
+          isActive: statusFilter === '' ? undefined : statusFilter === 'active',
+          emailVerified:
+            verifiedFilter === '' ? undefined : verifiedFilter === 'verified',
+          limit: PAGE_SIZE,
+          offset,
+        }),
+      [user, search, roleFilter, statusFilter, verifiedFilter, offset, t],
+      {
+        activa: Boolean(user) && activeTab === 'users',
+        alCargar: (data) => {
+          setUsers(data.users);
+          setTotalCount(data.totalCount);
+        },
+        alFallar: (error) => {
+          registraElFallo(
+            'AdminPanel.error-loading-users',
+            'Error loading users:',
+            error,
+          );
+          customToast.error(mensajeDelError(error, t('users.loadError')));
+        },
       },
-      alFallar: (error) => {
-        registraElFallo(
-          'AdminPanel.error-loading-users',
-          'Error loading users:',
-          error,
-        );
-        customToast.error(mensajeDelError(error, t('users.loadError')));
-      },
-    },
-  );
+    );
 
   const { cargando: isLoadingCompetitions, recargar: recargarCompetitions } =
     useCargaCancelableEffect(
@@ -299,10 +284,22 @@ const AdminPanel = () => {
     setSearch(searchInput.trim());
   };
 
+  // La cuenta ya estaba eliminada: se vuelve a pedir la página (los mismos
+  // filtros, sin la espera) para que la fila diga lo que dice la API; el modal
+  // abierto pone su texto con el mismo error
+  const conLaCuentaAlDia = async (accion, opciones) => {
+    try {
+      return await accion();
+    } catch (error) {
+      if (esCuentaYaEliminada(error, opciones))
+        recargarUsuarios({ silenciosa: true });
+      throw error;
+    }
+  };
+
   const handleUpdateUser = async (formData) => {
-    const updated = await updateAdminUserUseCase.execute(
-      editingUser.id,
-      formData,
+    const updated = await conLaCuentaAlDia(() =>
+      updateAdminUserUseCase.execute(editingUser.id, formData),
     );
     setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
     // Un correo nuevo no se aplica: queda pendiente hasta que el usuario lo confirme
@@ -321,9 +318,8 @@ const AdminPanel = () => {
   };
 
   const handleToggleActive = async (targetUser) => {
-    await setAdminUserActiveUseCase.execute(
-      targetUser.id,
-      !targetUser.isActive,
+    await conLaCuentaAlDia(() =>
+      setAdminUserActiveUseCase.execute(targetUser.id, !targetUser.isActive),
     );
     setUsers((prev) =>
       prev.map((u) =>
@@ -339,12 +335,13 @@ const AdminPanel = () => {
   };
 
   const handleDeleteUser = async () => {
-    await deleteAdminUserUseCase.execute(managingUser.id);
-    // La cuenta no desaparece: queda anonimizada como «Jugador eliminado» (2 dic
-    // 2026), en su sitio y contando en el total, como la devolverá la API
-    setUsers((prev) =>
-      prev.map((u) => (u.id === managingUser.id ? comoEliminada(u) : u)),
+    await conLaCuentaAlDia(
+      () => deleteAdminUserUseCase.execute(managingUser.id),
+      { alEliminar: true },
     );
+    // La cuenta no desaparece: queda anonimizada («Jugador eliminado», 2 dic
+    // 2026). Cómo queda lo decide la API: se vuelve a pedir la misma página
+    recargarUsuarios({ silenciosa: true });
     customToast.success(t('manageModal.deleteSuccess'));
     setManagingUser(null);
     recargarStats();

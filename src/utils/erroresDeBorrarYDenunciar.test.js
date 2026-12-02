@@ -22,6 +22,11 @@ import {
  *   L2  | competición con id, nombre y papel        | /competitions/{id}, su nombre, su papel
  *   L3  | partida rápida (nombre = día ISO)         | /quick-matches/{id}/scoring,
  *       |                                           | «Partida rápida del» + día en el idioma
+ *   L3b | partida con fecha y hora ISO (con huso)   | solo el día, en el idioma y el huso de
+ *       |                                           | quien mira (2 dic: la API manda la hora)
+ *   L3c | 23:30 en UTC-5                            | el día del huso de quien mira
+ *   L3d | idioma que `Intl` no entiende («es_ES»)  | el del navegador, sin romper
+ *   L3e | forma de fecha y hora pero imposible      | el nombre tal cual
  *   L4  | partida con un nombre que no es un día    | el nombre tal cual
  *   L5  | sin nombre                                | «Una competición» / «Una partida rápida»
  *   L6  | sin id                                    | sin enlace
@@ -30,7 +35,9 @@ import {
  *   L9  | elementos que no son objetos              | se saltan
  *   L10 | id con caracteres raros                   | escapado en la ruta
  *   L11 | la misma cosa dos veces                   | claves distintas (las de React)
- *   R1  | cada papel conocido de cada tipo          | su clave
+ *   R1  | cada papel conocido de cada tipo          | su clave (también `requested`, la
+ *       |                                           | solicitud pendiente, e `invited`, la
+ *       |                                           | invitación sin responder)
  *   R2  | papel desconocido, o de otro tipo         | «unknown»
  *   K1  | cada clave que puede salir                | existe en es y en en
  */
@@ -171,6 +178,76 @@ describe('lo que impide eliminar la cuenta', () => {
     expect(partida.papel).toBe(`${P}.role.creator`);
   });
 
+  it.each([
+    ['es', '2026-12-01T18:30:00+01:00'],
+    ['en', '2026-12-01T18:30:00+01:00'],
+    ['es', '2026-12-01T23:30:00Z'],
+    ['en', '2026-06-15T09:00:00.123456+02:00'],
+  ])('L3b (%s): %s → solo el día, en el huso de quien mira', (idioma, iso) => {
+    const [partida] = bloqueosDelBorrado(
+      enJuego([{ type: 'quick_match', id: 'q1', name: iso, role: 'player' }]),
+      idioma,
+    );
+    // El día de ese instante en el huso de este equipo, sin la hora
+    const esperado = new Date(iso).toLocaleDateString(idioma, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    expect(partida.texto.valores).toEqual({ date: esperado });
+    expect(partida.texto.valores.date).not.toMatch(/T|:/);
+  });
+
+  it('L3c: el día sale del huso de quien mira, no del de la API', () => {
+    // A las 23:30 en UTC-5 ya es otro día en casi todos los husos
+    const iso = '2026-12-01T23:30:00-05:00';
+    const [partida] = bloqueosDelBorrado(
+      enJuego([{ type: 'quick_match', id: 'q1', name: iso, role: 'player' }]),
+      'es',
+    );
+    const instante = new Date(iso);
+    const local = new Date(
+      instante.getFullYear(),
+      instante.getMonth(),
+      instante.getDate(),
+    ).toLocaleDateString('es', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    expect(partida.texto.valores.date).toBe(local);
+  });
+
+  it('L3d: un idioma que `Intl` no entiende no rompe: el del navegador', () => {
+    const iso = '2026-12-01T18:30:00+01:00';
+    const [partida] = bloqueosDelBorrado(
+      enJuego([{ type: 'quick_match', id: 'q1', name: iso, role: 'player' }]),
+      'es_ES',
+    );
+    expect(partida.texto.valores.date).toBe(
+      new Date(iso).toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }),
+    );
+  });
+
+  it('L3e: con forma de fecha y hora pero imposible: tal cual', () => {
+    const [partida] = bloqueosDelBorrado(
+      enJuego([
+        {
+          type: 'quick_match',
+          id: 'q1',
+          name: '2026-13-45T99:99:00Z',
+          role: 'player',
+        },
+      ]),
+      'es',
+    );
+    expect(partida.texto.valores).toEqual({ date: '2026-13-45T99:99:00Z' });
+  });
+
   it('L4: una partida cuyo nombre no es un día: tal cual', () => {
     const [partida] = bloqueosDelBorrado(
       enJuego([
@@ -288,6 +365,8 @@ describe('el papel de la cuenta', () => {
     ['competition', 'captain'],
     ['competition', 'vice_captain'],
     ['competition', 'paired'],
+    ['competition', 'requested'],
+    ['competition', 'invited'],
     ['quick_match', 'creator'],
     ['quick_match', 'player'],
   ])('R1: %s / %s', (tipo, rol) => {
@@ -297,6 +376,7 @@ describe('el papel de la cuenta', () => {
   it.each([
     ['competition', 'player'],
     ['quick_match', 'organizer'],
+    ['quick_match', 'invited'],
     ['competition', 'juez'],
     ['competition', undefined],
     ['liga', 'juez'],
@@ -321,6 +401,8 @@ describe('los textos de lo que impide eliminar', () => {
       'captain',
       'vice_captain',
       'paired',
+      'requested',
+      'invited',
       'creator',
       'player',
       'unknown',

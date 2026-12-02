@@ -228,7 +228,7 @@
     "whatHappens": {
       "now": "Se elimina al momento: borramos tu nombre, tu correo, tu foto, tu hándicap, tus amistades y tu actividad, y se cierran tus sesiones.",
       "kept": "Tus resultados, tus tarjetas y los torneos y partidas que creaste siguen ahí para los demás, a nombre de «Jugador eliminado».",
-      "blocked": "No se puede eliminar mientras estés en una competición o una partida que no ha terminado: te diremos cuáles.",
+      "blocked": "No se puede eliminar mientras estés en una competición o una partida que no ha terminado (también si tienes una solicitud o una invitación pendiente): te diremos cuáles.",
       "terms": "La prueba de que aceptaste los Términos se guarda 3 años."
     },
     "privacyLink": "Lee la Política de Privacidad",

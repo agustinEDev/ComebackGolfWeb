@@ -221,6 +221,8 @@
       "captain": "captain",
       "vice_captain": "vice-captain",
       "paired": "paired",
+      "requested": "request pending",
+      "invited": "invitation not answered",
       "creator": "creator",
       "player": "player",
       "unknown": "taking part"
