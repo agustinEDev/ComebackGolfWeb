@@ -98,15 +98,20 @@ const AccionesDeLaFicha = ({
           data-testid="accion-principal"
           onClick={principal.onClick}
           disabled={principal.disabled}
-          className="btn-primary flex min-h-11 flex-1 items-center justify-center gap-2 disabled:opacity-50 sm:flex-none"
+          // `min-w-0` y el texto partible: con la letra grande de Android
+          // «Invitaciones» y el «···» no cabían a 360 px y la ficha entera se
+          // desplazaba de lado (2 dic 2026)
+          className="btn-primary flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 disabled:opacity-50 sm:flex-none"
         >
-          {IconoPrincipal && <IconoPrincipal className="h-4 w-4" />}
-          <span>{principal.label}</span>
+          {IconoPrincipal && <IconoPrincipal className="h-4 w-4 shrink-0" />}
+          <span className="min-w-0 break-words text-center">
+            {principal.label}
+          </span>
         </button>
       )}
 
       {hayMenu && (
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
             ref={disparador}
             type="button"

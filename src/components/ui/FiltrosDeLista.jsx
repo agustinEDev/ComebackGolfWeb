@@ -5,6 +5,16 @@ import { AL_PASAR, ELEGIDO } from './clasesDeComportamiento';
  * donde la marca usa cápsulas. El elegido va en lima, como todo lo elegido; los
  * demás, con contorno fino.
  *
+ * La letra es pequeña (11 px, en rem para que crezca con la del móvil) y el
+ * margen poco: con la letra de Android al 145 %, las tres caben a partes iguales
+ * en un móvil de 360 px. Con 14 px se pisaban (2 dic 2026).
+ *
+ * Y si aun así no caben (la Montserrat de verdad es más ancha que en las
+ * pruebas: «Finalizados» se salía de su cápsula en Chrome), la última baja a
+ * una segunda fila en vez de desbordar: cada una parte de cero y crece a partes
+ * iguales (`flex-1`), pero nunca más estrecha que su texto (`min-w-fit`), y el
+ * grupo envuelve. Mientras caben, todo sigue igual: tres tercios en una fila.
+ *
  * Son botones con `aria-pressed`, no pestañas: filtran la misma lista, no
  * cambian de panel.
  *
@@ -20,7 +30,11 @@ const FiltrosDeLista = ({
   nombre,
   className = '',
 }) => (
-  <div role="group" aria-label={nombre} className={`flex gap-2 ${className}`}>
+  <div
+    role="group"
+    aria-label={nombre}
+    className={`flex flex-wrap gap-2 ${className}`}
+  >
     {opciones.map((opcion) => {
       const elegido = opcion.valor === valor;
       return (
@@ -29,7 +43,7 @@ const FiltrosDeLista = ({
           type="button"
           aria-pressed={elegido}
           onClick={() => alCambiar(opcion.valor)}
-          className={`min-h-[44px] min-w-0 flex-1 whitespace-nowrap rounded-full px-2 text-sm font-semibold transition-colors ${
+          className={`min-h-[44px] min-w-fit flex-1 whitespace-nowrap rounded-full px-1 text-[0.6875rem] font-semibold tracking-tight transition-colors ${
             elegido ? ELEGIDO : `border border-borde text-tinta ${AL_PASAR}`
           }`}
         >

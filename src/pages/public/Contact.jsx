@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mail, Clock, CheckCircle } from 'lucide-react';
-import Header from '../../components/layout/Header';
+import CabeceraDePaginaPublica from '../../components/layout/CabeceraDePaginaPublica';
 import Footer from '../../components/layout/Footer';
 import { submitContactFormUseCase } from '../../composition';
 import { customToast } from '../../utils/toast';
@@ -91,9 +91,12 @@ const Contact = () => {
     }`;
 
   return (
-    <div className="relative flex h-auto min-h-screen w-full flex-col bg-white">
+    <div
+      data-fondo-de-la-pagina="blanco"
+      className="relative flex h-auto min-h-screen w-full flex-col bg-white"
+    >
       <div className="layout-container flex h-full grow flex-col">
-        <Header />
+        <CabeceraDePaginaPublica />
         <main className="flex-1">
           <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 md:py-16">
             <div className="text-center mb-12">

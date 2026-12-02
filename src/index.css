@@ -1071,3 +1071,26 @@ body:has([data-aviso-arriba]) header[data-cabecera] {
 [data-aviso-arriba] ~ [data-aviso-arriba] {
   padding-top: 0.5rem;
 }
+
+/* Las franjas bajo las barras del sistema en la app de Android
+   (`FranjasDelSistema`, 2 dic 2026). Pintan el fondo del tema, que es el de la
+   cabecera de la app (`bg-fondo`): en reposo, la franja de arriba cae sobre su
+   zona segura y no se nota. Una página con otro fondo lo dice con
+   `data-fondo-de-la-pagina` en su contenedor: el 404 (gris, sin cabecera) y las
+   públicas (blanco, que en oscuro no es el fondo), estas solo con la cabecera
+   pública, que es transparente; con la de la app, la de su cabecera.
+   La clasificación (gris) NO lo dice: lleva la cabecera de la app encima, y en
+   reposo se vería una banda gris sobre ella, peor que el gris de la página
+   pasando bajo una franja del color de la cabecera al desplazarse */
+.franja-del-sistema {
+  background-color: var(--fondo-de-la-pagina, var(--cbg-fondo));
+}
+/* Reglas aparte: un navegador sin `:has()` descarta la lista entera */
+body:has([data-fondo-de-la-pagina='blanco']):not(
+    :has(header[data-cabecera='app'])
+  ) {
+  --fondo-de-la-pagina: var(--color-white);
+}
+body:has([data-fondo-de-la-pagina='gris']) {
+  --fondo-de-la-pagina: var(--color-gray-50);
+}

@@ -54,6 +54,7 @@ import { esElDominioAntiguo } from './utils/mudanza';
 import SiFallaNada from './components/ui/SiFallaNada';
 import Canonica from './components/ui/Canonica';
 import BarraDeCarga from './components/layout/BarraDeCarga';
+import FranjasDelSistema from './components/layout/FranjasDelSistema';
 import { marcaElArranque } from './services/cargaDeLaPantalla';
 import {
   loader as cargaDeTorneos,
@@ -408,6 +409,9 @@ function AppContent() {
             en las demás, `useVolverArriba` (que corre después) sube arriba */}
         <ScrollRestoration storageKey={CLAVE_DEL_SCROLL} />
         <BarraDeCarga />
+        {/* El fondo bajo la barra de estado y la de navegación, en la app de
+            Android, que va de borde a borde (2 dic 2026) */}
+        <FranjasDelSistema />
         <Outlet />
         {showBottomNav && (
           <>

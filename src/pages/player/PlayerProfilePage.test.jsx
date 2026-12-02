@@ -201,6 +201,32 @@ describe('PlayerProfilePage', () => {
       ).toBeInTheDocument();
     });
 
+    // LG5 (2 dic 2026): un nombre largo se parte en vez de cortarse con
+    // puntos suspensivos, y sin `anywhere`, que con la columna estrecha lo
+    // partía letra a letra (Kind, letra al 145 %)
+    it('LG5: a long name wraps instead of being cut, never letter by letter', async () => {
+      renderProfile();
+
+      await screen.findByTestId('player-profile-card');
+      const nombre = screen.getByTestId('player-profile-name');
+      expect(nombre.className.split(' ')).toContain('break-words');
+      expect(nombre.className).not.toMatch(/anywhere|break-all|truncate/);
+    });
+
+    // LG6: con la letra grande, el texto baja bajo la foto en vez de quedarse
+    // en una columna estrechísima: parte de 8rem, que crece con la letra
+    it('LG6: the text block wraps below the photo when it does not fit', async () => {
+      renderProfile();
+
+      const ficha = await screen.findByTestId('player-profile-card');
+      expect(ficha.className.split(' ')).toContain('flex-wrap');
+      const texto = screen.getByTestId('player-profile-texto');
+      expect(texto.className.split(' ')).toEqual(
+        expect.arrayContaining(['min-w-0', 'flex-[1_1_8rem]']),
+      );
+      expect(texto.className.split(' ')).not.toContain('flex-1');
+    });
+
     it('offers a way back to the feed, which the desktop header does not give', async () => {
       // En escritorio la cabecera no pinta flecha, asi que sin este enlace se
       // entra al perfil y no hay forma de salir salvo el boton del navegador

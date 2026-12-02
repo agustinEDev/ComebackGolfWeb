@@ -90,8 +90,15 @@ export const SettingsControlRow = ({
   description,
   children,
 }) => (
-  <div className="flex min-h-[44px] items-center justify-between gap-3 px-4 py-3">
-    <span className="flex min-w-0 items-center gap-3 text-tinta">
+  // Si el control no cabe al lado de la etiqueta (la letra grande de Android:
+  // «Idioma» se salía, 2 dic 2026), baja a la línea de debajo, a la derecha.
+  // La etiqueta parte de 10rem, que crece con la letra: una descripción larga
+  // se parte dentro y no manda el control abajo (FE #351)
+  <div
+    data-testid="fila-con-control"
+    className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3"
+  >
+    <span className="flex min-w-0 flex-[1_1_10rem] items-center gap-3 text-tinta">
       {Icon && (
         <Icon
           className="h-5 w-5 shrink-0 text-tinta-suave"
@@ -107,6 +114,6 @@ export const SettingsControlRow = ({
         )}
       </span>
     </span>
-    {children}
+    <div className="ml-auto shrink-0">{children}</div>
   </div>
 );

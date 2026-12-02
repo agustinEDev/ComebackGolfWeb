@@ -119,11 +119,13 @@ const Header = ({ soloMonograma = false }) => {
         </div>
       </div>
 
-      {/* Mobile: the two actions the site exists for stay visible (#314). Hasta lg,
-          con el menú de al lado (FE #689) */}
+      {/* Entre md y lg, las dos acciones a la vista, con el menú al lado (#314,
+          FE #689). En el móvil van DENTRO del menú: a su lado el logo se
+          encogía a dos líneas, y con la letra grande de Android ni así cabían
+          (Agustín, 2 dic 2026, en el móvil y también en la web) */}
       <div
         data-testid="acciones-compactas"
-        className="lg:hidden flex items-center gap-2 ml-auto mr-2"
+        className="hidden md:flex lg:hidden items-center gap-2 ml-auto mr-2"
       >
         <Link
           to="/register"
@@ -169,6 +171,27 @@ const Header = ({ soloMonograma = false }) => {
             data-testid="mobile-menu"
             className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50"
           >
+            {/* En el móvil, las dos acciones van aquí, las primeras: fuera ya
+                no están. Desde md siguen en la barra y aquí sobran */}
+            <div
+              data-testid="acciones-en-el-menu"
+              className="md:hidden flex flex-col gap-2 px-4 pt-2 pb-3 mb-2 border-b border-gray-200"
+            >
+              <Link
+                to="/register"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`flex min-h-11 items-center justify-center px-3 py-2 text-center text-sm tracking-wide ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
+              >
+                {t('header.register')}
+              </Link>
+              <Link
+                to="/login"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`flex min-h-11 items-center justify-center px-3 py-2 text-center text-sm tracking-wide ${SECUNDARIO} ${AL_PULSAR_ENLACE}`}
+              >
+                {t('header.signInShort')}
+              </Link>
+            </div>
             <a
               href="/#features"
               onClick={() => setIsMobileMenuOpen(false)}

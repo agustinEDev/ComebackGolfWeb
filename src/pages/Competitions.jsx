@@ -309,7 +309,7 @@ const Competitions = () => {
     }
     if (filteredCompetitions.length === 0) {
       return (
-        <div className="flex flex-col items-center justify-center py-12 bg-tarjeta border border-linea rounded-tarjeta">
+        <div className="flex flex-col items-center justify-center px-4 py-12 bg-tarjeta border border-linea rounded-tarjeta">
           {sinNingunTorneo ? (
             <DibujoDeMarca
               nombre="trofeo"
@@ -329,14 +329,20 @@ const Competitions = () => {
               : t('myCompetitions.createFirstCompetition')}
           </p>
           {!searchQuery && statusFilter === 'ALL' && (
+            // Con la letra grande de Android el texto pasa a dos líneas: el «+»
+            // se queda pegado a la primera y el texto, centrado y sin salirse
+            // de la tarjeta (2 dic 2026; antes el «+» quedaba lejos)
             <motion.button
+              data-testid="crear-la-primera"
               onClick={handleCreateCompetition}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              className="flex items-center gap-2 px-5 py-2.5 bg-contraste text-sobre-contraste rounded-lg font-medium hover:opacity-90 transition-colors "
+              className="inline-flex max-w-full items-start justify-center gap-2 px-5 py-2.5 text-center bg-contraste text-sobre-contraste rounded-lg font-medium hover:opacity-90 transition-colors"
             >
-              <Plus className="w-5 h-5" />
-              <span>{t('myCompetitions.createYourFirstCompetition')}</span>
+              <Plus className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">
+                {t('myCompetitions.createYourFirstCompetition')}
+              </span>
             </motion.button>
           )}
         </div>
@@ -397,25 +403,33 @@ const Competitions = () => {
                   <span className="absolute left-4 top-4 rounded-full bg-sand px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-forest">
                     {competition.status && t(`status.${competition.status}`)}
                   </span>
-                  <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="line-clamp-2 break-words text-xl font-black uppercase leading-tight tracking-wide text-sand">
-                        {competition.name}
-                      </h3>
-                      <p className="mt-1 text-sm font-medium text-sand">
+                  {/* El nombre, a todo el ancho; la flecha, a la altura de
+                      las fechas. Con la letra grande de Android, junto a la
+                      flecha el nombre se quedaba sin sitio y se partía a media
+                      palabra («BATERI / A2 KIN…», 2 dic 2026). Se parte entre
+                      palabras, y una palabra que no quepa sola, con guion */}
+                  <div className="absolute inset-x-4 bottom-4">
+                    <h3
+                      data-testid="nombre-de-la-competicion"
+                      className="line-clamp-2 break-words hyphens-auto text-xl font-black uppercase leading-tight tracking-wide text-sand"
+                    >
+                      {competition.name}
+                    </h3>
+                    <div className="mt-1 flex items-end justify-between gap-3">
+                      <p className="min-w-0 text-sm font-medium text-sand">
                         {formatDateRange(
                           competition.startDate,
                           competition.endDate,
                           i18n.language,
                         )}
                       </p>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-lime text-forest"
+                      >
+                        <ArrowRight className="h-5 w-5" />
+                      </span>
                     </div>
-                    <span
-                      aria-hidden="true"
-                      className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-lime text-forest"
-                    >
-                      <ArrowRight className="h-5 w-5" />
-                    </span>
                   </div>
                 </div>
 

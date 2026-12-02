@@ -318,6 +318,56 @@ describe('Torneos con loader', () => {
     ).toBeInTheDocument();
   });
 
+  /**
+   * «Crear tu primera competición» con la letra grande de Android (2 dic 2026):
+   *
+   *   #    qué                    | cómo
+   *   -----|------------------------|---------------------------------------
+   *   T2b  el botón parte bien    | `inline-flex`, el «+» arriba (`items-
+   *        |                        | start`) y sin encogerse; el texto centrado
+   *        |                        | y partible; nunca más ancho que la tarjeta
+   *   T2c  en minúscula de frase  | es y en: solo la primera letra
+   */
+  it('T2b: el «+» junto a la primera línea y el texto partible, sin salirse', async () => {
+    mockList.mockResolvedValue([]);
+    pinta();
+
+    const texto = await screen.findByText(
+      'myCompetitions.createYourFirstCompetition',
+    );
+    const boton = screen.getByTestId('crear-la-primera');
+    expect(boton.className.split(' ')).toEqual(
+      expect.arrayContaining([
+        'inline-flex',
+        'items-start',
+        'max-w-full',
+        'text-center',
+        'gap-2',
+      ]),
+    );
+    expect(boton.className.split(' ')).not.toContain('flex');
+    expect(boton.querySelector('svg').getAttribute('class')).toMatch(
+      /\bshrink-0\b/,
+    );
+    expect(texto.className.split(' ')).toEqual(
+      expect.arrayContaining(['min-w-0', 'break-words']),
+    );
+  });
+
+  it('T2c: en minúscula de frase, en los dos idiomas', async () => {
+    const { default: es } =
+      await import('../i18n/locales/es/competitions.json');
+    const { default: en } =
+      await import('../i18n/locales/en/competitions.json');
+
+    expect(es.myCompetitions.createYourFirstCompetition).toBe(
+      'Crear tu primera competición',
+    );
+    expect(en.myCompetitions.createYourFirstCompetition).toBe(
+      'Create your first competition',
+    );
+  });
+
   it('T3: sin red y nada en memoria: «sin conexión», no «no tienes»', async () => {
     mockList.mockRejectedValue(sinRed());
     pinta();
