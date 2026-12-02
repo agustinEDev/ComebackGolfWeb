@@ -61,6 +61,73 @@ class TestSecurityTxt(unittest.TestCase):
         self.assertLess(caduca, datetime.now(UTC) + timedelta(days=366))
 
 
+# El App Link de la app de Android (ADR-014): Android solo deja que la app recoja la vuelta
+# de Google en https://www.comebackgolf.com/auth/google/app-callback si este fichero dice
+# que el dominio confía en ella. Van las huellas de la clave con la que firma Google Play
+# (la actual, la poscuántica y la anterior) y la de la clave de subida (una versión
+# firmada en el Mac e instalada por cable). Son huellas públicas de certificados.
+HUELLAS_DE_LA_APP = {
+    "C5:BC:1C:D2:4A:01:C1:B8:1D:91:1B:B6:26:7D:33:84:DA:B4:20:C6:89:A5:8B:E5:92:31:1D:09:E7:2F:68:78",
+    "B3:C6:02:03:7D:D7:AF:99:05:60:2F:23:D5:85:2F:D7:02:E2:54:97:62:4B:2C:B9:02:C8:46:70:C5:14:51:1A",
+    "1F:7F:C3:4A:B9:E2:95:49:BE:69:B4:AC:D5:34:41:96:B0:EB:55:63:4E:D6:AF:0D:C4:35:92:1A:B5:50:95:F4",
+    "35:D7:FE:A2:3A:B9:31:52:90:FE:FA:DD:5B:F4:54:68:6B:F7:E3:BD:FD:D8:38:F0:2A:2C:EE:8D:8B:72:3B:AE",
+}
+
+
+class TestAssetLinks(unittest.TestCase):
+    def _declaraciones(self):
+        import json
+
+        ruta = RAIZ / "public" / ".well-known" / "assetlinks.json"
+        return json.loads(ruta.read_text(encoding="utf-8"))
+
+    def test_trusts_only_the_comeback_golf_app_for_its_links(self):
+        declaraciones = self._declaraciones()
+        self.assertEqual(len(declaraciones), 1)
+        (unica,) = declaraciones
+        # Solo abrir enlaces: nada de compartir credenciales con la app
+        self.assertEqual(unica["relation"], ["delegate_permission/common.handle_all_urls"])
+        self.assertEqual(unica["target"]["namespace"], "android_app")
+        self.assertEqual(unica["target"]["package_name"], "com.comebackgolf.app")
+
+    def test_lists_the_play_and_upload_fingerprints_and_nothing_else(self):
+        (unica,) = self._declaraciones()
+        huellas = unica["target"]["sha256_cert_fingerprints"]
+        self.assertEqual(set(huellas), HUELLAS_DE_LA_APP)
+        self.assertEqual(len(huellas), len(HUELLAS_DE_LA_APP))
+        for huella in huellas:
+            self.assertRegex(huella, r"^([0-9A-F]{2}:){31}[0-9A-F]{2}$")
+
+
+class TestAppleAppSiteAssociation(unittest.TestCase):
+    # El regreso de Google en la app de iOS usa ASWebAuthenticationSession con una vuelta
+    # https (iOS 17.4+), y eso exige que el dominio declare la app en «webcredentials».
+    # Nada de «applinks»: la app no recoge enlaces de la web (ComebackGolfApp,
+    # docs/ios-google-sign-in.md)
+    def test_declares_only_webcredentials_for_the_ios_app(self):
+        import json
+
+        ruta = RAIZ / "public" / ".well-known" / "apple-app-site-association"
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        self.assertEqual(
+            datos, {"webcredentials": {"apps": ["K3ZB78KK3A.com.comebackgolf.app"]}}
+        )
+
+    def test_is_served_as_json(self):
+        # Sin extensión, el Static Site de Render lo serviría con otro tipo: la cabecera
+        # va en las reglas del sitio (docs/RENDER_SETUP.md) y en el nginx del Kind
+        nginx = (RAIZ / "nginx.conf").read_text(encoding="utf-8")
+        self.assertIn("location = /.well-known/apple-app-site-association", nginx)
+        # Solo su bloque (hasta la primera «}»), y con default_type: otro add_header de
+        # Content-Type daría la cabecera dos veces
+        bloque = nginx.split("location = /.well-known/apple-app-site-association", 1)[1]
+        bloque = bloque.split("}", 1)[0]
+        self.assertRegex(bloque, r"\n\s*default_type\s+application/json;")
+        self.assertNotRegex(bloque, r"Content-Type")
+        # Si faltara, un 404 limpio y no la página de la app
+        self.assertIn("error_page 404 = @asset_404;", bloque)
+
+
 class TestServiceWorker(unittest.TestCase):
     def test_does_not_answer_well_known_files_with_the_app(self):
         # Con la app instalada, el service worker contesta cualquier navegación con el
