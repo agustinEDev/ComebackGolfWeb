@@ -209,7 +209,7 @@ const Profile = () => {
                         se salía de la tarjeta (2 dic 2026) */}
                     <h2
                       data-testid="profile-name"
-                      className="min-w-0 break-words text-3xl font-bold text-tinta mb-2"
+                      className="min-w-0 break-words text-2xl font-bold text-tinta mb-2 sm:text-3xl"
                     >
                       {fullName}
                     </h2>
