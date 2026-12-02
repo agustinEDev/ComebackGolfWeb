@@ -118,9 +118,14 @@ class TestAppleAppSiteAssociation(unittest.TestCase):
         # va en las reglas del sitio (docs/RENDER_SETUP.md) y en el nginx del Kind
         nginx = (RAIZ / "nginx.conf").read_text(encoding="utf-8")
         self.assertIn("location = /.well-known/apple-app-site-association", nginx)
+        # Solo su bloque (hasta la primera «}»), y con default_type: otro add_header de
+        # Content-Type daría la cabecera dos veces
         bloque = nginx.split("location = /.well-known/apple-app-site-association", 1)[1]
-        bloque = bloque.split("}", 2)
-        self.assertIn("application/json", "}".join(bloque[:2]))
+        bloque = bloque.split("}", 1)[0]
+        self.assertRegex(bloque, r"\n\s*default_type\s+application/json;")
+        self.assertNotRegex(bloque, r"Content-Type")
+        # Si faltara, un 404 limpio y no la página de la app
+        self.assertIn("error_page 404 = @asset_404;", bloque)
 
 
 class TestServiceWorker(unittest.TestCase):

@@ -73,6 +73,18 @@ curl -sI https://www.comebackgolf.com/.well-known/assetlinks.json | grep -i cont
 curl -sI https://www.comebackgolf.com/.well-known/apple-app-site-association | grep -i content-type
 ```
 
+Apple and Google fetch these files from their own servers, through Cloudflare: make sure no bot or country
+rule challenges `/.well-known/*`, and check with their own tools, not only from your machine:
+
+```bash
+curl -s https://app-site-association.cdn-apple.com/a/v1/www.comebackgolf.com   # what Apple's CDN holds
+adb shell pm get-app-links com.comebackgolf.app                                 # Android: «verified»
+```
+
+Once both files are live, add them to `.github/scripts/cabeceras_de_produccion.json` with the exact
+`content-type` production returns, so the daily check keeps watching them (not before: it would fail every
+day until the release).
+
 ## References
 
 - [Render: environment variables](https://render.com/docs/environment-variables)
