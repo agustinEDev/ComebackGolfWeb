@@ -323,35 +323,26 @@ describe('Torneos con loader', () => {
    *
    *   #    qué                    | cómo
    *   -----|------------------------|---------------------------------------
-   *   T2b  el botón parte bien    | `inline-flex`, el «+» arriba (`items-
-   *        |                        | start`) y sin encogerse; el texto centrado
-   *        |                        | y partible; nunca más ancho que la tarjeta
+   *   T2b  todo centrado         | el título y el texto centrados; el botón,
+   *        |                        | solo texto (sin «+»: con dos líneas quedaba
+   *        |                        | mal, decidido el 2 dic 2026), centrado y
+   *        |                        | nunca más ancho que la tarjeta
    *   T2c  en minúscula de frase  | es y en: solo la primera letra
    */
-  it('T2b: el «+» junto a la primera línea y el texto partible, sin salirse', async () => {
+  it('T2b: título, texto y botón centrados; el botón sin «+»', async () => {
     mockList.mockResolvedValue([]);
     pinta();
 
-    const texto = await screen.findByText(
-      'myCompetitions.createYourFirstCompetition',
-    );
+    const titulo = await screen.findByText('myCompetitions.noCompetitionsYet');
+    expect(titulo.className.split(' ')).toContain('text-center');
     const boton = screen.getByTestId('crear-la-primera');
     expect(boton.className.split(' ')).toEqual(
-      expect.arrayContaining([
-        'inline-flex',
-        'items-start',
-        'max-w-full',
-        'text-center',
-        'gap-2',
-      ]),
+      expect.arrayContaining(['max-w-full', 'text-center']),
     );
-    expect(boton.className.split(' ')).not.toContain('flex');
-    expect(boton.querySelector('svg').getAttribute('class')).toMatch(
-      /\bshrink-0\b/,
-    );
-    expect(texto.className.split(' ')).toEqual(
-      expect.arrayContaining(['min-w-0', 'break-words']),
-    );
+    // Solo texto: ningún icono
+    expect(boton.querySelector('svg')).toBeNull();
+    expect(boton.textContent).toBe('myCompetitions.createYourFirstCompetition');
+    expect(boton.className.split(' ')).toContain('break-words');
   });
 
   it('T2c: en minúscula de frase, en los dos idiomas', async () => {
