@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   JSON, and `docs/RENDER_SETUP.md` explains the header rule production needs and how to check both
   files with Apple's and Google's tools.
 
+### Fixed
+
+- **Saved logins are offered again.** The email of sign-in, sign-up and forgot-password is marked
+  as the username, the sign-up names as given and family names, and the Edit Profile security form
+  gets its current-password, email and new-password hints, so iOS and password managers pair the
+  saved email with its password, offer it after signing out and update it after a change.
+
 ## [2.99.2] - 2026-12-02
 
 ### Fixed
