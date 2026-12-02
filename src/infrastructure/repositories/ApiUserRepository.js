@@ -155,13 +155,18 @@ class ApiUserRepository extends IUserRepository {
    * contraseña mal no se refresca ni se repite (`RUTAS_CON_CONTRASENA_ACTUAL`).
    */
   async deleteOwnAccount(credencial) {
-    await apiRequest('/api/v1/users/me/delete', {
+    const data = await apiRequest('/api/v1/users/me/delete', {
       method: 'POST',
       body: JSON.stringify(credencial),
     });
-    // Desde el 2 dic 2026 un 200 es siempre «eliminada» (anonimizada al
-    // momento): lo que no se puede eliminar llega como 409, no como otro resultado
-    return AccountDeletionResult.DELETED;
+    // Desde el 2 dic 2026 la API solo responde «deleted» (anonimizada al
+    // momento); lo que no se puede eliminar llega como 409. Cualquier otra cosa
+    // es un fallo: no se le dice a nadie que su cuenta se eliminó sin saberlo
+    if (data?.result === AccountDeletionResult.DELETED)
+      return AccountDeletionResult.DELETED;
+    throw new Error(
+      `Unexpected account deletion result: ${String(data?.result)}`,
+    );
   }
 
   /**

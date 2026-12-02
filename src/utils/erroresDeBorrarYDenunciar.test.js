@@ -4,6 +4,7 @@ import en from '../i18n/locales/en/common.json';
 import {
   bloqueosDelBorrado,
   claveDelPapel,
+  esCuentaYaEliminada,
   claveDelErrorAlEliminar,
   claveDelErrorAlPedirElCodigo,
   claveDelErrorAlDenunciar,
@@ -39,6 +40,11 @@ import {
  *       |                                           | solicitud pendiente, e `invited`, la
  *       |                                           | invitación sin responder)
  *   R2  | papel desconocido, o de otro tipo         | «unknown»
+ *   R3  | tipo o papel `constructor`, `toString`…   | sin romper (Object.hasOwn): un tipo así
+ *       |                                           | es desconocido; un papel así, «unknown»
+ *   Y1  | ya eliminada: 409 ACCOUNT_ANONYMIZED      | sí, en cualquier acción
+ *   Y2  | 404 de la API (`deLaApi`) al eliminar     | sí; al editar o reactivar, no
+ *   Y3  | 404 que no es de la API (proxy, portal)   | no: el texto de error de siempre
  *   K1  | cada clave que puede salir                | existe en es y en en
  */
 const fallo = (status, errorCode = null, extra = {}) =>
@@ -380,8 +386,36 @@ describe('el papel de la cuenta', () => {
     ['competition', 'juez'],
     ['competition', undefined],
     ['liga', 'juez'],
-  ])('R2: %s / %s → el genérico', (tipo, rol) => {
+    // R3: claves de Object.prototype, de la API
+    ['constructor', 'juez'],
+    ['toString', 'juez'],
+    ['__proto__', 'juez'],
+    ['competition', 'constructor'],
+    ['quick_match', 'toString'],
+    ['liga', 'hasOwnProperty'],
+  ])('R2/R3: %s / %s → el genérico', (tipo, rol) => {
     expect(claveDelPapel(tipo, rol)).toBe(`${P}.role.unknown`);
+  });
+});
+
+describe('el papel de la cuenta · claves de Object.prototype', () => {
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    'R3: un tipo «%s» es un tipo que no se conoce, sin romper: un papel conocido vale',
+    (tipo) => {
+      expect(claveDelPapel(tipo, 'player')).toBe(`${P}.role.player`);
+      expect(claveDelPapel(tipo, 'juez')).toBe(`${P}.role.unknown`);
+    },
+  );
+
+  it('R3: un bloqueo de tipo «constructor» se lista sin romper', () => {
+    const [bloqueo] = bloqueosDelBorrado(
+      enJuego([
+        { type: 'constructor', id: 'x', name: 'Raro', role: 'toString' },
+      ]),
+      'es',
+    );
+    expect(bloqueo.ruta).toBeNull();
+    expect(bloqueo.papel).toBe(`${P}.role.unknown`);
   });
 });
 
@@ -420,5 +454,29 @@ describe('los textos de lo que impide eliminar', () => {
         true,
       );
     }
+  });
+});
+
+describe('la cuenta ya estaba eliminada', () => {
+  const deLaApi = (status, errorCode = null) =>
+    fallo(status, errorCode, { deLaApi: true });
+  it.each([
+    ['Y1', deLaApi(409, 'ACCOUNT_ANONYMIZED'), {}, true],
+    ['Y1', deLaApi(409, 'ACCOUNT_ANONYMIZED'), { alEliminar: true }, true],
+    ['Y2', deLaApi(404), { alEliminar: true }, true],
+    ['Y2', deLaApi(404), {}, false],
+    ['Y3', fallo(404), { alEliminar: true }, false],
+    ['Y3', fallo(404, null, { deLaApi: false }), { alEliminar: true }, false],
+    ['Y3', fallo(404, null, { deLaApi: 'true' }), { alEliminar: true }, false],
+    [
+      '—',
+      deLaApi(409, 'ACCOUNT_IN_ACTIVE_COMPETITION'),
+      { alEliminar: true },
+      false,
+    ],
+    ['—', deLaApi(500), { alEliminar: true }, false],
+    ['—', undefined, { alEliminar: true }, false],
+  ])('%s', (_c, error, opciones, esperado) => {
+    expect(esCuentaYaEliminada(error, opciones)).toBe(esperado);
   });
 });

@@ -237,12 +237,16 @@ const AdminPanel = () => {
           setUsers(data.users);
           setTotalCount(data.totalCount);
         },
-        alFallar: (error) => {
+        alFallar: (error, { silenciosa }) => {
           registraElFallo(
             'AdminPanel.error-loading-users',
             'Error loading users:',
             error,
           );
+          // La recarga silenciosa es la de después de eliminar o de saber que ya
+          // estaba eliminada: lo que se hizo ya se dijo, y la fila ya está
+          // marcada; un aviso de error encima confundiría
+          if (silenciosa) return;
           customToast.error(mensajeDelError(error, t('users.loadError')));
         },
       },
@@ -340,7 +344,17 @@ const AdminPanel = () => {
       { alEliminar: true },
     );
     // La cuenta no desaparece: queda anonimizada («Jugador eliminado», 2 dic
-    // 2026). Cómo queda lo decide la API: se vuelve a pedir la misma página
+    // 2026). Al momento solo se marca (eliminada y desactivada: sus botones se
+    // apagan); el nombre y lo demás, como lo deje la API, con la misma página
+    // pedida otra vez
+    const eliminadaId = managingUser.id;
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === eliminadaId
+          ? { ...u, isAnonymized: true, isActive: false }
+          : u,
+      ),
+    );
     recargarUsuarios({ silenciosa: true });
     customToast.success(t('manageModal.deleteSuccess'));
     setManagingUser(null);

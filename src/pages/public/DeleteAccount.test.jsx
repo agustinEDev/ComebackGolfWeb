@@ -17,7 +17,8 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *       |                                        | cabecera con sesión
  *   P2  | contraseña buena, «deleted»            | «Tu cuenta se ha eliminado»; el dispositivo se
  *       |                                        | limpia YA sin salir; «Ir al inicio» recarga
- *   P3  | la API dice otra cosa que «deleted»    | también «eliminada»: ya no hay «desactivada»
+ *   P3  | la API dice otra cosa que «deleted»    | el repositorio lo rechaza: el aviso de siempre,
+ *       |                                        | nada se limpia y no se dice «eliminada»
  *   P4  | contraseña mal (401)                   | el aviso bajo el campo; nada se limpia
  *   P5  | administrador (403)                    | su aviso
  *   P6  | demasiados intentos (429)              | su aviso
@@ -279,17 +280,23 @@ describe('Eliminar mi cuenta · con contraseña', () => {
     ).toBeInTheDocument();
   });
 
-  it('P3: sea cual sea el resultado, «eliminada»: ya no hay «desactivada»', async () => {
-    mockEliminar.mockResolvedValue('deactivated');
+  it('P3: un resultado que no es «deleted» no se da por eliminada', async () => {
+    // Lo que lanza el repositorio con un 200 que no dice «deleted»
+    mockEliminar.mockRejectedValue(
+      new Error('Unexpected account deletion result: deactivated'),
+    );
     pinta();
 
     escribeLaContrasena();
     await pulsaEliminar();
 
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'deleteAccount.errors.generic',
+    );
     expect(
-      screen.getByText('deleteAccount.result.deleted'),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/deactivated/)).not.toBeInTheDocument();
+      screen.queryByText('deleteAccount.result.deleted'),
+    ).not.toBeInTheDocument();
+    expect(mockLogout).not.toHaveBeenCalled();
   });
 
   it.each([

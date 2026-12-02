@@ -63,14 +63,16 @@ export const CUENTA_ELIMINADA = 'ACCOUNT_ANONYMIZED';
 
 /**
  * Si la cuenta que se gestiona ya estaba eliminada (2 dic 2026): reactivarla o
- * editarla da 409 `ACCOUNT_ANONYMIZED`, y eliminarla otra vez, 404.
+ * editarla da 409 `ACCOUNT_ANONYMIZED`, y eliminarla otra vez, 404 de la API.
  *
  * @param {any} error
  * @param {{alEliminar?: boolean}} [opciones]
  */
 export const esCuentaYaEliminada = (error, { alEliminar = false } = {}) =>
   error?.errorCode === CUENTA_ELIMINADA ||
-  (alEliminar && error?.status === 404);
+  // Solo el 404 de la API (FE #1269): el de un proxy, una CDN o un portal
+  // cautivo no dice nada de la cuenta
+  (alEliminar && error?.status === 404 && error?.deLaApi === true);
 
 // Los papeles que la API manda para cada tipo; uno que no se conoce lleva el genérico
 const ROLES = {
@@ -128,7 +130,9 @@ const diaDeLaPartida = (nombre, idioma) => {
  * @param {string} rol
  */
 export const claveDelPapel = (tipo, rol) => {
-  const conocidos = ROLES[tipo];
+  // Con `Object.hasOwn`: el tipo y el papel vienen de la API, y `constructor` o
+  // `toString` no pueden sacar nada de Object.prototype
+  const conocidos = Object.hasOwn(ROLES, tipo) ? ROLES[tipo] : null;
   const vale = conocidos ? conocidos.includes(rol) : TODOS_LOS_ROLES.has(rol);
   return `${PREFIJO}.role.${vale ? rol : 'unknown'}`;
 };

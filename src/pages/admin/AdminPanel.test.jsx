@@ -471,9 +471,69 @@ describe('AdminPanel', () => {
     expect(screen.getByText('users.totalCount_7')).toBeInTheDocument();
   });
 
+  it('A1b: al eliminar, la fila se marca al momento (solo eliminada y desactivada) mientras llega la página', async () => {
+    mockDeleteAdminUser.mockResolvedValue();
+    // La segunda petición no llega todavía
+    mockListAdminUsers
+      .mockResolvedValueOnce(usersResponse)
+      .mockReturnValueOnce(new Promise(() => {}));
+    await abreLaGestion();
+    eliminaConfirmando();
+
+    await waitFor(() => expect(mockDeleteAdminUser).toHaveBeenCalledWith('u1'));
+    const tabla = within(screen.getByRole('table'));
+    // Nombre y correo, los de antes: cómo se anonimiza lo dice la API, no el front
+    const fila = (await tabla.findByText('Agus Estevez')).closest('tr');
+    expect(
+      await within(fila).findByText('users.deletedBadge'),
+    ).toBeInTheDocument();
+    expect(within(fila).getByText('agus@test.com')).toBeInTheDocument();
+    for (const boton of within(fila).getAllByRole('button'))
+      expect(boton).toBeDisabled();
+    expect(screen.getByText('users.totalCount_1')).toBeInTheDocument();
+  });
+
+  it('A1c: si la página no llega tras eliminar, sin aviso de error encima del de éxito y la fila sigue marcada', async () => {
+    mockDeleteAdminUser.mockResolvedValue();
+    mockListAdminUsers
+      .mockResolvedValueOnce(usersResponse)
+      .mockRejectedValueOnce(Object.assign(new Error('boom'), { status: 500 }));
+    await abreLaGestion();
+    eliminaConfirmando();
+
+    await waitFor(() =>
+      expect(customToast.success).toHaveBeenCalledWith(
+        'manageModal.deleteSuccess',
+      ),
+    );
+    await waitFor(() => expect(mockListAdminUsers).toHaveBeenCalledTimes(2));
+    // Se deja asentar la respuesta fallida
+    await act(async () => {});
+    expect(customToast.error).not.toHaveBeenCalled();
+    const fila = within(screen.getByRole('table'))
+      .getByText('Agus Estevez')
+      .closest('tr');
+    expect(within(fila).getByText('users.deletedBadge')).toBeInTheDocument();
+  });
+
+  it('A6: un 404 que no viene de la API (proxy, portal) no es «ya eliminada» ni recarga', async () => {
+    mockDeleteAdminUser.mockRejectedValue(
+      Object.assign(new Error('Not Found'), { status: 404, deLaApi: false }),
+    );
+    await abreLaGestion();
+    eliminaConfirmando();
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('users.alreadyDeleted')).not.toBeInTheDocument();
+    expect(mockListAdminUsers).toHaveBeenCalledTimes(1);
+  });
+
   it('A2: eliminar una cuenta ya eliminada (404) lo dice y vuelve a pedir la página', async () => {
     mockDeleteAdminUser.mockRejectedValue(
-      Object.assign(new Error('User not found'), { status: 404 }),
+      Object.assign(new Error('User not found'), {
+        status: 404,
+        deLaApi: true,
+      }),
     );
     mockListAdminUsers
       .mockResolvedValueOnce(usersResponse)

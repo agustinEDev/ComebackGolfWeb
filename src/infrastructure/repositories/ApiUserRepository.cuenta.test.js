@@ -10,8 +10,9 @@ import ApiUserRepository from './ApiUserRepository';
  *   R1  | requestAccountDeletionCode    | POST /users/me/deletion-code, sin cuerpo   | nada
  *   R2  | deleteOwnAccount({password})  | POST /users/me/delete {password}           | 'deleted'
  *   R3  | deleteOwnAccount({code})      | POST /users/me/delete {code}               | 'deleted'
- *   R4  | deleteOwnAccount              | cualquier 200 (otro `result`, o sin cuerpo)| 'deleted': ya no
- *       |                               |                                            | hay «desactivada»
+ *   R4  | deleteOwnAccount              | 200 con otro `result` (el viejo            | rechaza: no se dice
+ *       |                               | «deactivated», otro, ninguno, sin cuerpo)  | «eliminada» de lo que
+ *       |                               |                                            | no se sabe
  *   R5  | reportUser(id, motivo)        | POST /users/{id}/report {reason}           | nada
  *   R6  | reportUser(id, motivo+texto)  | {reason, details} con el texto recortado   | nada
  *   R7  | reportUser con texto en blanco| sin `details`                              | nada
@@ -71,14 +72,15 @@ describe('ApiUserRepository · eliminar la cuenta y denunciar', () => {
   it.each([
     ['un resultado viejo', { result: 'deactivated' }],
     ['otro resultado', { result: 'otra-cosa' }],
+    ['sin resultado', {}],
     ['sin cuerpo', null],
   ])(
-    'R4: cualquier 200 es «deleted» (%s): lo que no se elimina llega como 409',
+    'R4: un 200 que no dice «deleted» (%s) rechaza: no se da por eliminada',
     async (_caso, respuesta) => {
       apiRequest.mockResolvedValueOnce(respuesta);
 
-      await expect(repo.deleteOwnAccount({ code: '123456' })).resolves.toBe(
-        'deleted',
+      await expect(repo.deleteOwnAccount({ code: '123456' })).rejects.toThrow(
+        /unexpected/i,
       );
     },
   );

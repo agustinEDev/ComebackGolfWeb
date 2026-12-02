@@ -19,6 +19,8 @@ import ManageAccountModal from './ManageAccountModal';
  *   M4  | 404 al eliminar (ya eliminada; lo que    | igual
  *       | de verdad responde la API)               |
  *   M5  | 404 al reactivar                         | el texto del error, no «ya eliminada»
+ *   M6  | 404 al eliminar que no es de la API      | el texto del error, no «ya eliminada»
+ *       | (proxy, CDN, portal cautivo)             |
  *   X1  | las dos cajas                            | role="alert": se anuncian al salir
  */
 vi.mock('react-i18next', () => ({
@@ -352,7 +354,10 @@ describe('ManageAccountModal', () => {
   });
 
   it('M4: eliminar una cuenta ya eliminada (404) lo dice, en una caja que se anuncia', async () => {
-    const noEsta = Object.assign(new Error('User not found'), { status: 404 });
+    const noEsta = Object.assign(new Error('User not found'), {
+      status: 404,
+      deLaApi: true,
+    });
     render(
       <ManageAccountModal
         user={activeUser}
@@ -373,7 +378,10 @@ describe('ManageAccountModal', () => {
   });
 
   it('M5: un 404 al reactivar no es «ya eliminada»', async () => {
-    const noEsta = Object.assign(new Error('User not found'), { status: 404 });
+    const noEsta = Object.assign(new Error('User not found'), {
+      status: 404,
+      deLaApi: true,
+    });
     render(
       <ManageAccountModal
         user={inactiveUser}
@@ -390,5 +398,22 @@ describe('ManageAccountModal', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'User not found',
     );
+  });
+
+  it('M6: un 404 al eliminar que no viene de la API no es «ya eliminada»', async () => {
+    const noEsDeLaApi = Object.assign(new Error('Not Found'), { status: 404 });
+    render(
+      <ManageAccountModal
+        user={activeUser}
+        onToggleActive={vi.fn()}
+        onDelete={vi.fn().mockRejectedValue(noEsDeLaApi)}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    eliminaConfirmando();
+
+    const aviso = await screen.findByRole('alert');
+    expect(aviso).not.toHaveTextContent('users.alreadyDeleted');
   });
 });
