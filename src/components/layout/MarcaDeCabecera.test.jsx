@@ -40,8 +40,9 @@ describe('MarcaDeCabecera', () => {
    *   #   dónde    | qué nombre se ve
    *   ----|---------|-----------------------------------------------------
    *   C5  desde md | el de una línea, a 36 px, junto al monograma
-   *   C6  móvil    | el de dos líneas: comparte fila con dos botones y el
-   *                | menú, y uno de una línea no cabe
+   *   C6  móvil    | el de una línea, a 42 px (50 desde 360): los dos
+   *                | botones se fueron al menú (2 dic 2026); antes, el de
+   *                | dos líneas, pequeño
    *   C8  cada nombre va en su envoltorio, que es quien lo esconde: las
    *       imágenes llevan la regla del tema, que gana a `hidden`
    */
@@ -65,7 +66,7 @@ describe('MarcaDeCabecera', () => {
       expect(img.className.split(' ')).toContain('h-9');
   });
 
-  it('C6: en el móvil, el de dos líneas', () => {
+  it('C6: en el móvil, el de una línea y grande', () => {
     pinta();
 
     const movil = screen.getByTestId('nombre-en-movil');
@@ -73,9 +74,13 @@ describe('MarcaDeCabecera', () => {
       expect.arrayContaining(['flex', 'md:hidden']),
     );
     expect(nombres('nombre-en-movil')).toEqual([
-      '/brand/wordmark-deep.svg',
-      '/brand/wordmark-acid.svg',
+      '/brand/wordmark-linea-deep.svg',
+      '/brand/wordmark-linea-acid.svg',
     ]);
+    for (const img of movil.querySelectorAll('img'))
+      expect(img.className.split(' ')).toEqual(
+        expect.arrayContaining(['h-[42px]', 'min-[360px]:h-[50px]']),
+      );
   });
 
   it('C8: ninguna imagen del nombre lleva `hidden`: lo esconde su envoltorio', () => {

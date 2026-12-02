@@ -20,6 +20,12 @@
  *
  *   12c  stroke play sin jornadas (0)          | no se dice «0 jornadas»
  *   14   buscar por el nombre de un campo      | la encuentra, aunque tenga varios
+ *
+ * Con la letra grande de Android (2 dic 2026, Kind a 360 px y 145 %):
+ *
+ *   14b  el nombre en la portada               | a todo el ancho (la flecha va con las
+ *        |                                       | fechas); se parte entre palabras o con
+ *        |                                       | guion, nunca `anywhere`/`break-all`
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, fireEvent } from '@testing-library/react';
@@ -355,15 +361,60 @@ describe('Mis competiciones · tarjetas (FE #846)', () => {
       name: 'QA1021 Enrol Privacidad',
     });
     expect(titulo.className.split(' ')).toEqual(
-      expect.arrayContaining(['line-clamp-2', 'break-words']),
+      expect.arrayContaining(['line-clamp-2', 'break-words', 'hyphens-auto']),
     );
-    expect(titulo.parentElement.className.split(' ')).toContain('min-w-0');
+    expect(titulo.className).not.toMatch(/anywhere|break-all/);
     // En otra fila, no al lado del título
     expect(
-      titulo.parentElement.parentElement.contains(
-        within(c).getByText('status.CLOSED'),
-      ),
+      titulo.parentElement.contains(within(c).getByText('status.CLOSED')),
     ).toBe(false);
+  });
+
+  it('14b · el nombre ocupa todo el ancho: la flecha va en la fila de las fechas', async () => {
+    const [c] = await tarjeta([competicion({ name: 'Bateria2 Kind tope' })]);
+
+    const titulo = within(c).getByTestId('nombre-de-la-competicion');
+    const bloque = titulo.parentElement;
+    expect(bloque.className.split(' ')).toContain('relative');
+    expect(bloque.className.split(' ')).not.toContain('flex');
+    // La flecha no es hermana del título, sino de la fila que viene debajo
+    const flecha = c.querySelector('span.bg-lime');
+    expect(flecha.parentElement).not.toBe(bloque);
+    expect(bloque.contains(flecha)).toBe(true);
+  });
+
+  // 14c (CodeRabbit, PR #121): con la letra grande el nombre no puede montarse
+  // sobre la insignia de estado. Van en el flujo de una columna con alto
+  // mínimo: la insignia arriba, el bloque del nombre abajo, y la portada crece
+  it('14c · la insignia y el nombre no se pisan: columna con alto mínimo', async () => {
+    const [c] = await tarjeta([competicion({ name: 'Bateria2 Kind tope' })]);
+
+    const portada = within(c).getByTestId('portada-de-la-tarjeta');
+    const clases = portada.className.split(' ');
+    expect(clases).toEqual(
+      expect.arrayContaining([
+        'relative',
+        'flex',
+        'flex-col',
+        'justify-between',
+        'min-h-40',
+      ]),
+    );
+    expect(clases).not.toContain('h-40');
+    const estado = within(c).getByTestId('estado-en-la-portada');
+    const bloque = within(c).getByTestId(
+      'nombre-de-la-competicion',
+    ).parentElement;
+    for (const pieza of [estado, bloque]) {
+      expect(pieza.parentElement).toBe(portada);
+      expect(pieza.className).not.toMatch(/(^|\s)absolute(\s|$)/);
+      // Por encima de la ilustración y el velo, que sí son absolutos
+      expect(pieza.className.split(' ')).toContain('relative');
+    }
+    expect(
+      estado.compareDocumentPosition(bloque) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('15 · cada torneo lleva su portada, y es decorativa', async () => {

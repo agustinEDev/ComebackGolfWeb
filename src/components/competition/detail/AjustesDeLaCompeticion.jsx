@@ -7,8 +7,14 @@ import { diaEnTexto } from '../../../utils/instanteDeLaApi';
 // la derecha. Antes iban uno encima del otro y la tarjeta ocupaba más de una
 // pantalla (Agustín, en el iPhone, 24 nov 2026). En escritorio, en dos columnas
 // como siempre.
-const FILA = 'flex items-baseline justify-between gap-3 md:block';
-const VALOR = 'min-w-0 text-right font-medium text-tinta md:text-left';
+// Con la letra grande de Android (2 dic 2026) «Límite Hándicap de Juego:» no
+// cabía junto a «Sin límite» y la ficha se desplazaba de lado: la etiqueta ya
+// no es rígida, se parte por palabras, y si el valor no cabe al lado baja a la
+// línea de debajo, a la derecha.
+const FILA = 'flex flex-wrap items-baseline justify-between gap-x-3 md:block';
+const ETIQUETA = 'min-w-0 break-words text-sm text-tinta-suave';
+const VALOR =
+  'ml-auto min-w-0 break-words text-right font-medium text-tinta md:ml-0 md:text-left';
 
 /**
  * La configuración de la competición, plegada cuando ya está en juego o
@@ -44,23 +50,17 @@ const AjustesDeLaCompeticion = ({
           {conEquipos && (
             <>
               <div className={FILA}>
-                <span className="shrink-0 text-sm text-tinta-suave">
-                  {t('detail.settings.teamOne')}
-                </span>
+                <span className={ETIQUETA}>{t('detail.settings.teamOne')}</span>
                 <p className={VALOR}>{competition.team1Name}</p>
               </div>
               <div className={FILA}>
-                <span className="shrink-0 text-sm text-tinta-suave">
-                  {t('detail.settings.teamTwo')}
-                </span>
+                <span className={ETIQUETA}>{t('detail.settings.teamTwo')}</span>
                 <p className={VALOR}>{competition.team2Name}</p>
               </div>
             </>
           )}
           <div className={FILA}>
-            <span className="shrink-0 text-sm text-tinta-suave">
-              {t('detail.settings.playMode')}
-            </span>
+            <span className={ETIQUETA}>{t('detail.settings.playMode')}</span>
             {/* Salía «HANDICAP»: el valor del backend tal cual, en
               mayúsculas y en inglés, en una pantalla en español */}
             <p className={VALOR}>
@@ -75,7 +75,7 @@ const AjustesDeLaCompeticion = ({
             tipo que el backend añada mañana sale con su nombre */}
           {competition.tournamentType && (
             <div className={FILA}>
-              <span className="shrink-0 text-sm text-tinta-suave">
+              <span className={ETIQUETA}>
                 {t('detail.settings.tournamentType')}
               </span>
               <p className={VALOR}>
@@ -94,7 +94,7 @@ const AjustesDeLaCompeticion = ({
           {esStrokePlay && competition.strokePlay && (
             <div data-testid="ajustes-del-torneo" className="contents">
               <div data-testid="ajuste-categorias" className={FILA}>
-                <span className="shrink-0 text-sm text-tinta-suave">
+                <span className={ETIQUETA}>
                   {t('detail.settings.categories')}
                 </span>
                 <p className={VALOR}>
@@ -102,7 +102,7 @@ const AjustesDeLaCompeticion = ({
                 </p>
               </div>
               <div data-testid="ajuste-jornadas" className={FILA}>
-                <span className="shrink-0 text-sm text-tinta-suave">
+                <span className={ETIQUETA}>
                   {t('detail.settings.matchdaysLabel')}
                 </span>
                 <p className={VALOR}>
@@ -112,7 +112,7 @@ const AjustesDeLaCompeticion = ({
                 </p>
               </div>
               <div data-testid="ajuste-general" className={FILA}>
-                <span className="shrink-0 text-sm text-tinta-suave">
+                <span className={ETIQUETA}>
                   {t('detail.settings.overallLabel')}
                 </span>
                 <p className={VALOR}>
@@ -126,9 +126,7 @@ const AjustesDeLaCompeticion = ({
           {/* El modo elegido al crearla no salía en ningún sitio (#710) */}
           {competition.setupMode && (
             <div className={FILA}>
-              <span className="shrink-0 text-sm text-tinta-suave">
-                {t('detail.settings.setupMode')}
-              </span>
+              <span className={ETIQUETA}>{t('detail.settings.setupMode')}</span>
               <p className={VALOR}>
                 {t(`create.setupMode.${competition.setupMode}.title`, {
                   defaultValue: competition.setupMode,
@@ -138,7 +136,7 @@ const AjustesDeLaCompeticion = ({
           )}
           {conEquipos && (
             <div className={FILA}>
-              <span className="shrink-0 text-sm text-tinta-suave">
+              <span className={ETIQUETA}>
                 {t('detail.settings.teamAssignment')}
               </span>
               {/* Idem, y con respaldo: un modo que el backend añada
@@ -153,7 +151,7 @@ const AjustesDeLaCompeticion = ({
             </div>
           )}
           <div className={FILA}>
-            <span className="shrink-0 text-sm text-tinta-suave">
+            <span className={ETIQUETA}>
               {t('detail.settings.maxPlayingHandicap')}
             </span>
             {competition.maxPlayingHandicap != null ? (
@@ -167,9 +165,7 @@ const AjustesDeLaCompeticion = ({
           {/* Sin fecha legible, sin campo: ni «Invalid Date» ni uno vacío */}
           {creada && (
             <div className={FILA}>
-              <span className="shrink-0 text-sm text-tinta-suave">
-                {t('detail.settings.created')}
-              </span>
+              <span className={ETIQUETA}>{t('detail.settings.created')}</span>
               <p className={VALOR}>{creada}</p>
             </div>
           )}

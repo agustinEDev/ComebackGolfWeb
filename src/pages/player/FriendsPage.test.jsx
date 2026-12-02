@@ -205,10 +205,19 @@ describe('FriendsPage', () => {
       return within(barra).getAllByRole('tab');
     };
 
-    it('P1: en el móvil se reparten el ancho y pueden encogerse', async () => {
+    // P3 (2 dic 2026): con la letra al 145 % se encogían hasta tocarse
+    // («RecibidasEnviadas»): ya no bajan de su palabra más larga
+    // (`min-w-min`: el nombre aún puede partirse entre palabras y el número
+    // bajar, como en FE #1224); si ni así caben, la lista envuelve en el móvil
+    // y la línea de debajo la lleva cada pestaña
+    it('P1/P3: en el móvil se reparten el ancho sin encoger por debajo de su texto', async () => {
       for (const pestana of await conNumeros()) {
         expect(pestana.className).toContain('flex-1');
-        expect(pestana.className).toContain('min-w-0');
+        expect(pestana.className).toContain('min-w-min');
+        expect(pestana.className.split(' ')).not.toContain('min-w-0');
+        expect(pestana.className).toContain(
+          'max-sm:shadow-[inset_0_-1.5px_0_var(--cbg-tinta)]',
+        );
         expect(pestana.className).toContain('sm:flex-none');
         // Menos relleno en el móvil; el de siempre desde `sm`
         expect(pestana.className).toContain('px-2');
@@ -216,11 +225,27 @@ describe('FriendsPage', () => {
       }
     });
 
-    it('P1: si no cabe, el número baja; el nombre no se parte y el número no se encoge', async () => {
+    // P2 (2 dic 2026): con la letra grande de Android, «Mis amigos» en una
+    // línea se salía de su pestaña: el nombre se parte, pero solo entre
+    // palabras (sin `anywhere` ni `break-all`)
+    it('P3: en el móvil la lista envuelve y la línea pasa a las pestañas', async () => {
+      await conNumeros();
+      const lista = screen.getByTestId('friend-tabs');
+      expect(lista.className.split(' ')).toEqual(
+        expect.arrayContaining(['max-sm:flex-wrap', 'max-sm:border-b-0']),
+      );
+      expect(lista).toHaveAttribute('role', 'tablist');
+    });
+
+    it('P1/P2: si no cabe, el número baja; el nombre se parte entre palabras y el número no se encoge', async () => {
       for (const pestana of await conNumeros()) {
         expect(pestana.className).toContain('flex-wrap');
         const [nombre, numero] = pestana.children;
-        expect(nombre.className).toContain('whitespace-nowrap');
+        expect(nombre.className).not.toContain('whitespace-nowrap');
+        expect(nombre.className).not.toMatch(/anywhere|break-all/);
+        expect(nombre.className.split(' ')).toEqual(
+          expect.arrayContaining(['min-w-0', 'text-center']),
+        );
         expect(numero.className).toContain('shrink-0');
       }
     });

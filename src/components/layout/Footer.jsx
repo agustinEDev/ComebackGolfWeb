@@ -29,7 +29,13 @@ const Footer = () => {
   if (isStandalone) return null;
 
   return (
-    <footer className="bg-gray-50 border-t border-gray-200 mt-16 pb-[env(safe-area-inset-bottom)]">
+    <footer
+      // Su zona segura, en gris, por encima de la franja de abajo de la app de
+      // Android (FranjasDelSistema): si no, se vería una banda del fondo. Solo
+      // esa banda: el resto del pie pasa por debajo, como todo (index.css)
+      data-zona-segura-abajo
+      className="bg-gray-50 border-t border-gray-200 mt-16 pb-[env(safe-area-inset-bottom)]"
+    >
       <div className="max-w-7xl mx-auto px-4 md:px-8 py-12">
         {/* Footer Grid */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">

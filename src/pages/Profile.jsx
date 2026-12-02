@@ -204,7 +204,13 @@ const Profile = () => {
 
                   {/* Name and Badges */}
                   <div className="mb-4">
-                    <h2 className="text-3xl font-bold text-tinta mb-2">
+                    {/* Un nombre largo de una sola palabra («Emmadominguez») se
+                        parte: no cabe a 360 px con la letra grande de Android y
+                        se salía de la tarjeta (2 dic 2026) */}
+                    <h2
+                      data-testid="profile-name"
+                      className="min-w-0 break-words text-3xl font-bold text-tinta mb-2"
+                    >
                       {fullName}
                     </h2>
 
@@ -249,16 +255,16 @@ const Profile = () => {
 
                     {/* Member Since */}
                     <div className="flex items-center gap-2 text-tinta-suave mb-2">
-                      <Calendar className="w-4 h-4" />
-                      <span className="text-sm">
+                      <Calendar className="w-4 h-4 shrink-0" />
+                      <span className="min-w-0 break-words text-sm">
                         {t('memberSince', { date: memberSince })}
                       </span>
                     </div>
 
                     {/* Last Updated */}
                     <div className="flex items-center gap-2 text-tinta-suave mb-2">
-                      <Clock className="w-4 h-4" />
-                      <span className="text-sm">
+                      <Clock className="w-4 h-4 shrink-0" />
+                      <span className="min-w-0 break-words text-sm">
                         {t('lastUpdated', {
                           date:
                             instanteEnTexto(
@@ -272,9 +278,9 @@ const Profile = () => {
 
                     {/* Nationality */}
                     <div className="flex items-center gap-2 text-tinta-suave">
-                      <Globe className="w-4 h-4" />
+                      <Globe className="w-4 h-4 shrink-0" />
                       {user.country_code ? (
-                        <span className="text-sm flex items-center gap-2">
+                        <span className="min-w-0 text-sm flex flex-wrap items-center gap-2">
                           <span>{t('nationality')}</span>
                           <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-realce text-tinta rounded-full text-xs font-semibold border border-contorno">
                             <CountryFlag
@@ -297,8 +303,11 @@ const Profile = () => {
                     {/* Gender */}
                     {(user.gender || sinConfirmar) && (
                       <div className="flex items-center gap-2 text-tinta-suave">
-                        <Shield className="w-4 h-4" />
-                        <span data-testid="profile-gender" className="text-sm">
+                        <Shield className="w-4 h-4 shrink-0" />
+                        <span
+                          data-testid="profile-gender"
+                          className="min-w-0 break-words text-sm"
+                        >
                           {t('edit.personalInfo.gender')}:{' '}
                           {user.gender
                             ? t(
@@ -310,11 +319,21 @@ const Profile = () => {
                     )}
                   </div>
 
-                  {/* Stats */}
-                  <div className="grid grid-cols-2 gap-4 mt-6">
-                    <div className="bg-fondo rounded-lg p-4 border border-linea">
+                  {/* Stats. Con la letra grande de Android no caben dos
+                      columnas: «Actualizado: 2 de diciembre de 2026» y
+                      «Hándicap» se salían de la tarjeta (2 dic 2026). Con
+                      `auto-fit` y el mínimo en rem, que crece con la letra, se
+                      apilan solas en una; a la letra normal siguen en dos */}
+                  <div
+                    data-testid="cifras-del-perfil"
+                    className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3 sm:gap-4 mt-6"
+                  >
+                    <div
+                      data-testid="tarjeta-de-cifra"
+                      className="min-w-0 break-words bg-fondo rounded-lg p-3 sm:p-4 border border-linea"
+                    >
                       <div className="flex items-center gap-2 mb-1">
-                        <TrendingUp className="w-5 h-5 text-tinta" />
+                        <TrendingUp className="w-5 h-5 shrink-0 text-tinta" />
                         <span className="text-xs text-tinta-suave font-medium">
                           {t('handicapLabel')}
                         </span>
@@ -329,9 +348,12 @@ const Profile = () => {
                       )}
                     </div>
 
-                    <div className="bg-fondo rounded-lg p-4 border border-linea">
+                    <div
+                      data-testid="tarjeta-de-cifra"
+                      className="min-w-0 break-words bg-fondo rounded-lg p-3 sm:p-4 border border-linea"
+                    >
                       <div className="flex items-center gap-2 mb-1">
-                        <Award className="w-5 h-5 text-tinta" />
+                        <Award className="w-5 h-5 shrink-0 text-tinta" />
                         <span className="text-xs text-tinta-suave font-medium">
                           {t('tournamentsLabel')}
                         </span>

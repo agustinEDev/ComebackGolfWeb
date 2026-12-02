@@ -474,10 +474,10 @@ const BrowseCompetitions = () => {
                   className="w-full pl-10 pr-4 py-2 border border-linea rounded-lg focus:outline-none focus:ring-2 focus:ring-tinta focus:border-transparent"
                 />
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => setJoinableSearchType('name')}
-                  className={`px-4 py-2 rounded-lg font-medium transition ${
+                  className={`min-w-0 break-words px-4 py-2 rounded-lg font-medium transition ${
                     joinableSearchType === 'name'
                       ? ELEGIDO
                       : `border border-borde text-tinta ${AL_PASAR}`
@@ -487,7 +487,7 @@ const BrowseCompetitions = () => {
                 </button>
                 <button
                   onClick={() => setJoinableSearchType('creator')}
-                  className={`px-4 py-2 rounded-lg font-medium transition ${
+                  className={`min-w-0 break-words px-4 py-2 rounded-lg font-medium transition ${
                     joinableSearchType === 'creator'
                       ? ELEGIDO
                       : `border border-borde text-tinta ${AL_PASAR}`
@@ -537,10 +537,10 @@ const BrowseCompetitions = () => {
                   className="w-full pl-10 pr-4 py-2 border border-linea rounded-lg focus:outline-none focus:ring-2 focus:ring-tinta focus:border-transparent"
                 />
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => setExploreSearchType('name')}
-                  className={`px-4 py-2 rounded-lg font-medium transition ${
+                  className={`min-w-0 break-words px-4 py-2 rounded-lg font-medium transition ${
                     exploreSearchType === 'name'
                       ? ELEGIDO
                       : `border border-borde text-tinta ${AL_PASAR}`
@@ -550,7 +550,7 @@ const BrowseCompetitions = () => {
                 </button>
                 <button
                   onClick={() => setExploreSearchType('creator')}
-                  className={`px-4 py-2 rounded-lg font-medium transition ${
+                  className={`min-w-0 break-words px-4 py-2 rounded-lg font-medium transition ${
                     exploreSearchType === 'creator'
                       ? ELEGIDO
                       : `border border-borde text-tinta ${AL_PASAR}`
@@ -638,7 +638,8 @@ const CompetitionCard = ({
 
     return (
       <span
-        className={`inline-block px-2 py-1 rounded-full text-xs font-semibold ${badges[status] || 'bg-tarjeta text-tinta'}`}
+        data-testid="insignia-de-estado"
+        className={`inline-block shrink-0 px-2 py-1 rounded-full text-xs font-semibold ${badges[status] || 'bg-tarjeta text-tinta'}`}
       >
         {status && t(`status.${status}`)}
       </span>
@@ -652,8 +653,12 @@ const CompetitionCard = ({
         className="w-full p-4 border-b border-linea cursor-pointer hover:bg-fondo transition text-left"
         onClick={() => onViewDetails(id)}
       >
-        <div className="flex justify-between items-start mb-2">
-          <h3 className="text-lg font-bold text-tinta flex-1">{name}</h3>
+        {/* Con la letra grande de Android la insignia no cabía junto al
+            nombre y se salía de la tarjeta: si no cabe, baja (2 dic 2026) */}
+        <div className="flex flex-wrap justify-between items-start gap-x-2 gap-y-1 mb-2">
+          <h3 className="min-w-0 flex-1 break-words text-lg font-bold text-tinta">
+            {name}
+          </h3>
           {getStatusBadge()}
         </div>
 

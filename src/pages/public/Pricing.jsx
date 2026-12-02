@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
-import Header from '../../components/layout/Header';
+import CabeceraDePaginaPublica from '../../components/layout/CabeceraDePaginaPublica';
 import Footer from '../../components/layout/Footer';
 import { useEntryMotion } from '../../hooks/useEntryMotion';
 import {
@@ -53,9 +53,12 @@ const Pricing = () => {
   const entryProps = getEntryProps(animateEntry);
 
   return (
-    <div className="relative flex h-auto min-h-screen w-full flex-col bg-white">
+    <div
+      data-fondo-de-la-pagina="blanco"
+      className="relative flex h-auto min-h-screen w-full flex-col bg-white"
+    >
       <div className="layout-container flex h-full grow flex-col">
-        <Header />
+        <CabeceraDePaginaPublica />
         <main className="flex-1">
           {/* Hero */}
           <motion.div

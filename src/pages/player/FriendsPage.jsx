@@ -245,7 +245,13 @@ const FriendsPage = () => {
         <GrupoDePestanas actual={activeTab} onElegir={setActiveTab} panelUnico>
           <ListaDePestanas
             etiqueta={t('tabsLabel')}
-            className={`${CLASE_DE_LA_LISTA_DE_PESTANAS} mb-4`}
+            // En el móvil, las pestañas no encogen por debajo de su palabra
+            // más larga (`min-w-min`) y, si no caben, bajan a otra fila en vez
+            // de encogerse hasta que «Recibidas» y «Enviadas» se tocaban y se
+            // leían como una palabra (letra de Android al 145 %, 2 dic 2026).
+            // La línea de debajo la pinta entonces cada pestaña, para que la
+            // lleve cada fila; desde `sm` la lleva la lista, como siempre
+            className={`${CLASE_DE_LA_LISTA_DE_PESTANAS} max-sm:flex-wrap max-sm:border-b-0 mb-4`}
             data-testid="friend-tabs"
             pestanas={TABS.map((tab) => ({
               id: tab,
@@ -253,9 +259,13 @@ const FriendsPage = () => {
               contenido: (
                 <>
                   {/* Si no cabe en una línea, el número baja debajo del
-                      nombre, que no se parte: las tres con su número caben
-                      a 320 px (FE #1224) */}
-                  <span className="whitespace-nowrap">{t(`tabs.${tab}`)}</span>
+                      nombre: las tres con su número caben a 320 px (FE
+                      #1224). El nombre se parte solo entre palabras: con la
+                      letra grande de Android, «Mis amigos» en una línea se
+                      salía de su pestaña (2 dic 2026) */}
+                  <span className="min-w-0 text-center">
+                    {t(`tabs.${tab}`)}
+                  </span>
                   {listByTab[tab].length > 0 && (
                     <span className="inline-flex shrink-0 items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-xs font-medium border border-current">
                       {listByTab[tab].length}
@@ -265,7 +275,7 @@ const FriendsPage = () => {
               ),
             }))}
             claseDePestana={(abierta) =>
-              `flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 px-2 py-2.5 sm:flex-none sm:gap-2 sm:px-4 ${claseDePestana(abierta)}`
+              `flex min-w-min flex-1 flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 px-2 py-2.5 max-sm:shadow-[inset_0_-1.5px_0_var(--cbg-tinta)] sm:flex-none sm:gap-2 sm:px-4 ${claseDePestana(abierta)}`
             }
           />
 
