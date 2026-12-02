@@ -12,6 +12,10 @@ import { MemoryRouter } from 'react-router';
  *   LG1  un nombre de una sola palabra    | el título se parte si no cabe
  *        | («Emmadominguez»)               | (`break-words`); `anywhere` NO:
  *        |                                 | partía palabras normales
+ *   LG1b el tamaño del nombre             | 24 px en el móvil y 30 desde sm: con
+ *        |                                 | la letra grande, «Domínguez» entero
+ *        |                                 | cabía mal a 30 px y se partía en
+ *        |                                 | «Domíngue|z» (Android, 2 dic 2026)
  *   LG2  el correo                        | partible y sin empujar al icono
  *   LG3  las dos tarjetas de cifras       | `min-w-0` y `break-words`, sin
  *        | («Actualizado: 2 de diciembre») | `anywhere` («Sin hándi|cap»); menos
@@ -99,6 +103,17 @@ describe('Profile · lo largo no se sale', () => {
     );
     expect(nombre.className).not.toMatch(/anywhere|break-all/);
     expect(clases(nombre)).not.toContain('truncate');
+  });
+
+  it('LG1b: el nombre, más pequeño en el móvil para que no parta los apellidos', async () => {
+    usuario = base;
+    pintar();
+
+    const nombre = await screen.findByTestId('profile-name');
+    expect(clases(nombre)).toEqual(
+      expect.arrayContaining(['text-2xl', 'sm:text-3xl']),
+    );
+    expect(clases(nombre)).not.toContain('text-3xl');
   });
 
   it('LG2: el correo, partible y con el icono entero', async () => {
