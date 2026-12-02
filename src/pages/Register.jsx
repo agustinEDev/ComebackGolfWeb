@@ -282,6 +282,7 @@ const Register = () => {
               </label>
               <input
                 id="firstName"
+                autoComplete="given-name"
                 type="text"
                 name="firstName"
                 placeholder={t('register.firstNamePlaceholder')}
@@ -327,6 +328,7 @@ const Register = () => {
               </label>
               <input
                 id="lastName"
+                autoComplete="family-name"
                 type="text"
                 name="lastName"
                 placeholder={t('register.lastNamePlaceholder')}
@@ -429,6 +431,7 @@ const Register = () => {
             </label>
             <input
               id="email"
+              autoComplete="username"
               type="email"
               name="email"
               placeholder={t('register.emailPlaceholder')}

@@ -207,6 +207,7 @@ const SignInForm = () => {
           </label>
           <input
             id="email"
+            autoComplete="username"
             type="email"
             name="email"
             placeholder={t('login.emailPlaceholder')}
