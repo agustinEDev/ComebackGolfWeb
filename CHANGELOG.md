@@ -7,24 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.99.0] - 2026-12-02
+
 ### Added
 
 - **Eliminar mi cuenta desde la app** (con el backend): nueva página pública `/delete-account`, la
-  dirección que pide Google Play. Explica qué pasa —sin actividad de la que dependan otros, la
-  cuenta se borra al momento; con ella, se desactiva al momento y el resto de los datos personales
-  se suprime en un mes—. Sin sesión ofrece entrar (y vuelve a la página) o escribir a
+  dirección que pide Google Play. Explica qué pasa: la cuenta se elimina al momento (se borran
+  los datos personales y lo jugado con los demás queda a nombre de «Jugador eliminado»), salvo
+  mientras esté en una competición o una partida que no ha terminado, también con una solicitud
+  o una invitación pendiente. Sin sesión ofrece entrar (y vuelve a la página) o escribir a
   hola@comebackgolf.com; con sesión pide la contraseña o, en una cuenta solo de Google, un código de
-  6 números por correo (reenvío a los 60 s). Al terminar dice si la cuenta se eliminó o se
-  desactivó, deja el dispositivo limpio en ese momento y «Ir al inicio» sale. Se llega desde el
+  6 números por correo (reenvío a los 60 s). Si algo la retiene, un aviso lo dice y enlaza cada
+  competición y partida con su papel (organizador, capitán, inscrito, solicitud pendiente…; la
+  partida, con su día en la hora de quien mira). Al terminar dice que se eliminó solo si la API
+  lo confirma, deja el dispositivo limpio en ese momento y «Ir al inicio» sale. Se llega desde el
   perfil: una fila en rojo en el móvil y un enlace discreto en el escritorio.
+- **Panel de administración con cuentas eliminadas**: «Eliminar cuenta» anonimiza; la fila se
+  queda con «Cuenta eliminada», sin su nombre ni su correo, y con editar, reactivar y gestionar
+  apagados (y su motivo para el lector de pantalla). Si algo la retiene, la ventana lo lista y
+  ofrece desactivarla; una cuenta ya eliminada tiene su propio aviso.
 - **Denunciar a un jugador desde su perfil**: «Denunciar», discreto y al final del perfil de otro
   jugador (nunca en el propio), abre una ventana con cinco motivos y un texto opcional de hasta 500
   caracteres. Al enviarla, «Gracias. Revisaremos tu denuncia.»; con demasiadas en el día, lo dice
   dentro de la ventana. Al denunciado no se le avisa.
-- **Textos legales del 1 de diciembre**: la Privacidad (apartados 5, 9 y 10) y los Términos
-  (apartados 4 y 8) explican cómo eliminar la cuenta desde la app, que el borrado o la
-  desactivación es automático, que el correo sigue de alternativa, que la ubicación también se
-  permite en la app y que cualquier jugador se puede denunciar desde su perfil.
+- **Textos legales del 2 de diciembre**: la Privacidad (apartados 3, 5, 9 y 10) y los Términos
+  (apartados 4 y 8) explican cómo eliminar la cuenta desde la app, qué se borra y qué queda a
+  nombre de «Jugador eliminado», cuándo no se puede eliminar, que el correo sigue de
+  alternativa, que la ubicación también se da y se retira en la app y que cualquier jugador se
+  puede denunciar desde su perfil.
 
 ### Fixed
 
