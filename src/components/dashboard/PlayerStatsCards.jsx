@@ -43,7 +43,7 @@ const StatCard = ({
       // hay tendencia que enseñar— aparecía bajada respecto a las demás. Con la
       // columna explícita, la alineación deja de depender de si la tarjeta lleva
       // onClick o no.
-      className={`relative flex min-w-0 flex-col overflow-hidden rounded-tarjeta border p-3 md:p-6 text-left ${tone.container} ${
+      className={`relative flex min-w-0 flex-col overflow-hidden rounded-tarjeta border p-2.5 md:p-6 text-left ${tone.container} ${
         onClick ? 'transition-colors hover:bg-fondo' : ''
       }`}
     >
@@ -57,8 +57,12 @@ const StatCard = ({
           aria-hidden="true"
         />
       </div>
+      {/* Con la letra grande de Android «Hándicap» no cabía en su tercio de
+          pantalla y se cortaba: se parte con guion, por sílabas, solo si hace
+          falta, y la tarjeta lleva algo menos de margen en el móvil (2 dic
+          2026) */}
       <p
-        className={`mt-2 text-[10px] md:text-sm font-medium leading-tight ${tone.label}`}
+        className={`mt-2 break-words hyphens-auto text-[10px] md:text-sm font-medium leading-tight ${tone.label}`}
       >
         {label}
       </p>

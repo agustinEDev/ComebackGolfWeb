@@ -31,6 +31,10 @@ const AvisoTerminosPendientes = () => {
       data-testid="aviso-terminos-pendientes"
       // Arriba del todo, como el de sin conexión (index.css)
       data-aviso-arriba
+      // Su ámbar llega a la barra de estado: esa banda, por encima de la franja
+      // de la app de Android (FranjasDelSistema), que la taparía en reposo; su
+      // texto, al desplazarse, pasa por debajo como todo (index.css)
+      data-zona-segura-arriba
       className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-amber-200 bg-amber-50 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 text-sm text-amber-900"
     >
       <FileText className="h-4 w-4 flex-shrink-0" aria-hidden="true" />

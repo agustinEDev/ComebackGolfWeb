@@ -642,10 +642,17 @@ const EditProfile = () => {
                   {t('edit.linkedAccounts.subtitle')}
                 </p>
 
-                <div className="flex items-center justify-between p-4 border border-linea bg-fondo rounded-lg">
-                  <div className="flex items-center gap-3">
+                {/* Si «Vincular Google» no cabe al lado (letra grande de
+                    Android, 2 dic 2026: la página se desplazaba de lado), baja
+                    a la línea de debajo, a la derecha */}
+                <div
+                  data-testid="cuenta-de-google"
+                  className="flex flex-wrap items-center justify-between gap-3 p-4 border border-linea bg-fondo rounded-lg"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
                     {/* Google icon */}
                     <svg
+                      className="shrink-0"
                       width="24"
                       height="24"
                       viewBox="0 0 24 24"
@@ -668,7 +675,7 @@ const EditProfile = () => {
                         fill="#EA4335"
                       />
                     </svg>
-                    <div>
+                    <div className="min-w-0 break-words">
                       <p className="font-semibold text-tinta">
                         {t('edit.linkedAccounts.google')}
                       </p>
@@ -682,7 +689,7 @@ const EditProfile = () => {
                     </div>
                   </div>
 
-                  <div>
+                  <div data-testid="accion-de-google" className="ml-auto">
                     {!isGoogleLinked ? (
                       <button
                         type="button"

@@ -13,6 +13,18 @@ export function esLaAppDeLasTiendas() {
 }
 
 /**
+ * La app de las tiendas en Android: su WebView (140 o más, con
+ * `viewport-fit=cover`) va de borde a borde, y la barra de estado y la de
+ * navegación son transparentes sobre la página. Solo ahí se pintan las franjas
+ * del fondo bajo ellas (`FranjasDelSistema`, 2 dic 2026). En el iPhone
+ * instalado la barra de estado la pinta el sistema (`status-bar-style`
+ * `default`), y en el navegador, el navegador.
+ */
+export function esLaAppDeAndroid() {
+  return esLaAppDeLasTiendas() && /Android/i.test(navigator.userAgent);
+}
+
+/**
  * Detecta si la aplicacion corre instalada (standalone) en lugar de en una
  * pestana del navegador: la de las tiendas, por su marca en el userAgent, o la
  * instalada desde la web.

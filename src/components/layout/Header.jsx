@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../ui/LanguageSwitcher';
@@ -19,6 +19,8 @@ const Header = ({ soloMonograma = false }) => {
   const isLandingPage = location.pathname === '/';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef(null);
+  const botonDelMenuRef = useRef(null);
+  const idDelMenu = useId();
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -43,6 +45,17 @@ const Header = ({ soloMonograma = false }) => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isMobileMenuOpen]);
+
+  // Escape cierra el menú, pero solo con el foco en él o en su botón: el
+  // manejador va en su envoltorio y no en `document`, para no robar el Escape a
+  // otros componentes (revisión de la PR #121). Si llega aquí, el foco está en
+  // el botón o DENTRO del menú, que al desaparecer lo dejaría caer al body: en
+  // los dos casos acaba en el botón
+  const alPulsarUnaTecla = (event) => {
+    if (event.key !== 'Escape' || !isMobileMenuOpen) return;
+    setIsMobileMenuOpen(false);
+    botonDelMenuRef.current?.focus();
+  };
 
   return (
     <header
@@ -119,11 +132,13 @@ const Header = ({ soloMonograma = false }) => {
         </div>
       </div>
 
-      {/* Mobile: the two actions the site exists for stay visible (#314). Hasta lg,
-          con el menú de al lado (FE #689) */}
+      {/* Entre md y lg, las dos acciones a la vista, con el menú al lado (#314,
+          FE #689). En el móvil van DENTRO del menú: a su lado el logo se
+          encogía a dos líneas, y con la letra grande de Android ni así cabían
+          (Agustín, 2 dic 2026, en el móvil y también en la web) */}
       <div
         data-testid="acciones-compactas"
-        className="lg:hidden flex items-center gap-2 ml-auto mr-2"
+        className="hidden md:flex lg:hidden items-center gap-2 ml-auto mr-2"
       >
         <Link
           to="/register"
@@ -140,9 +155,17 @@ const Header = ({ soloMonograma = false }) => {
       </div>
 
       {/* Mobile Menu Button */}
-      <div className="lg:hidden relative" ref={mobileMenuRef}>
+      <div
+        className="lg:hidden relative"
+        ref={mobileMenuRef}
+        onKeyDown={alPulsarUnaTecla}
+      >
         <button
+          ref={botonDelMenuRef}
+          type="button"
           onClick={toggleMobileMenu}
+          aria-expanded={isMobileMenuOpen}
+          aria-controls={isMobileMenuOpen ? idDelMenu : undefined}
           className="flex items-center justify-center w-10 h-10 rounded-lg hover:bg-gray-100 transition-colors"
           aria-label={t('header.toggleMenu')}
         >
@@ -166,9 +189,31 @@ const Header = ({ soloMonograma = false }) => {
         {/* Mobile Dropdown Menu */}
         {isMobileMenuOpen && (
           <div
+            id={idDelMenu}
             data-testid="mobile-menu"
             className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50"
           >
+            {/* En el móvil, las dos acciones van aquí, las primeras: fuera ya
+                no están. Desde md siguen en la barra y aquí sobran */}
+            <div
+              data-testid="acciones-en-el-menu"
+              className="md:hidden flex flex-col gap-2 px-4 pt-2 pb-3 mb-2 border-b border-gray-200"
+            >
+              <Link
+                to="/register"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`flex min-h-11 items-center justify-center px-3 py-2 text-center text-sm tracking-wide ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
+              >
+                {t('header.register')}
+              </Link>
+              <Link
+                to="/login"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`flex min-h-11 items-center justify-center px-3 py-2 text-center text-sm tracking-wide ${SECUNDARIO} ${AL_PULSAR_ENLACE}`}
+              >
+                {t('header.signInShort')}
+              </Link>
+            </div>
             <a
               href="/#features"
               onClick={() => setIsMobileMenuOpen(false)}

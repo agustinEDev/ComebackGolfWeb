@@ -28,6 +28,7 @@ const NotFound = () => {
   // La pantalla menos el hueco de la barra inferior, si App la pinta (21 oct)
   return (
     <main
+      data-fondo-de-la-pagina="gris"
       className={`flex ${PANTALLA_MENOS_BARRA_INFERIOR} items-center justify-center [--fondo-de-agua:var(--color-gray-50)] px-4 py-12 ${marcaDeAgua('bunker-rastrillo')}`}
     >
       <div className="w-full max-w-md rounded-lg bg-white px-6 py-10 text-center shadow-sm">

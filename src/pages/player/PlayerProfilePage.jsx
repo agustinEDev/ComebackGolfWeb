@@ -466,48 +466,69 @@ const PlayerProfilePage = () => {
           {t('playerProfile:title')}
         </h1>
 
+        {/* Con la letra grande de Android (2 dic 2026) el texto se quedaba
+            en una columna estrechísima junto a la foto y el nombre salía letra
+            a letra. Parte de 8rem, que crece con la letra: si no cabe junto a
+            la foto, baja debajo con el «···» a su lado. A la letra normal, como
+            siempre, en una fila */}
         <section
-          className="flex items-center gap-4 p-4 bg-tarjeta border border-linea rounded-lg"
+          className="flex flex-wrap items-center gap-4 p-4 bg-tarjeta border border-linea rounded-lg"
           data-testid="player-profile-card"
         >
-          <Avatar userId={profile.id} size="lg" />
-          <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-bold text-tinta truncate">{nombre}</h2>
-            <NombrePequeno texto={nombrePequeno(profile)} />
-            {/* Con un bloqueo de por medio, solo nombre y foto: el backend
+          <div className="shrink-0">
+            <Avatar userId={profile.id} size="lg" />
+          </div>
+          {/* El texto y el «···», juntos: si bajan bajo la foto, el menú
+              sigue a la derecha del nombre y no se queda solo en otra fila
+              (revisión de la PR #121) */}
+          <div
+            data-testid="player-profile-texto-y-menu"
+            className="flex min-w-0 flex-[1_1_8rem] items-center gap-4"
+          >
+            <div data-testid="player-profile-texto" className="min-w-0 flex-1">
+              {/* Partido y no cortado: un nombre largo se leía a medias */}
+              <h2
+                data-testid="player-profile-name"
+                className="break-words text-lg font-bold text-tinta"
+              >
+                {nombre}
+              </h2>
+              <NombrePequeno texto={nombrePequeno(profile)} />
+              {/* Con un bloqueo de por medio, solo nombre y foto: el backend
                 manda el contador a 0 y el hándicap en null, y aquí no se
                 pintan para no decir «0 amigos» de quien sí los tiene */}
-            {!isBlocked && (
-              <>
-                <p className="text-sm text-tinta-suave">
-                  {t('playerProfile:friendsCount', {
-                    count: profile.friendsCount,
-                  })}
-                </p>
-                {!hasStatsGrid && (
-                  <p
-                    className="text-sm text-tinta-suave"
-                    data-testid="player-profile-handicap"
-                  >
-                    {t('playerProfile:handicap')}{' '}
-                    <span className="font-semibold text-tinta">
-                      {formatoDeIndice(profile.handicap) ??
-                        t('playerProfile:stats.noValue')}
-                    </span>
+              {!isBlocked && (
+                <>
+                  <p className="text-sm text-tinta-suave">
+                    {t('playerProfile:friendsCount', {
+                      count: profile.friendsCount,
+                    })}
                   </p>
-                )}
-              </>
+                  {!hasStatsGrid && (
+                    <p
+                      className="text-sm text-tinta-suave"
+                      data-testid="player-profile-handicap"
+                    >
+                      {t('playerProfile:handicap')}{' '}
+                      <span className="font-semibold text-tinta">
+                        {formatoDeIndice(profile.handicap) ??
+                          t('playerProfile:stats.noValue')}
+                      </span>
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+            {!isBlocked && (
+              <PlayerProfileMenu
+                isFriend={relationship === ProfileRelation.ACCEPTED}
+                disabled={isActing || isLoadingMore || isLoadingMoreGames}
+                onRemove={() => setPendingConfirm('remove')}
+                onBlock={() => setPendingConfirm('block')}
+                t={t}
+              />
             )}
           </div>
-          {!isBlocked && (
-            <PlayerProfileMenu
-              isFriend={relationship === ProfileRelation.ACCEPTED}
-              disabled={isActing || isLoadingMore || isLoadingMoreGames}
-              onRemove={() => setPendingConfirm('remove')}
-              onBlock={() => setPendingConfirm('block')}
-              t={t}
-            />
-          )}
         </section>
 
         {faltaVerificar && (

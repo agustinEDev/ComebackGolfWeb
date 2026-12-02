@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, Download, Share, Trophy, Users, Zap } from 'lucide-react';
-import Header from '../components/layout/Header';
+import CabeceraDePaginaPublica from '../components/layout/CabeceraDePaginaPublica';
 import Footer from '../components/layout/Footer';
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { useRedirectIfAuthenticated } from '../hooks/useRedirectIfAuthenticated';
@@ -159,6 +159,7 @@ const Landing = () => {
     // Sin fondo propio: lo pinta la capa de la marca de agua (el monograma,
     // fijo detrás de toda la página), a la que se le da el de siempre
     <div
+      data-fondo-de-la-pagina="blanco"
       className={`relative flex h-auto min-h-screen w-full flex-col [--fondo-de-agua:var(--color-white)] ${marcaDeAguaDelMonograma()}`}
     >
       <InstallInstructionsModal
@@ -167,8 +168,11 @@ const Landing = () => {
         onClose={() => setShowInstallModal(false)}
       />
       <div className="layout-container flex h-full grow flex-col">
-        {/* Solo el monograma: el nombre lo da el título, con el logo grande */}
-        <Header soloMonograma />
+        {/* Solo el monograma: el nombre lo da el título, con el logo grande.
+            Con sesión (en el navegador: en la app, `/` lleva al panel), la de
+            la aplicación. En la app no se pregunta otra vez:
+            `useRedirectIfAuthenticated` ya lo hace arriba */}
+        <CabeceraDePaginaPublica soloMonograma preguntar={!enLaAppAlEntrar} />
 
         {/* Hero Section - Completely Redesigned */}
         {/* Bajo este bloque había una onda que lo separaba del siguiente. Al

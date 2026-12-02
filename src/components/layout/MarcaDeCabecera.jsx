@@ -9,8 +9,11 @@ import BrandMark, { Wordmark } from '../ui/BrandMark';
  * el nombre en una línea, el 25: el de dos no se podía agrandar sin hacer más
  * alta la cabecera.
  *
- * En el móvil, solo el nombre, y el de dos líneas, pequeño: comparte fila con
- * dos botones y el menú, y uno de una línea no cabe a 360 px.
+ * En el móvil, solo el nombre, en una línea y grande, del tamaño del de la
+ * cabecera de la app: «Registrarse» y «Entrar» se fueron al menú en el móvil y
+ * la fila es suya y del menú (2 dic 2026). Antes compartía fila con los dos
+ * botones y era el de dos líneas, pequeño; con la letra grande de Android lo
+ * encogían aún más.
  *
  * La cabecera de la app no usa esto: su fila lleva el menú de navegación y no
  * deja sitio al monograma; pinta el nombre en una línea ella misma.
@@ -42,7 +45,11 @@ const MarcaDeCabecera = ({ titulo, soloMonograma = false }) => (
     {!soloMonograma && (
       <>
         <span data-testid="nombre-en-movil" className="flex min-w-0 md:hidden">
-          <Wordmark className="h-9 w-auto" title={titulo} />
+          <Wordmark
+            forma="linea"
+            className="h-[42px] w-auto min-[360px]:h-[50px]"
+            title={titulo}
+          />
         </span>
         <span data-testid="nombre-en-ancho" className="hidden min-w-0 md:flex">
           <Wordmark forma="linea" className="h-9 w-auto" title={titulo} />

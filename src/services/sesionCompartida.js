@@ -442,6 +442,11 @@ const pideAlBackend = async (miGeneracion) => {
 /** Lo que se sabe ahora mismo, sin tocar la red. */
 export const loQueHaySobreLaSesion = () => instantanea;
 
+/** Si ya hay una consulta (o su reintento) en camino: quien quiera preguntar
+ *  por otro lado espera a su respuesta en vez de abrir otra petición. */
+export const hayUnaConsultaEnVuelo = () =>
+  enVuelo !== null || reintento !== null;
+
 // El reintento del refresco necesita saber quién es esta pestaña (BE #734)
 registraElUsuarioDeLaPestana(() => instantanea.user);
 
@@ -502,6 +507,32 @@ export const consultaLaSesion = ({ forzar = false } = {}) => {
   enVuelo = promesa;
 
   return promesa;
+};
+
+/**
+ * Para quien pregunta por la sesión por su lado (la sonda sin interceptor de
+ * las páginas públicas) y quiere anotar la respuesta cuando llegue: se reserva
+ * ANTES de preguntar y devuelve con qué anotarla. Si entre tanto se cerró la
+ * sesión, se entró con otra cuenta o alguien la anotó, la respuesta llega tarde
+ * y no se escribe: si no, devolvería la cuenta de antes (CodeRabbit, PR #121).
+ * La misma regla que las consultas de aquí (`sigoValiendo`), sin sacar la
+ * generación del módulo.
+ *
+ * @returns {{ sigueVigente: () => boolean,
+ *   anota: (usuarioDelBackend: object) => boolean }} `anota` solo escribe si
+ *   sigue vigente, y dice si lo hizo
+ */
+export const reservaLaAnotacion = () => {
+  const mia = generacion;
+  const sigueVigente = () => mia === generacion && !seVa;
+  return {
+    sigueVigente,
+    anota: (usuarioDelBackend) => {
+      if (!sigueVigente()) return false;
+      anotaLaSesion(usuarioDelBackend);
+      return true;
+    },
+  };
 };
 
 /**

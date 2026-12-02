@@ -60,6 +60,36 @@ const renderHeader = (path, props = {}) =>
  * lugar de repetir la marca en cada pantalla.
  */
 describe('HeaderAuth', () => {
+  /**
+   * Un solo logo por vista (revisión de la PR #121): en la portada con sesión
+   * el título ya lleva el logo grande.
+   *
+   *   M1  por defecto      | el nombre (wordmark) en móvil y en ancho
+   *   M2  soloMonograma    | el monograma en los dos, con el nombre de la
+   *                        | marca; ningún wordmark
+   */
+  describe('un solo logo por vista', () => {
+    const fuentes = () =>
+      screen
+        .getAllByAltText('brandMarkAlt')
+        .map((img) => img.getAttribute('src'));
+
+    it('M1: por defecto, el nombre', () => {
+      renderHeader('/');
+
+      expect(fuentes().every((f) => f.includes('wordmark-linea'))).toBe(true);
+    });
+
+    it('M2: con `soloMonograma`, el monograma y ningún nombre', () => {
+      renderHeader('/', { soloMonograma: true });
+
+      const todas = fuentes();
+      expect(todas.length).toBeGreaterThan(0);
+      expect(todas.every((f) => f.includes('/brand/stamp-'))).toBe(true);
+      expect(document.querySelector('img[src*="wordmark"]')).toBeNull();
+    });
+  });
+
   // #1129: lo que cambia cuando una pantalla no le pasa el usuario
   describe('who is signed in', () => {
     it('C4a: a player sees their initials and no Admin badge', () => {
