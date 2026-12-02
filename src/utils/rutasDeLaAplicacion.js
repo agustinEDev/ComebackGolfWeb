@@ -26,6 +26,7 @@ export const RUTAS_DE_LA_APLICACION = Object.freeze([
   '/privacy',
   '/cookies',
   '/legal',
+  '/delete-account',
   '/auth/google/callback',
   '/auth/google/app-callback',
   '/competitions/:id/leaderboard',

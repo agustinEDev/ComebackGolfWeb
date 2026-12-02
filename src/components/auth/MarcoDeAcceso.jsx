@@ -132,8 +132,9 @@ const MarcoDeAcceso = ({
         {/* En el móvil, pegado arriba y no centrado (centrado, el aire que se
             quitaba arriba volvía a repartirse entre arriba y abajo), y con
             menos aire: con la app instalada en el iPhone la pantalla útil es
-            de unos 797 puntos, y entrar no cabía (Agustín, 1 dic 2026) */}
-        <div className="w-full lg:w-1/2 flex items-start sm:items-center justify-center px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-8 sm:pb-[max(2rem,env(safe-area-inset-bottom))] bg-fondo">
+            de unos 797 puntos, y entrar no cabía (Agustín, 1 dic 2026). Arriba,
+            además, la barra de estado: en la app de Android va sobre la página */}
+        <div className="w-full lg:w-1/2 flex items-start sm:items-center justify-center px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-8 sm:pt-[calc(2rem+env(safe-area-inset-top))] sm:pb-[max(2rem,env(safe-area-inset-bottom))] bg-fondo">
           {/* En Login solo aparece: entrando desplazada, un clic en ese medio
               segundo podía soltarse fuera del botón, que se había movido (QA,
               FE #865-12) */}

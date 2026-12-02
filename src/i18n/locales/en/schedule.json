@@ -198,7 +198,8 @@
       "NO_GOLF_COURSE": "This session has no golf course to take the tees from.",
       "UNEXPECTED": "Something went wrong while creating them.",
       "PLAYERS_WITHOUT_TEE": "Some players are missing what is needed to know which tees they play from.",
-      "ENROLLMENT_OPEN": "They opened while enrolment was reopened: close it before creating them."
+      "ENROLLMENT_OPEN": "They opened while enrolment was reopened: close it before creating them.",
+      "PLAYER_NO_LONGER_AVAILABLE": "One of the players is no longer in the app. Create them again."
     },
     "retry": "Once it is fixed, press “Generate Matches” to create them."
   },

@@ -1,6 +1,7 @@
 import User from '../../domain/entities/User.js';
 import IUserRepository from '../../domain/repositories/IUserRepository.js';
 import apiRequest, { segmento } from '../http/api.js';
+import { AccountDeletionResult } from '../../domain/value_objects/AccountDeletionResult.js';
 
 class ApiUserRepository extends IUserRepository {
   constructor() {
@@ -138,6 +139,46 @@ class ApiUserRepository extends IUserRepository {
    */
   async cancelEmailChange() {
     return apiRequest('/api/v1/users/me/email-change', { method: 'DELETE' });
+  }
+
+  /**
+   * @override
+   * POST /api/v1/users/me/deletion-code, sin cuerpo: 202 y el código va al correo.
+   */
+  async requestAccountDeletionCode() {
+    await apiRequest('/api/v1/users/me/deletion-code', { method: 'POST' });
+  }
+
+  /**
+   * @override
+   * POST /api/v1/users/me/delete con `{password}` o `{code}`. Un 401 con la
+   * contraseña mal no se refresca ni se repite (`RUTAS_CON_CONTRASENA_ACTUAL`).
+   */
+  async deleteOwnAccount(credencial) {
+    const data = await apiRequest('/api/v1/users/me/delete', {
+      method: 'POST',
+      body: JSON.stringify(credencial),
+    });
+    // Desde el 2 dic 2026 la API solo responde «deleted» (anonimizada al
+    // momento); lo que no se puede eliminar llega como 409. Cualquier otra cosa
+    // es un fallo: no se le dice a nadie que su cuenta se eliminó sin saberlo
+    if (data?.result === AccountDeletionResult.DELETED)
+      return AccountDeletionResult.DELETED;
+    throw new Error(
+      `Unexpected account deletion result: ${String(data?.result)}`,
+    );
+  }
+
+  /**
+   * @override
+   * POST /api/v1/users/{id}/report: el motivo y, si lo hay, el texto.
+   */
+  async reportUser(userId, { reason, details = null }) {
+    const texto = typeof details === 'string' ? details.trim() : '';
+    await apiRequest(`/api/v1/users/${segmento(userId)}/report`, {
+      method: 'POST',
+      body: JSON.stringify(texto ? { reason, details: texto } : { reason }),
+    });
   }
 
   /**

@@ -7,6 +7,8 @@ const MOTIVOS_CONOCIDOS = new Set([
   'NO_GOLF_COURSE',
   'UNEXPECTED',
   'ENROLLMENT_OPEN',
+  // Alguien se dio de baja mientras se creaban (ADR-059 de la API)
+  'PLAYER_NO_LONGER_AVAILABLE',
 ]);
 
 // Y lo mismo con lo que le falta a cada jugador

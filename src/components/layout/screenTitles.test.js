@@ -28,6 +28,15 @@ describe('resolveScreen', () => {
     });
   });
 
+  it('eliminar la cuenta, con sesión, vuelve al perfil (1 dic 2026)', () => {
+    expect(resolveScreen('/delete-account')).toEqual({
+      titleKey: 'screens.deleteAccount',
+      backTo: '/profile',
+      backByHistory: false,
+      contenedorAncho: false,
+    });
+  });
+
   it('prefers a static route over a parameterised one of the same depth', () => {
     // Sin esto `/competitions/:id` se quedaria con `/competitions/create`
     expect(resolveScreen('/competitions/create')).toEqual({

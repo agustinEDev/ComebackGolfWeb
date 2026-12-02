@@ -91,11 +91,45 @@ describe('ApiAdminRepository', () => {
         handicap: 17.7,
         isAdmin: true,
         isActive: true,
+        // Sin el campo, no está eliminada
+        isAnonymized: false,
         emailVerified: true,
         createdAt: '2026-07-27T00:00:00Z',
         lastLoginAt: null,
       });
     });
+
+    it.each([
+      [true, true],
+      [false, false],
+      ['true', false],
+    ])(
+      'is_anonymized %s → isAnonymized %s (cuenta eliminada, 2 dic 2026)',
+      async (valor, esperado) => {
+        apiRequestMock.mockResolvedValue({
+          users: [
+            {
+              id: 'u9',
+              first_name: 'Jugador',
+              last_name: 'eliminado',
+              email: 'deleted-u9@deleted.example',
+              is_admin: false,
+              is_active: false,
+              is_anonymized: valor,
+              email_verified: false,
+              created_at: '2026-07-27T00:00:00Z',
+            },
+          ],
+          total_count: 1,
+          limit: 20,
+          offset: 0,
+        });
+
+        const result = await repository.listUsers({});
+
+        expect(result.users[0].isAnonymized).toBe(esperado);
+      },
+    );
 
     it('should map a populated last_login_at value', async () => {
       apiRequestMock.mockResolvedValue({

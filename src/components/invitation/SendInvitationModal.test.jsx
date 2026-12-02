@@ -1725,7 +1725,7 @@ describe('SendInvitationModal', () => {
       renderModal();
 
       expect(screen.getByTestId('caja-enviar-invitacion')).toHaveClass(
-        'max-h-[calc(100dvh-2rem)]',
+        'max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
         'overflow-y-auto',
       );
     });

@@ -167,6 +167,9 @@ const Terms = lazyWithRetry(() => import('./pages/public/Terms'));
 const Privacy = lazyWithRetry(() => import('./pages/public/Privacy'));
 const Cookies = lazyWithRetry(() => import('./pages/public/Cookies'));
 const LegalNotice = lazyWithRetry(() => import('./pages/public/LegalNotice'));
+const DeleteAccount = lazyWithRetry(
+  () => import('./pages/public/DeleteAccount'),
+);
 
 // Error pages
 const Unauthorized = lazyWithRetry(() => import('./pages/public/Unauthorized'));
@@ -473,6 +476,8 @@ export const rutasDeLaApp = createRoutesFromElements(
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/cookies" element={<Cookies />} />
       <Route path="/legal" element={<LegalNotice />} />
+      {/* Pública: la dirección que pide Google Play; con sesión, se confirma aquí */}
+      <Route path="/delete-account" element={<DeleteAccount />} />
       <Route path="/auth/google/callback" element={<GoogleCallback />} />
       {/* La vuelta de Google de la app de las tiendas: la misma pantalla, en una
           direccion que solo reclama la app (ADR-014) */}

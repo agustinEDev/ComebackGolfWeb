@@ -125,6 +125,9 @@ const AUDITADOS = {
     'desconocido: el aviso sin botón de reenviar',
   '/src/pages/player/PlayerProfilePage.jsx':
     'desconocido: el aviso sin botón de reenviar',
+  // Eliminar la cuenta (1 dic 2026): sin red no se puede eliminar de todas formas
+  '/src/pages/public/DeleteAccount.jsx':
+    'desconocido: pide la contraseña hasta que se confirma la sesión',
   '/src/utils/datosQueFaltanSinConexion.js':
     'la regla misma (faltaElGenero / faltaElHandicap)',
   '/src/components/admin/hoyos/TodosLosCampos.jsx':

@@ -114,7 +114,8 @@
     "friendGroup": "A friend's group",
     "friendMatch": "A friend's match",
     "confirmEmail": "Confirm email",
-    "feed": "Activity"
+    "feed": "Activity",
+    "deleteAccount": "Delete account"
   },
   "footer": {
     "description": "The ultimate platform for managing amateur golf tournaments in Ryder format. Connect with friends and enjoy the spirit of friendly competition.",
@@ -204,5 +205,27 @@
     "ir": "Go to the new app",
     "irNavegador": "Go to comebackgolf.com",
     "ahoraNo": "Not now"
+  },
+  "accountBlocking": {
+    "item": {
+      "competition": "{{name}}",
+      "unnamedCompetition": "A competition",
+      "quickMatch": "Quick match on {{date}}",
+      "unnamedQuickMatch": "A quick match",
+      "other": "{{name}}",
+      "unnamed": "Something still in play"
+    },
+    "role": {
+      "enrolled": "enrolled",
+      "organizer": "organiser",
+      "captain": "captain",
+      "vice_captain": "vice-captain",
+      "paired": "paired",
+      "requested": "request pending",
+      "invited": "invitation not answered",
+      "creator": "creator",
+      "player": "player",
+      "unknown": "taking part"
+    }
   }
 }

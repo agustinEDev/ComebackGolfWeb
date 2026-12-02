@@ -216,7 +216,7 @@ const AddFriendModalContent = ({ onClose, onSearchUsers, t }) => {
       inicialRef={searchInputRef}
       // Con su alto máximo y desplazamiento propio: la lista de resultados ya
       // ocupa sitio dentro y, larga, no debe sacar la caja de la pantalla
-      boxClassName="bg-fondo rounded-tarjeta border border-contorno w-full max-w-md mx-4 max-h-[calc(100dvh-2rem)] overflow-y-auto"
+      boxClassName="bg-fondo rounded-tarjeta border border-contorno w-full max-w-md mx-4 max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto"
     >
       <div className="flex items-center justify-between p-4 border-b border-linea">
         <h2

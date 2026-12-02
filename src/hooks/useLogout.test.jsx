@@ -472,3 +472,41 @@ describe('useLogout · al salir recargando no se vuelve a preguntar por la sesi�
     expect(mockPreguntas).toHaveLength(1);
   });
 });
+
+/**
+ * La cuenta recién eliminada (1 dic 2026): el backend ya borró las cookies, y la
+ * página tiene que enseñar qué pasó antes de irse. Se limpia el dispositivo AL
+ * MOMENTO —por si se cierra la aplicación ahí mismo— sin navegar.
+ *
+ *   #   | opciones                                     | qué pasa
+ *   ----|----------------------------------------------|-------------------------------
+ *   E1  | skipBackendCall + quedarseEnLaPagina         | limpio, sin navegar ni recargar,
+ *       |                                              | sin backend, y avisa a las demás
+ */
+describe('useLogout · la cuenta eliminada se limpia sin salir de la página', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    navigate.mockClear();
+    broadcastLogout.mockClear();
+    logoutUseCase.execute.mockReset();
+    vi.stubGlobal('location', { href: '/delete-account' });
+  });
+
+  it('E1: deja el dispositivo limpio y se queda en la página', async () => {
+    siembraLaCuenta();
+
+    const { result } = renderHook(() => useLogout(), { wrapper: envoltorio });
+    await act(async () => {
+      await result.current.logout({
+        skipBackendCall: true,
+        quedarseEnLaPagina: true,
+      });
+    });
+
+    expect(loQueQueda()).toEqual([]);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(window.location.href).toBe('/delete-account');
+    expect(logoutUseCase.execute).not.toHaveBeenCalled();
+    expect(broadcastLogout).toHaveBeenCalledTimes(1);
+  });
+});

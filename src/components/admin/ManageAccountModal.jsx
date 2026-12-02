@@ -13,6 +13,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import { mensajeDelError } from '../../utils/mensajeDelError';
 import {
+  bloqueosDelBorrado,
+  esCuentaYaEliminada,
+} from '../../utils/erroresDeBorrarYDenunciar';
+import LoQueSigueEnJuego from '../ui/LoQueSigueEnJuego';
+import {
   AL_PULSAR_BOTON,
   PELIGRO,
   PRINCIPAL,
@@ -22,19 +27,23 @@ import {
 /**
  * ManageAccountModal Component
  * Lets an admin deactivate/reactivate a user, or permanently delete the account.
- * Permanent delete may be blocked (409) by the backend if the user has activity
- * (competitions/quick matches created, courses requested, hole scores) — in that
- * case we surface the block, fall back to the deactivate/reactivate option, and
- * let the admin confirm that instead without closing the modal.
+ * Eliminar anonimiza la cuenta («Jugador eliminado», 2 dic 2026). La API lo
+ * rechaza (409 `ACCOUNT_IN_ACTIVE_COMPETITION`) mientras esté en una competición
+ * o una partida que no ha terminado: se dice cuáles, se vuelve a desactivar o
+ * reactivar y se puede confirmar eso sin cerrar. Una cuenta ya eliminada (409
+ * `ACCOUNT_ANONYMIZED`, o 404 al eliminarla otra vez) lo dice. Cualquier otro
+ * fallo, también otro 409, dice su texto.
  */
 const ManageAccountModal = ({ user, onToggleActive, onDelete, onCancel }) => {
-  const { t } = useTranslation('admin');
+  const { t, i18n } = useTranslation('admin');
   const safeOption = user.isActive ? 'deactivate' : 'reactivate';
   const [option, setOption] = useState(safeOption);
   const [confirmText, setConfirmText] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
   const [blocked, setBlocked] = useState(false);
+  // Lo que la tiene en juego, de la respuesta del 409
+  const [bloqueos, setBloqueos] = useState(null);
 
   const fullName = `${user.firstName} ${user.lastName}`;
   const deleteWord = t('manageModal.confirmDeleteWord');
@@ -49,8 +58,12 @@ const ManageAccountModal = ({ user, onToggleActive, onDelete, onCancel }) => {
         await onToggleActive();
       }
     } catch (err) {
-      if (err.status === 409 || err.statusCode === 409) {
+      const enJuego = bloqueosDelBorrado(err, i18n?.language);
+      if (esCuentaYaEliminada(err, { alEliminar: option === 'delete' })) {
+        setError(t('users.alreadyDeleted'));
+      } else if (enJuego) {
         setBlocked(true);
+        setBloqueos(enJuego);
         setOption(safeOption);
       } else {
         setError(mensajeDelError(err, t('manageModal.genericError')));
@@ -99,19 +112,26 @@ const ManageAccountModal = ({ user, onToggleActive, onDelete, onCancel }) => {
 
         <div className="p-6 space-y-4">
           {error && (
-            <div className="bg-error-suave text-error text-sm rounded-lg p-3">
+            <div
+              role="alert"
+              className="bg-error-suave text-error text-sm rounded-lg p-3"
+            >
               {error}
             </div>
           )}
 
           {blocked && (
-            <div className="bg-aviso-suave text-tinta rounded-lg p-3 flex gap-2">
+            <div
+              role="alert"
+              className="bg-aviso-suave text-tinta rounded-lg p-3 flex gap-2"
+            >
               <AlertTriangle className="w-5 h-5 text-aviso flex-shrink-0 mt-0.5" />
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-semibold text-tinta">
                   {t('manageModal.deleteBlockedTitle')}
                 </p>
-                <p className="text-sm text-tinta-suave mt-0.5">
+                <LoQueSigueEnJuego bloqueos={bloqueos} />
+                <p className="text-sm text-tinta-suave mt-2">
                   {t('manageModal.deleteBlockedHint')}
                 </p>
               </div>

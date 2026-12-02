@@ -22,6 +22,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  *       alternar funciona aunque no se pueda guardar
  *   T10 quien escucha se entera de cada cambio, y deja de enterarse al irse
  *   T11 `theme-color` del documento: el fondo del tema
+ *   T12 dentro de la app de las tiendas, se le dice el tema a sus barras del
+ *       sistema al arrancar, al cambiar el sistema y al alternar
+ *   T13 fuera de ella (sin el plugin), no se intenta
+ *   T14 si el plugin rechaza o lanza, el tema se aplica igual
  */
 let sistemaOscuro;
 let oyentesDelSistema;
@@ -190,5 +194,73 @@ describe('tema claro u oscuro', () => {
 
     tema.alternaElTema();
     expect(metas()).toEqual(['#f8f7f2', '#f8f7f2']);
+  });
+});
+
+/**
+ * Las barras del sistema de la app de las tiendas (1 dic 2026): Android no sabe
+ * qué tema enseña la web (el del sistema o el elegido con el conmutador), así
+ * que se lo dice ella, por el plugin `BarrasDelSistema` de ComebackGolfApp. Si
+ * no, en oscuro salían dos franjas claras con un WebView anterior al 140.
+ */
+describe('las barras del sistema de la app de las tiendas', () => {
+  const conElPlugin = (ponTema) =>
+    vi.stubGlobal('Capacitor', { Plugins: { BarrasDelSistema: { ponTema } } });
+
+  it('T12: se les dice el tema al arrancar, al cambiar el sistema y al alternar', async () => {
+    const ponTema = vi.fn(() => Promise.resolve());
+    conElPlugin(ponTema);
+
+    const tema = await preparar({ oscuro: true });
+    await Promise.resolve();
+    expect(ponTema).toHaveBeenLastCalledWith({ tema: 'oscuro' });
+
+    elSistemaCambiaA(false);
+    await Promise.resolve();
+    expect(ponTema).toHaveBeenLastCalledWith({ tema: 'claro' });
+
+    tema.alternaElTema();
+    await Promise.resolve();
+    expect(ponTema).toHaveBeenLastCalledWith({ tema: 'oscuro' });
+    expect(ponTema).toHaveBeenCalledTimes(3);
+  });
+
+  it('T13: fuera de la app no se intenta, y nada se rompe', async () => {
+    vi.stubGlobal('Capacitor', undefined);
+
+    await preparar({ oscuro: true });
+
+    expect(aplicado()).toBe('oscuro');
+  });
+
+  it.each([
+    ['rechaza', () => Promise.reject(new Error('no'))],
+    [
+      'lanza',
+      () => {
+        throw new Error('no');
+      },
+    ],
+  ])('T14: si el plugin %s, el tema se aplica igual', async (_c, ponTema) => {
+    // Y sin rechazos sueltos, que acabarían en Sentry como errores
+    const sueltos = [];
+    const anota = (motivo) => sueltos.push(motivo);
+    process.on('unhandledRejection', anota);
+    // Sin `vi.fn`: el espía se engancha a la promesa que devuelve y la da por
+    // atendida, y un rechazo suelto pasaría sin verse
+    conElPlugin(ponTema);
+
+    try {
+      const tema = await preparar({ oscuro: true });
+      await Promise.resolve();
+      expect(aplicado()).toBe('oscuro');
+
+      tema.alternaElTema();
+      await new Promise((listo) => setTimeout(listo, 0));
+      expect(aplicado()).toBe('claro');
+      expect(sueltos).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', anota);
+    }
   });
 });
