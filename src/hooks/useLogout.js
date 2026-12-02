@@ -58,12 +58,16 @@ export const useLogout = () => {
    * @param {boolean} options.desdeOtraPestana - El cierre llega de otra pestaña: sin avisar ni llamar
    *   al backend, y recargando a `/login`, o a la misma página si se ve sin sesión
    *   (la navegación pedida antes de limpiar)
+   * @param {boolean} options.quedarseEnLaPagina - Limpia sin navegar: la cuenta recién
+   *   eliminada (1 dic 2026) enseña antes qué ha pasado, y el dispositivo tiene que
+   *   quedar limpio aunque se cierre la aplicación ahí mismo. Se va después la página
    */
   const logout = useCallback(
     async ({
       skipBackendCall = false,
       recargarEn: destino = null,
       desdeOtraPestana = false,
+      quedarseEnLaPagina = false,
     } = {}) => {
       // El cierre llega de otra pestaña: ni se avisa (avisar de vuelta era un
       // eco sin fin, con miles de POST /auth/logout) ni se llama al backend
@@ -127,7 +131,8 @@ export const useLogout = () => {
       // Y el aviso de un cierre forzado que quedara guardado: no es de esta salida
       olvidaElAvisoDelCierre();
 
-      if (!recargarEn) navigate('/login', { replace: true });
+      if (!recargarEn && !quedarseEnLaPagina)
+        navigate('/login', { replace: true });
     },
     [navigate, clearAuth],
   );

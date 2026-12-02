@@ -110,5 +110,31 @@
   "errors": {
     "reloadFailed": "Done, but we could not refresh the profile. Open it again in a moment.",
     "requestNotSent": "The request couldn't be sent"
+  },
+  "report": {
+    "button": "Report",
+    "title": "Report {{name}}",
+    "explanation": "We'll review your report. This person won't know you reported them.",
+    "reasonLegend": "Reason",
+    "reasons": {
+      "INAPPROPRIATE_PHOTO": "Inappropriate photo",
+      "OFFENSIVE_NAME": "Offensive name or alias",
+      "IMPERSONATION": "Pretends to be someone else",
+      "HARASSMENT": "Harassment or insults",
+      "OTHER": "Something else"
+    },
+    "detailsLabel": "Tell us more (optional)",
+    "send": "Send report",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sent": "Thank you. We'll review your report.",
+    "errors": {
+      "reasonRequired": "Choose a reason.",
+      "limit": "You've sent a lot of reports today. Try again tomorrow.",
+      "yourself": "You can't report yourself.",
+      "notFound": "This player is no longer available.",
+      "invalid": "Check the reason and the text.",
+      "generic": "The report couldn't be sent. Try again."
+    }
   }
 }

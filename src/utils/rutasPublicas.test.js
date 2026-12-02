@@ -38,6 +38,14 @@ describe('rutas publicas', () => {
     expect(esRutaPublica('/legal')).toBe(true);
   });
 
+  it('eliminar la cuenta es publica: la dirección que pide Google Play (1 dic 2026)', () => {
+    expect(esRutaPublica('/delete-account')).toBe(true);
+    expect(esRutaPublica('/delete-account/')).toBe(true);
+    // Con sesión guardada se refresca: ahí se confirma el borrado; sin ella, el 401 es lo normal
+    expect(sinSesionEnRutaPublica('/delete-account', true)).toBe(false);
+    expect(sinSesionEnRutaPublica('/delete-account', false)).toBe(true);
+  });
+
   it('el panel NO es publico', () => {
     expect(esRutaPublica('/dashboard')).toBe(false);
   });

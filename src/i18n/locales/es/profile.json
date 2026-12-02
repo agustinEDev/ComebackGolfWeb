@@ -25,7 +25,8 @@
     "backToDashboard": "Volver al Panel",
     "editProfile": "Editar Perfil",
     "manageDevices": "Gestionar Dispositivos",
-    "logOut": "Cerrar Sesión"
+    "logOut": "Cerrar Sesión",
+    "deleteAccount": "Eliminar mi cuenta"
   },
   "sections": {
     "account": "Cuenta",
@@ -220,5 +221,50 @@
     "toProfile": "Ir a mi perfil",
     "failed": "No hemos podido confirmar el correo. Comprueba la conexión e inténtalo de nuevo.",
     "retry": "Reintentar"
+  },
+  "deleteAccount": {
+    "title": "Eliminar mi cuenta",
+    "intro": "Puedes eliminar tu cuenta de Comeback Golf cuando quieras. Esto es lo que pasa:",
+    "whatHappens": {
+      "noActivity": "Si nadie depende de tu actividad, tu cuenta se borra al momento.",
+      "withActivity": "Si tienes resultados, torneos o partidas que creaste, campos que pediste, o estás inscrito en una competición que no ha terminado, tu cuenta se desactiva al momento: ya no podrás entrar y se cierran tus sesiones. El resto de tus datos personales se suprimen en el plazo de un mes.",
+      "kept": "Los resultados y los torneos de los que dependen otros jugadores se conservan, para no cambiar sus clasificaciones ni sus partidos.",
+      "terms": "La prueba de que aceptaste los Términos se guarda 3 años."
+    },
+    "privacyLink": "Lee la Política de Privacidad",
+    "signIn": "Entrar para eliminar tu cuenta",
+    "cantSignIn": "¿No puedes entrar? Escríbenos a hola@comebackgolf.com desde la dirección de tu cuenta.",
+    "passwordLabel": "Escribe tu contraseña para confirmar",
+    "codeExplanation": "Tu cuenta entra con Google. Para confirmar, te mandamos un código de 6 números a tu correo.",
+    "sendCode": "Enviarme un código",
+    "sendingCode": "Enviando…",
+    "codeSent": "Te hemos mandado el código a tu correo.",
+    "codeLabel": "Código de 6 números",
+    "resendCode": "Reenviar el código",
+    "resendCodeIn": "Reenviar el código en {{segundos}} s",
+    "submit": "Eliminar mi cuenta",
+    "deleting": "Eliminando…",
+    "result": {
+      "deleted": "Tu cuenta se ha eliminado",
+      "deactivated": "Tu cuenta se ha desactivado",
+      "deactivatedDetail": "El resto de tus datos se suprimirán en el plazo de un mes."
+    },
+    "goHome": "Ir al inicio",
+    "keepAccount": {
+      "title": "Borrar datos sin eliminar la cuenta",
+      "text": "Desde tu perfil puedes borrar tus fotos y cambiar tus datos. Para borrar algo más, escríbenos a hola@comebackgolf.com."
+    },
+    "errors": {
+      "invalidCode": "El código no es correcto o ha caducado. Pide otro.",
+      "codeIncomplete": "Escribe los 6 números del código.",
+      "admin": "Eres administrador: tu cuenta no se puede eliminar desde aquí.",
+      "tooMany": "Demasiados intentos. Espera un rato y vuelve a intentarlo.",
+      "generic": "No se ha podido eliminar la cuenta. Inténtalo de nuevo.",
+      "tooManyCodes": "Has pedido demasiados códigos. Espera un rato y vuelve a intentarlo.",
+      "hasPassword": "Tu cuenta tiene contraseña: escríbela para eliminarla.",
+      "codeNotSent": "No se ha podido enviar el código. Inténtalo de nuevo.",
+      "noPassword": "Tu cuenta no tiene contraseña: entra con Google. Pide un código para confirmar.",
+      "methodMismatch": "Tu cuenta no confirma así. Inténtalo de nuevo."
+    }
   }
 }

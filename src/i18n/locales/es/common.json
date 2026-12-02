@@ -114,7 +114,8 @@
     "friendGroup": "Partida de un amigo",
     "friendMatch": "Partido de un amigo",
     "confirmEmail": "Confirmar correo",
-    "feed": "Actividad"
+    "feed": "Actividad",
+    "deleteAccount": "Eliminar cuenta"
   },
   "footer": {
     "description": "La plataforma definitiva para gestionar torneos de golf amateur en formato Ryder. Conecta con amigos y disfruta del espíritu de la competencia amistosa.",

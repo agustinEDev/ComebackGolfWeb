@@ -79,11 +79,29 @@ let refrescoEnCurso = null;
 const TOPE_DEL_REFRESCO_MS = 15000;
 
 // Las rutas que piden la contraseña actual y contestan 401 si está mal: ese 401 no es
-// de la sesión, y no se refresca ni se repite (BE #753)
+// de la sesión, y no se refresca ni se repite (BE #753). Eliminar la cuenta propia
+// también (1 dic 2026): con la contraseña mal, repetirla gastaba otro intento
 const RUTAS_CON_CONTRASENA_ACTUAL = [
   '/api/v1/users/security',
   '/api/v1/auth/reauthenticate',
+  '/api/v1/users/me/delete',
 ];
+
+// La ruta de una petición, sin origen ni consulta, para compararla ENTERA: con
+// `includes`, cualquier ruta que empezara como una de las de contraseña (p. ej.
+// `/users/me/delete/...`) se tomaba por ella y un 401 de sesión no se refrescaba
+const rutaDe = (url) => {
+  try {
+    return new globalThis.URL(String(url), 'http://x').pathname;
+  } catch {
+    return String(url);
+  }
+};
+
+// Entera, pero también bajo un prefijo de la API (la ruta termina en una de la
+// lista): la de eliminar con un tramo más detrás no es la de eliminar
+const esUnaRutaConContrasena = (ruta) =>
+  RUTAS_CON_CONTRASENA_ACTUAL.some((r) => ruta === r || ruta.endsWith(r));
 
 // Momento del ultimo refresco con exito en esta carga de la pagina, o null si
 // todavia no ha habido ninguno. Lo consulta el refresco proactivo, que de otro
@@ -528,10 +546,7 @@ export const fetchWithTokenRefresh = async (url, options = {}) => {
     // La contraseña actual mal escrita no es una sesión caducada (BE #753):
     // repetirla gastaba dos intentos del límite por usuario de esas dos rutas. Solo
     // un 401 de token se refresca allí
-    if (
-      RUTAS_CON_CONTRASENA_ACTUAL.some((ruta) => url.includes(ruta)) &&
-      !esUn401DeToken(errorData)
-    ) {
+    if (esUnaRutaConContrasena(rutaDe(url)) && !esUn401DeToken(errorData)) {
       return response;
     }
 

@@ -25,7 +25,8 @@
     "backToDashboard": "Back to Dashboard",
     "editProfile": "Edit Profile",
     "manageDevices": "Manage Devices",
-    "logOut": "Log Out"
+    "logOut": "Log Out",
+    "deleteAccount": "Delete my account"
   },
   "sections": {
     "account": "Account",
@@ -220,5 +221,50 @@
     "toProfile": "Go to my profile",
     "failed": "We couldn't confirm the email. Check your connection and try again.",
     "retry": "Try again"
+  },
+  "deleteAccount": {
+    "title": "Delete my account",
+    "intro": "You can delete your Comeback Golf account whenever you want. This is what happens:",
+    "whatHappens": {
+      "noActivity": "If nobody depends on your activity, your account is deleted at once.",
+      "withActivity": "If you have results, tournaments or matches you created, courses you requested, or you are enrolled in a competition that has not finished, your account is deactivated at once: you can no longer sign in and your sessions are closed. The rest of your personal data is erased within one month.",
+      "kept": "Results and tournaments that other players depend on are kept, so their leaderboards and matches do not change.",
+      "terms": "The proof that you accepted the Terms is kept for 3 years."
+    },
+    "privacyLink": "Read the Privacy Policy",
+    "signIn": "Sign in to delete your account",
+    "cantSignIn": "Can't sign in? Write to us at hola@comebackgolf.com from your account's address.",
+    "passwordLabel": "Enter your password to confirm",
+    "codeExplanation": "Your account signs in with Google. To confirm, we'll send a 6-digit code to your email.",
+    "sendCode": "Send me a code",
+    "sendingCode": "Sending…",
+    "codeSent": "We've sent the code to your email.",
+    "codeLabel": "6-digit code",
+    "resendCode": "Resend the code",
+    "resendCodeIn": "Resend the code in {{segundos}} s",
+    "submit": "Delete my account",
+    "deleting": "Deleting…",
+    "result": {
+      "deleted": "Your account has been deleted",
+      "deactivated": "Your account has been deactivated",
+      "deactivatedDetail": "The rest of your data will be erased within one month."
+    },
+    "goHome": "Go to the home page",
+    "keepAccount": {
+      "title": "Delete data without deleting your account",
+      "text": "From your profile you can delete your photos and change your details. To delete anything else, write to us at hola@comebackgolf.com."
+    },
+    "errors": {
+      "invalidCode": "The code is wrong or has expired. Ask for another one.",
+      "codeIncomplete": "Enter the 6 digits of the code.",
+      "admin": "You are an administrator: your account can't be deleted from here.",
+      "tooMany": "Too many attempts. Wait a while and try again.",
+      "generic": "Your account couldn't be deleted. Try again.",
+      "tooManyCodes": "You've asked for too many codes. Wait a while and try again.",
+      "hasPassword": "Your account has a password: enter it to delete the account.",
+      "codeNotSent": "The code couldn't be sent. Try again.",
+      "noPassword": "Your account has no password: it signs in with Google. Ask for a code to confirm.",
+      "methodMismatch": "Your account cannot be confirmed this way. Try again."
+    }
   }
 }

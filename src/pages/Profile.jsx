@@ -1,6 +1,6 @@
 import { AL_PASAR } from '../components/ui/clasesDeComportamiento';
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import {
   Mail,
@@ -21,6 +21,7 @@ import {
   Cookie,
   Users,
   Scale,
+  Trash2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import HeaderAuth from '../components/layout/HeaderAuth';
@@ -462,6 +463,20 @@ const Profile = () => {
                 </div>
               </div>
 
+              {/* Eliminar la cuenta, en su propia tarjeta y la última: lejos de
+                  «Cerrar sesión», para no pulsarla por error (1 dic 2026). La
+                  página explica qué pasa antes de pedir nada */}
+              <div className="md:hidden">
+                <div className="mt-4 overflow-hidden rounded-tarjeta border border-contorno bg-tarjeta">
+                  <SettingsRow
+                    icon={Trash2}
+                    label={t('actions.deleteAccount')}
+                    to="/delete-account"
+                    tone="danger"
+                  />
+                </div>
+              </div>
+
               {/* Escritorio: se mantiene la botonera, con una sola acción
                   principal y el cierre de sesión como texto, no como bloque
                   rojo al mismo nivel que editar el perfil (FE #324) */}
@@ -505,6 +520,14 @@ const Profile = () => {
                   <LogOut className="w-4 h-4" />
                   <span>{t('actions.logOut')}</span>
                 </motion.button>
+
+                {/* Discreto: un enlace de texto, sin el peso de un botón */}
+                <Link
+                  to="/delete-account"
+                  className="px-2 py-2.5 text-sm text-tinta-suave underline-offset-2 hover:text-error hover:underline"
+                >
+                  {t('actions.deleteAccount')}
+                </Link>
               </div>
             </div>
           </div>

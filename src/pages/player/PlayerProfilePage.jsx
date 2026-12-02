@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Check,
+  Flag,
   Loader,
   Lock,
   UserPlus,
@@ -19,6 +20,7 @@ import ActivityEventCard from '../../components/feed/ActivityEventCard';
 import DiasDeActividad from '../../components/feed/DiasDeActividad';
 import ConfirmModal from '../../components/modals/ConfirmModal';
 import PlayerProfileMenu from '../../components/profile/PlayerProfileMenu';
+import ReportPlayerModal from '../../components/profile/ReportPlayerModal';
 import HeadToHead from '../../components/profile/HeadToHead';
 import GamesTogether from '../../components/profile/GamesTogether';
 import {
@@ -37,6 +39,7 @@ import {
   removeFriendUseCase,
   blockUserUseCase,
   getGamesTogetherUseCase,
+  reportPlayerUseCase,
 } from '../../composition';
 import BlockLoader from '../../components/ui/BlockLoader';
 import DibujoDeMarca from '../../components/ui/DibujoDeMarca';
@@ -133,6 +136,8 @@ const PlayerProfilePage = () => {
   const [isLoadingMoreGames, setIsLoadingMoreGames] = useState(false);
   // 'remove' | 'block' | null: lo que espera confirmación
   const [pendingConfirm, setPendingConfirm] = useState(null);
+  // La ventana de «Denunciar» (1 dic 2026)
+  const [denunciando, setDenunciando] = useState(false);
   const [visibleCards, setVisibleCards] = useState(CARDS_STEP);
   // Cada recarga del perfil abre una generación nueva: un «Ver más» que
   // conteste después ya no se pega a la ficha recargada (revisión FE-2). Lo
@@ -404,6 +409,12 @@ const PlayerProfilePage = () => {
   const nombre = nombreVisible(profile);
   const relationship = profile.friendship?.status ?? ProfileRelation.NONE;
   const isBlocked = relationship === ProfileRelation.BLOCKED;
+  // Quien te ha bloqueado se queda en nombre y foto, sin ninguna acción (caso 6
+  // de las decisiones sociales): tampoco «Denunciar»
+  const puedeDenunciar =
+    Boolean(myId) &&
+    profile.id !== myId &&
+    !(isBlocked && profile.blockedByMe === false);
   // El hándicap va en la rejilla de estadísticas cuando la hay; si no, bajo
   // el nombre (y no en los dos sitios a la vez, revisión FE-2)
   const hasStatsGrid = Boolean(
@@ -682,6 +693,37 @@ const PlayerProfilePage = () => {
               {t('playerProfile:private.hint')}
             </p>
           </section>
+        )}
+
+        {/* Denunciar, discreto y al final (1 dic 2026): solo con sesión y nunca
+            en el perfil propio. También a quien has bloqueado tú: bloquear no
+            quita lo que ya hizo. Al denunciado no se le dice nada */}
+        {puedeDenunciar && (
+          <>
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setDenunciando(true)}
+                className={`inline-flex min-h-[44px] items-center gap-1.5 px-3 text-sm text-tinta-suave rounded-md hover:text-error ${AL_PASAR}`}
+                data-testid="player-profile-report"
+              >
+                <Flag className="w-4 h-4" aria-hidden="true" />
+                {t('playerProfile:report.button')}
+              </button>
+            </div>
+            <ReportPlayerModal
+              isOpen={denunciando}
+              nombre={nombre}
+              onClose={() => setDenunciando(false)}
+              alEnviar={(denuncia) =>
+                reportPlayerUseCase.execute(profile.id, denuncia)
+              }
+              alEnviarse={() => {
+                setDenunciando(false);
+                customToast.success(t('playerProfile:report.sent'));
+              }}
+            />
+          </>
         )}
       </main>
     </div>

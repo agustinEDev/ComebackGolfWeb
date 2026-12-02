@@ -24,6 +24,8 @@ const RUTAS_PUBLICAS = [
   '/privacy',
   '/cookies',
   '/legal',
+  // Eliminar la cuenta: la dirección que pide Google Play, también sin sesión
+  '/delete-account',
   '/auth/google/callback',
   '/auth/google/app-callback',
 ];

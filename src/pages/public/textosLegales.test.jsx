@@ -4,6 +4,10 @@ import { MemoryRouter } from 'react-router';
 import { readFileSync } from 'node:fs';
 import es from '../../i18n/locales/es/legal.json';
 import en from '../../i18n/locales/en/legal.json';
+import perfilEs from '../../i18n/locales/es/profile.json';
+import perfilEn from '../../i18n/locales/en/profile.json';
+
+const perfiles = { es: perfilEs, en: perfilEn };
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave, i18n: { language: 'es' } }),
@@ -214,29 +218,33 @@ describe('Política de Privacidad', () => {
   );
 
   it.each([
-    [
-      'es',
-      es,
-      /portabilidad/i,
-      /un mes/i,
-      /(eliminar|borrar) tu cuenta[^"]{0,60}(perfil|configuración)/i,
-    ],
-    [
-      'en',
-      en,
-      /portability/i,
-      /one month/i,
-      /delete your account[^"]{0,60}(profile|settings)/i,
-    ],
+    ['es', es, /portabilidad/i, /un mes/i, 'Perfil → Eliminar mi cuenta'],
+    ['en', en, /portability/i, /one month/i, 'Profile → Delete my account'],
   ])(
-    'P6 (%s): el borrado y la portabilidad se piden por correo y se atienden en un mes',
+    'P6 (%s): la cuenta se elimina desde la aplicación o en /delete-account (1 dic 2026); el correo sigue de alternativa y la portabilidad se pide por él',
     (_i, textos, portabilidad, plazo, desdeElPerfil) => {
+      // Los dos apartados, cada uno por sí mismo: el 9 (qué pasa) y el 10 (derechos)
+      for (const apartado of [
+        textos.privacy.section9.content,
+        textos.privacy.section10.content,
+      ]) {
+        expect(apartado).toContain(desdeElPerfil);
+        expect(apartado).toContain('www.comebackgolf.com/delete-account');
+        expect(apartado).toContain(CORREO);
+      }
       const p = texto(textos.privacy);
-
       expect(p).toMatch(portabilidad);
       expect(p).toMatch(plazo);
-      expect(p).toContain(CORREO);
-      expect(p).not.toMatch(desdeElPerfil);
+    },
+  );
+
+  it.each([
+    ['es', es, /en el navegador o en la aplicación/],
+    ['en', en, /in your browser or in the app/],
+  ])(
+    'P8 (%s): la ubicación, también la que se permite en la aplicación',
+    (_i, textos, tambienLaApp) => {
+      expect(textos.privacy.section5.content).toMatch(tambienLaApp);
     },
   );
 
@@ -251,13 +259,14 @@ describe('Política de Privacidad', () => {
   // FS-03). Privacidad, Términos y Aviso legal, el 24 nov 2026 (el servicio
   // pasa a llamarse Comeback Golf) y el 27 nov 2026 (contacto hola@).
   // Privacidad y Aviso legal, el 1 dic 2026: la RFEG también se consulta al
-  // registrarse y al entrar. Los Términos no cambian: no hay que aceptarlos otra vez
+  // registrarse y al entrar. Y el mismo día Privacidad y Términos: la cuenta se
+  // elimina desde la aplicación y a un jugador se le denuncia desde su perfil
   it.each([
     [
       'es',
       es,
       '1 de diciembre de 2026',
-      '27 de noviembre de 2026',
+      '1 de diciembre de 2026',
       '16 de noviembre de 2026',
       '1 de diciembre de 2026',
     ],
@@ -265,7 +274,7 @@ describe('Política de Privacidad', () => {
       'en',
       en,
       '1 December 2026',
-      '27 November 2026',
+      '1 December 2026',
       '16 November 2026',
       '1 December 2026',
     ],
@@ -346,12 +355,39 @@ describe('Términos de Servicio', () => {
   );
 
   it.each([
-    ['es', es, /(eliminar|borrar) tu cuenta[^"]{0,60}(perfil|configuración)/i],
-    ['en', en, /delete your account[^"]{0,60}(profile|settings)/i],
+    ['es', es, 'Perfil → Eliminar mi cuenta'],
+    ['en', en, 'Profile → Delete my account'],
   ])(
-    'T4 (%s): no promete borrar la cuenta desde el perfil, que no existe',
+    'T5 (%s): la baja, desde la aplicación o en /delete-account, y por correo (1 dic 2026)',
     (_i, textos, desdeElPerfil) => {
-      expect(texto(textos.terms)).not.toMatch(desdeElPerfil);
+      const baja = textos.terms.section8.content;
+
+      expect(baja).toContain(desdeElPerfil);
+      expect(baja).toContain('www.comebackgolf.com/delete-account');
+      expect(baja).toContain(CORREO);
+    },
+  );
+
+  it.each([
+    [
+      'es',
+      es,
+      /denunciar a cualquier jugador desde su perfil/i,
+      /titular revisa las denuncias/i,
+    ],
+    [
+      'en',
+      en,
+      /report any player from their profile/i,
+      /owner reviews reports/i,
+    ],
+  ])(
+    'T6 (%s): a cualquier jugador se le denuncia desde su perfil, y las denuncias las revisa el titular',
+    (_i, textos, desdeSuPerfil, revisa) => {
+      const conducta = textos.terms.section4.content;
+
+      expect(conducta).toMatch(desdeSuPerfil);
+      expect(conducta).toMatch(revisa);
     },
   );
 });
@@ -891,45 +927,35 @@ describe('revisión de la release', () => {
     },
   );
 
-  // A3: la desactivación conserva todo y la supresión es manual: sin automatismos
+  // A3: hasta el 1 dic 2026 la supresión era a mano. Desde entonces la cuenta se
+  // elimina desde la aplicación: se borra o se desactiva sola, y lo que queda
+  // se suprime en el plazo de un mes. La prueba de los Términos, 3 años
   it.each([
     [
       'es',
       es,
-      [
-        /desactiv/i,
-        /un mes/i,
-        /manualmente/i,
-        /se borra entera|se borra por completo/i,
-        /3 años/i,
-      ],
-      /desactivamos tu cuenta (\([^)]*\) )?y suprimimos/i,
+      [/se desactiva al momento/i, /un mes/i, /se borra al momento/i],
+      /3 años/i,
+      /manualmente/i,
     ],
     [
       'en',
       en,
-      [
-        /deactivat/i,
-        /one month/i,
-        /manually/i,
-        /deleted entirely/i,
-        /3 years/i,
-      ],
-      /we deactivate (it|your account) (\([^)]*\) )?and erase/i,
+      [/deactivated at once/i, /one month/i, /deleted at once/i],
+      /3 years/i,
+      /manually/i,
     ],
   ])(
     'A3 (%s): la baja dice lo que se hace, en Privacidad §9 y Términos §8',
-    (_i, textos, patrones, automatico) => {
+    (_i, textos, patrones, tresAnos, aMano) => {
       for (const texto of [
         textos.privacy.section9.content,
         textos.terms.section8.content,
       ]) {
-        for (const patron of patrones.slice(0, 3))
-          expect(texto).toMatch(patron);
-        expect(texto).not.toMatch(automatico);
+        for (const patron of patrones) expect(texto).toMatch(patron);
+        expect(texto).not.toMatch(aMano);
       }
-      for (const patron of patrones.slice(3))
-        expect(textos.privacy.section9.content).toMatch(patron);
+      expect(textos.privacy.section9.content).toMatch(tresAnos);
     },
   );
 
@@ -1169,3 +1195,78 @@ describe('un solo nombre para los Términos', () => {
     );
   });
 });
+
+// Revisión de la baja y las denuncias (1 dic 2026): la privacidad dice qué se guarda
+// de una denuncia y cuánto, y la baja nombra la inscripción en una competición que
+// no ha terminado, que también desactiva en vez de borrar (un jugador emparejado
+// descuadraría los partidos de los demás)
+describe('denuncias y baja con una competición en marcha', () => {
+  it.each([
+    ['es', es, /denuncias?/i, /motivo/i, /se borra[n]? .*(eliminar|elimina)/i],
+    ['en', en, /report/i, /reason/i, /deleted .*(delete|deleted)/i],
+  ])(
+    '%s: la privacidad cuenta qué se guarda de una denuncia y cuándo se borra',
+    (_i, textos, denuncia, motivo, borrado) => {
+      const datos = textos.privacy.section2.content;
+      const linea = datos.split('\n').find((l) => denuncia.test(l)) ?? '';
+      expect(linea).toMatch(motivo);
+      expect(textos.privacy.section9.content).toMatch(borrado);
+    },
+  );
+
+  it.each([
+    [
+      'es',
+      es,
+      /avisos que nos llegan por correo se borran de nuestro buzón cuando los hemos tramitado/i,
+    ],
+    [
+      'en',
+      en,
+      /notices that reach us by email are deleted from our mailbox once we have dealt with them/i,
+    ],
+  ])(
+    '%s: los avisos por correo (denuncias y bajas) se borran del buzón al tramitarlos',
+    (_i, textos, buzon) => {
+      // El aviso de una denuncia o de una baja lleva el correo de la persona y
+      // no lo alcanza el borrado de la base de datos (decisión de Agustín, 1 dic 2026)
+      expect(textos.privacy.section9.content).toMatch(buzon);
+    },
+  );
+
+  it.each([
+    ['es', es, /inscrit[oa] en una competición que no ha terminado/i],
+    ['en', en, /enrolled in a competition that has not finished/i],
+  ])(
+    '%s: la baja nombra la competición en marcha en privacidad, términos y la página',
+    (_i, textos, enMarcha) => {
+      expect(textos.privacy.section9.content).toMatch(enMarcha);
+      expect(textos.terms.section8.content).toMatch(enMarcha);
+      expect(perfiles[_i].deleteAccount.whatHappens.withActivity).toMatch(
+        enMarcha,
+      );
+    },
+  );
+});
+
+// CodeRabbit (PR #117): la base de la ubicación (apartado 3) nombra también la app,
+// para darla y para retirarla, como el apartado 5
+it.each([
+  [
+    'es',
+    es,
+    /en el navegador o en la aplicación/i,
+    /permisos de la aplicación/i,
+  ],
+  ['en', en, /in the browser or in the app/i, /app's permissions/i],
+])(
+  '%s: la ubicación se da y se retira en el navegador o en la app (apartado 3)',
+  (_i, textos, canal, retirar) => {
+    const lineas = textos.privacy.section3.content
+      .split('\n')
+      .filter((l) => /ubicación|location/i.test(l));
+    expect(lineas.length).toBeGreaterThan(0);
+    for (const l of lineas) expect(l).toMatch(canal);
+    expect(lineas[0]).toMatch(retirar);
+  },
+);
