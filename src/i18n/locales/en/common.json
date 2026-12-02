@@ -205,5 +205,25 @@
     "ir": "Go to the new app",
     "irNavegador": "Go to comebackgolf.com",
     "ahoraNo": "Not now"
+  },
+  "accountBlocking": {
+    "item": {
+      "competition": "{{name}}",
+      "unnamedCompetition": "A competition",
+      "quickMatch": "Quick match on {{date}}",
+      "unnamedQuickMatch": "A quick match",
+      "other": "{{name}}",
+      "unnamed": "Something still in play"
+    },
+    "role": {
+      "enrolled": "enrolled",
+      "organizer": "organiser",
+      "captain": "captain",
+      "vice_captain": "vice-captain",
+      "paired": "paired",
+      "creator": "creator",
+      "player": "player",
+      "unknown": "taking part"
+    }
   }
 }

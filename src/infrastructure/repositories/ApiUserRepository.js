@@ -155,15 +155,13 @@ class ApiUserRepository extends IUserRepository {
    * contraseña mal no se refresca ni se repite (`RUTAS_CON_CONTRASENA_ACTUAL`).
    */
   async deleteOwnAccount(credencial) {
-    const data = await apiRequest('/api/v1/users/me/delete', {
+    await apiRequest('/api/v1/users/me/delete', {
       method: 'POST',
       body: JSON.stringify(credencial),
     });
-    // Un resultado que no se conoce se lee como «desactivada», que es lo que
-    // promete menos: decir «eliminada» de una cuenta que no lo está, no
-    return data?.result === AccountDeletionResult.DELETED
-      ? AccountDeletionResult.DELETED
-      : AccountDeletionResult.DEACTIVATED;
+    // Desde el 2 dic 2026 un 200 es siempre «eliminada» (anonimizada al
+    // momento): lo que no se puede eliminar llega como 409, no como otro resultado
+    return AccountDeletionResult.DELETED;
   }
 
   /**

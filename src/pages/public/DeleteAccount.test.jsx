@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 
@@ -17,7 +17,7 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *       |                                        | cabecera con sesión
  *   P2  | contraseña buena, «deleted»            | «Tu cuenta se ha eliminado»; el dispositivo se
  *       |                                        | limpia YA sin salir; «Ir al inicio» recarga
- *   P3  | «deactivated»                          | «desactivado» y el plazo de un mes
+ *   P3  | la API dice otra cosa que «deleted»    | también «eliminada»: ya no hay «desactivada»
  *   P4  | contraseña mal (401)                   | el aviso bajo el campo; nada se limpia
  *   P5  | administrador (403)                    | su aviso
  *   P6  | demasiados intentos (429)              | su aviso
@@ -30,15 +30,23 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *   C7  | pedir el código: la cuenta tiene clave | pasa a la contraseña con su aviso
  *   C8  | la copia sin conexión (sin el dato),   | contraseña mientras no se sabe; código en
  *       | y luego la sesión confirmada           | cuanto llega `has_password: false`
- *   X1  | accesibilidad                          | axe sin nada, en cada estado
+ *   B1  | 409 ACCOUNT_IN_ACTIVE_COMPETITION      | aviso (título y frase), sin la línea de error;
+ *       | con una competición y una partida      | competición → /competitions/{id} con su nombre
+ *       |                                        | y su papel; partida → /quick-matches/{id}/scoring,
+ *       |                                        | «Partida rápida del {día en el idioma}» y su papel
+ *   B2  | tipo y papel que no se conocen         | se listan igual, sin enlace y con el genérico
+ *   B3  | 409 sin lista                          | el aviso sale igual, sin lista
+ *   B4  | se vuelve a intentar                   | el aviso desaparece; el formulario sigue
+ *       |                                        | sirviendo y nada se limpia mientras
+ *   X1  | accesibilidad                          | axe sin nada, en cada estado (también el aviso)
  */
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (clave, opciones) =>
-      opciones?.segundos !== undefined
-        ? `${clave}:${opciones.segundos}`
-        : clave,
+    t: (clave, opciones) => {
+      const valor = opciones?.segundos ?? opciones?.name ?? opciones?.date;
+      return valor !== undefined ? `${clave}:${valor}` : clave;
+    },
     i18n: { language: 'es' },
   }),
 }));
@@ -82,6 +90,22 @@ const soloGoogle = { id: 'u1', has_password: false, email: 'a@b.es' };
 
 const fallo = (status, errorCode = null) =>
   Object.assign(new Error('x'), { status, errorCode });
+
+// El 409 de la API cuando la cuenta está en algo que no ha terminado: `data` es el cuerpo
+const enJuego = (blocking) =>
+  Object.assign(new Error('x'), {
+    status: 409,
+    errorCode: 'ACCOUNT_IN_ACTIVE_COMPETITION',
+    data: {
+      detail: 'x',
+      error_code: 'ACCOUNT_IN_ACTIVE_COMPETITION',
+      ...(blocking === undefined ? {} : { blocking }),
+    },
+  });
+const BLOQUEOS = [
+  { type: 'competition', id: 'c1', name: 'Copa de Otoño', role: 'organizer' },
+  { type: 'quick_match', id: 'q1', name: '2026-12-01', role: 'player' },
+];
 
 let mockEstadoDelLogin;
 const Login = () => {
@@ -141,9 +165,9 @@ describe('Eliminar mi cuenta · sin sesión', () => {
 
     expect(screen.getByTestId('cabecera-publica')).toBeInTheDocument();
     for (const clave of [
-      'deleteAccount.whatHappens.noActivity',
-      'deleteAccount.whatHappens.withActivity',
+      'deleteAccount.whatHappens.now',
       'deleteAccount.whatHappens.kept',
+      'deleteAccount.whatHappens.blocked',
       'deleteAccount.whatHappens.terms',
       'deleteAccount.cantSignIn',
       'deleteAccount.keepAccount.title',
@@ -249,7 +273,7 @@ describe('Eliminar mi cuenta · con contraseña', () => {
     ).toBeInTheDocument();
   });
 
-  it('P3: desactivada — y el plazo de un mes', async () => {
+  it('P3: sea cual sea el resultado, «eliminada»: ya no hay «desactivada»', async () => {
     mockEliminar.mockResolvedValue('deactivated');
     pinta();
 
@@ -257,14 +281,9 @@ describe('Eliminar mi cuenta · con contraseña', () => {
     await pulsaEliminar();
 
     expect(
-      screen.getByText('deleteAccount.result.deactivated'),
+      screen.getByText('deleteAccount.result.deleted'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('deleteAccount.result.deactivatedDetail'),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText('deleteAccount.result.deleted'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/deactivated/)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -295,6 +314,121 @@ describe('Eliminar mi cuenta · con contraseña', () => {
       expect(mockLogout).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('Eliminar mi cuenta · está en algo que no ha terminado (409)', () => {
+  beforeEach(() => {
+    mockSesion = { user: conContrasena, loading: false };
+  });
+
+  const aviso = () => screen.getByTestId('eliminar-cuenta-bloqueada');
+
+  it('B1: el aviso y la lista, cada una con su enlace y su papel', async () => {
+    mockEliminar.mockRejectedValue(enJuego(BLOQUEOS));
+    pinta();
+
+    escribeLaContrasena();
+    await pulsaEliminar();
+
+    expect(aviso()).toHaveAttribute('role', 'alert');
+    expect(aviso()).toHaveTextContent('deleteAccount.blocked.title');
+    expect(aviso()).toHaveTextContent('deleteAccount.blocked.text');
+    // No es la línea de error de siempre
+    expect(
+      screen.queryByText(/deleteAccount\.errors\./),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByLabelText('deleteAccount.passwordLabel'),
+    ).toHaveAttribute('aria-invalid', 'false');
+
+    const competicion = screen.getByRole('link', {
+      name: 'common:accountBlocking.item.competition:Copa de Otoño',
+    });
+    expect(competicion).toHaveAttribute('href', '/competitions/c1');
+    expect(competicion.closest('li')).toHaveTextContent(
+      'common:accountBlocking.role.organizer',
+    );
+
+    const dia = new Date(2026, 11, 1).toLocaleDateString('es', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    const partida = screen.getByRole('link', {
+      name: `common:accountBlocking.item.quickMatch:${dia}`,
+    });
+    expect(partida).toHaveAttribute('href', '/quick-matches/q1/scoring');
+    expect(partida.closest('li')).toHaveTextContent(
+      'common:accountBlocking.role.player',
+    );
+    expect(mockLogout).not.toHaveBeenCalled();
+  });
+
+  it('B2: lo que no se conoce se lista igual, sin enlace y con el genérico', async () => {
+    mockEliminar.mockRejectedValue(
+      enJuego([
+        { type: 'torneo_nuevo', id: 'x1', name: 'Liga', role: 'juez' },
+        { type: 'competition', id: 'c2', name: 'Copa', role: 'juez' },
+        null,
+      ]),
+    );
+    pinta();
+
+    escribeLaContrasena();
+    await pulsaEliminar();
+
+    const items = within(aviso()).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent(
+      'common:accountBlocking.item.other:Liga',
+    );
+    expect(within(items[0]).queryByRole('link')).not.toBeInTheDocument();
+    expect(items[0]).toHaveTextContent('common:accountBlocking.role.unknown');
+    expect(items[1]).toHaveTextContent('common:accountBlocking.role.unknown');
+  });
+
+  it('B3: sin lista, el aviso sale igual', async () => {
+    mockEliminar.mockRejectedValue(enJuego(undefined));
+    pinta();
+
+    escribeLaContrasena();
+    await pulsaEliminar();
+
+    expect(aviso()).toHaveTextContent('deleteAccount.blocked.title');
+    expect(within(aviso()).queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('B4: al volver a intentarlo el aviso desaparece y el formulario sigue', async () => {
+    mockEliminar
+      .mockRejectedValueOnce(enJuego(BLOQUEOS))
+      .mockResolvedValueOnce('deleted');
+    pinta();
+
+    escribeLaContrasena();
+    await pulsaEliminar();
+    expect(aviso()).toBeInTheDocument();
+    const boton = screen.getByRole('button', { name: 'deleteAccount.submit' });
+    expect(boton).toBeEnabled();
+
+    // Mientras se pregunta otra vez, el aviso ya no está
+    let responde;
+    mockEliminar.mockReset().mockReturnValueOnce(
+      new Promise((r) => {
+        responde = r;
+      }),
+    );
+    await pulsaEliminar();
+    expect(
+      screen.queryByTestId('eliminar-cuenta-bloqueada'),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      responde('deleted');
+    });
+    expect(
+      screen.getByText('deleteAccount.result.deleted'),
+    ).toBeInTheDocument();
+  });
 });
 
 describe('Eliminar mi cuenta · sin contraseña (Google)', () => {
@@ -388,7 +522,7 @@ describe('Eliminar mi cuenta · sin contraseña (Google)', () => {
   });
 
   it('C5: con el código bueno, elimina con `{code}`', async () => {
-    mockEliminar.mockResolvedValue('deactivated');
+    mockEliminar.mockResolvedValue('deleted');
     pinta();
     await pideElCodigo();
 
@@ -399,7 +533,7 @@ describe('Eliminar mi cuenta · sin contraseña (Google)', () => {
 
     expect(mockEliminar).toHaveBeenCalledWith({ code: '123456' });
     expect(
-      screen.getByText('deleteAccount.result.deactivated'),
+      screen.getByText('deleteAccount.result.deleted'),
     ).toBeInTheDocument();
     expect(mockLogout).toHaveBeenCalledTimes(1);
   });
@@ -529,9 +663,19 @@ describe('Eliminar mi cuenta · accesibilidad', () => {
     expect(await violacionesDeAccesibilidad(container)).toEqual([]);
   });
 
+  it('X1: con lo que impide eliminarla', async () => {
+    mockSesion = { user: conContrasena, loading: false };
+    mockEliminar.mockRejectedValue(enJuego(BLOQUEOS));
+    const { container } = pinta();
+    escribeLaContrasena();
+    await pulsaEliminar();
+    expect(screen.getByTestId('eliminar-cuenta-bloqueada')).toBeInTheDocument();
+    expect(await violacionesDeAccesibilidad(container)).toEqual([]);
+  });
+
   it('X1: con el resultado', async () => {
     mockSesion = { user: conContrasena, loading: false };
-    mockEliminar.mockResolvedValue('deactivated');
+    mockEliminar.mockResolvedValue('deleted');
     const { container } = pinta();
     escribeLaContrasena();
     await pulsaEliminar();

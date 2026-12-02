@@ -226,9 +226,9 @@
     "title": "Delete my account",
     "intro": "You can delete your Comeback Golf account whenever you want. This is what happens:",
     "whatHappens": {
-      "noActivity": "If nobody depends on your activity, your account is deleted at once.",
-      "withActivity": "If you have results, tournaments or matches you created, courses you requested, or you are enrolled in a competition that has not finished, your account is deactivated at once: you can no longer sign in and your sessions are closed. The rest of your personal data is erased within one month.",
-      "kept": "Results and tournaments that other players depend on are kept, so their leaderboards and matches do not change.",
+      "now": "It is deleted at once: we erase your name, email, photo, handicap, friendships and activity, and your sessions are closed.",
+      "kept": "Your results, scorecards and the tournaments and matches you created stay for the other players, under the name «Jugador eliminado» (deleted player).",
+      "blocked": "It cannot be deleted while you are in a competition or a match that has not finished: we will tell you which ones.",
       "terms": "The proof that you accepted the Terms is kept for 3 years."
     },
     "privacyLink": "Read the Privacy Policy",
@@ -245,9 +245,7 @@
     "submit": "Delete my account",
     "deleting": "Deleting…",
     "result": {
-      "deleted": "Your account has been deleted",
-      "deactivated": "Your account has been deactivated",
-      "deactivatedDetail": "The rest of your data will be erased within one month."
+      "deleted": "Your account has been deleted"
     },
     "goHome": "Go to the home page",
     "keepAccount": {
@@ -265,6 +263,10 @@
       "codeNotSent": "The code couldn't be sent. Try again.",
       "noPassword": "Your account has no password: it signs in with Google. Ask for a code to confirm.",
       "methodMismatch": "Your account cannot be confirmed this way. Try again."
+    },
+    "blocked": {
+      "title": "You can't delete your account yet",
+      "text": "You are in competitions or matches that have not finished. Withdraw, finish or cancel them, and come back here."
     }
   }
 }

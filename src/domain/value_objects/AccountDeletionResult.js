@@ -1,16 +1,16 @@
 /**
- * Qué pasó al eliminar la cuenta propia (1 dic 2026), según el backend:
+ * Qué pasó al eliminar la cuenta propia (1 dic 2026), según el backend.
  *
- * - `DELETED`: no tenía actividad de la que dependan otros, y se borró entera.
- * - `DEACTIVATED`: sí la tenía; queda desactivada al momento y el resto de sus
- *   datos personales se suprimen en el plazo de un mes.
+ * Desde el 2 dic 2026 solo hay uno, `DELETED`: la cuenta se anonimiza al momento
+ * («Jugador eliminado»: se borran sus datos personales y lo que necesitan los
+ * demás se queda). Ya no existe «desactivada»; si la cuenta está en algo que no
+ * ha terminado, la API responde 409 y no se elimina.
  *
  * @readonly
  * @enum {string}
  */
 export const AccountDeletionResult = Object.freeze({
   DELETED: 'deleted',
-  DEACTIVATED: 'deactivated',
 });
 
 /** Los 6 números del código que llega por correo a una cuenta sin contraseña. */

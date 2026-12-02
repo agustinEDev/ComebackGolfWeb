@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import es from '../i18n/locales/es/common.json';
+import en from '../i18n/locales/en/common.json';
 import {
+  bloqueosDelBorrado,
+  claveDelPapel,
   claveDelErrorAlEliminar,
   claveDelErrorAlPedirElCodigo,
   claveDelErrorAlDenunciar,
@@ -8,6 +12,27 @@ import {
 /**
  * Qué se dice cuando falla eliminar la cuenta o denunciar (1 dic 2026). Por el
  * `errorCode` de la API y, si no lo trae, por el estado.
+ *
+ * Y lo que impide eliminar la cuenta (2 dic 2026), del 409
+ * `ACCOUNT_IN_ACTIVE_COMPETITION` (`data.blocking`):
+ *
+ *   #   | entrada                                   | sale
+ *   ----|-------------------------------------------|----------------------------------------
+ *   L1  | otro fallo (401, 409 sin ese código, nada) | null: no es esto
+ *   L2  | competición con id, nombre y papel        | /competitions/{id}, su nombre, su papel
+ *   L3  | partida rápida (nombre = día ISO)         | /quick-matches/{id}/scoring,
+ *       |                                           | «Partida rápida del» + día en el idioma
+ *   L4  | partida con un nombre que no es un día    | el nombre tal cual
+ *   L5  | sin nombre                                | «Una competición» / «Una partida rápida»
+ *   L6  | sin id                                    | sin enlace
+ *   L7  | tipo que no se conoce                     | sin enlace; su nombre o «Algo en juego»
+ *   L8  | sin `blocking`, o no es una lista         | lista vacía (el aviso sale igual)
+ *   L9  | elementos que no son objetos              | se saltan
+ *   L10 | id con caracteres raros                   | escapado en la ruta
+ *   L11 | la misma cosa dos veces                   | claves distintas (las de React)
+ *   R1  | cada papel conocido de cada tipo          | su clave
+ *   R2  | papel desconocido, o de otro tipo         | «unknown»
+ *   K1  | cada clave que puede salir                | existe en es y en en
  */
 const fallo = (status, errorCode = null, extra = {}) =>
   Object.assign(new Error('x'), { status, errorCode, ...extra });
@@ -80,5 +105,238 @@ describe('al denunciar', () => {
     ['D7', fallo(500), 'report.errors.generic'],
   ])('%s', (_caso, error, clave) => {
     expect(claveDelErrorAlDenunciar(error)).toBe(clave);
+  });
+});
+
+const enJuego = (blocking) =>
+  fallo(409, 'ACCOUNT_IN_ACTIVE_COMPETITION', {
+    data: blocking === undefined ? {} : { blocking },
+  });
+const P = 'common:accountBlocking';
+
+describe('lo que impide eliminar la cuenta', () => {
+  it.each([
+    ['401', fallo(401, 'CURRENT_PASSWORD_INCORRECT')],
+    [
+      '409 de otra cosa',
+      fallo(409, 'ACCOUNT_ANONYMIZED', { data: { blocking: [] } }),
+    ],
+    ['sin red', sinRed],
+    ['nada', undefined],
+  ])('L1: %s no es esto', (_c, error) => {
+    expect(bloqueosDelBorrado(error, 'es')).toBeNull();
+  });
+
+  it('L2: una competición lleva a su página, con su nombre y su papel', () => {
+    expect(
+      bloqueosDelBorrado(
+        enJuego([
+          {
+            type: 'competition',
+            id: 'c1',
+            name: 'Copa de Otoño',
+            role: 'captain',
+          },
+        ]),
+        'es',
+      ),
+    ).toEqual([
+      {
+        clave: 'competition-c1-0',
+        ruta: '/competitions/c1',
+        texto: {
+          clave: `${P}.item.competition`,
+          valores: { name: 'Copa de Otoño' },
+        },
+        papel: `${P}.role.captain`,
+      },
+    ]);
+  });
+
+  it.each([
+    ['es', '1 de diciembre de 2026'],
+    ['en', 'December 1, 2026'],
+  ])('L3 (%s): una partida rápida, con su día en el idioma', (idioma, dia) => {
+    const [partida] = bloqueosDelBorrado(
+      enJuego([
+        { type: 'quick_match', id: 'q1', name: '2026-12-01', role: 'creator' },
+      ]),
+      idioma,
+    );
+    expect(partida.ruta).toBe('/quick-matches/q1/scoring');
+    expect(partida.texto).toEqual({
+      clave: `${P}.item.quickMatch`,
+      valores: { date: dia },
+    });
+    expect(partida.papel).toBe(`${P}.role.creator`);
+  });
+
+  it('L4: una partida cuyo nombre no es un día: tal cual', () => {
+    const [partida] = bloqueosDelBorrado(
+      enJuego([
+        { type: 'quick_match', id: 'q1', name: 'mañana', role: 'player' },
+      ]),
+      'es',
+    );
+    expect(partida.texto.valores).toEqual({ date: 'mañana' });
+  });
+
+  it('L5: sin nombre, el genérico de cada tipo', () => {
+    const lista = bloqueosDelBorrado(
+      enJuego([
+        { type: 'competition', id: 'c1', name: '  ', role: 'enrolled' },
+        { type: 'quick_match', id: 'q1', role: 'player' },
+      ]),
+      'es',
+    );
+    expect(lista.map((b) => b.texto.clave)).toEqual([
+      `${P}.item.unnamedCompetition`,
+      `${P}.item.unnamedQuickMatch`,
+    ]);
+  });
+
+  it('L6: sin id, sin enlace', () => {
+    const lista = bloqueosDelBorrado(
+      enJuego([
+        { type: 'competition', name: 'Copa', role: 'enrolled' },
+        { type: 'quick_match', id: '', name: '2026-12-01', role: 'player' },
+      ]),
+      'es',
+    );
+    expect(lista.map((b) => b.ruta)).toEqual([null, null]);
+  });
+
+  it('L7: un tipo que no se conoce: sin enlace, su nombre o el genérico', () => {
+    const lista = bloqueosDelBorrado(
+      enJuego([
+        { type: 'liga', id: 'l1', name: 'Liga', role: 'player' },
+        { id: 'l2' },
+      ]),
+      'es',
+    );
+    expect(lista).toEqual([
+      {
+        clave: 'liga-l1-0',
+        ruta: null,
+        texto: { clave: `${P}.item.other`, valores: { name: 'Liga' } },
+        papel: `${P}.role.player`,
+      },
+      {
+        clave: 'otro-l2-1',
+        ruta: null,
+        texto: { clave: `${P}.item.unnamed`, valores: {} },
+        papel: `${P}.role.unknown`,
+      },
+    ]);
+  });
+
+  it.each([
+    ['sin blocking', enJuego(undefined)],
+    ['blocking no es una lista', enJuego('nada')],
+    ['sin data', fallo(409, 'ACCOUNT_IN_ACTIVE_COMPETITION')],
+  ])('L8: %s → lista vacía', (_c, error) => {
+    expect(bloqueosDelBorrado(error, 'es')).toEqual([]);
+  });
+
+  it('L9: lo que no es un objeto se salta', () => {
+    const lista = bloqueosDelBorrado(
+      enJuego([
+        null,
+        'x',
+        3,
+        { type: 'competition', id: 'c1', name: 'A', role: 'paired' },
+      ]),
+      'es',
+    );
+    expect(lista).toHaveLength(1);
+    expect(lista[0].papel).toBe(`${P}.role.paired`);
+  });
+
+  it('L10: un id raro va escapado en la ruta', () => {
+    const lista = bloqueosDelBorrado(
+      enJuego([
+        { type: 'competition', id: 'a/b?c', name: 'A', role: 'enrolled' },
+        { type: 'quick_match', id: '../x', name: '2026-12-01', role: 'player' },
+      ]),
+      'es',
+    );
+    expect(lista.map((b) => b.ruta)).toEqual([
+      '/competitions/a%2Fb%3Fc',
+      '/quick-matches/..%2Fx/scoring',
+    ]);
+  });
+
+  it('L11: la misma cosa dos veces lleva claves distintas', () => {
+    const mismo = {
+      type: 'competition',
+      id: 'c1',
+      name: 'A',
+      role: 'organizer',
+    };
+    const lista = bloqueosDelBorrado(
+      enJuego([mismo, { ...mismo, role: 'captain' }]),
+      'es',
+    );
+    expect(new Set(lista.map((b) => b.clave)).size).toBe(2);
+  });
+});
+
+describe('el papel de la cuenta', () => {
+  it.each([
+    ['competition', 'enrolled'],
+    ['competition', 'organizer'],
+    ['competition', 'captain'],
+    ['competition', 'vice_captain'],
+    ['competition', 'paired'],
+    ['quick_match', 'creator'],
+    ['quick_match', 'player'],
+  ])('R1: %s / %s', (tipo, rol) => {
+    expect(claveDelPapel(tipo, rol)).toBe(`${P}.role.${rol}`);
+  });
+
+  it.each([
+    ['competition', 'player'],
+    ['quick_match', 'organizer'],
+    ['competition', 'juez'],
+    ['competition', undefined],
+    ['liga', 'juez'],
+  ])('R2: %s / %s → el genérico', (tipo, rol) => {
+    expect(claveDelPapel(tipo, rol)).toBe(`${P}.role.unknown`);
+  });
+});
+
+describe('los textos de lo que impide eliminar', () => {
+  const claves = [
+    ...[
+      'competition',
+      'unnamedCompetition',
+      'quickMatch',
+      'unnamedQuickMatch',
+      'other',
+      'unnamed',
+    ].map((k) => `item.${k}`),
+    ...[
+      'enrolled',
+      'organizer',
+      'captain',
+      'vice_captain',
+      'paired',
+      'creator',
+      'player',
+      'unknown',
+    ].map((k) => `role.${k}`),
+  ];
+  it.each([
+    ['es', es],
+    ['en', en],
+  ])('K1 (%s): cada clave existe y no está vacía', (_i, textos) => {
+    for (const clave of claves) {
+      const valor = clave
+        .split('.')
+        .reduce((nodo, parte) => nodo?.[parte], textos.accountBlocking);
+      expect(typeof valor === 'string' && valor.trim() !== '', clave).toBe(
+        true,
+      );
+    }
   });
 });

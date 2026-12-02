@@ -94,8 +94,8 @@ class IUserRepository {
    * Elimina la cuenta propia, con la contraseña o con el código (1 dic 2026).
    * La respuesta borra las cookies de la sesión.
    * @param {{password?: string, code?: string}} _credencial Una de las dos
-   * @returns {Promise<'deleted'|'deactivated'>} Si se borró entera o quedó
-   *   desactivada (el resto de sus datos se suprimen en un mes)
+   * @returns {Promise<'deleted'>} Siempre eliminada (anonimizada al momento);
+   *   si está en algo que no ha terminado, rechaza con el 409 de la API
    */
   async deleteOwnAccount(_credencial) {
     throw new Error('Method not implemented: deleteOwnAccount');

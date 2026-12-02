@@ -205,5 +205,25 @@
     "ir": "Ir a la app nueva",
     "irNavegador": "Ir a comebackgolf.com",
     "ahoraNo": "Ahora no"
+  },
+  "accountBlocking": {
+    "item": {
+      "competition": "{{name}}",
+      "unnamedCompetition": "Una competición",
+      "quickMatch": "Partida rápida del {{date}}",
+      "unnamedQuickMatch": "Una partida rápida",
+      "other": "{{name}}",
+      "unnamed": "Algo que sigue en juego"
+    },
+    "role": {
+      "enrolled": "inscrito",
+      "organizer": "organizador",
+      "captain": "capitán",
+      "vice_captain": "vicecapitán",
+      "paired": "emparejado",
+      "creator": "creador",
+      "player": "jugador",
+      "unknown": "participa"
+    }
   }
 }

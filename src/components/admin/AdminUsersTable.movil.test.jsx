@@ -237,3 +237,93 @@ describe('AdminUsersTable · móvil', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+/**
+ * Una cuenta eliminada (anonimizada, 2 dic 2026): «Jugador eliminado».
+ *
+ *   #   | dónde               | qué se ve
+ *   ----|---------------------|--------------------------------------------------
+ *   E1  | fila del móvil      | «Cuenta eliminada» en vez de «Desactivada»
+ *   E2  | su ficha            | estado «Cuenta eliminada»; las tres acciones apagadas
+ *   E3  | tabla del ordenador | «Cuenta eliminada» en el estado; los tres botones
+ *       |                     | apagados y pulsarlos no hace nada
+ *   E4  | desactivada sin más | como siempre: «Desactivada» y botones vivos
+ */
+const ELIMINADA = {
+  ...LUIS,
+  id: 'u3',
+  firstName: 'Jugador',
+  lastName: 'eliminado',
+  email: 'deleted-u3@deleted.example',
+  isAdmin: false,
+  isActive: false,
+  isAnonymized: true,
+};
+
+describe('AdminUsersTable · cuenta eliminada', () => {
+  it('E1: la fila del móvil dice «Cuenta eliminada», no «Desactivada»', () => {
+    pintar({ users: [ELIMINADA, LUIS] });
+
+    expect(fila('Jugador eliminado')).toHaveTextContent('users.deletedBadge');
+    expect(fila('Jugador eliminado')).not.toHaveTextContent(
+      'users.statusInactive',
+    );
+    expect(fila('Luis Gil')).not.toHaveTextContent('users.deletedBadge');
+  });
+
+  it('E2: su ficha lo dice y no deja tocarla', () => {
+    const manos = pintar({ users: [ELIMINADA] });
+    fireEvent.click(fila('Jugador eliminado'));
+
+    const dato = (clave) => within(ficha()).getByText(clave).nextElementSibling;
+    expect(dato('users.columnStatus')).toHaveTextContent('users.deletedBadge');
+    for (const nombre of [
+      'users.editTooltip',
+      'users.reactivateTooltip',
+      'users.deleteTooltip',
+    ]) {
+      const boton = within(ficha()).getByRole('button', { name: nombre });
+      expect(boton).toBeDisabled();
+      fireEvent.click(boton);
+    }
+    expect(manos.onEdit).not.toHaveBeenCalled();
+    expect(manos.onToggleActive).not.toHaveBeenCalled();
+    expect(manos.onManageDelete).not.toHaveBeenCalled();
+  });
+
+  it('E3: en la tabla, su estado y los botones apagados', () => {
+    const manos = pintar({ users: [ELIMINADA] });
+    const filaDeLaTabla = within(screen.getByRole('table'))
+      .getByText('Jugador eliminado')
+      .closest('tr');
+
+    expect(
+      within(filaDeLaTabla).getByText('users.deletedBadge'),
+    ).toBeInTheDocument();
+    expect(
+      within(filaDeLaTabla).queryByText('users.statusInactive'),
+    ).not.toBeInTheDocument();
+    const botones = within(filaDeLaTabla).getAllByRole('button');
+    expect(botones).toHaveLength(3);
+    for (const boton of botones) {
+      expect(boton).toBeDisabled();
+      fireEvent.click(boton);
+    }
+    expect(manos.onEdit).not.toHaveBeenCalled();
+    expect(manos.onToggleActive).not.toHaveBeenCalled();
+    expect(manos.onManageDelete).not.toHaveBeenCalled();
+  });
+
+  it('E4: una desactivada sin más, como siempre', () => {
+    pintar({ users: [LUIS] });
+    const filaDeLaTabla = within(screen.getByRole('table'))
+      .getByText('Luis Gil')
+      .closest('tr');
+
+    expect(
+      within(filaDeLaTabla).getByText('users.statusInactive'),
+    ).toBeInTheDocument();
+    for (const boton of within(filaDeLaTabla).getAllByRole('button'))
+      expect(boton).toBeEnabled();
+  });
+});

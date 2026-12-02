@@ -1,11 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle } from 'lucide-react';
 import Header from '../../components/layout/Header';
 import HeaderAuth from '../../components/layout/HeaderAuth';
 import Footer from '../../components/layout/Footer';
 import BlockLoader from '../../components/ui/BlockLoader';
+import LoQueSigueEnJuego from '../../components/ui/LoQueSigueEnJuego';
 import {
   AL_PULSAR_BOTON,
   AL_PULSAR_ENLACE,
@@ -19,8 +20,8 @@ import {
   requestAccountDeletionCodeUseCase,
   deleteOwnAccountUseCase,
 } from '../../composition';
-import { AccountDeletionResult } from '../../domain/value_objects/AccountDeletionResult';
 import {
+  bloqueosDelBorrado,
   claveDelErrorAlEliminar,
   claveDelErrorAlPedirElCodigo,
 } from '../../utils/erroresDeBorrarYDenunciar';
@@ -30,7 +31,7 @@ import { inicioSinSesion } from '../../utils/standalone';
 /** Lo que se espera antes de poder pedir otro código. */
 export const ESPERA_PARA_REENVIAR_S = 60;
 
-const LO_QUE_PASA = ['noActivity', 'withActivity', 'kept', 'terms'];
+const LO_QUE_PASA = ['now', 'kept', 'blocked', 'terms'];
 
 const CAMPO =
   'bg-fondo w-full rounded-lg border border-borde px-3 py-2 text-base text-tinta focus:outline-none focus-visible:border-tinta';
@@ -47,7 +48,7 @@ const CAMPO =
  *   queda para decir qué pasó, y «Ir al inicio» recarga.
  */
 const DeleteAccount = () => {
-  const { t } = useTranslation(['profile', 'common']);
+  const { t, i18n } = useTranslation(['profile', 'common']);
   const location = useLocation();
   const { user, loading } = useAuth();
   const { logout } = useLogout();
@@ -79,7 +80,7 @@ const DeleteAccount = () => {
           </h1>
 
           {resultado ? (
-            <Resultado resultado={resultado} onInicio={irAlInicio} t={t} />
+            <Resultado onInicio={irAlInicio} t={t} />
           ) : (
             <>
               <section className="mb-6">
@@ -108,7 +109,12 @@ const DeleteAccount = () => {
                 ) : !user ? (
                   <SinSesion location={location} t={t} />
                 ) : (
-                  <Confirmacion user={user} alEliminar={alEliminar} t={t} />
+                  <Confirmacion
+                    user={user}
+                    alEliminar={alEliminar}
+                    idioma={i18n?.language}
+                    t={t}
+                  />
                 )}
               </section>
 
@@ -149,7 +155,7 @@ const SinSesion = ({ location, t }) => (
  * La confirmación: la contraseña o, sin ella, el código del correo. Si el
  * backend dice que la cuenta sí tiene contraseña, se pasa a pedirla.
  */
-const Confirmacion = ({ user, alEliminar, t }) => {
+const Confirmacion = ({ user, alEliminar, idioma, t }) => {
   // Se deduce en cada pintado: la copia sin conexión no guarda `has_password`, y al
   // confirmarse la sesión llega el de verdad. Sin saberlo, se pide la contraseña
   const [tieneContrasena, setTieneContrasena] = useState(false);
@@ -165,6 +171,8 @@ const Confirmacion = ({ user, alEliminar, t }) => {
   const [segundos, setSegundos] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
+  // Lo que impide eliminarla (409): se enseña hasta que se vuelve a intentar
+  const [bloqueos, setBloqueos] = useState(null);
   const campo = useId();
   const delError = useId();
 
@@ -206,12 +214,20 @@ const Confirmacion = ({ user, alEliminar, t }) => {
     }
     setEnviando(true);
     setError(null);
+    setBloqueos(null);
     let resultado;
     try {
       resultado = await deleteOwnAccountUseCase.execute(
         conContrasena ? { password } : { code: codigo },
       );
     } catch (fallo) {
+      // En algo que no ha terminado: qué es y dónde, en vez de una línea de error
+      const enJuego = bloqueosDelBorrado(fallo, idioma);
+      if (enJuego) {
+        setBloqueos(enJuego);
+        setEnviando(false);
+        return;
+      }
       const clave = claveDelErrorAlEliminar(fallo);
       if (clave === 'deleteAccount.errors.methodMismatch') {
         // Se mandó lo que no era: se pasa al método de la cuenta y se explica
@@ -236,6 +252,28 @@ const Confirmacion = ({ user, alEliminar, t }) => {
     <p id={delError} role="alert" className="mt-2 text-sm text-error">
       {t(error)}
     </p>
+  );
+
+  const avisoDeBloqueo = bloqueos && (
+    <div
+      role="alert"
+      data-testid="eliminar-cuenta-bloqueada"
+      className="mt-3 flex gap-2 rounded-lg border border-aviso bg-aviso-suave p-3"
+    >
+      <AlertTriangle
+        className="mt-0.5 h-5 w-5 flex-shrink-0 text-aviso"
+        aria-hidden="true"
+      />
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-tinta">
+          {t('deleteAccount.blocked.title')}
+        </p>
+        <p className="mt-1 text-sm text-tinta-suave">
+          {t('deleteAccount.blocked.text')}
+        </p>
+        <LoQueSigueEnJuego bloqueos={bloqueos} conEnlaces />
+      </div>
+    </div>
   );
 
   // Sin contraseña y sin el código pedido: solo el botón de pedirlo
@@ -316,6 +354,7 @@ const Confirmacion = ({ user, alEliminar, t }) => {
         </>
       )}
       {aviso}
+      {avisoDeBloqueo}
       <button
         type="submit"
         disabled={!listo || enviando}
@@ -339,8 +378,8 @@ const Confirmacion = ({ user, alEliminar, t }) => {
   );
 };
 
-const Resultado = ({ resultado, onInicio, t }) => {
-  const eliminada = resultado === AccountDeletionResult.DELETED;
+// Siempre «eliminada»: desde el 2 dic 2026 no hay otro resultado
+const Resultado = ({ onInicio, t }) => {
   return (
     <section
       data-testid="eliminar-cuenta-resultado"
@@ -353,15 +392,8 @@ const Resultado = ({ resultado, onInicio, t }) => {
       {/* Se anuncia al aparecer: el formulario desaparece y el foco con él */}
       <div role="status">
         <h2 className="text-xl font-bold text-tinta">
-          {eliminada
-            ? t('deleteAccount.result.deleted')
-            : t('deleteAccount.result.deactivated')}
+          {t('deleteAccount.result.deleted')}
         </h2>
-        {!eliminada && (
-          <p className="mt-2 text-sm text-tinta-suave">
-            {t('deleteAccount.result.deactivatedDetail')}
-          </p>
-        )}
       </div>
       <button
         type="button"

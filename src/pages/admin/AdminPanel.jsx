@@ -133,6 +133,23 @@ const PESTAÑAS = {
 };
 
 /**
+ * Cómo queda una fila tras eliminar la cuenta: lo que hace la API al anonimizarla
+ * (nombre «Jugador eliminado», sin alias ni hándicap, desactivada).
+ */
+const comoEliminada = (usuario) => ({
+  ...usuario,
+  firstName: 'Jugador',
+  lastName: 'eliminado',
+  alias: null,
+  handicap: null,
+  // El correo real se ha borrado: el de relleno con el que la deja la API
+  email: `deleted-${usuario.id}@deleted.example`,
+  pendingEmail: null,
+  isActive: false,
+  isAnonymized: true,
+});
+
+/**
  * AdminPanel Page
  * Consolidated admin panel: Overview stats, Users (list/edit/deactivate/delete),
  * Competitions, Golf Courses (approved + requests) and Holes, as five sections
@@ -323,8 +340,11 @@ const AdminPanel = () => {
 
   const handleDeleteUser = async () => {
     await deleteAdminUserUseCase.execute(managingUser.id);
-    setUsers((prev) => prev.filter((u) => u.id !== managingUser.id));
-    setTotalCount((prev) => Math.max(0, prev - 1));
+    // La cuenta no desaparece: queda anonimizada como «Jugador eliminado» (2 dic
+    // 2026), en su sitio y contando en el total, como la devolverá la API
+    setUsers((prev) =>
+      prev.map((u) => (u.id === managingUser.id ? comoEliminada(u) : u)),
+    );
     customToast.success(t('manageModal.deleteSuccess'));
     setManagingUser(null);
     recargarStats();

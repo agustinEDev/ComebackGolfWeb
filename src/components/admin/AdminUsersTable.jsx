@@ -9,6 +9,10 @@ const PILDORA =
   'inline-flex flex-shrink-0 items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border';
 const PILDORA_ADMIN = `${PILDORA} bg-amber-100 text-amber-800 border-amber-200`;
 const PILDORA_INACTIVA = `${PILDORA} bg-gray-200 text-gray-700 border-gray-300`;
+// La cuenta eliminada (anonimizada): con los colores del tema, en claro y en oscuro
+const PILDORA_ELIMINADA = `${PILDORA} bg-fondo text-tinta-suave border-borde`;
+// Las acciones de una cuenta eliminada se ven, pero apagadas: ya no se tocan
+const APAGADO = 'disabled:opacity-40 disabled:cursor-not-allowed';
 
 /**
  * AdminUsersTable Component
@@ -69,10 +73,16 @@ const AdminUsersTable = ({ users, onEdit, onToggleActive, onManageDelete }) => {
               {user.isAdmin && (
                 <span className={PILDORA_ADMIN}>{t('users.roleAdmin')}</span>
               )}
-              {!user.isActive && (
-                <span className={PILDORA_INACTIVA}>
-                  {t('users.statusInactive')}
+              {user.isAnonymized ? (
+                <span className={PILDORA_ELIMINADA}>
+                  {t('users.deletedBadge')}
                 </span>
+              ) : (
+                !user.isActive && (
+                  <span className={PILDORA_INACTIVA}>
+                    {t('users.statusInactive')}
+                  </span>
+                )
               )}
               <ChevronRight
                 aria-hidden="true"
@@ -99,9 +109,11 @@ const AdminUsersTable = ({ users, onEdit, onToggleActive, onManageDelete }) => {
             },
             {
               etiqueta: t('users.columnStatus'),
-              valor: abierto.isActive
-                ? t('users.statusActive')
-                : t('users.statusInactive'),
+              valor: abierto.isAnonymized
+                ? t('users.deletedBadge')
+                : abierto.isActive
+                  ? t('users.statusActive')
+                  : t('users.statusInactive'),
             },
             {
               etiqueta: t('users.filterVerified'),
@@ -125,7 +137,8 @@ const AdminUsersTable = ({ users, onEdit, onToggleActive, onManageDelete }) => {
           <button
             type="button"
             onClick={desdeLaFicha(onEdit)}
-            className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg ${AL_PASAR}`}
+            disabled={abierto.isAnonymized}
+            className={`${APAGADO} w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg ${AL_PASAR}`}
           >
             <Edit aria-hidden="true" className="w-4 h-4" />
             {t('users.editTooltip')}
@@ -133,7 +146,8 @@ const AdminUsersTable = ({ users, onEdit, onToggleActive, onManageDelete }) => {
           <button
             type="button"
             onClick={desdeLaFicha(onToggleActive)}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-50"
+            disabled={abierto.isAnonymized}
+            className={`${APAGADO} w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-50`}
           >
             {abierto.isActive ? (
               <UserX aria-hidden="true" className="w-4 h-4" />
@@ -147,7 +161,8 @@ const AdminUsersTable = ({ users, onEdit, onToggleActive, onManageDelete }) => {
           <button
             type="button"
             onClick={desdeLaFicha(onManageDelete)}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50"
+            disabled={abierto.isAnonymized}
+            className={`${APAGADO} w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-red-600 border border-red-200 rounded-lg hover:bg-red-50`}
           >
             <Trash2 aria-hidden="true" className="w-4 h-4" />
             {t('users.deleteTooltip')}
@@ -225,7 +240,11 @@ const AdminUsersTable = ({ users, onEdit, onToggleActive, onManageDelete }) => {
                   )}
                 </td>
                 <td className="py-3 px-4">
-                  {user.isActive ? (
+                  {user.isAnonymized ? (
+                    <span className={PILDORA_ELIMINADA}>
+                      {t('users.deletedBadge')}
+                    </span>
+                  ) : user.isActive ? (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
                       {t('users.statusActive')}
                     </span>
@@ -247,7 +266,8 @@ const AdminUsersTable = ({ users, onEdit, onToggleActive, onManageDelete }) => {
                   <div className="flex items-center justify-end gap-1">
                     <button
                       onClick={() => onEdit(user)}
-                      className={`p-2 text-gray-600 rounded-lg ${AL_PASAR}`}
+                      disabled={user.isAnonymized}
+                      className={`${APAGADO} p-2 text-gray-600 rounded-lg ${AL_PASAR}`}
                       title={t('users.editTooltip')}
                       aria-label={t('users.editTooltip')}
                     >
@@ -255,7 +275,8 @@ const AdminUsersTable = ({ users, onEdit, onToggleActive, onManageDelete }) => {
                     </button>
                     <button
                       onClick={() => onToggleActive(user)}
-                      className={`p-2 rounded-lg transition-colors ${
+                      disabled={user.isAnonymized}
+                      className={`${APAGADO} p-2 rounded-lg transition-colors ${
                         user.isActive
                           ? 'text-amber-600 hover:bg-amber-50'
                           : `text-primary-600 ${AL_PASAR}`
@@ -279,7 +300,8 @@ const AdminUsersTable = ({ users, onEdit, onToggleActive, onManageDelete }) => {
                     </button>
                     <button
                       onClick={() => onManageDelete(user)}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      disabled={user.isAnonymized}
+                      className={`${APAGADO} p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors`}
                       title={t('users.deleteTooltip')}
                       aria-label={t('users.deleteTooltip')}
                     >

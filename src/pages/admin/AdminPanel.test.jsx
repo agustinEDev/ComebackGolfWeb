@@ -425,6 +425,23 @@ describe('AdminPanel', () => {
     await waitFor(() =>
       expect(mockGetAdminStats.mock.calls.length).toBeGreaterThan(1),
     );
+
+    // La fila se queda, anonimizada en su sitio, y el total no baja (2 dic 2026)
+    const tabla = within(screen.getByRole('table'));
+    const fila = (await tabla.findByText('Jugador eliminado')).closest('tr');
+    expect(tabla.queryByText(/Agus Estevez/)).not.toBeInTheDocument();
+    // Ni su correo: el de relleno, como lo deja la API
+    expect(screen.queryByText('agus@test.com')).not.toBeInTheDocument();
+    expect(
+      within(fila).getByText('deleted-u1@deleted.example'),
+    ).toBeInTheDocument();
+    expect(within(fila).getByText('users.deletedBadge')).toBeInTheDocument();
+    expect(within(fila).queryByText('17.7')).not.toBeInTheDocument();
+    // Editar, reactivar y gestionar: apagados
+    const botones = within(fila).getAllByRole('button');
+    expect(botones).toHaveLength(3);
+    for (const boton of botones) expect(boton).toBeDisabled();
+    expect(screen.getByText('users.totalCount_1')).toBeInTheDocument();
   });
 
   it('shows the blocked message when delete is rejected with a 409', async () => {

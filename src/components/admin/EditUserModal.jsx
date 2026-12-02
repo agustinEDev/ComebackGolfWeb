@@ -5,6 +5,7 @@ import { X, Loader } from 'lucide-react';
 import CampoDeHandicap from '../ui/CampoDeHandicap';
 import { useTranslation } from 'react-i18next';
 import { mensajeDelError } from '../../utils/mensajeDelError';
+import { CUENTA_ELIMINADA } from '../../utils/erroresDeBorrarYDenunciar';
 import { AL_PULSAR_BOTON, PRINCIPAL, SECUNDARIO } from '../ui/clasesDeBoton';
 
 /**
@@ -40,10 +41,13 @@ const EditUserModal = ({ user, onSubmit, onCancel }) => {
       });
     } catch (err) {
       // El correo de otra cuenta, en el idioma de la app: el texto del backend es inglés
+      // Y una cuenta ya eliminada («Jugador eliminado») no se edita (2 dic 2026)
       setError(
         err?.errorCode === 'EMAIL_ALREADY_IN_USE'
           ? t('editModal.emailAlreadyInUse')
-          : mensajeDelError(err, t('editModal.error')),
+          : err?.errorCode === CUENTA_ELIMINADA
+            ? t('users.alreadyDeleted')
+            : mensajeDelError(err, t('editModal.error')),
       );
     } finally {
       setIsSaving(false);

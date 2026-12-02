@@ -9,7 +9,7 @@ import RequestAccountDeletionCodeUseCase from './RequestAccountDeletionCodeUseCa
  *   #   | entrada                          | repositorio                    | resultado
  *   ----|----------------------------------|--------------------------------|-------------------
  *   D1  | { password }                     | deleteOwnAccount({password})   | lo que diga: 'deleted'
- *   D2  | { code: ' 123456 ' }             | deleteOwnAccount({code:'123456'})| 'deactivated'
+ *   D2  | { code: ' 123456 ' }             | deleteOwnAccount({code:'123456'})| 'deleted'
  *   D3  | { password: '' }                 | no se llama                    | rechaza
  *   D4  | { code: '12345' } / '12a456'     | no se llama                    | rechaza
  *   D5  | { password, code } a la vez      | no se llama                    | rechaza
@@ -39,13 +39,13 @@ describe('DeleteOwnAccountUseCase', () => {
   });
 
   it('D2: con el código, sin espacios', async () => {
-    const userRepository = repo('deactivated');
+    const userRepository = repo('deleted');
 
     await expect(
       new DeleteOwnAccountUseCase({ userRepository }).execute({
         code: ' 123456 ',
       }),
-    ).resolves.toBe('deactivated');
+    ).resolves.toBe('deleted');
     expect(userRepository.deleteOwnAccount).toHaveBeenCalledWith({
       code: '123456',
     });
