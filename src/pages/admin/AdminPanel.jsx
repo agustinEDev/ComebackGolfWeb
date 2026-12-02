@@ -344,14 +344,25 @@ const AdminPanel = () => {
       { alEliminar: true },
     );
     // La cuenta no desaparece: queda anonimizada («Jugador eliminado», 2 dic
-    // 2026). Al momento solo se marca (eliminada y desactivada: sus botones se
-    // apagan); el nombre y lo demás, como lo deje la API, con la misma página
-    // pedida otra vez
+    // 2026). Al momento se marca (eliminada y desactivada: sus botones se apagan)
+    // y se quita lo que la identificaba, para no dejarlo junto a «Cuenta
+    // eliminada» si la página no vuelve (CodeRabbit). Cómo queda, lo dice la API
+    // con la misma página pedida otra vez
     const eliminadaId = managingUser.id;
     setUsers((prev) =>
       prev.map((u) =>
         u.id === eliminadaId
-          ? { ...u, isAnonymized: true, isActive: false }
+          ? {
+              ...u,
+              firstName: '',
+              lastName: '',
+              alias: null,
+              email: '',
+              pendingEmail: null,
+              handicap: null,
+              isAnonymized: true,
+              isActive: false,
+            }
           : u,
       ),
     );
