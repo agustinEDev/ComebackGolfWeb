@@ -71,7 +71,8 @@ describe('al pedir el código', () => {
 describe('al denunciar', () => {
   it.each([
     ['D1', fallo(429, 'REPORT_LIMIT_REACHED'), 'report.errors.limit'],
-    ['D2', fallo(429), 'report.errors.limit'],
+    // Un 429 sin el código es el límite por minuto, no el de denuncias del día (CodeRabbit)
+    ['D2', fallo(429), 'common:demasiadasPeticiones'],
     ['D3', fallo(400, 'CANNOT_REPORT_YOURSELF'), 'report.errors.yourself'],
     ['D4', fallo(404), 'report.errors.notFound'],
     ['D5', fallo(422), 'report.errors.invalid'],

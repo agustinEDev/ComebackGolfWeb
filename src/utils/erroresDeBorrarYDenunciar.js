@@ -43,8 +43,10 @@ export const claveDelErrorAlPedirElCodigo = (error) => {
 /** @param {any} error */
 export const claveDelErrorAlDenunciar = (error) => {
   if (sinRed(error)) return SIN_CONEXION;
-  if (error?.errorCode === 'REPORT_LIMIT_REACHED' || error?.status === 429)
-    return 'report.errors.limit';
+  if (error?.errorCode === 'REPORT_LIMIT_REACHED') return 'report.errors.limit';
+  // Otro 429 es el límite por minuto de las peticiones, no el de las denuncias del
+  // día: «inténtalo mañana» sería falso (CodeRabbit)
+  if (error?.status === 429) return 'common:demasiadasPeticiones';
   if (error?.errorCode === 'CANNOT_REPORT_YOURSELF')
     return 'report.errors.yourself';
   if (error?.status === 404) return 'report.errors.notFound';

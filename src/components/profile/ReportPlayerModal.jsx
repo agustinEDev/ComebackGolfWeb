@@ -62,6 +62,14 @@ const ReportPlayerModal = ({
   useEffect(() => {
     if (!isOpen) envio.current += 1;
   }, [isOpen]);
+  // Ni el de un envío que termina con la ventana ya fuera (se salió del perfil): el
+  // «Gracias» saldría en otra pantalla (CodeRabbit)
+  useEffect(
+    () => () => {
+      envio.current += 1;
+    },
+    [],
+  );
 
   const envia = async (e) => {
     e.preventDefault();
@@ -110,6 +118,8 @@ const ReportPlayerModal = ({
         </p>
 
         <fieldset
+          role="radiogroup"
+          aria-invalid={errorDelMotivo ? true : undefined}
           aria-describedby={errorDelMotivo ? avisoDelMotivo : undefined}
           className="mb-4"
         >

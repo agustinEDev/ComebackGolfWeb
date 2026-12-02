@@ -137,6 +137,8 @@ describe('el interceptor no repite un 401 por contraseña mal escrita', () => {
   it.each([
     ['W8', '/api/v1/users/me/deletion-code'],
     ['W10', '/api/v1/users/me/delete/x'],
+    // Con la API bajo un prefijo, la de eliminar sigue siendo ella (CodeRabbit)
+    ['W11', '/gateway/api/v1/users/me/delete'],
     ['W9', 'http://localhost:8000/api/v1/users/me/delete?x=1'],
   ])('%s: la ruta se compara entera (%s)', async (caso, ruta) => {
     con(CONTRASENA_MAL);

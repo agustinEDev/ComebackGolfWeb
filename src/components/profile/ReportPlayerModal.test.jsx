@@ -190,4 +190,29 @@ describe('ReportPlayerModal', () => {
     await envia();
     expect(await violacionesDeAccesibilidad()).toEqual([]);
   });
+
+  it('M9: salir con una denuncia enviándose no avisa después en otra pantalla', async () => {
+    let suelta;
+    alEnviar.mockReturnValue(new Promise((r) => (suelta = r)));
+    const { unmount } = render(<ReportPlayerModal {...props()} />);
+    elige('OTHER');
+    await envia();
+
+    unmount();
+    await act(async () => suelta());
+
+    expect(alEnviarse).not.toHaveBeenCalled();
+  });
+
+  it('M10: sin motivo, el grupo de motivos se marca inválido; al elegir, deja de estarlo', async () => {
+    render(<ReportPlayerModal {...props()} />);
+    const grupo = screen.getByRole('radiogroup');
+    expect(grupo).not.toHaveAttribute('aria-invalid', 'true');
+
+    await envia();
+    expect(grupo).toHaveAttribute('aria-invalid', 'true');
+
+    elige('OTHER');
+    expect(grupo).not.toHaveAttribute('aria-invalid', 'true');
+  });
 });

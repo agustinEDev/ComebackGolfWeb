@@ -98,6 +98,11 @@ const rutaDe = (url) => {
   }
 };
 
+// Entera, pero también bajo un prefijo de la API (la ruta termina en una de la
+// lista): la de eliminar con un tramo más detrás no es la de eliminar
+const esUnaRutaConContrasena = (ruta) =>
+  RUTAS_CON_CONTRASENA_ACTUAL.some((r) => ruta === r || ruta.endsWith(r));
+
 // Momento del ultimo refresco con exito en esta carga de la pagina, o null si
 // todavia no ha habido ninguno. Lo consulta el refresco proactivo, que de otro
 // modo solo puede suponer la edad del token: la cookie es httpOnly y no se
@@ -541,10 +546,7 @@ export const fetchWithTokenRefresh = async (url, options = {}) => {
     // La contraseña actual mal escrita no es una sesión caducada (BE #753):
     // repetirla gastaba dos intentos del límite por usuario de esas dos rutas. Solo
     // un 401 de token se refresca allí
-    if (
-      RUTAS_CON_CONTRASENA_ACTUAL.includes(rutaDe(url)) &&
-      !esUn401DeToken(errorData)
-    ) {
+    if (esUnaRutaConContrasena(rutaDe(url)) && !esUn401DeToken(errorData)) {
       return response;
     }
 

@@ -1248,3 +1248,25 @@ describe('denuncias y baja con una competición en marcha', () => {
     },
   );
 });
+
+// CodeRabbit (PR #117): la base de la ubicación (apartado 3) nombra también la app,
+// para darla y para retirarla, como el apartado 5
+it.each([
+  [
+    'es',
+    es,
+    /en el navegador o en la aplicación/i,
+    /permisos de la aplicación/i,
+  ],
+  ['en', en, /in the browser or in the app/i, /app's permissions/i],
+])(
+  '%s: la ubicación se da y se retira en el navegador o en la app (apartado 3)',
+  (_i, textos, canal, retirar) => {
+    const lineas = textos.privacy.section3.content
+      .split('\n')
+      .filter((l) => /ubicación|location/i.test(l));
+    expect(lineas.length).toBeGreaterThan(0);
+    for (const l of lineas) expect(l).toMatch(canal);
+    expect(lineas[0]).toMatch(retirar);
+  },
+);
