@@ -180,6 +180,7 @@ const ForgotPassword = () => {
             </label>
             <input
               id="email"
+              autoComplete="username"
               type="email"
               name="email"
               placeholder={t('forgotPassword.emailPlaceholder')}

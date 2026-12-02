@@ -410,6 +410,7 @@ const EditProfile = () => {
                     </label>
                     <input
                       id="currentPassword"
+                      autoComplete="current-password"
                       type="password"
                       name="currentPassword"
                       value={formData.currentPassword}
@@ -433,6 +434,7 @@ const EditProfile = () => {
                     </label>
                     <input
                       id="email"
+                      autoComplete="email"
                       type="email"
                       name="email"
                       value={formData.email}
@@ -475,6 +477,7 @@ const EditProfile = () => {
                     </label>
                     <input
                       id="newPassword"
+                      autoComplete="new-password"
                       type="password"
                       name="newPassword"
                       value={formData.newPassword}
@@ -496,6 +499,7 @@ const EditProfile = () => {
                     </label>
                     <input
                       id="confirmPassword"
+                      autoComplete="new-password"
                       type="password"
                       name="confirmPassword"
                       value={formData.confirmPassword}
