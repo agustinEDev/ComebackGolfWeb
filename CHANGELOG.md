@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.99.2] - 2026-12-02
+
+### Fixed
+
+- **The tournaments empty state is centred.** The title is centred like the text below it, and
+  the «Crear tu primera competición» button is text only: with Android's large font the «+» was
+  left alone at the top left of a two-line label.
+- **Surnames no longer split on the profile.** The name is 24 px on mobile (30 px from `sm` up):
+  at 30 px with Android's large font a surname like «Domínguez» broke as «Domíngue|z».
+
 ## [2.99.1] - 2026-12-02
 
 ### Fixed
