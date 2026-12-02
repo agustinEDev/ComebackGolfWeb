@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.99.3] - 2026-12-02
+
+### Added
+
+- **Files the store apps need to sign in with Google.** `/.well-known/assetlinks.json` lets Android
+  verify the App Link of Google's return in the Play app (the Play signing keys and the upload
+  key), and `/.well-known/apple-app-site-association` declares the iOS app under `webcredentials`,
+  which its sign-in session needs to come back to the app (ADR-015). nginx serves the Apple file as
+  JSON, and `docs/RENDER_SETUP.md` explains the header rule production needs and how to check both
+  files with Apple's and Google's tools.
+
 ## [2.99.2] - 2026-12-02
 
 ### Fixed
