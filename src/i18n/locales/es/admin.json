@@ -49,7 +49,9 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "pageInfo": "Página {{current}} de {{total}}",
-    "listLabel": "Usuarios"
+    "listLabel": "Usuarios",
+    "deletedBadge": "Cuenta eliminada",
+    "alreadyDeleted": "Esta cuenta ya está eliminada"
   },
   "competitions": {
     "searchPlaceholder": "Buscar por nombre o creador…",
@@ -122,21 +124,21 @@
     "subtitle": "Elige qué hacer con esta cuenta.",
     "deactivateOption": "Desactivar cuenta",
     "deactivateDesc": "Bloquea el login y la oculta de listados. Reversible, no toca ningún dato.",
-    "deleteOption": "Eliminar permanentemente",
-    "deleteDesc": "Borra la cuenta y su historial. Es irreversible.",
+    "deleteOption": "Eliminar cuenta",
+    "deleteDesc": "Borra sus datos personales; sus resultados y torneos quedan a nombre de «Jugador eliminado». Es irreversible.",
     "confirmDeleteLabel": "Escribe ELIMINAR para confirmar",
     "confirmDeletePlaceholder": "ELIMINAR",
     "confirmDeleteWord": "ELIMINAR",
     "cancel": "Cancelar",
     "confirmDeactivate": "Desactivar cuenta",
     "confirmReactivate": "Reactivar cuenta",
-    "confirmDelete": "Eliminar permanentemente",
+    "confirmDelete": "Eliminar cuenta",
     "processing": "Procesando…",
     "deactivateSuccess": "Cuenta desactivada",
     "reactivateSuccess": "Cuenta reactivada",
     "deleteSuccess": "Cuenta eliminada",
-    "deleteBlockedTitle": "No se puede eliminar definitivamente",
-    "deleteBlockedHint": "Puedes desactivar la cuenta en su lugar (reversible, no toca ningún dato).",
+    "deleteBlockedTitle": "No se puede eliminar mientras esté en algo en juego",
+    "deleteBlockedHint": "Cuando terminen podrás eliminarla. Mientras tanto puedes desactivarla (reversible).",
     "genericError": "Ha ocurrido un error"
   },
   "holeReviews": {

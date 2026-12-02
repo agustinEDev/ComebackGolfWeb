@@ -397,60 +397,241 @@ describe('AdminPanel', () => {
     );
   });
 
-  it('permanently deletes a user once the confirmation word is typed', async () => {
-    mockDeleteAdminUser.mockResolvedValue();
+  // Lo que devuelve la API de la cuenta ya eliminada: es ella quien decide cómo queda
+  const ELIMINADA_EN_LA_API = {
+    ...usersResponse.users[0],
+    firstName: 'Jugador',
+    lastName: 'eliminado',
+    email: 'deleted-u1@deleted.example',
+    handicap: null,
+    isAdmin: false,
+    isActive: false,
+    isAnonymized: true,
+  };
+  const abreLaGestion = async () => {
     renderPanel();
     await waitFor(() => expect(mockGetAdminStats).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('link', { name: /screens.adminUsers/ }));
     await enLaTabla('Agus Estevez');
-
     fireEvent.click(
       screen.getByRole('button', { name: 'users.deleteTooltip' }),
     );
+  };
+  const eliminaConfirmando = () => {
     fireEvent.click(
       screen.getByRole('radio', { name: /manageModal.deleteOption/ }),
     );
     fireEvent.change(
       screen.getByPlaceholderText('manageModal.confirmDeletePlaceholder'),
-      {
-        target: { value: 'manageModal.confirmDeleteWord' },
-      },
+      { target: { value: 'manageModal.confirmDeleteWord' } },
     );
     fireEvent.click(
       screen.getByRole('button', { name: 'manageModal.confirmDelete' }),
     );
+  };
+  // La misma página, con los mismos filtros, pedida otra vez
+  const seVolvioAPedirLaMismaPagina = async () => {
+    await waitFor(() => expect(mockListAdminUsers).toHaveBeenCalledTimes(2));
+    expect(mockListAdminUsers.mock.calls[1]).toEqual(
+      mockListAdminUsers.mock.calls[0],
+    );
+  };
+
+  it('A1: al eliminar, vuelve a pedir la página y pinta la fila como la devuelve la API', async () => {
+    mockDeleteAdminUser.mockResolvedValue();
+    mockListAdminUsers
+      .mockResolvedValueOnce(usersResponse)
+      .mockResolvedValueOnce({
+        ...usersResponse,
+        users: [ELIMINADA_EN_LA_API],
+        totalCount: 7,
+      });
+    await abreLaGestion();
+    eliminaConfirmando();
 
     await waitFor(() => expect(mockDeleteAdminUser).toHaveBeenCalledWith('u1'));
     // Refreshes the overview stats after a successful delete
     await waitFor(() =>
       expect(mockGetAdminStats.mock.calls.length).toBeGreaterThan(1),
     );
+    await seVolvioAPedirLaMismaPagina();
+
+    const tabla = within(screen.getByRole('table'));
+    const fila = (await tabla.findByText('Jugador eliminado')).closest('tr');
+    expect(tabla.queryByText(/Agus Estevez/)).not.toBeInTheDocument();
+    expect(
+      within(fila).getByText('deleted-u1@deleted.example'),
+    ).toBeInTheDocument();
+    expect(within(fila).getByText('users.deletedBadge')).toBeInTheDocument();
+    // Editar, reactivar y gestionar: apagados
+    const botones = within(fila).getAllByRole('button');
+    expect(botones).toHaveLength(3);
+    for (const boton of botones) expect(boton).toBeDisabled();
+    // El total, el de la API
+    expect(screen.getByText('users.totalCount_7')).toBeInTheDocument();
   });
 
-  it('shows the blocked message when delete is rejected with a 409', async () => {
-    const error = new Error('has created one or more quick matches');
-    error.status = 409;
-    mockDeleteAdminUser.mockRejectedValue(error);
+  it('A1b: al eliminar, la fila se marca al momento (solo eliminada y desactivada) mientras llega la página', async () => {
+    mockDeleteAdminUser.mockResolvedValue();
+    // La segunda petición no llega todavía
+    // Con alias, para ver que tampoco se queda
+    mockListAdminUsers
+      .mockResolvedValueOnce({
+        ...usersResponse,
+        users: [{ ...usersResponse.users[0], alias: 'Gusi' }],
+      })
+      .mockReturnValueOnce(new Promise(() => {}));
+    await abreLaGestion();
+    eliminaConfirmando();
+
+    await waitFor(() => expect(mockDeleteAdminUser).toHaveBeenCalledWith('u1'));
+    const tabla = within(screen.getByRole('table'));
+    // Ni el nombre ni el correo de antes junto a «Cuenta eliminada» (CodeRabbit):
+    // los nuevos, como los deje la API
+    const fila = (await tabla.findByText('users.deletedBadge')).closest('tr');
+    expect(screen.queryByText(/Agus/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Estevez/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Gusi/)).not.toBeInTheDocument();
+    expect(screen.queryByText('agus@test.com')).not.toBeInTheDocument();
+    for (const boton of within(fila).getAllByRole('button'))
+      expect(boton).toBeDisabled();
+    expect(screen.getByText('users.totalCount_1')).toBeInTheDocument();
+  });
+
+  it('A1c: si la página no llega tras eliminar, sin aviso de error encima del de éxito y la fila sigue marcada', async () => {
+    mockDeleteAdminUser.mockResolvedValue();
+    mockListAdminUsers
+      .mockResolvedValueOnce(usersResponse)
+      .mockRejectedValueOnce(Object.assign(new Error('boom'), { status: 500 }));
+    await abreLaGestion();
+    eliminaConfirmando();
+
+    await waitFor(() =>
+      expect(customToast.success).toHaveBeenCalledWith(
+        'manageModal.deleteSuccess',
+      ),
+    );
+    await waitFor(() => expect(mockListAdminUsers).toHaveBeenCalledTimes(2));
+    // Se deja asentar la respuesta fallida
+    await act(async () => {});
+    expect(customToast.error).not.toHaveBeenCalled();
+    const fila = within(screen.getByRole('table'))
+      .getByText('users.deletedBadge')
+      .closest('tr');
+    expect(fila).toBeInTheDocument();
+    // Sin la identidad de antes, aunque la API no haya contestado (CodeRabbit)
+    expect(screen.queryByText(/Agus/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Estevez/)).not.toBeInTheDocument();
+    expect(screen.queryByText('agus@test.com')).not.toBeInTheDocument();
+  });
+
+  it('A6: un 404 que no viene de la API (proxy, portal) no es «ya eliminada» ni recarga', async () => {
+    mockDeleteAdminUser.mockRejectedValue(
+      Object.assign(new Error('Not Found'), { status: 404, deLaApi: false }),
+    );
+    await abreLaGestion();
+    eliminaConfirmando();
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('users.alreadyDeleted')).not.toBeInTheDocument();
+    expect(mockListAdminUsers).toHaveBeenCalledTimes(1);
+  });
+
+  it('A2: eliminar una cuenta ya eliminada (404) lo dice y vuelve a pedir la página', async () => {
+    mockDeleteAdminUser.mockRejectedValue(
+      Object.assign(new Error('User not found'), {
+        status: 404,
+        deLaApi: true,
+      }),
+    );
+    mockListAdminUsers
+      .mockResolvedValueOnce(usersResponse)
+      .mockResolvedValueOnce({
+        ...usersResponse,
+        users: [ELIMINADA_EN_LA_API],
+      });
+    await abreLaGestion();
+    eliminaConfirmando();
+
+    expect(await screen.findByText('users.alreadyDeleted')).toBeInTheDocument();
+    await seVolvioAPedirLaMismaPagina();
+    expect(await enLaTabla('Jugador eliminado')).toBeInTheDocument();
+  });
+
+  it('A3: reactivar una cuenta ya eliminada (409 ACCOUNT_ANONYMIZED) lo dice y vuelve a pedir la página', async () => {
+    mockListAdminUsers
+      .mockResolvedValueOnce({
+        ...usersResponse,
+        users: [{ ...usersResponse.users[0], isActive: false }],
+      })
+      .mockResolvedValueOnce({
+        ...usersResponse,
+        users: [ELIMINADA_EN_LA_API],
+      });
+    mockSetAdminUserActive.mockRejectedValue(
+      Object.assign(new Error('x'), {
+        status: 409,
+        errorCode: 'ACCOUNT_ANONYMIZED',
+      }),
+    );
     renderPanel();
     await waitFor(() => expect(mockGetAdminStats).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('link', { name: /screens.adminUsers/ }));
     await enLaTabla('Agus Estevez');
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'users.deleteTooltip' }),
+      screen.getByRole('button', { name: 'users.reactivateTooltip' }),
     );
     fireEvent.click(
-      screen.getByRole('radio', { name: /manageModal.deleteOption/ }),
+      screen.getByRole('button', { name: 'manageModal.confirmReactivate' }),
     );
-    fireEvent.change(
-      screen.getByPlaceholderText('manageModal.confirmDeletePlaceholder'),
-      {
-        target: { value: 'manageModal.confirmDeleteWord' },
-      },
+
+    expect(await screen.findByText('users.alreadyDeleted')).toBeInTheDocument();
+    await seVolvioAPedirLaMismaPagina();
+  });
+
+  it('A4: editar una cuenta ya eliminada (409 ACCOUNT_ANONYMIZED) lo dice y vuelve a pedir la página', async () => {
+    mockUpdateAdminUser.mockRejectedValue(
+      Object.assign(new Error('x'), {
+        status: 409,
+        errorCode: 'ACCOUNT_ANONYMIZED',
+      }),
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: 'manageModal.confirmDelete' }),
+    renderPanel();
+    await waitFor(() => expect(mockGetAdminStats).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('link', { name: /screens.adminUsers/ }));
+    await enLaTabla('Agus Estevez');
+
+    fireEvent.click(screen.getByRole('button', { name: 'users.editTooltip' }));
+    fireEvent.click(screen.getByRole('button', { name: 'editModal.save' }));
+
+    expect(await screen.findByText('users.alreadyDeleted')).toBeInTheDocument();
+    await seVolvioAPedirLaMismaPagina();
+  });
+
+  it('A5: otro fallo al eliminar no vuelve a pedir la página', async () => {
+    mockDeleteAdminUser.mockRejectedValue(
+      Object.assign(new Error('boom'), { status: 500 }),
     );
+    await abreLaGestion();
+    eliminaConfirmando();
+
+    expect(
+      await screen.findByText('manageModal.genericError'),
+    ).toBeInTheDocument();
+    expect(mockListAdminUsers).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the blocked message when delete is rejected with a 409 ACCOUNT_IN_ACTIVE_COMPETITION', async () => {
+    mockDeleteAdminUser.mockRejectedValue(
+      Object.assign(new Error('in play'), {
+        status: 409,
+        errorCode: 'ACCOUNT_IN_ACTIVE_COMPETITION',
+        data: { blocking: [] },
+      }),
+    );
+    await abreLaGestion();
+    eliminaConfirmando();
 
     expect(
       await screen.findByText('manageModal.deleteBlockedTitle'),
@@ -459,6 +640,7 @@ describe('AdminPanel', () => {
     expect(
       within(screen.getByRole('table')).getByText('Agus Estevez'),
     ).toBeInTheDocument();
+    expect(mockListAdminUsers).toHaveBeenCalledTimes(1);
   });
 
   it('loads and renders the competitions table when switching to the Competitions tab', async () => {

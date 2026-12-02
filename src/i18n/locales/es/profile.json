@@ -226,9 +226,9 @@
     "title": "Eliminar mi cuenta",
     "intro": "Puedes eliminar tu cuenta de Comeback Golf cuando quieras. Esto es lo que pasa:",
     "whatHappens": {
-      "noActivity": "Si nadie depende de tu actividad, tu cuenta se borra al momento.",
-      "withActivity": "Si tienes resultados, torneos o partidas que creaste, campos que pediste, o estás inscrito en una competición que no ha terminado, tu cuenta se desactiva al momento: ya no podrás entrar y se cierran tus sesiones. El resto de tus datos personales se suprimen en el plazo de un mes.",
-      "kept": "Los resultados y los torneos de los que dependen otros jugadores se conservan, para no cambiar sus clasificaciones ni sus partidos.",
+      "now": "Se elimina al momento: borramos tu nombre, tu correo, tu foto, tu hándicap, tus amistades y tu actividad, y se cierran tus sesiones.",
+      "kept": "Tus resultados, tus tarjetas y los torneos y partidas que creaste siguen ahí para los demás, a nombre de «Jugador eliminado».",
+      "blocked": "No se puede eliminar mientras estés en una competición o una partida que no ha terminado (también si tienes una solicitud o una invitación pendiente): te diremos cuáles.",
       "terms": "La prueba de que aceptaste los Términos se guarda 3 años."
     },
     "privacyLink": "Lee la Política de Privacidad",
@@ -245,9 +245,7 @@
     "submit": "Eliminar mi cuenta",
     "deleting": "Eliminando…",
     "result": {
-      "deleted": "Tu cuenta se ha eliminado",
-      "deactivated": "Tu cuenta se ha desactivado",
-      "deactivatedDetail": "El resto de tus datos se suprimirán en el plazo de un mes."
+      "deleted": "Tu cuenta se ha eliminado"
     },
     "goHome": "Ir al inicio",
     "keepAccount": {
@@ -265,6 +263,10 @@
       "codeNotSent": "No se ha podido enviar el código. Inténtalo de nuevo.",
       "noPassword": "Tu cuenta no tiene contraseña: entra con Google. Pide un código para confirmar.",
       "methodMismatch": "Tu cuenta no confirma así. Inténtalo de nuevo."
+    },
+    "blocked": {
+      "title": "Todavía no puedes eliminar tu cuenta",
+      "text": "Estás en competiciones o partidas que no han terminado. Retírate, termínalas o cancélalas, y vuelve aquí."
     }
   }
 }

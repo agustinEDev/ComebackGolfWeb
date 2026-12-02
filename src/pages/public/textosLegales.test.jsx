@@ -421,7 +421,8 @@ describe('lo que pasa al pedir la baja (B1)', () => {
     [
       'es',
       es,
-      /desactiv/i,
+      /jugador eliminado/i,
+      /no se puede eliminar mientras/i,
       /un mes/i,
       /resultados/i,
       /tarjetas/i,
@@ -430,14 +431,17 @@ describe('lo que pasa al pedir la baja (B1)', () => {
     [
       'en',
       en,
-      /deactivat/i,
+      /jugador eliminado/i,
+      /cannot be deleted while/i,
       /one month/i,
       /results/i,
       /scorecards/i,
       /competitions you (have )?created/i,
     ],
   ])(
-    '%s: se desactiva, se suprime lo no ligado a otros y se responde en un mes',
+    // 2 dic 2026 (Agustín): ya no se desactiva; se borran los datos personales y lo
+    // que necesitan los demás queda a nombre de «Jugador eliminado»
+    '%s: se borra, lo de los demás queda como «Jugador eliminado», no mientras haya algo en juego',
     (_i, textos, ...patrones) => {
       const todo = bloques(textos).join(' ');
 
@@ -449,10 +453,10 @@ describe('lo que pasa al pedir la baja (B1)', () => {
   // leer la Política de Privacidad (una mutación lo demostró: borrar la
   // desactivación de la Privacidad pasaba porque los Términos la decían)
   it.each([
-    ['es', es, /desactiv/i, /se conservan/i],
-    ['en', en, /deactivat/i, /kept/i],
+    ['es', es, /jugador eliminado/i, /se conservan/i],
+    ['en', en, /jugador eliminado/i, /kept/i],
   ])(
-    '%s: la Privacidad y los Términos dicen cada uno que se desactiva y qué se conserva',
+    '%s: la Privacidad y los Términos dicen cada uno qué se conserva y a nombre de quién',
     (_i, textos, desactiva, conserva) => {
       for (const bloque of [
         textos.privacy.section9.content,
@@ -934,16 +938,16 @@ describe('revisión de la release', () => {
     [
       'es',
       es,
-      [/se desactiva al momento/i, /un mes/i, /se borra al momento/i],
+      [/al momento/i, /no se puede eliminar mientras/i, /jugador eliminado/i],
       /3 años/i,
-      /manualmente/i,
+      /manualmente|se desactiva/i,
     ],
     [
       'en',
       en,
-      [/deactivated at once/i, /one month/i, /deleted at once/i],
+      [/at once/i, /cannot be deleted while/i, /jugador eliminado/i],
       /3 years/i,
-      /manually/i,
+      /manually|deactivated/i,
     ],
   ])(
     'A3 (%s): la baja dice lo que se hace, en Privacidad §9 y Términos §8',
@@ -1235,15 +1239,60 @@ describe('denuncias y baja con una competición en marcha', () => {
   );
 
   it.each([
-    ['es', es, /inscrit[oa] en una competición que no ha terminado/i],
-    ['en', en, /enrolled in a competition that has not finished/i],
+    [
+      'es',
+      es,
+      /inscrit[oa] en una competición que no ha terminado/i,
+      /en una competición o una partida que no ha terminado/i,
+    ],
+    [
+      'en',
+      en,
+      /enrolled in a competition that has not finished/i,
+      /in a competition or a match that has not finished/i,
+    ],
   ])(
     '%s: la baja nombra la competición en marcha en privacidad, términos y la página',
-    (_i, textos, enMarcha) => {
+    (_i, textos, enMarcha, enLaPagina) => {
       expect(textos.privacy.section9.content).toMatch(enMarcha);
       expect(textos.terms.section8.content).toMatch(enMarcha);
-      expect(perfiles[_i].deleteAccount.whatHappens.withActivity).toMatch(
-        enMarcha,
+      // 2 dic 2026: en la página, lo que impide eliminarla (`blocked`)
+      expect(perfiles[_i].deleteAccount.whatHappens.blocked).toMatch(
+        enLaPagina,
+      );
+    },
+  );
+
+  // 2 dic 2026 (revisión): la API también bloquea con una solicitud pendiente, una
+  // invitación sin responder, siendo vicecapitán o estando emparejado
+  it.each([
+    [
+      'es',
+      es,
+      [
+        /solicitud/i,
+        /invitación sin responder/i,
+        /vicecapitán/i,
+        /emparejad[oa]/i,
+      ],
+      /(solicitud|invitación) pendiente/i,
+    ],
+    [
+      'en',
+      en,
+      [/request/i, /unanswered invitation/i, /vice-captain/i, /paired/i],
+      /pending request or invitation/i,
+    ],
+  ])(
+    '%s: la baja dice también la solicitud, la invitación, el vicecapitán y el emparejado',
+    (_i, textos, casos, enLaPagina) => {
+      for (const bloque of [
+        textos.privacy.section9.content,
+        textos.terms.section8.content,
+      ])
+        for (const caso of casos) expect(bloque).toMatch(caso);
+      expect(perfiles[_i].deleteAccount.whatHappens.blocked).toMatch(
+        enLaPagina,
       );
     },
   );

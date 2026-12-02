@@ -159,11 +159,14 @@ class ApiUserRepository extends IUserRepository {
       method: 'POST',
       body: JSON.stringify(credencial),
     });
-    // Un resultado que no se conoce se lee como «desactivada», que es lo que
-    // promete menos: decir «eliminada» de una cuenta que no lo está, no
-    return data?.result === AccountDeletionResult.DELETED
-      ? AccountDeletionResult.DELETED
-      : AccountDeletionResult.DEACTIVATED;
+    // Desde el 2 dic 2026 la API solo responde «deleted» (anonimizada al
+    // momento); lo que no se puede eliminar llega como 409. Cualquier otra cosa
+    // es un fallo: no se le dice a nadie que su cuenta se eliminó sin saberlo
+    if (data?.result === AccountDeletionResult.DELETED)
+      return AccountDeletionResult.DELETED;
+    throw new Error(
+      `Unexpected account deletion result: ${String(data?.result)}`,
+    );
   }
 
   /**

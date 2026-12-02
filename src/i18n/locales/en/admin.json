@@ -49,7 +49,9 @@
     "previous": "Previous",
     "next": "Next",
     "pageInfo": "Page {{current}} of {{total}}",
-    "listLabel": "Users"
+    "listLabel": "Users",
+    "deletedBadge": "Deleted account",
+    "alreadyDeleted": "This account has already been deleted"
   },
   "competitions": {
     "searchPlaceholder": "Search by name or creator…",
@@ -122,21 +124,21 @@
     "subtitle": "Choose what to do with this account.",
     "deactivateOption": "Deactivate account",
     "deactivateDesc": "Blocks login and hides it from listings. Reversible, no data is touched.",
-    "deleteOption": "Delete permanently",
-    "deleteDesc": "Deletes the account and its history. Not reversible.",
+    "deleteOption": "Delete account",
+    "deleteDesc": "Erases their personal data; their results and tournaments stay under the name «Jugador eliminado» (deleted player). Not reversible.",
     "confirmDeleteLabel": "Type DELETE to confirm",
     "confirmDeletePlaceholder": "DELETE",
     "confirmDeleteWord": "DELETE",
     "cancel": "Cancel",
     "confirmDeactivate": "Deactivate account",
     "confirmReactivate": "Reactivate account",
-    "confirmDelete": "Delete permanently",
+    "confirmDelete": "Delete account",
     "processing": "Processing…",
     "deactivateSuccess": "Account deactivated",
     "reactivateSuccess": "Account reactivated",
     "deleteSuccess": "Account deleted",
-    "deleteBlockedTitle": "Cannot permanently delete",
-    "deleteBlockedHint": "You can deactivate the account instead (reversible, no data is touched).",
+    "deleteBlockedTitle": "It can't be deleted while it is in something still in play",
+    "deleteBlockedHint": "Once they finish you can delete it. Meanwhile you can deactivate it (reversible).",
     "genericError": "Something went wrong"
   },
   "holeReviews": {

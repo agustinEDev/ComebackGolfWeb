@@ -56,6 +56,7 @@ import FullScreenLoader from '../../components/ui/FullScreenLoader';
 import BlockLoader from '../../components/ui/BlockLoader';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../../utils/barraInferior';
 import { mensajeDelError } from '../../utils/mensajeDelError';
+import { esCuentaYaEliminada } from '../../utils/erroresDeBorrarYDenunciar';
 import {
   esLoPendienteAlTerminar,
   textoDeLoPendienteAlTerminar,
@@ -217,34 +218,39 @@ const AdminPanel = () => {
       },
     });
 
-  const { cargando: isLoadingUsers } = useCargaCancelableEffect(
-    () =>
-      listAdminUsersUseCase.execute({
-        search: search || undefined,
-        isAdmin: roleFilter === '' ? undefined : roleFilter === 'admin',
-        isActive: statusFilter === '' ? undefined : statusFilter === 'active',
-        emailVerified:
-          verifiedFilter === '' ? undefined : verifiedFilter === 'verified',
-        limit: PAGE_SIZE,
-        offset,
-      }),
-    [user, search, roleFilter, statusFilter, verifiedFilter, offset, t],
-    {
-      activa: Boolean(user) && activeTab === 'users',
-      alCargar: (data) => {
-        setUsers(data.users);
-        setTotalCount(data.totalCount);
+  const { cargando: isLoadingUsers, recargar: recargarUsuarios } =
+    useCargaCancelableEffect(
+      () =>
+        listAdminUsersUseCase.execute({
+          search: search || undefined,
+          isAdmin: roleFilter === '' ? undefined : roleFilter === 'admin',
+          isActive: statusFilter === '' ? undefined : statusFilter === 'active',
+          emailVerified:
+            verifiedFilter === '' ? undefined : verifiedFilter === 'verified',
+          limit: PAGE_SIZE,
+          offset,
+        }),
+      [user, search, roleFilter, statusFilter, verifiedFilter, offset, t],
+      {
+        activa: Boolean(user) && activeTab === 'users',
+        alCargar: (data) => {
+          setUsers(data.users);
+          setTotalCount(data.totalCount);
+        },
+        alFallar: (error, { silenciosa }) => {
+          registraElFallo(
+            'AdminPanel.error-loading-users',
+            'Error loading users:',
+            error,
+          );
+          // La recarga silenciosa es la de después de eliminar o de saber que ya
+          // estaba eliminada: lo que se hizo ya se dijo, y la fila ya está
+          // marcada; un aviso de error encima confundiría
+          if (silenciosa) return;
+          customToast.error(mensajeDelError(error, t('users.loadError')));
+        },
       },
-      alFallar: (error) => {
-        registraElFallo(
-          'AdminPanel.error-loading-users',
-          'Error loading users:',
-          error,
-        );
-        customToast.error(mensajeDelError(error, t('users.loadError')));
-      },
-    },
-  );
+    );
 
   const { cargando: isLoadingCompetitions, recargar: recargarCompetitions } =
     useCargaCancelableEffect(
@@ -282,10 +288,22 @@ const AdminPanel = () => {
     setSearch(searchInput.trim());
   };
 
+  // La cuenta ya estaba eliminada: se vuelve a pedir la página (los mismos
+  // filtros, sin la espera) para que la fila diga lo que dice la API; el modal
+  // abierto pone su texto con el mismo error
+  const conLaCuentaAlDia = async (accion, opciones) => {
+    try {
+      return await accion();
+    } catch (error) {
+      if (esCuentaYaEliminada(error, opciones))
+        recargarUsuarios({ silenciosa: true });
+      throw error;
+    }
+  };
+
   const handleUpdateUser = async (formData) => {
-    const updated = await updateAdminUserUseCase.execute(
-      editingUser.id,
-      formData,
+    const updated = await conLaCuentaAlDia(() =>
+      updateAdminUserUseCase.execute(editingUser.id, formData),
     );
     setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
     // Un correo nuevo no se aplica: queda pendiente hasta que el usuario lo confirme
@@ -304,9 +322,8 @@ const AdminPanel = () => {
   };
 
   const handleToggleActive = async (targetUser) => {
-    await setAdminUserActiveUseCase.execute(
-      targetUser.id,
-      !targetUser.isActive,
+    await conLaCuentaAlDia(() =>
+      setAdminUserActiveUseCase.execute(targetUser.id, !targetUser.isActive),
     );
     setUsers((prev) =>
       prev.map((u) =>
@@ -322,9 +339,34 @@ const AdminPanel = () => {
   };
 
   const handleDeleteUser = async () => {
-    await deleteAdminUserUseCase.execute(managingUser.id);
-    setUsers((prev) => prev.filter((u) => u.id !== managingUser.id));
-    setTotalCount((prev) => Math.max(0, prev - 1));
+    await conLaCuentaAlDia(
+      () => deleteAdminUserUseCase.execute(managingUser.id),
+      { alEliminar: true },
+    );
+    // La cuenta no desaparece: queda anonimizada («Jugador eliminado», 2 dic
+    // 2026). Al momento se marca (eliminada y desactivada: sus botones se apagan)
+    // y se quita lo que la identificaba, para no dejarlo junto a «Cuenta
+    // eliminada» si la página no vuelve (CodeRabbit). Cómo queda, lo dice la API
+    // con la misma página pedida otra vez
+    const eliminadaId = managingUser.id;
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.id === eliminadaId
+          ? {
+              ...u,
+              firstName: '',
+              lastName: '',
+              alias: null,
+              email: '',
+              pendingEmail: null,
+              handicap: null,
+              isAnonymized: true,
+              isActive: false,
+            }
+          : u,
+      ),
+    );
+    recargarUsuarios({ silenciosa: true });
     customToast.success(t('manageModal.deleteSuccess'));
     setManagingUser(null);
     recargarStats();

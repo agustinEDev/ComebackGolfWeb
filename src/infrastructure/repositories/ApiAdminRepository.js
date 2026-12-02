@@ -103,6 +103,9 @@ class ApiAdminRepository extends IAdminRepository {
       handicap: userData.handicap ?? null,
       isAdmin: userData.is_admin,
       isActive: userData.is_active,
+      // Eliminada: anonimizada como «Jugador eliminado» (2 dic 2026). No se
+      // edita ni se reactiva; la API lo rechaza con 409 `ACCOUNT_ANONYMIZED`
+      isAnonymized: userData.is_anonymized === true,
       emailVerified: userData.email_verified,
       createdAt: userData.created_at,
       lastLoginAt: userData.last_login_at ?? null,

@@ -5,8 +5,9 @@ import { CODIGO_DE_BORRADO } from '../../../domain/value_objects/AccountDeletion
  * tiene (solo Google), con el código que llegó por correo. Una de las dos: el
  * backend no acepta las dos a la vez.
  *
- * Lo que pasa después lo decide el backend: se borra entera si nadie depende de
- * su actividad, o se desactiva al momento y el resto se suprime en un mes.
+ * La cuenta se anonimiza al momento («Jugador eliminado»). Si está en una
+ * competición o una partida que no ha terminado, el backend la rechaza (409
+ * `ACCOUNT_IN_ACTIVE_COMPETITION`, con la lista en `blocking`).
  */
 class DeleteOwnAccountUseCase {
   /**
@@ -22,7 +23,7 @@ class DeleteOwnAccountUseCase {
 
   /**
    * @param {{password?: string, code?: string}} credencial
-   * @returns {Promise<'deleted'|'deactivated'>}
+   * @returns {Promise<'deleted'>}
    */
   async execute({ password, code } = {}) {
     const conContrasena = typeof password === 'string' && password !== '';

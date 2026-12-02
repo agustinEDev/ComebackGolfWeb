@@ -150,6 +150,22 @@ describe('EditUserModal · el «+» del hándicap', () => {
     ).toBeInTheDocument();
   });
 
+  it('una cuenta ya eliminada (409 ACCOUNT_ANONYMIZED) lo dice (2 dic 2026)', async () => {
+    const onSubmit = vi.fn().mockRejectedValue(
+      Object.assign(new Error('Account anonymized'), {
+        status: 409,
+        errorCode: 'ACCOUNT_ANONYMIZED',
+      }),
+    );
+    render(
+      <EditUserModal user={user} onSubmit={onSubmit} onCancel={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'editModal.save' }));
+
+    expect(await screen.findByText('users.alreadyDeleted')).toBeInTheDocument();
+  });
+
   it('sin pendiente, no dice nada', () => {
     render(<EditUserModal user={user} onSubmit={vi.fn()} onCancel={vi.fn()} />);
 
