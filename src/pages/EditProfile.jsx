@@ -16,6 +16,7 @@ import { formatoDeIndice } from '../utils/formatoDeHandicap';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import ContrasenaParaGoogleModal from '../components/profile/ContrasenaParaGoogleModal';
 import LogoDeApple from '../components/ui/LogoDeApple';
+import DesvincularBloqueado from '../components/profile/DesvincularBloqueado';
 import ConfirmarDesvincularAppleModal from '../components/profile/ConfirmarDesvincularAppleModal';
 import { Gender } from '../domain/value_objects/Gender';
 
@@ -714,22 +715,10 @@ const EditProfile = () => {
                             : t('edit.linkedAccounts.unlink')}
                         </button>
                       ) : (
-                        <div className="relative group">
-                          <button
-                            type="button"
-                            disabled
-                            aria-label={t(
-                              'edit.linkedAccounts.cannotUnlinkOnly',
-                            )}
-                            title={t('edit.linkedAccounts.cannotUnlinkOnly')}
-                            className="px-4 py-2 border border-linea bg-fondo text-tinta-suave text-sm font-semibold rounded-boton cursor-not-allowed opacity-60"
-                          >
-                            {t('edit.linkedAccounts.unlink')}
-                          </button>
-                          <div className="absolute bottom-full right-0 mb-2 w-64 p-2 bg-contraste text-sobre-contraste text-xs rounded-boton opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none">
-                            {t('edit.linkedAccounts.cannotUnlinkOnly')}
-                          </div>
-                        </div>
+                        <DesvincularBloqueado
+                          texto={t('edit.linkedAccounts.unlink')}
+                          motivo={t('edit.linkedAccounts.cannotUnlinkOnly')}
+                        />
                       )}
                     </div>
                   </div>
@@ -804,20 +793,10 @@ const EditProfile = () => {
                           : t('edit.linkedAccounts.unlink')}
                       </button>
                     ) : (
-                      <div className="relative group">
-                        <button
-                          type="button"
-                          disabled
-                          aria-label={t(motivoParaNoDesvincularGoogle)}
-                          title={t(motivoParaNoDesvincularGoogle)}
-                          className="px-4 py-2 border border-linea bg-fondo text-tinta-suave text-sm font-semibold rounded-boton cursor-not-allowed opacity-60"
-                        >
-                          {t('edit.linkedAccounts.unlink')}
-                        </button>
-                        <div className="absolute bottom-full right-0 mb-2 w-64 p-2 bg-contraste text-sobre-contraste text-xs rounded-boton opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none">
-                          {t(motivoParaNoDesvincularGoogle)}
-                        </div>
-                      </div>
+                      <DesvincularBloqueado
+                        texto={t('edit.linkedAccounts.unlink')}
+                        motivo={t(motivoParaNoDesvincularGoogle)}
+                      />
                     )}
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 /* global crypto, TextEncoder */
 import {
   MARCA_DE_LA_APP,
+  NONCE_DE_LA_APP,
   enBase64Url,
   generaElNonceDelState,
   guardaElSecreto,
@@ -32,7 +33,6 @@ export const VUELTA_DE_LA_APP = '/auth/google/app-callback';
  */
 const vueltaDeLaApp = (redirectUri) =>
   `${new globalThis.URL(redirectUri).origin}${VUELTA_DE_LA_APP}`;
-const NONCE_DE_LA_APP = /^[a-f0-9]{32}\.app$/;
 
 // La página a la que volver tras entrar con Google (BE #753): sin esto, el
 // enlace de confirmar el cambio de correo abierto sin sesión se perdía, porque la vuelta
@@ -91,6 +91,22 @@ export function recogeLaVueltaDeGoogleConSuCuenta() {
   }
   const ruta = recogeLaVueltaDeGoogle();
   return ruta ? { ruta, cuenta } : null;
+}
+
+/**
+ * La vuelta guardada y su cuenta, SIN gastarlas: para quien solo la recoge si
+ * entrar sale bien (la hoja nativa de Apple, que no sale de la página; si la API
+ * falla, el reintento la sigue teniendo). Null si no hay, no vale o no se puede leer.
+ * @returns {{ruta: string, cuenta: string|null}|null}
+ */
+export function miraLaVueltaDeGoogleConSuCuenta() {
+  try {
+    const ruta = sessionStorage.getItem(VUELTA_KEY);
+    if (!esVueltaPermitida(ruta)) return null;
+    return { ruta, cuenta: sessionStorage.getItem(VUELTA_CUENTA_KEY) };
+  } catch {
+    return null;
+  }
 }
 
 /**

@@ -149,7 +149,8 @@
       "cannotUnlinkNeedsPassword": "Crea una contraseña para poder desvincular Google.",
       "confirmUnlinkAppleTitle": "¿Desvincular Apple?",
       "confirmUnlinkAppleMessage": "Ya no podrás entrar con Apple. Seguirás pudiendo entrar con Google.",
-      "confirmUnlinkAppleAction": "Desvincular"
+      "confirmUnlinkAppleAction": "Desvincular",
+      "unlinkAppleNotConfirmed": "No se ha podido confirmar que eres tú. Recarga la página e inténtalo de nuevo."
     }
   },
   "toasts": {

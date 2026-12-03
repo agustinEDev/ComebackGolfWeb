@@ -33,6 +33,9 @@ const Register = () => {
   const { t } = useTranslation(['auth', 'common']);
   const navigate = useNavigate();
   const isCheckingSession = useRedirectIfAuthenticated();
+  // Un intento con Apple en marcha (la hoja nativa de iOS): mientras, no se crea
+  // la cuenta por el formulario ni se sale a Google
+  const [appleEnCurso, setAppleEnCurso] = useState(false);
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -172,6 +175,7 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (appleEnCurso) return;
 
     if (!validateForm()) {
       return;
@@ -617,7 +621,7 @@ const Register = () => {
           {/* Submit Button */}
           <motion.button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || appleEnCurso}
             whileHover={{ scale: isLoading ? 1 : 1.02 }}
             whileTap={{ scale: isLoading ? 1 : 0.98 }}
             className={BOTON_PRINCIPAL}
@@ -672,11 +676,12 @@ const Register = () => {
           <AppleSignInButton
             label={t('apple.signUp', { ns: 'auth' })}
             disabled={isLoading}
+            onEnCurso={setAppleEnCurso}
           />
           <GoogleSignInButton
             flow="login"
             label={t('google.signUpWithGoogle', { ns: 'auth' })}
-            disabled={isLoading}
+            disabled={isLoading || appleEnCurso}
           />
         </div>
 

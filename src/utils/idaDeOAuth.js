@@ -22,6 +22,9 @@ const VIDA_EN_LA_APP_MS = 10 * 60 * 1000;
  */
 export const MARCA_DE_LA_APP = '.app';
 
+/** El nonce del state de una ida hecha desde la app: 32 hex y la marca. */
+export const NONCE_DE_LA_APP = /^[a-f0-9]{32}\.app$/;
+
 /**
  * Si la ida es la de la app de las tiendas: la de ANDROID, que es la que tiene
  * hoy el App Link y el boton de vuelta (`intent:`). La marca del userAgent la

@@ -33,10 +33,14 @@ import {
  *   S12  vuelta de la app en el navegador             | `deLaApp`
  *   S13  app de Android: vuelta de OTRO intento       | no gasta el que está en marcha
  *   S14  el nonce guardado no tiene la forma          | null
- *   S15  cómo entrar: sin Services ID                 | null en todas partes
+ *   S15  cómo entrar: sin Services ID                 | null por la web; en la app de iOS con el
+ *                                                     | plugin, 'nativo' igual (va con el bundle id)
  *   S16  cómo entrar: navegador / Android             | 'web'
  *   S17  cómo entrar: app de iOS con / sin plugin     | 'nativo' / null
  *   S18  hoja nativa                                  | al plugin va sha256(crudo); vuelven código, crudo y nombre
+ *   S18b nombres de más de 100 caracteres             | recortados a 100 (lo que acepta la API)
+ *   S18c un emoji en la posición 100                  | entero (se cuenta por puntos de código);
+ *                                                     | lo que queda se recorta de espacios
  *   S19  hoja nativa sin código                       | lanza
  *   S20  cancelaciones                                | 'cancelado', 1001, 'canceled'; otro código, no
  */
@@ -290,12 +294,41 @@ describe('Entrar con Apple (ADR-016)', () => {
     expect(vuelta.nonce).toBeNull();
   });
 
-  it('S15 sin Services ID no hay botón en ningún sitio', () => {
+  it('S15 sin Services ID: sin botón por la web; en iOS con el plugin, nativo', () => {
     vi.stubEnv('VITE_APPLE_SERVICES_ID', '');
     expect(comoEntrarConApple()).toBeNull();
-    conUserAgent(IOS);
-    vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: {} } });
+    conUserAgent(ANDROID);
     expect(comoEntrarConApple()).toBeNull();
+    conUserAgent(IOS);
+    expect(comoEntrarConApple()).toBeNull();
+    vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: {} } });
+    expect(comoEntrarConApple()).toBe('nativo');
+  });
+
+  it('S18b los nombres largos se recortan a 100 caracteres', async () => {
+    const entra = vi.fn().mockResolvedValue({
+      authorizationCode: 'c',
+      givenName: `  ${'a'.repeat(150)}`,
+      familyName: 'b'.repeat(100),
+    });
+    vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: { entra } } });
+    const credencial = await entraConAppleNativo();
+    expect(credencial.givenName).toBe('a'.repeat(100));
+    expect(credencial.familyName).toBe('b'.repeat(100));
+  });
+
+  it('S18c se cuenta por caracteres: un emoji en el 100 no se parte', async () => {
+    const entra = vi.fn().mockResolvedValue({
+      authorizationCode: 'c',
+      givenName: `${'a'.repeat(99)}😀b`,
+      familyName: `${'c'.repeat(99)} d`,
+    });
+    vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: { entra } } });
+    const credencial = await entraConAppleNativo();
+    expect(credencial.givenName).toBe(`${'a'.repeat(99)}😀`);
+    expect(Array.from(credencial.givenName)).toHaveLength(100);
+    // Cortado justo tras el espacio: se recorta otra vez
+    expect(credencial.familyName).toBe('c'.repeat(99));
   });
 
   it.each([

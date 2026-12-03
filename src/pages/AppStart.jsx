@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useStandalone } from '../hooks/useStandalone';
@@ -33,6 +33,20 @@ import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
 const AppStart = () => {
   const { t, ready: textosListos } = useTranslation(['auth', 'common']);
   const esAplicacionInstalada = useStandalone();
+  // Un intento con Apple en marcha (la hoja nativa de iOS): mientras, ni Google
+  // ni las otras formas de entrar
+  const [appleEnCurso, setAppleEnCurso] = useState(false);
+  // Y que se vea: como un botón desactivado
+  const pareceDesactivado = appleEnCurso
+    ? ' opacity-50 cursor-not-allowed pointer-events-none'
+    : '';
+  const mientrasApple = appleEnCurso
+    ? {
+        'aria-disabled': true,
+        tabIndex: -1,
+        onClick: (e) => e.preventDefault(),
+      }
+    : {};
   const comprobandoSesion = useRedirectIfAuthenticated({
     enabled: esAplicacionInstalada,
     // En el campo no hay cobertura, y esta es la pantalla por la que se entra:
@@ -117,19 +131,27 @@ const AppStart = () => {
       <div className="relative w-full px-6 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto w-full max-w-md">
           <div className="grid gap-3">
-            <Link to="/register" className={ENLACE_PRINCIPAL}>
+            <Link
+              to="/register"
+              className={`${ENLACE_PRINCIPAL}${pareceDesactivado}`}
+              {...mientrasApple}
+            >
               {t('appStart.createAccount')}
             </Link>
-            <Link to="/login" className={ENLACE_SECUNDARIO}>
+            <Link
+              to="/login"
+              className={`${ENLACE_SECUNDARIO}${pareceDesactivado}`}
+              {...mientrasApple}
+            >
               {t('appStart.signInWithEmail')}
             </Link>
             {/* Apple encima de Google, del mismo tamaño (ADR-016): negro o
                 blanco segun el tema, se ve sin borde */}
-            <AppleSignInButton />
+            <AppleSignInButton onEnCurso={setAppleEnCurso} />
             {/* El boton de Google se pinta con el fondo de la app: sobre esta
                 pantalla, del mismo color, necesita su borde para verse boton */}
             <div className="border border-linea">
-              <GoogleSignInButton flow="login" />
+              <GoogleSignInButton flow="login" disabled={appleEnCurso} />
             </div>
           </div>
 

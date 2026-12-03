@@ -22,11 +22,10 @@ import customToast from '../utils/toast';
  *      nombre (nameMissing)           | la página de la que venía para seguir allí después
  *   3  cuenta que ya existía          | la página de la que venía, o el panel
  *
- * `esVigente`: si el intento que trae este resultado sigue siendo el último. Si
- * ya no (otro intento empezó después), el resultado se descarta: ni sesión ni
- * navegación.
+ * `soloLaSesion`: pone el usuario y el token CSRF y nada más, sin navegar ni
+ * avisar (la pantalla que lo pidió ya no está).
  *
- * @returns {(resultado: {user: any, csrfToken: string, isNewUser: boolean, nameMissing: boolean}, vuelta?: {ruta: string, cuenta: string|null}|null, opciones?: {esVigente?: () => boolean}) => void}
+ * @returns {(resultado: {user: any, csrfToken: string, isNewUser: boolean, nameMissing: boolean}, vuelta?: {ruta: string, cuenta: string|null}|null, opciones?: {soloLaSesion?: boolean}) => void}
  */
 export function useTrasEntrarConApple() {
   const { t } = useTranslation('auth');
@@ -36,11 +35,11 @@ export function useTrasEntrarConApple() {
   return (
     { user, csrfToken, isNewUser, nameMissing },
     vuelta = null,
-    { esVigente } = {},
+    { soloLaSesion = false } = {},
   ) => {
-    if (esVigente && !esVigente()) return;
     setUser(user);
     updateCsrfToken(csrfToken);
+    if (soloLaSesion) return;
     // Se entró: acaba el silencio de un cierre de sesión anterior (C5)
     vuelvenLosAvisosDeCierre();
 

@@ -19,6 +19,8 @@ import { BrowserRouter, Routes, Route } from 'react-router';
  *   G8  la cuenta ya tiene OTRO Google (409 GOOGLE_ACCOUNT_LINKED_TO_ANOTHER_GOOGLE)
  *       | google.linkedToAnotherGoogle y el botón «entrar con correo» a /login
  *   G9  otro 409 sin ese código       | google.alreadyLinked, con el botón de siempre
+ *   G10 algo lanza antes de llamar a la API | la pantalla de error (genericError), no una
+ *                                     | espera sin fin
  */
 import {
   noAvisesDeCierres,
@@ -46,7 +48,10 @@ const estado = vi.hoisted(() => ({
 }));
 vi.mock('../utils/googleOAuth', () => ({
   VUELTA_DE_LA_APP: '/auth/google/app-callback',
-  verifyOAuthState: () => ({ flow: estado.flow, valid: estado.valid }),
+  verifyOAuthState: () => {
+    if (estado.lanza) throw new Error('almacenamiento bloqueado');
+    return { flow: estado.flow, valid: estado.valid };
+  },
   recogeLaVueltaDeGoogle: () => {
     estado.recogidas += 1;
     return estado.vuelta;
@@ -433,5 +438,19 @@ describe('GoogleCallback · a dónde va cada usuario (M1)', () => {
     expect(
       screen.getByRole('link', { name: 'login.signInButton' }),
     ).toBeInTheDocument();
+  });
+
+  it('G10 si algo lanza antes de la API, la pantalla de error y no la espera', async () => {
+    estado.lanza = true;
+    try {
+      abrir('?code=abc&state=ok');
+      expect(
+        await screen.findByText('google.genericError'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('google.errorTitle')).toBeInTheDocument();
+      expect(googleLoginUseCase.execute).not.toHaveBeenCalled();
+    } finally {
+      estado.lanza = false;
+    }
   });
 });

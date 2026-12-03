@@ -149,7 +149,8 @@
       "cannotUnlinkNeedsPassword": "Create a password to be able to unlink Google.",
       "confirmUnlinkAppleTitle": "Unlink Apple?",
       "confirmUnlinkAppleMessage": "You will no longer be able to sign in with Apple. You can still sign in with Google.",
-      "confirmUnlinkAppleAction": "Unlink"
+      "confirmUnlinkAppleAction": "Unlink",
+      "unlinkAppleNotConfirmed": "We couldn't confirm it's you. Reload the page and try again."
     }
   },
   "toasts": {

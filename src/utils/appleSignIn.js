@@ -2,6 +2,7 @@
 import { esLaAppDeLasTiendas } from './standalone';
 import {
   MARCA_DE_LA_APP,
+  NONCE_DE_LA_APP,
   enBase64Url,
   generaElNonceDelState,
   guardaElSecreto,
@@ -31,14 +32,12 @@ const CLAVE_DEL_STATE = 'apple_oauth_state';
 const CLAVE_DEL_NONCE = 'apple_oauth_nonce';
 
 /** La página de vuelta de la web y la de la app de Android (su App Link). */
-export const VUELTA_DE_APPLE = '/auth/apple/callback';
-export const VUELTA_DE_APPLE_EN_LA_APP = '/auth/apple/app-callback';
+export { VUELTA_DE_APPLE, VUELTA_DE_APPLE_EN_LA_APP } from './rutasDeApple';
 
 const AUTORIZACION_DE_APPLE = 'https://appleid.apple.com/auth/authorize';
 
 // El state que acepta la API, y la marca de la app solo al final
 const FORMA_DEL_STATE = /^(login|link):([a-f0-9]{32}(?:\.app)?)$/;
-const NONCE_DE_LA_APP = /^[a-f0-9]{32}\.app$/;
 // El nonce en crudo que acepta la API (16-128 de `A-Z a-z 0-9 - . _ ~`)
 const FORMA_DEL_NONCE = /^[A-Za-z0-9\-._~]{16,128}$/;
 
@@ -59,14 +58,14 @@ export const esLaAppDeIOS = () =>
 
 /**
  * Cómo se entra con Apple aquí: `'nativo'` (app de iOS con el plugin), `'web'`
- * (navegador, PWA, app de Android) o null (sin Services ID, o app de iOS sin el
- * plugin: entonces no se pinta el botón).
+ * (navegador, PWA, app de Android, con Services ID) o null (sin él fuera de
+ * iOS, o app de iOS sin el plugin: entonces no se pinta el botón).
  * @returns {'nativo'|'web'|null}
  */
 export function comoEntrarConApple() {
-  if (!servicesIdDeApple()) return null;
+  // La hoja nativa va con el bundle id de la app: el Services ID no hace falta
   if (esLaAppDeIOS()) return pluginDeApple() ? 'nativo' : null;
-  return 'web';
+  return servicesIdDeApple() ? 'web' : null;
 }
 
 /**
@@ -189,6 +188,9 @@ export function compruebaLaVueltaDeApple(state) {
   };
 }
 
+/** El largo máximo de cada nombre que acepta la API en las rutas nativas. */
+const MAXIMO_DEL_NOMBRE = 100;
+
 /** Los códigos con que el plugin dice que se canceló la hoja (1001 es el de iOS). */
 const CANCELACIONES = new Set(['cancelado', 'canceled', 'cancelled', '1001']);
 
@@ -213,8 +215,17 @@ export async function entraConAppleNativo() {
   if (typeof respuesta?.authorizationCode !== 'string') {
     throw new Error('EntrarConApple returned no authorization code');
   }
-  const nombre = (valor) =>
-    typeof valor === 'string' && valor.trim() ? valor.trim() : undefined;
+  // Como mucho 100 caracteres, lo que acepta la API (si no, 422 y sin entrar)
+  // Por caracteres (puntos de código, como cuenta la API) y no por unidades de
+  // UTF-16: un emoji en el límite no se parte por la mitad
+  const nombre = (valor) => {
+    if (typeof valor !== 'string') return undefined;
+    const cortado = Array.from(valor.trim())
+      .slice(0, MAXIMO_DEL_NOMBRE)
+      .join('')
+      .trim();
+    return cortado || undefined;
+  };
   return {
     authorizationCode: respuesta.authorizationCode,
     nonce,

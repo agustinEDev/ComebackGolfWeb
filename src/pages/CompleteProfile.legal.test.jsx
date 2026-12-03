@@ -40,6 +40,10 @@ const anotaLaSesion = vi.fn();
 vi.mock('../services/sesionCompartida', () => ({
   anotaLaSesion: (...a) => anotaLaSesion(...a),
 }));
+// La salida de la pantalla del nombre (cerrar sesión): aquí no se usa
+vi.mock('../hooks/useLogout', () => ({
+  useLogout: () => ({ logout: vi.fn() }),
+}));
 const DTO = { id: 'u-1', is_admin: false, terms_accepted: true };
 vi.mock('../composition', () => ({
   updateUserProfileUseCase: { execute: (...a) => actualizarPerfil(...a) },

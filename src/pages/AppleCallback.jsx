@@ -151,11 +151,23 @@ const AppleCallback = () => {
     }
   });
 
+  const fallaLaVuelta = useEffectEvent((error) => {
+    registraElFallo(
+      'AppleCallback.unexpected-error',
+      'AppleCallback unexpected error:',
+      error,
+    );
+    setError(t('apple.genericError'));
+  });
+
   useEffect(() => {
     // StrictMode monta los efectos dos veces en desarrollo: solo la primera
     if (hasProcessed.current) return;
     hasProcessed.current = true;
-    procesaLaVuelta();
+    // Cualquier fallo antes de llegar a la API (leer lo guardado, la URL, el
+    // almacenamiento bloqueado) acaba en la pantalla de error, nunca en una
+    // espera sin fin (revisión de seguridad, M-2)
+    procesaLaVuelta().catch(fallaLaVuelta);
   }, []);
 
   if (hayQueVolverALaApp) {

@@ -1,4 +1,5 @@
 import { matchRoutes } from 'react-router';
+import { VUELTA_DE_APPLE, VUELTA_DE_APPLE_EN_LA_APP } from './rutasDeApple';
 
 /**
  * Las rutas que declara `App.jsx`, sin la comodín (FE #544).
@@ -29,8 +30,8 @@ export const RUTAS_DE_LA_APLICACION = Object.freeze([
   '/delete-account',
   '/auth/google/callback',
   '/auth/google/app-callback',
-  '/auth/apple/callback',
-  '/auth/apple/app-callback',
+  VUELTA_DE_APPLE,
+  VUELTA_DE_APPLE_EN_LA_APP,
   '/competitions/:id/leaderboard',
   '/auth/complete-profile',
   '/accept-terms',

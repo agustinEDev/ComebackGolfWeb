@@ -23,6 +23,8 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router';
  *   C11  fallos de la API                             | su texto; con otro Apple, botón de entrar con correo
  *   C12  la vuelta de la app, en el navegador          | botón para volver a la app, SIN POST
  *   C13  ticket con state válido pero sin nonce        | apple.missingNonce, SIN POST
+ *   C14  algo lanza antes de llamar a la API           | la pantalla de error (genericError), no
+ *                                                     | una espera sin fin; SIN POST
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave, i18n: { language: 'es' } }),
@@ -45,6 +47,17 @@ vi.mock('../services/sesionCompartida', async (importOriginal) => ({
   consultaLaSesion: sesionCompartida.consulta,
 }));
 const saleA = vi.hoisted(() => vi.fn());
+const comprobar = vi.hoisted(() => ({ lanza: false }));
+vi.mock('../utils/appleSignIn', async (importOriginal) => {
+  const real = await importOriginal();
+  return {
+    ...real,
+    compruebaLaVueltaDeApple: (...args) => {
+      if (comprobar.lanza) throw new Error('almacenamiento bloqueado');
+      return real.compruebaLaVueltaDeApple(...args);
+    },
+  };
+});
 vi.mock('../utils/saleA', () => ({ saleA }));
 
 const { appleLoginUseCase, linkAppleAccountUseCase } =
@@ -366,5 +379,18 @@ describe('AppleCallback (ADR-016)', () => {
     abrir(`?ticket=t&state=${state}`);
     expect(await screen.findByText('apple.missingNonce')).toBeInTheDocument();
     sinPost();
+  });
+
+  it('C14 si algo lanza antes de la API, la pantalla de error y no la espera', async () => {
+    const { state } = await sale();
+    comprobar.lanza = true;
+    try {
+      abrir(`?ticket=t&state=${state}`);
+      expect(await screen.findByText('apple.genericError')).toBeInTheDocument();
+      expect(screen.getByText('apple.errorTitle')).toBeInTheDocument();
+      sinPost();
+    } finally {
+      comprobar.lanza = false;
+    }
   });
 });

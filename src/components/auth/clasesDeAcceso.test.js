@@ -99,13 +99,20 @@ describe('las clases de las pantallas de acceso', () => {
     expect(fuente).not.toContain('px-4 bg-white');
   });
 
-  it('B7 el botón de Google, en una sola línea', () => {
+  // El tamaño de Google y de Apple vive en un solo sitio
+  // (`clasesDeBotonDeProveedor.js`), y los dos lo usan
+  it('B7 el botón de Google, en una sola línea y del tamaño común', () => {
     const fuente = readFileSync(
       resolve(process.cwd(), 'src/components/ui/GoogleSignInButton.jsx'),
       'utf8',
     );
-    expect(fuente).toContain('whitespace-nowrap');
-    expect(fuente).toContain('rounded-none');
-    expect(fuente).not.toMatch(/rounded-(lg|boton)|border-2/);
+    const tamano = readFileSync(
+      resolve(process.cwd(), 'src/components/ui/clasesDeBotonDeProveedor.js'),
+      'utf8',
+    );
+    expect(fuente).toContain('${TAMANO_DEL_BOTON_DE_PROVEEDOR}');
+    expect(tamano).toContain('whitespace-nowrap');
+    expect(tamano).toContain('rounded-none');
+    expect(`${fuente}${tamano}`).not.toMatch(/rounded-(lg|boton)|border-2/);
   });
 });

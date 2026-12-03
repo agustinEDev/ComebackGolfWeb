@@ -1,9 +1,10 @@
 import { AL_PASAR } from '../components/ui/clasesDeComportamiento';
 import { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useAuth } from '../hooks/useAuth';
+import { useLogout } from '../hooks/useLogout';
 import {
   updateUserProfileUseCase,
   updateManualHandicapUseCase,
@@ -13,7 +14,10 @@ import {
 import customToast from '../utils/toast';
 import CountryAutocomplete from '../components/ui/CountryAutocomplete';
 import AceptacionDeTerminos from '../components/auth/AceptacionDeTerminos';
-import { anotaLaSesion } from '../services/sesionCompartida';
+import {
+  anotaLaSesion,
+  corrigeElNombreEnLaSesion,
+} from '../services/sesionCompartida';
 import { debeAceptarLosTerminos } from '../domain/services/aceptacionDeTerminos';
 import CampoDeHandicap from '../components/ui/CampoDeHandicap';
 import { olvidaLaMarcaDeTerminos } from '../utils/terminosPendientes';
@@ -33,6 +37,7 @@ const CompleteProfile = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, refetch: refetchUser } = useAuth();
+  const { logout } = useLogout();
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -42,6 +47,19 @@ const CompleteProfile = () => {
     handicap: '',
   });
   const [nameErrors, setNameErrors] = useState({});
+
+  // Lo que ya tenga la cuenta, en los campos (Apple pudo dar solo uno de los
+  // dos): una vez por cuenta, en cuanto llega la sesión, sin pisar lo escrito.
+  // Al pintar y no en un efecto: es como React pide ajustar un estado a otro
+  const [rellenadoPara, setRellenadoPara] = useState(null);
+  if (user?.id != null && rellenadoPara !== user.id) {
+    setRellenadoPara(user.id);
+    setFormData((prev) => ({
+      ...prev,
+      firstName: prev.firstName || (user.first_name ?? '').trim(),
+      lastName: prev.lastName || (user.last_name ?? '').trim(),
+    }));
+  }
 
   // Apple solo da el nombre la primera vez, y a veces ni eso (ADR-016): sin él,
   // aquí se pide antes que nada, y es obligatorio. Lo dice la vuelta de Apple
@@ -114,6 +132,31 @@ const CompleteProfile = () => {
   const cambiaElNombre = (e) => {
     handleChange(e);
     setNameErrors((prev) => ({ ...prev, [e.target.name]: '' }));
+  };
+
+  /**
+   * Ya guardado el nombre, la sesión compartida lo sabe aunque recargarla falle:
+   * si no, la guardia de la cuenta sin nombre devolvería aquí con la sesión vieja.
+   */
+  const apuntaElNombre = (guardado, delServidor) => {
+    if (!faltaElNombre || !user) return;
+    // Lo que devolvió el servidor, si es su registro (el DTO): es la sesión
+    // confirmada. Si no (la entidad, u otra cosa), solo el nombre en memoria,
+    // sin copia del dispositivo ni marcas ni un `display_name` inventado
+    if (delServidor && Object.hasOwn(delServidor, 'first_name')) {
+      anotaLaSesion(delServidor);
+      return;
+    }
+    corrigeElNombreEnLaSesion(guardado);
+  };
+
+  /** Recarga la sesión; si falla, lo guardado ya está y se sigue igual. */
+  const recargaLaSesion = async () => {
+    try {
+      await refetchUser();
+    } catch (error) {
+      console.warn('[CompleteProfile] Session refresh failed:', error);
+    }
   };
 
   /** El nombre que se guarda, si había que pedirlo. */
@@ -190,7 +233,11 @@ const CompleteProfile = () => {
 
       // Update profile if there are changes
       if (Object.keys(updateData).length > 0) {
-        await updateUserProfileUseCase.execute(user.id, updateData);
+        const delServidor = await updateUserProfileUseCase.execute(
+          user.id,
+          updateData,
+        );
+        apuntaElNombre(updateData, delServidor);
       }
 
       // Update handicap if provided
@@ -201,7 +248,7 @@ const CompleteProfile = () => {
         });
       }
 
-      await refetchUser();
+      await recargaLaSesion();
       customToast.success(t('google.completeProfile.success'));
       navigate(destino, { replace: true });
     } catch (error) {
@@ -229,8 +276,12 @@ const CompleteProfile = () => {
     }
     if (faltaElNombre) {
       try {
-        await updateUserProfileUseCase.execute(user.id, nombreQueGuardar());
-        await refetchUser();
+        const nombre = nombreQueGuardar();
+        const delServidor = await updateUserProfileUseCase.execute(
+          user.id,
+          nombre,
+        );
+        apuntaElNombre(nombre, delServidor);
       } catch (error) {
         registraElFallo(
           'CompleteProfile.error-saving-name',
@@ -242,6 +293,7 @@ const CompleteProfile = () => {
         return;
       }
     }
+    if (faltaElNombre) await recargaLaSesion();
     // La sesión ya está sembrada con la aceptación: se entra sin más consultas
     navigate(destino, { replace: true });
   };
@@ -497,6 +549,34 @@ const CompleteProfile = () => {
             >
               {t('google.completeProfile.skipButton')}
             </button>
+
+            {/* Sin nombre no se sigue, pero sí se puede salir: cerrar la sesión
+                o eliminar la cuenta (decisión de Agustín, 3 dic 2026). La de
+                eliminar es pública: ninguna guardia la cierra */}
+            {faltaElNombre && (
+              <div className="pt-2 border-t border-linea space-y-1">
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  disabled={isSaving}
+                  className={`w-full py-3 rounded-lg font-semibold text-gray-600 disabled:opacity-50 ${AL_PASAR}`}
+                >
+                  {t('acceptTermsPage.logout')}
+                </button>
+                {/* Mientras se guarda, no: se iría a mitad del guardado */}
+                <Link
+                  to="/delete-account"
+                  aria-disabled={isSaving || undefined}
+                  tabIndex={isSaving ? -1 : undefined}
+                  onClick={(e) => {
+                    if (isSaving) e.preventDefault();
+                  }}
+                  className={`block w-full py-2 text-center text-sm text-tinta-suave underline underline-offset-4 ${isSaving ? 'opacity-50 pointer-events-none cursor-not-allowed' : ''}`}
+                >
+                  {t('google.completeProfile.deleteAccount')}
+                </Link>
+              </div>
+            )}
           </form>
         </div>
       </motion.div>
