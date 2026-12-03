@@ -32,6 +32,8 @@ import ContrasenaParaGoogleModal from './ContrasenaParaGoogleModal';
  *   K17  pegar «123 456» o «123-456»                 | 123456 (sin maxLength que corte)
  *   K18  pasa a la contraseña con la ventana abierta | el foco va a su campo
  *   K19  gastado y el aviso ya dice «pide otro»      | sin repetir «ya se ha usado»
+ *   K21  el reloj salta (pestaña en segundo plano)   | al volver a verse, la espera se recalcula
+ *        sin que corran los intervalos              | con la hora: reenviar ya
  *   K20  ya confirmado (marca viva)                  | sin campo ni «Enviar código»; continuar
  *                                                    | manda texto vacío; un fallo no gastado
  *                                                    | deja reintentar; uno gastado, a pedir otro
@@ -484,5 +486,51 @@ describe('ContrasenaParaGoogleModal · con código (ADR-061)', () => {
 
     expect(screen.queryByTestId('ya-confirmado')).toBeNull();
     expect(screen.getByLabelText(`${C}.currentPassword`)).toBeInTheDocument();
+  });
+
+  it('K21 Dado el código pedido, Cuando pasan 60 s sin intervalos (segundo plano) y la página vuelve a verse, Entonces se puede reenviar', async () => {
+    vi.useFakeTimers();
+    render(<ContrasenaParaGoogleModal {...props()} />);
+    await pideYEspera();
+    expect(reenviar()).toBeDisabled();
+
+    // El navegador frena los intervalos en segundo plano: solo cambia la hora
+    vi.setSystemTime(Date.now() + 61_000);
+    await act(async () => {
+      document.dispatchEvent(new globalThis.Event('visibilitychange'));
+    });
+
+    expect(reenviar()).toBeEnabled();
+    expect(reenviar()).toHaveTextContent(`${C}.resendCode`);
+  });
+
+  it('K21b Dado el código pedido, Cuando un tick llega tarde, Entonces cuenta con la hora y no con los ticks', async () => {
+    vi.useFakeTimers();
+    render(<ContrasenaParaGoogleModal {...props()} />);
+    await pideYEspera();
+
+    vi.setSystemTime(Date.now() + 30_000);
+    await act(async () => {
+      vi.advanceTimersByTime(1_000);
+    });
+
+    // 31 s pasados de verdad: quedan 29, no 59
+    expect(reenviar()).toHaveTextContent(`${C}.resendCodeIn:29`);
+  });
+
+  it('K21c Dado un código pedido hace 20 s, Cuando se reabre y pasa un segundo, Entonces la espera sigue con su hora (39 s)', async () => {
+    vi.useFakeTimers();
+    const p = props({ codigoPedidoHaceMs: 20_000 });
+    const { rerender } = render(
+      <ContrasenaParaGoogleModal {...p} isOpen={false} />,
+    );
+    rerender(<ContrasenaParaGoogleModal {...p} />);
+    expect(reenviar()).toHaveTextContent(`${C}.resendCodeIn:40`);
+
+    await act(async () => {
+      vi.advanceTimersByTime(1_000);
+    });
+
+    expect(reenviar()).toHaveTextContent(`${C}.resendCodeIn:39`);
   });
 });

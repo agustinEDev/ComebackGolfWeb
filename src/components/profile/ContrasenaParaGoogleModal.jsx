@@ -32,6 +32,14 @@ const ESPERA_PARA_REENVIAR_S = 60;
 /** Los números del código del correo. */
 const LARGO_DEL_CODIGO = 6;
 
+const ahoraMs = () => Date.now();
+/** Los segundos que faltan hasta una hora límite (nunca negativos). */
+const segundosHasta = (hasta) =>
+  Math.max(0, Math.ceil((hasta - ahoraMs()) / 1000));
+/** Hasta cuándo se espera para reenviar un código pedido hace `haceMs`. */
+const reenvioHastaTras = (haceMs) =>
+  ahoraMs() - haceMs + ESPERA_PARA_REENVIAR_S * 1000;
+
 /**
  * Confirma que es el dueño antes de vincular o desvincular Google o Apple (BE #753,
  * tabla D del 8 nov 2026, ADR-016, ADR-061). Con solo la sesión, una robada podía
@@ -102,6 +110,11 @@ const ContrasenaParaGoogleModal = ({
   // Confirmado ya con un código cuya marca sigue viva: se continúa sin otro
   const [confirmado, setConfirmado] = useState(conCodigo && yaConfirmado);
   const [pidiendo, setPidiendo] = useState(false);
+  // La espera para reenviar es una hora límite, no un contador: los intervalos se
+  // frenan con la pestaña en segundo plano, y cada tick recalcula con la hora
+  const [reenvioHasta, setReenvioHasta] = useState(() =>
+    yaPedido ? reenvioHastaTras(codigoPedidoHaceMs) : 0,
+  );
   const [segundos, setSegundos] = useState(esperaQueQueda);
   const [error, setError] = useState(null);
   const [comprobando, setComprobando] = useState(false);
@@ -133,11 +146,13 @@ const ContrasenaParaGoogleModal = ({
       setCodigoPedido(false);
       setCodigoGastado(false);
       setPidiendo(false);
+      setReenvioHasta(0);
       setSegundos(0);
       setError(null);
       setComprobando(false);
     } else {
       setCodigoPedido(yaPedido);
+      setReenvioHasta(yaPedido ? reenvioHastaTras(codigoPedidoHaceMs) : 0);
       setSegundos(esperaQueQueda);
       setConfirmado(conCodigo && yaConfirmado);
     }
@@ -166,17 +181,22 @@ const ContrasenaParaGoogleModal = ({
     }
   }, [isOpen]);
 
-  // La cuenta atrás para reenviar el código, de segundo en segundo. Un solo
-  // intervalo mientras dura, no uno por segundo
+  // La cuenta atrás para reenviar el código: cada segundo, y al volver a verse la
+  // página, se recalcula con la hora. Un solo intervalo mientras dura
   const contando = segundos > 0;
   useEffect(() => {
     if (!contando) return undefined;
-    const intervalo = setInterval(
-      () => setSegundos((s) => Math.max(0, s - 1)),
-      1000,
-    );
-    return () => clearInterval(intervalo);
-  }, [contando]);
+    const recalcula = () => setSegundos(segundosHasta(reenvioHasta));
+    const intervalo = setInterval(recalcula, 1000);
+    const alVerse = () => {
+      if (document.visibilityState !== 'hidden') recalcula();
+    };
+    document.addEventListener('visibilitychange', alVerse);
+    return () => {
+      clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', alVerse);
+    };
+  }, [contando, reenvioHasta]);
 
   // Gastado el código, el foco va a «Enviar código» (el campo ya no está)
   useEffect(() => {
@@ -197,6 +217,7 @@ const ContrasenaParaGoogleModal = ({
     setCodigoPedido(false);
     setCodigoGastado(false);
     setPidiendo(false);
+    setReenvioHasta(0);
     setSegundos(0);
     setError(null);
     setComprobando(false);
@@ -237,6 +258,7 @@ const ContrasenaParaGoogleModal = ({
     setCodigoPedido(true);
     setCodigoGastado(false);
     setCodigo('');
+    setReenvioHasta(reenvioHastaTras(0));
     setSegundos(ESPERA_PARA_REENVIAR_S);
   };
 

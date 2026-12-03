@@ -408,22 +408,35 @@ export const useEditProfile = () => {
   // desvincular llega a la API: si lo de antes falla (sin configuración de
   // Google, la ida a Apple, la hoja nativa), se puede reintentar sin otro código.
   const marcaDelCodigo = useRef(null);
+  // Cada cambio de la marca (una nueva, una gastada, una olvidada) sube la versión:
+  // una llamada solo devuelve la suya si nadie la ha cambiado después
+  const versionDeLaMarca = useRef(0);
+  const ponLaMarca = (valor) => {
+    marcaDelCodigo.current = valor;
+    versionDeLaMarca.current += 1;
+  };
   const marcaVigente = () =>
     marcaDelCodigo.current !== null && Date.now() < marcaDelCodigo.current;
   // Si lo de después de confirmar llegó a llamar a la API (y gastó la marca)
   const llamoALaApi = useRef(false);
-  const marcaAntesDeLlamar = useRef(null);
+  /**
+   * Gasta la marca al llamar a la API; devuelve lo que hace falta para devolverla.
+   * @returns {{marca: number|null, version: number}}
+   */
   const gastaLaMarca = () => {
-    marcaAntesDeLlamar.current = marcaDelCodigo.current;
+    const antes = marcaDelCodigo.current;
     llamoALaApi.current = true;
-    marcaDelCodigo.current = null;
+    ponLaMarca(null);
+    return { marca: antes, version: versionDeLaMarca.current };
   };
   // Un 429 del limitador o la falta de conexión no llegan a gastarla en el
-  // servidor: se conserva, y se reintenta sin otro código
-  const conservaLaMarcaSi = (error) => {
+  // servidor: se devuelve la de esa llamada, y se reintenta sin otro código. Solo
+  // si ninguna otra la ha puesto o gastado después
+  const conservaLaMarcaSi = (error, gasto) => {
     if (error?.status !== 429 && error?.sinConexion !== true) return;
+    if (!gasto || versionDeLaMarca.current !== gasto.version) return;
     llamoALaApi.current = false;
-    marcaDelCodigo.current = marcaAntesDeLlamar.current;
+    ponLaMarca(gasto.marca);
   };
   const [yaConfirmado, setYaConfirmado] = useState(false);
   // La ventana de AHORA: cada apertura y cada cierre cambian `id`. Una comprobación solo
@@ -494,11 +507,12 @@ export const useEditProfile = () => {
       );
       return 'apple.linkError';
     }
+    let gasto;
     try {
-      gastaLaMarca();
+      gasto = gastaLaMarca();
       await linkAppleAccountUseCase.execute(credencial);
     } catch (error) {
-      conservaLaMarcaSi(error);
+      conservaLaMarcaSi(error, gasto);
       registraElFallo(
         'useEditProfile.apple-native-link-error',
         'Apple native link error:',
@@ -602,14 +616,15 @@ export const useEditProfile = () => {
     const deApple = proveedor === 'apple';
     const marca = deApple ? setIsUnlinkingApple : setIsUnlinkingGoogle;
     marca(true);
+    let gasto;
     try {
-      gastaLaMarca();
+      gasto = gastaLaMarca();
       await (
         deApple ? unlinkAppleAccountUseCase : unlinkGoogleAccountUseCase
       ).execute();
     } catch (error) {
       marca(false);
-      conservaLaMarcaSi(error);
+      conservaLaMarcaSi(error, gasto);
       // La marca caducó o ya se usó: que la confirme otra vez, en la ventana (con
       // otro código, si confirma con él: el de antes ya se gastó)
       if (error?.errorCode === 'REAUTHENTICATION_REQUIRED')
@@ -679,6 +694,9 @@ export const useEditProfile = () => {
     try {
       await requestReauthenticationCodeUseCase.execute();
       apuntaElCodigoPedido(user?.id);
+      // Una marca usada y ya caducada no vale: sin olvidarla, el código nuevo no
+      // llegaría a la API (se diría «caducada»). Una vigente se queda
+      if (marcaDelCodigo.current !== null && !marcaVigente()) ponLaMarca(null);
       return null;
     } catch (error) {
       ajustaElMetodo(error);
@@ -717,7 +735,7 @@ export const useEditProfile = () => {
     if (!marcaVigente()) {
       // Ya se usó un código y su marca caducó: ese código no vuelve a valer
       if (marcaDelCodigo.current !== null) {
-        marcaDelCodigo.current = null;
+        ponLaMarca(null);
         return {
           clave: 'edit.linkedAccounts.reauthExpiredCode',
           codigoGastado: true,
@@ -736,7 +754,7 @@ export const useEditProfile = () => {
       }
       // La API ya lo aceptó: ese código no vuelve a valer; su marca, 5 minutos
       olvidaElCodigoPedido(user?.id);
-      marcaDelCodigo.current = caducidadDeLaMarca(confirmado?.expiresIn);
+      ponLaMarca(caducidadDeLaMarca(confirmado?.expiresIn));
     }
     llamoALaApi.current = false;
     const fallo = await continuaTrasConfirmar(laVentana);

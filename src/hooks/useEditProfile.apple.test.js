@@ -601,4 +601,93 @@ describe('useEditProfile · Apple', () => {
 
     expect(result.current.yaConfirmado).toBe(true);
   });
+
+  it('P19 Dada una marca usada ya caducada, Cuando se pide un código nuevo y se manda, Entonces llega a /reauthenticate', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    ida.construye.mockRejectedValueOnce(new Error('sin crypto'));
+    composition.requestReauthenticationCodeUseCase.execute.mockResolvedValue({
+      expiresIn: 600,
+    });
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['google'] }),
+    );
+    act(() => result.current.handleLinkApple());
+    expect(await confirma(result, '123456')).toBe('auth:apple.linkError');
+    const ahora = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(ahora + 5 * 60 * 1000);
+
+    await act(async () => {
+      await result.current.pideElCodigoDeConfirmacion();
+    });
+    expect(await confirma(result, '654321')).toBeNull();
+
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledTimes(2);
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenLastCalledWith({
+      code: '654321',
+    });
+  });
+
+  it('P19b Dada una marca vigente, Cuando se pide otro código, Entonces la marca sigue', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    ida.construye.mockRejectedValueOnce(new Error('sin crypto'));
+    composition.requestReauthenticationCodeUseCase.execute.mockResolvedValue({
+      expiresIn: 600,
+    });
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['google'] }),
+    );
+    act(() => result.current.handleLinkApple());
+    expect(await confirma(result, '123456')).toBe('auth:apple.linkError');
+
+    await act(async () => {
+      await result.current.pideElCodigoDeConfirmacion();
+    });
+    act(() => result.current.cierraContrasenaParaGoogle());
+    act(() => result.current.handleLinkApple());
+
+    expect(result.current.yaConfirmado).toBe(true);
+  });
+
+  it('P20 Dadas dos llamadas solapadas, Cuando la primera falla con 429 después de que la segunda gastara su marca, Entonces no se restaura', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let fallaLaPrimera;
+    let fallaLaSegunda;
+    composition.unlinkAppleAccountUseCase.execute
+      .mockImplementationOnce(
+        () => new Promise((_, rechaza) => (fallaLaPrimera = rechaza)),
+      )
+      .mockImplementationOnce(
+        () => new Promise((_, rechaza) => (fallaLaSegunda = rechaza)),
+      );
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
+    );
+    act(() => result.current.handleUnlinkApple());
+
+    let primera;
+    let segunda;
+    await act(async () => {
+      primera = result.current.confirmaContrasenaParaGoogle('111111');
+    });
+    await act(async () => {
+      segunda = result.current.confirmaContrasenaParaGoogle('222222');
+    });
+    await act(async () => {
+      fallaLaSegunda(
+        Object.assign(new Error('x'), {
+          status: 400,
+          errorCode: 'APPLE_NOT_LINKED',
+        }),
+      );
+      await segunda;
+    });
+    await act(async () => {
+      fallaLaPrimera(Object.assign(new Error('x'), { status: 429 }));
+      await primera;
+    });
+
+    act(() => result.current.cierraContrasenaParaGoogle());
+    act(() => result.current.handleUnlinkApple());
+    expect(result.current.yaConfirmado).toBe(false);
+  });
 });
