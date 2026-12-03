@@ -528,7 +528,12 @@ export const useEditProfile = () => {
   useVueltaSinEntrar(isGoingToGoogle, () => {
     yendoAGoogle.current = false;
     setIsGoingToGoogle(false);
-    if (ventana.current.abierta && ventana.current.para === 'vincular')
+    // Solo la ventana de Google: la de Apple no es de esta ida
+    if (
+      ventana.current.abierta &&
+      ventana.current.para === 'vincular' &&
+      ventana.current.proveedor === 'google'
+    )
       cierraContrasenaParaGoogle();
   });
   // Lo mismo con Apple por la web dentro de la app de Android. La hoja nativa no
@@ -570,10 +575,11 @@ export const useEditProfile = () => {
         deApple ? 'Error unlinking Apple:' : 'Error unlinking Google:',
         error,
       );
+      // Apple: el fallo vuelve a quien llamó, que lo enseña en la ventana de la
+      // contraseña (y esta se queda abierta) o en un toast si no hay ventana
+      if (deApple) return `auth:${claveDelErrorDeApple(error, 'unlink')}`;
       customToast.error(
-        deApple
-          ? t(`auth:${claveDelErrorDeApple(error, 'unlink')}`)
-          : mensajeDelError(error, t('edit.linkedAccounts.unlinkError')),
+        mensajeDelError(error, t('edit.linkedAccounts.unlinkError')),
       );
       return null;
     }

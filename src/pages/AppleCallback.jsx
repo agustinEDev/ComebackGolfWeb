@@ -17,6 +17,7 @@ import { esLaAppDeLasTiendas } from '../utils/standalone';
 import { registraElFallo } from '../utils/registraElFallo';
 import { saleA } from '../utils/saleA';
 import customToast from '../utils/toast';
+import { consultaLaSesion } from '../services/sesionCompartida';
 import { useTrasEntrarConApple } from '../hooks/useTrasEntrarConApple';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import EstadoDeAcceso from '../components/auth/EstadoDeAcceso';
@@ -121,6 +122,19 @@ const AppleCallback = () => {
     try {
       if (flujo === 'link') {
         await linkAppleAccountUseCase.execute({ ticket, nonce });
+        // La sesión otra vez, antes de volver al perfil: si no, la fila de Apple
+        // diría «No conectada» hasta la próxima carga. Como `refetch` de
+        // `useAuth`, pero sin montar `useAuth` aquí, que preguntaría por la sesión
+        // al abrir también la vuelta de entrar, antes de tenerla. Si falla, el
+        // vínculo está hecho igual
+        try {
+          await consultaLaSesion({ forzar: true });
+        } catch (errorAlRecargar) {
+          console.warn(
+            '[AppleCallback] Session refresh after linking failed:',
+            errorAlRecargar,
+          );
+        }
         customToast.success(t('apple.linkSuccess'));
         navigate('/profile/edit', { replace: true });
         return;

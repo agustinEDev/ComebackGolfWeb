@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useLocation } from 'react-router';
@@ -38,21 +38,45 @@ export const TAMANO_DEL_BOTON_DE_PROVEEDOR =
  *
  * @param {{label?: string, disabled?: boolean}} props
  */
-const AppleSignInButton = ({ label, disabled = false }) => {
+const AppleSignInButton = ({ label, disabled = false, onEnCurso }) => {
   const modo = comoEntrarConApple();
   // Sin Apple aquí no se pinta, ni toca la sesión: las pantallas que lo llevan
   // se siguen pintando igual sin él
   if (!modo) return null;
-  return <BotonDeApple modo={modo} label={label} disabled={disabled} />;
+  return (
+    <BotonDeApple
+      modo={modo}
+      label={label}
+      disabled={disabled}
+      onEnCurso={onEnCurso}
+    />
+  );
 };
 
-/** El botón, ya con Apple disponible (`modo`). */
-const BotonDeApple = ({ modo, label, disabled }) => {
+/**
+ * El botón, ya con Apple disponible (`modo`).
+ * `onEnCurso(bool)`: avisa a la pantalla de que hay un intento en marcha, para
+ * que no se pueda entrar a la vez por otro lado (el formulario de correo).
+ */
+const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
   const { t } = useTranslation('auth');
   const location = useLocation();
   const trasEntrar = useTrasEntrarConApple();
   // Una sola ida a la vez: otra pisaría el state y el nonce de la primera
   const [yendo, setYendo] = useState(false);
+  // El intento vigente: lo que conteste uno anterior (o uno de cuando el botón
+  // seguía montado) no abre sesión ni navega
+  const intento = useRef(0);
+  useEffect(
+    () => () => {
+      intento.current += 1;
+    },
+    [],
+  );
+  const avisaDelIntento = useEffectEvent((enCurso) => onEnCurso?.(enCurso));
+  useEffect(() => {
+    avisaDelIntento(yendo);
+  }, [yendo]);
 
   // Dentro de la app de Android salir a Apple no descarga la página: si se
   // vuelve sin haber entrado, el botón sirve otra vez (ADR-014)
@@ -67,16 +91,19 @@ const BotonDeApple = ({ modo, label, disabled }) => {
     globalThis.location.href = url;
   };
 
-  const entraConLaHojaNativa = async () => {
+  const entraConLaHojaNativa = async (este) => {
+    const vigente = () => este === intento.current;
     let credencial;
     try {
       credencial = await entraConAppleNativo();
     } catch (error) {
+      if (!vigente()) return;
       setYendo(false);
       // Cerrar la hoja no es un fallo: no se avisa
       if (esCancelacionDeApple(error)) return;
       throw error;
     }
+    if (!vigente()) return;
     // La misma página de vuelta que por la web, con el mismo filtro: se guarda
     // y se recoge aquí mismo, porque la página no se va
     guardaLaVueltaDeGoogle(location.state?.from);
@@ -84,8 +111,10 @@ const BotonDeApple = ({ modo, label, disabled }) => {
     try {
       // Diferido: la composición no entra en el trozo de las pantallas de acceso
       const { appleLoginUseCase } = await import('../../composition');
-      trasEntrar(await appleLoginUseCase.execute(credencial), vuelta);
+      const resultado = await appleLoginUseCase.execute(credencial);
+      trasEntrar(resultado, vuelta, { esVigente: vigente });
     } catch (error) {
+      if (!vigente()) return;
       setYendo(false);
       registraElFallo(
         'AppleSignInButton.native-sign-in-error',
@@ -97,9 +126,10 @@ const BotonDeApple = ({ modo, label, disabled }) => {
   };
 
   const handleClick = async () => {
+    const este = ++intento.current;
     setYendo(true);
     try {
-      if (modo === 'nativo') await entraConLaHojaNativa();
+      if (modo === 'nativo') await entraConLaHojaNativa(este);
       else await vaPorLaWeb();
     } catch (error) {
       registraElFallo(

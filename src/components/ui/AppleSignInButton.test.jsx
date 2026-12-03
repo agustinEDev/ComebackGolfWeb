@@ -23,6 +23,9 @@ import { MemoryRouter, Routes, Route } from 'react-router';
  *   A12  la página de la que venía, en la web            | se guarda DESPUÉS de preparar la ida;
  *                                                        | si prepararla falla, no se guarda
  *   A13  la página de la que venía, en iOS               | se sigue a ella tras entrar, como en la web
+ *   A14  avisa de que hay un intento en marcha           | onEnCurso(true) al pulsar; (false) al cancelar
+ *   A15  el intento ya no es el vigente (el botón se     | su resultado no abre sesión ni navega
+ *        desmontó mientras la API contestaba)            |
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -341,5 +344,55 @@ describe('AppleSignInButton (ADR-016)', () => {
       pathname: '/confirm-email-change',
       search: '?token=t',
     });
+  });
+
+  it('A14 avisa de que hay un intento en marcha', async () => {
+    conUserAgent(IOS);
+    vi.stubGlobal('Capacitor', {
+      Plugins: {
+        EntrarConApple: {
+          entra: vi.fn().mockRejectedValue({ code: 'cancelado' }),
+        },
+      },
+    });
+    const onEnCurso = vi.fn();
+    pintar({ onEnCurso });
+    expect(onEnCurso).toHaveBeenLastCalledWith(false);
+    fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
+    expect(onEnCurso).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(onEnCurso).toHaveBeenLastCalledWith(false));
+  });
+
+  it('A15 el resultado de un intento que ya no es el vigente se descarta', async () => {
+    conUserAgent(IOS);
+    vi.stubGlobal('Capacitor', {
+      Plugins: {
+        EntrarConApple: {
+          entra: vi.fn().mockResolvedValue({ authorizationCode: 'c' }),
+        },
+      },
+    });
+    let contesta;
+    appleLoginUseCase.execute.mockReturnValue(
+      new Promise((r) => {
+        contesta = r;
+      }),
+    );
+    const { unmount } = pintar();
+    fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
+    await waitFor(() => expect(appleLoginUseCase.execute).toHaveBeenCalled());
+
+    unmount();
+    contesta({
+      user: { id: 'u1', firstName: 'Ana' },
+      csrfToken: 'c',
+      isNewUser: false,
+      nameMissing: false,
+    });
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(auth.setUser).not.toHaveBeenCalled();
+    expect(auth.updateCsrfToken).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

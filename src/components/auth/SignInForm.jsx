@@ -52,6 +52,9 @@ const SignInForm = () => {
   });
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
+  // Un intento con Apple en marcha (la hoja nativa de iOS): mientras, no se entra
+  // por el formulario, o las dos sesiones se pisarían
+  const [appleEnCurso, setAppleEnCurso] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -85,6 +88,7 @@ const SignInForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (appleEnCurso) return;
 
     // Lo que hay en el formulario, no solo lo que llegó por `onChange`: el
     // gestor de contraseñas puede rellenarlo sin que React se entere, y el
@@ -293,7 +297,7 @@ const SignInForm = () => {
         {/* Submit Button */}
         <motion.button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || appleEnCurso}
           whileHover={{ scale: isLoading ? 1 : 1.02 }}
           whileTap={{ scale: isLoading ? 1 : 0.98 }}
           className={BOTON_PRINCIPAL}
@@ -341,8 +345,8 @@ const SignInForm = () => {
       {/* Apple encima de Google, del mismo tamaño (ADR-016). Sin Apple
           configurado, solo Google */}
       <div className="grid gap-3">
-        <AppleSignInButton disabled={isLoading} />
-        <GoogleSignInButton flow="login" disabled={isLoading} />
+        <AppleSignInButton disabled={isLoading} onEnCurso={setAppleEnCurso} />
+        <GoogleSignInButton flow="login" disabled={isLoading || appleEnCurso} />
       </div>
 
       {/* Register Link */}

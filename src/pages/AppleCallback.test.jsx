@@ -18,6 +18,8 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router';
  *   C8   login con name_missing                       | a completar el perfil, pidiendo el nombre
  *   C9   alta con nombre                              | a completar el perfil, sin pedir el nombre
  *   C10  link bien                                    | POST de vincular, toast y al perfil
+ *   C10b link bien                                    | recarga la sesión ANTES de ir al perfil;
+ *                                                     | si recargar falla, va igual
  *   C11  fallos de la API                             | su texto; con otro Apple, botón de entrar con correo
  *   C12  la vuelta de la app, en el navegador          | botón para volver a la app, SIN POST
  *   C13  ticket con state válido pero sin nonce        | apple.missingNonce, SIN POST
@@ -36,6 +38,11 @@ vi.mock('../hooks/useAuthContext', () => ({ useAuthContext: () => auth }));
 vi.mock('../composition', () => ({
   appleLoginUseCase: { execute: vi.fn() },
   linkAppleAccountUseCase: { execute: vi.fn() },
+}));
+const sesionCompartida = vi.hoisted(() => ({ consulta: vi.fn() }));
+vi.mock('../services/sesionCompartida', async (importOriginal) => ({
+  ...(await importOriginal()),
+  consultaLaSesion: sesionCompartida.consulta,
 }));
 const saleA = vi.hoisted(() => vi.fn());
 vi.mock('../utils/saleA', () => ({ saleA }));
@@ -100,6 +107,7 @@ describe('AppleCallback (ADR-016)', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_APPLE_SERVICES_ID', 'com.comebackgolf.signin');
     sessionStorage.clear();
+    sesionCompartida.consulta.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -239,6 +247,39 @@ describe('AppleCallback (ADR-016)', () => {
 
     expect(await screen.findByText('completar perfil')).toBeInTheDocument();
     expect(toast.info).toHaveBeenCalledWith('google.welcomeNewUser');
+  });
+
+  it('C10b vincular: la sesión se recarga antes de volver al perfil', async () => {
+    const { state } = await sale('link');
+    linkAppleAccountUseCase.execute.mockResolvedValue({ provider: 'apple' });
+    let termina;
+    sesionCompartida.consulta.mockReturnValue(
+      new Promise((r) => {
+        termina = r;
+      }),
+    );
+
+    abrir(`?ticket=t&state=${state}`);
+
+    await waitFor(() =>
+      expect(sesionCompartida.consulta).toHaveBeenCalledWith({ forzar: true }),
+    );
+    expect(screen.queryByText('perfil')).not.toBeInTheDocument();
+    termina();
+    expect(await screen.findByText('perfil')).toBeInTheDocument();
+  });
+
+  it('C10c vincular: si recargar la sesión falla, vuelve al perfil igual', async () => {
+    const { state } = await sale('link');
+    linkAppleAccountUseCase.execute.mockResolvedValue({ provider: 'apple' });
+    sesionCompartida.consulta.mockRejectedValue(new Error('red'));
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    abrir(`?ticket=t&state=${state}`);
+
+    expect(await screen.findByText('perfil')).toBeInTheDocument();
+    expect(toast.success).toHaveBeenCalledWith('apple.linkSuccess');
+    aviso.mockRestore();
   });
 
   it('C10 vincular: llama a vincular y vuelve al perfil', async () => {

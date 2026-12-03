@@ -16,7 +16,7 @@ import { formatoDeIndice } from '../utils/formatoDeHandicap';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import ContrasenaParaGoogleModal from '../components/profile/ContrasenaParaGoogleModal';
 import LogoDeApple from '../components/ui/LogoDeApple';
-import ConfirmModal from '../components/modals/ConfirmModal';
+import ConfirmarDesvincularAppleModal from '../components/profile/ConfirmarDesvincularAppleModal';
 import { Gender } from '../domain/value_objects/Gender';
 
 const EditProfile = () => {
@@ -845,13 +845,9 @@ const EditProfile = () => {
         proveedor={proveedorDeLaVentana}
       />
       {/* Desvincular Apple sin contraseña (queda Google para entrar): se confirma */}
-      <ConfirmModal
+      <ConfirmarDesvincularAppleModal
         isOpen={Boolean(isConfirmUnlinkAppleOpen)}
-        isDestructive
         isLoading={Boolean(isUnlinkingApple)}
-        title={t('edit.linkedAccounts.confirmUnlinkAppleTitle')}
-        message={t('edit.linkedAccounts.confirmUnlinkAppleMessage')}
-        confirmText={t('edit.linkedAccounts.confirmUnlinkAppleAction')}
         onConfirm={confirmaDesvincularApple}
         onCancel={cancelaDesvincularApple}
       />

@@ -21,6 +21,10 @@
  *   P11  la API: APPLE_ONLY_SIGN_IN_METHOD               | su texto en un toast
  *   P12  la ventana de Apple no hace lo de Google        | desvincula Apple, no Google
  *   P13  sin Apple configurado                           | «Vincular» no hace nada
+ *   P14  se vuelve de Google sin vincular con la ventana  | la de Apple no se cierra (la vuelta de
+ *        de Apple abierta                                | Google solo cierra la suya)
+ *   P15  con contraseña, desvincular falla (no la marca)  | su texto en la ventana, que sigue
+ *                                                        | abierta; sin toast
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
@@ -28,6 +32,7 @@ import { useEditProfile } from './useEditProfile';
 import * as composition from '../composition';
 import * as useAuthHook from './useAuth';
 import customToast from '../utils/toast';
+import { MARGEN_AL_VOLVER_MS } from './useVueltaSinEntrar';
 
 const ida = vi.hoisted(() => ({ construye: vi.fn() }));
 vi.mock('../utils/appleSignIn', async (importOriginal) => ({
@@ -338,5 +343,47 @@ describe('useEditProfile · Apple', () => {
     act(() => result.current.handleLinkApple());
     expect(result.current.isGooglePasswordOpen).toBe(false);
     expect(ida.construye).not.toHaveBeenCalled();
+  });
+
+  it('P14 la vuelta de Google no cierra la ventana de Apple', async () => {
+    const result = await monta();
+    // Con contraseña: la ventana de Google, y tras ella la ida queda en marcha
+    act(() => result.current.handleLinkGoogle());
+    await confirma(result);
+    expect(result.current.isGoingToGoogle).toBe(true);
+    // En la app la página se queda: se cierra esa ventana y se abre la de Apple
+    act(() => result.current.cierraContrasenaParaGoogle());
+    act(() => result.current.handleLinkApple());
+    expect(result.current.proveedorDeLaVentana).toBe('apple');
+    expect(result.current.accionDeGoogle).toBe('vincular');
+    expect(result.current.isGooglePasswordOpen).toBe(true);
+
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        document.dispatchEvent(new window.Event('visibilitychange'));
+      });
+      act(() => vi.advanceTimersByTime(MARGEN_AL_VOLVER_MS));
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(result.current.isGoingToGoogle).toBe(false);
+    expect(result.current.isGooglePasswordOpen).toBe(true);
+  });
+
+  it('P15 con contraseña, si desvincular falla, el texto va a la ventana', async () => {
+    composition.unlinkAppleAccountUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('x'), {
+        status: 400,
+        errorCode: 'APPLE_NOT_LINKED',
+      }),
+    );
+    const result = await monta(cuenta({ auth_providers: ['apple'] }));
+    act(() => result.current.handleUnlinkApple());
+    expect(await confirma(result)).toBe('auth:apple.notLinked');
+    expect(result.current.isGooglePasswordOpen).toBe(true);
+    expect(customToast.error).not.toHaveBeenCalled();
+    expect(result.current.isUnlinkingApple).toBe(false);
   });
 });

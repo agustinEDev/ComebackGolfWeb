@@ -1335,6 +1335,7 @@ it.each([
  *   3  Privacidad, conservación  | token cifrado; al desvincular o eliminar, se retira;
  *                               | se guarda hasta que Apple lo confirma, que puede tardar
  *   4  Cookies, sessionStorage   | la comprobación de Google o de Apple
+ *   5  Cookies, app de Android   | esa comprobación, en localStorage 10 minutos; en la web, en la pestaña
  */
 describe('Apple en los textos legales (ADR-016)', () => {
   it.each([
@@ -1355,6 +1356,7 @@ describe('Apple en los textos legales (ADR-016)', () => {
         /hasta que Apple confirma[^.]*puede tardar más si Apple no está disponible/,
       ],
       /inicio de sesión con Google o con Apple/,
+      /app de Android[^\n]*Google o con Apple[^\n]*localStorage[^\n]*10 minutos[^\n]*sessionStorage/,
     ],
     [
       'en',
@@ -1373,13 +1375,15 @@ describe('Apple en los textos legales (ADR-016)', () => {
         /until Apple confirms[^.]*may take longer if Apple is unavailable/,
       ],
       /signing in with Google or Apple/,
+      /Android app[^\n]*Google or Apple[^\n]*localStorage[^\n]*10 minutes[^\n]*sessionStorage/,
     ],
-  ])('%s', (_i, textos, datos, proveedor, conservacion, cookies) => {
+  ])('%s', (_i, textos, datos, proveedor, conservacion, cookies, enLaApp) => {
     for (const patron of datos)
       expect(textos.privacy.section2.content).toMatch(patron);
     expect(textos.privacy.section7.content).toMatch(proveedor);
     for (const patron of conservacion)
       expect(textos.privacy.section9.content).toMatch(patron);
     expect(textos.cookies.section1.content).toMatch(cookies);
+    expect(textos.cookies.section1.content).toMatch(enLaApp);
   });
 });

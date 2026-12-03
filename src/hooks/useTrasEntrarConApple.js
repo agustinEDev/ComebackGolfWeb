@@ -22,14 +22,23 @@ import customToast from '../utils/toast';
  *      nombre (nameMissing)           | la página de la que venía para seguir allí después
  *   3  cuenta que ya existía          | la página de la que venía, o el panel
  *
- * @returns {(resultado: {user: any, csrfToken: string, isNewUser: boolean, nameMissing: boolean}, vuelta?: {ruta: string, cuenta: string|null}|null) => void}
+ * `esVigente`: si el intento que trae este resultado sigue siendo el último. Si
+ * ya no (otro intento empezó después), el resultado se descarta: ni sesión ni
+ * navegación.
+ *
+ * @returns {(resultado: {user: any, csrfToken: string, isNewUser: boolean, nameMissing: boolean}, vuelta?: {ruta: string, cuenta: string|null}|null, opciones?: {esVigente?: () => boolean}) => void}
  */
 export function useTrasEntrarConApple() {
   const { t } = useTranslation('auth');
   const navigate = useNavigate();
   const { setUser, updateCsrfToken } = useAuthContext();
 
-  return ({ user, csrfToken, isNewUser, nameMissing }, vuelta = null) => {
+  return (
+    { user, csrfToken, isNewUser, nameMissing },
+    vuelta = null,
+    { esVigente } = {},
+  ) => {
+    if (esVigente && !esVigente()) return;
     setUser(user);
     updateCsrfToken(csrfToken);
     // Se entró: acaba el silencio de un cierre de sesión anterior (C5)
