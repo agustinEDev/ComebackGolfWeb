@@ -18,7 +18,7 @@ import { MARGEN_AL_VOLVER_MS } from './useVueltaSinEntrar';
  *                                                       | alargado desde el beforeunload
  *   H6   oculta al cumplirse (la pestaña de Android)     | no se libera; al volver a verse, tras el
  *                                                       | margen de useVueltaSinEntrar, sí
- *   H7   vigilar la salida ya desmontado                 | navega, pero no arma nada
+ *   H7   vigilar la salida ya desmontado                 | ni navega ni arma nada; la guarda, libre
  *   H8   desmontado con el plazo armado                  | sin temporizadores
  *   H9   volver atrás con la página guardada (bfcache)   | libre y avisa; un pageshow normal, no
  *   H10  sin vigilar la vuelta (hoja nativa)            | ni bfcache ni la vuelta lo liberan
@@ -32,6 +32,7 @@ import { MARGEN_AL_VOLVER_MS } from './useVueltaSinEntrar';
  *                                                       | cuenta (nunca se libera)
  *   H15  beforeunload durante la asignación              | alarga el plazo desde ese momento
  *   H16  navegar lanza                                   | no queda ningún plazo armado
+ *   H17  alVolverSinSalir cambia con la ida en marcha    | se llama el último que se pasó
  */
 let visibilidad = 'visible';
 const cambiaLaVisibilidad = (valor) => {
@@ -138,18 +139,20 @@ describe('useIdaAlProveedor', () => {
     expect(result.current.yendo).toBe(false);
   });
 
-  it('H7 vigilar la salida ya desmontado no arma nada', () => {
+  it('H7 ya desmontado: ni navega ni arma nada, y la ida queda libre', () => {
     const { result, unmount } = monta();
     act(() => {
       result.current.empieza();
     });
-    const vigila = result.current.vigilaLaSalida;
+    const { vigilaLaSalida, empieza } = result.current;
     unmount();
-    // Navega igual (la ida ya está preparada), pero sin armar nada
     const navega = vi.fn();
-    vigila(navega);
-    expect(navega).toHaveBeenCalledOnce();
+    vigilaLaSalida(navega);
+    // Se salió de esa pantalla mientras se preparaba la ida: no se navega
+    expect(navega).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+    // Y la guarda queda libre
+    expect(empieza()).toBe(true);
   });
 
   it('H8 desmontado con el plazo armado: sin temporizadores', () => {
@@ -266,5 +269,17 @@ describe('useIdaAlProveedor', () => {
       }),
     ).toThrow('no');
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('H17 se llama el último alVolverSinSalir que se pasó', () => {
+    const viejo = vi.fn();
+    const nuevo = vi.fn();
+    const { result, rerender } = monta({ alVolverSinSalir: viejo });
+    salio(result);
+    rerender({ alVolverSinSalir: nuevo });
+    pasa(MARGEN_SIN_SALIR_MS);
+    expect(result.current.yendo).toBe(false);
+    expect(nuevo).toHaveBeenCalledOnce();
+    expect(viejo).not.toHaveBeenCalled();
   });
 });

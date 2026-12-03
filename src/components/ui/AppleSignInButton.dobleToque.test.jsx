@@ -24,7 +24,8 @@ import { MemoryRouter } from 'react-router';
  *   D8  web: preparar la ida falla                    | el botón (y la guarda) vuelven a servir
  *   D9  web: la red lo libera                         | onEnCurso(false): el formulario de correo
  *                                                     | vuelve a servir
- *   D10 web: desmontado mientras se preparaba la ida  | no se arma ningún plazo
+ *   D10 web: desmontado mientras se preparaba la ida  | ni se navega (ya está en otra pantalla) ni
+ *                                                     | se arma ningún plazo
  *   D11 iOS: otro botón empezó después (este, viejo)  | este vuelve a servir igual
  */
 vi.mock('react-i18next', () => ({
@@ -66,8 +67,8 @@ vi.mock('../../utils/googleOAuth', () => ({
   recogeLaVueltaDeGoogleConSuCuenta: vi.fn(() => null),
 }));
 
-const { default: AppleSignInButton, MARGEN_SIN_SALIR_MS } =
-  await import('./AppleSignInButton');
+const { default: AppleSignInButton } = await import('./AppleSignInButton');
+const { MARGEN_SIN_SALIR_MS } = await import('../../hooks/useIdaAlProveedor');
 
 const IOS =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ComebackGolfApp';
@@ -248,7 +249,7 @@ describe('AppleSignInButton · doble toque (2.100.0)', () => {
     expect(onEnCurso).toHaveBeenLastCalledWith(false);
   });
 
-  it('D10 desmontado mientras se preparaba la ida: no arma ningún plazo', async () => {
+  it('D10 desmontado mientras se preparaba la ida: ni navega ni arma nada', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let lista;
     ida.construye.mockReturnValue(
@@ -262,7 +263,8 @@ describe('AppleSignInButton · doble toque (2.100.0)', () => {
     await act(async () => {
       lista('https://appleid.apple.com/auth/x');
     });
-    expect(asignaciones).toHaveLength(1);
+    // Ya estaba en otra pantalla: no se la lleva a Apple
+    expect(asignaciones).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(0);
   });
 

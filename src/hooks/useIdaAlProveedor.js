@@ -50,7 +50,10 @@ export function useIdaAlProveedor({
     red.current = null;
   };
 
-  // Lo último que se pasó, para los temporizadores
+  // Siempre lo último que se pasó. Con un ref y no con `useEffectEvent`: se
+  // llama desde el plazo que arma `vigilaLaSalida` (un manejador de eventos), y
+  // una función de `useEffectEvent` solo se puede llamar desde efectos (lo
+  // vigila react-hooks/rules-of-hooks)
   const alVolver = useRef(alVolverSinSalir);
   useEffect(() => {
     alVolver.current = alVolverSinSalir;
@@ -60,6 +63,8 @@ export function useIdaAlProveedor({
     montado.current = true;
     return () => {
       montado.current = false;
+      // Lo mismo que `quitaLaRed`, escrito aquí: la limpieza de un efecto solo
+      // debe tocar refs, no funciones que se crean en cada pintado
       red.current?.();
       red.current = null;
     };
@@ -89,12 +94,13 @@ export function useIdaAlProveedor({
    * Arma la red de «la página no se fue» y DESPUÉS navega (`navega`, que asigna
    * `location.href`): un `pagehide` o un `beforeunload` que salten durante la
    * propia asignación ya se escuchan. Si navegar lanza, no queda nada armado.
-   * Ya desmontado, navega sin armar nada.
+   * Ya desmontado (se salió de esa pantalla mientras se preparaba la ida), ni
+   * navega ni arma nada: la ida queda libre.
    * @param {() => void} navega
    */
   const vigilaLaSalida = (navega) => {
     if (!montado.current) {
-      navega();
+      libera();
       return;
     }
     quitaLaRed();

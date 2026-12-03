@@ -60,9 +60,6 @@ const AppleSignInButton = ({ label, disabled = false, onEnCurso }) => {
  */
 let ultimoIntento = 0;
 
-// El margen de «la página no se fue» vive en la ida común (`useIdaAlProveedor`)
-export { MARGEN_SIN_SALIR_MS } from '../../hooks/useIdaAlProveedor';
-
 /**
  * El botón, ya con Apple disponible (`modo`).
  * `onEnCurso(bool)`: avisa a la pantalla de que hay un intento en marcha, para
@@ -95,8 +92,8 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
     // correo), a ella se vuelve: la misma marca que usa Google. Solo con la ida
     // ya preparada: si prepararla falla, no queda una vuelta guardada sin ida
     guardaLaVueltaDeGoogle(location.state?.from);
-    // La red de «la página no se fue» se arma antes de navegar (si se desmontó
-    // mientras se preparaba, solo navega: lo comprueba la ida)
+    // La red de «la página no se fue» se arma antes de navegar. Si se desmontó
+    // mientras se preparaba, ni navega: ya está en otra pantalla
     vigilaLaSalida(() => {
       globalThis.location.href = url;
     });

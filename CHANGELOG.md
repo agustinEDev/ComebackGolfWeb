@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - **A quick double tap on «Iniciar sesión con Apple» could leave the page where it was and the button
-  disabled for good** (mobile Safari and the installed PWA, 2.100.0). Now a tap while a trip to Apple
+  disabled for good** (mobile Safari and the installed PWA, 2.100.0; ADR-017). Now a tap while a trip to Apple
   or Google is starting does nothing, so there is a single navigation; and if the page is still visible
   and has not left 10 seconds after going to the provider, the button works again (also the profile's
   «Vincular» buttons, and Back to a cached page frees them). On a very slow connection (over 10 s) the
