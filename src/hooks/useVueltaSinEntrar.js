@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent } from 'react';
 
 /**
- * Cuánto se espera, con la página otra vez a la vista, antes de dar la ida a
- * Google por abandonada. Dentro de la app de las tiendas la página también vuelve
+ * Cuánto se espera, con la página otra vez a la vista, antes de dar la ida al
+ * proveedor (Google o Apple) por abandonada. Dentro de la app de las tiendas la página también vuelve
  * a verse cuando la ida ACABA BIEN: Android trae la app al frente y, un instante
  * después, carga en ella la vuelta de Google. Reactivar el botón en ese hueco
  * dejaba tocarlo y pisar el nonce y el verifier de la vuelta que estaba llegando.
@@ -19,19 +19,20 @@ export const MARGEN_AL_VOLVER_MS = 1500;
 export const GRACIA_AL_IRSE_MS = 5000;
 
 /**
- * Avisa cuando se salió a Google y se volvió SIN haber entrado (ADR-014).
+ * Avisa cuando se salió a un proveedor (Google o Apple) y se volvió SIN haber
+ * entrado (ADR-014).
  *
- * En un navegador, salir a Google descarga la página y esto no llega a actuar.
- * Dentro de la app de las tiendas Google se abre en una pestaña del navegador
+ * En un navegador, salir al proveedor descarga la página y esto no llega a
+ * actuar. Dentro de la app de las tiendas se abre en una pestaña del navegador
  * por encima y la página se queda debajo: si allí se cancela, al volver hay que
- * poder intentarlo otra vez. Lo comparten el botón de entrar con Google y
- * «Vincular Google» del perfil, que si no se quedaban desactivados hasta
- * recargar la app.
+ * poder intentarlo otra vez. Lo usa la ida común (`useIdaAlProveedor`, ADR-017):
+ * los botones de entrar con Google y con Apple y los «Vincular» del perfil, que
+ * si no se quedaban desactivados hasta recargar la app.
  *
  * Mira la visibilidad de la página y, por si la app nunca llegó a ocultarse (dos
  * ventanas a la vez en una tableta), también el foco de la ventana.
  *
- * @param {boolean} saliendo - Hay una ida a Google en marcha
+ * @param {boolean} saliendo - Hay una ida al proveedor en marcha
  * @param {() => void} alVolver - La página lleva a la vista el margen y sigue
  *        aquí: no se entró
  */
