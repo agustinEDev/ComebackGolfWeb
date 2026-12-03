@@ -15,6 +15,7 @@ import PasswordRequirements from '../components/ui/PasswordRequirements';
 import PasswordStrengthMeter from '../components/ui/PasswordStrengthMeter';
 import { registerUseCase, fetchCountriesUseCase } from '../composition';
 import GoogleSignInButton from '../components/ui/GoogleSignInButton';
+import AppleSignInButton from '../components/ui/AppleSignInButton';
 import CountryAutocomplete from '../components/ui/CountryAutocomplete';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import { useRedirectIfAuthenticated } from '../hooks/useRedirectIfAuthenticated';
@@ -32,6 +33,9 @@ const Register = () => {
   const { t } = useTranslation(['auth', 'common']);
   const navigate = useNavigate();
   const isCheckingSession = useRedirectIfAuthenticated();
+  // Un intento con Apple en marcha (la hoja nativa de iOS): mientras, no se crea
+  // la cuenta por el formulario ni se sale a Google
+  const [appleEnCurso, setAppleEnCurso] = useState(false);
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -171,6 +175,7 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (appleEnCurso) return;
 
     if (!validateForm()) {
       return;
@@ -616,7 +621,7 @@ const Register = () => {
           {/* Submit Button */}
           <motion.button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || appleEnCurso}
             whileHover={{ scale: isLoading ? 1 : 1.02 }}
             whileTap={{ scale: isLoading ? 1 : 0.98 }}
             className={BOTON_PRINCIPAL}
@@ -666,11 +671,19 @@ const Register = () => {
         {/* Google Sign Up. Sin la casilla de arriba a propósito: este botón
             también entra con cuentas que ya existen, y los usuarios nuevos
             de Google aceptan los Términos en /auth/complete-profile */}
-        <GoogleSignInButton
-          flow="login"
-          label={t('google.signUpWithGoogle', { ns: 'auth' })}
-          disabled={isLoading}
-        />
+        <div className="grid gap-3">
+          {/* Apple encima de Google, del mismo tamaño (ADR-016) */}
+          <AppleSignInButton
+            label={t('apple.signUp', { ns: 'auth' })}
+            disabled={isLoading}
+            onEnCurso={setAppleEnCurso}
+          />
+          <GoogleSignInButton
+            flow="login"
+            label={t('google.signUpWithGoogle', { ns: 'auth' })}
+            disabled={isLoading || appleEnCurso}
+          />
+        </div>
 
         {/* Login Link */}
         <div className="text-center mt-6">

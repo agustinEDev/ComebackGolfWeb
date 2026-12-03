@@ -184,6 +184,7 @@ Main environment variables (all of them are listed in [`.env.example`](.env.exam
 |---|---|
 | `VITE_API_BASE_URL` | Backend URL |
 | `VITE_GOOGLE_CLIENT_ID` · `VITE_GOOGLE_REDIRECT_URI` | Google sign-in |
+| `VITE_APPLE_SERVICES_ID` | Sign in with Apple (`com.comebackgolf.signin`); without it there is no Apple button (ADR-016) |
 | `VITE_SENTRY_DSN` · `VITE_SENTRY_ENVIRONMENT` · `VITE_SENTRY_TRACES_SAMPLE_RATE` · `VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE` · `VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE` | Sentry; without a DSN it is not started (the `.env.example` placeholder is not empty: clear it) |
 
 The full local setup, backend included, is in [SETUP.md](SETUP.md).

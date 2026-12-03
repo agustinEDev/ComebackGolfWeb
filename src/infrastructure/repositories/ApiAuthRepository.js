@@ -5,6 +5,27 @@ import apiRequest, {
   mandaElCierrePendiente,
 } from '../http/api.js';
 
+/**
+ * El cuerpo de las rutas nativas de Apple: el nombre solo si lo dio Apple (la
+ * primera vez), y sin campos vacíos.
+ * @param {{authorizationCode: string, nonce: string, identityToken?: string, givenName?: string, familyName?: string}} credencial
+ */
+const cuerpoNativoDeApple = ({
+  authorizationCode,
+  nonce,
+  identityToken,
+  givenName,
+  familyName,
+}) => ({
+  authorization_code: authorizationCode,
+  nonce,
+  // El `identityToken` de la hoja: la API comprueba en él el nonce si el canje
+  // del código no lo trae (ADR-060)
+  ...(identityToken ? { identity_token: identityToken } : {}),
+  ...(givenName ? { given_name: givenName } : {}),
+  ...(familyName ? { family_name: familyName } : {}),
+});
+
 class ApiAuthRepository extends IAuthRepository {
   /**
    * @override
@@ -190,13 +211,25 @@ class ApiAuthRepository extends IAuthRepository {
 
   /**
    * @override
+   * @param {{password?: string, code?: string}} credencial
    */
-  async reauthenticate(password) {
+  async reauthenticate({ password, code }) {
+    // Solo la que trae: con las dos, la API responde 422
     const data = await apiRequest('/api/v1/auth/reauthenticate', {
       method: 'POST',
-      body: JSON.stringify({ password }),
+      body: JSON.stringify(code === undefined ? { password } : { code }),
     });
     return { expiresIn: data.expires_in };
+  }
+
+  /**
+   * @override
+   */
+  async requestReauthenticationCode() {
+    const data = await apiRequest('/api/v1/auth/reauthenticate/code', {
+      method: 'POST',
+    });
+    return { expiresIn: data?.expires_in };
   }
 
   /**
@@ -236,6 +269,96 @@ class ApiAuthRepository extends IAuthRepository {
       message: data.message,
       provider: data.provider,
     };
+  }
+
+  /**
+   * La sesión que abre Apple: como la de Google, más `name_missing` (ADR-060).
+   */
+  #sesionDeApple(data) {
+    return {
+      user: new User(data.user),
+      csrfToken: data.csrf_token,
+      isNewUser: data.is_new_user === true,
+      nameMissing: data.name_missing === true,
+    };
+  }
+
+  /**
+   * @override
+   */
+  async appleLogin(ticket, nonce) {
+    const data = await apiRequest('/api/v1/auth/apple', {
+      method: 'POST',
+      body: JSON.stringify({ ticket, nonce }),
+    });
+    return this.#sesionDeApple(data);
+  }
+
+  /**
+   * @override
+   */
+  async appleNativeLogin({
+    authorizationCode,
+    nonce,
+    identityToken,
+    givenName,
+    familyName,
+  }) {
+    const data = await apiRequest('/api/v1/auth/apple/native', {
+      method: 'POST',
+      body: JSON.stringify(
+        cuerpoNativoDeApple({
+          authorizationCode,
+          nonce,
+          identityToken,
+          givenName,
+          familyName,
+        }),
+      ),
+    });
+    return this.#sesionDeApple(data);
+  }
+
+  /**
+   * @override
+   */
+  async linkAppleAccount(ticket, nonce) {
+    const data = await apiRequest('/api/v1/auth/apple/link', {
+      method: 'POST',
+      body: JSON.stringify({ ticket, nonce }),
+    });
+    return {
+      message: data.message,
+      provider: data.provider,
+      providerEmail: data.provider_email,
+    };
+  }
+
+  /**
+   * @override
+   */
+  async linkAppleNativeAccount({ authorizationCode, nonce, identityToken }) {
+    const data = await apiRequest('/api/v1/auth/apple/native/link', {
+      method: 'POST',
+      body: JSON.stringify(
+        cuerpoNativoDeApple({ authorizationCode, nonce, identityToken }),
+      ),
+    });
+    return {
+      message: data.message,
+      provider: data.provider,
+      providerEmail: data.provider_email,
+    };
+  }
+
+  /**
+   * @override
+   */
+  async unlinkAppleAccount() {
+    const data = await apiRequest('/api/v1/auth/apple/unlink', {
+      method: 'DELETE',
+    });
+    return { message: data.message, provider: data.provider };
   }
 
   /**

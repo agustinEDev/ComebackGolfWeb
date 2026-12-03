@@ -1,9 +1,10 @@
 import { AL_PASAR } from '../components/ui/clasesDeComportamiento';
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useAuth } from '../hooks/useAuth';
+import { useLogout } from '../hooks/useLogout';
 import {
   updateUserProfileUseCase,
   updateManualHandicapUseCase,
@@ -13,13 +14,19 @@ import {
 import customToast from '../utils/toast';
 import CountryAutocomplete from '../components/ui/CountryAutocomplete';
 import AceptacionDeTerminos from '../components/auth/AceptacionDeTerminos';
-import { anotaLaSesion } from '../services/sesionCompartida';
+import {
+  anotaLaSesion,
+  corrigeElNombreEnLaSesion,
+} from '../services/sesionCompartida';
 import { debeAceptarLosTerminos } from '../domain/services/aceptacionDeTerminos';
 import CampoDeHandicap from '../components/ui/CampoDeHandicap';
 import { olvidaLaMarcaDeTerminos } from '../utils/terminosPendientes';
 import { mensajeDelError } from '../utils/mensajeDelError';
 import { registraElFallo } from '../utils/registraElFallo';
 import { Gender } from '../domain/value_objects/Gender';
+import { validateName } from '../utils/validation';
+import { rutaDeVuelta } from '../utils/auth';
+import { faltaElNombre as faltaElNombreDeLaCuenta } from '../domain/services/nombreDeLaCuenta';
 import {
   BOTON_PRINCIPAL,
   TARJETA_DE_ACCESO,
@@ -28,13 +35,45 @@ import {
 const CompleteProfile = () => {
   const { t } = useTranslation('auth');
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, refetch: refetchUser } = useAuth();
+  const { logout } = useLogout();
 
   const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
     countryCode: '',
     gender: '',
     handicap: '',
   });
+  const [nameErrors, setNameErrors] = useState({});
+
+  // Lo que ya tenga la cuenta, en los campos (Apple pudo dar solo uno de los
+  // dos): una vez por cuenta, en cuanto llega la sesión, sin pisar lo escrito.
+  // Al pintar y no en un efecto: es como React pide ajustar un estado a otro
+  const [rellenadoPara, setRellenadoPara] = useState(null);
+  if (user?.id != null && rellenadoPara !== user.id) {
+    setRellenadoPara(user.id);
+    setFormData((prev) => ({
+      ...prev,
+      firstName: prev.firstName || (user.first_name ?? '').trim(),
+      lastName: prev.lastName || (user.last_name ?? '').trim(),
+    }));
+  }
+
+  // Apple solo da el nombre la primera vez, y a veces ni eso (ADR-016): sin él,
+  // aquí se pide antes que nada, y es obligatorio. Lo dice la vuelta de Apple
+  // (`faltaElNombre`) o la propia cuenta, que lo recuerda al recargar
+  const vieneDeApple = location.state?.faltaElNombre === true;
+  const faltaElNombre = vieneDeApple || faltaElNombreDeLaCuenta(user);
+  // Tras entrar con Apple la sesión aún se está confirmando: sin la cuenta no se
+  // puede guardar el nombre, y sin guardarlo no se sale de aquí
+  const esperandoLaSesion = faltaElNombre && !user;
+  // A dónde seguir al acabar: la página de la que venía (la guardia de la cuenta
+  // sin nombre, o la vuelta de Apple), o el panel
+  const destino = location.state?.from
+    ? rutaDeVuelta(location.state.from)
+    : '/dashboard';
   const [countries, setCountries] = useState([]);
   const [isLoadingCountries, setIsLoadingCountries] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -69,6 +108,65 @@ const CompleteProfile = () => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
+
+  /**
+   * El nombre y los apellidos, con las mismas reglas que el registro. Sin nombre
+   * que pedir, vale siempre.
+   * @returns {boolean}
+   */
+  const exigirElNombre = () => {
+    if (!faltaElNombre) return true;
+    const errores = {};
+    for (const [campo, etiqueta] of [
+      ['firstName', 'First name'],
+      ['lastName', 'Last name'],
+    ]) {
+      const resultado = validateName(formData[campo], etiqueta);
+      if (!resultado.isValid)
+        errores[campo] = t(resultado.messageKey, resultado.messageOptions);
+    }
+    setNameErrors(errores);
+    return Object.keys(errores).length === 0;
+  };
+
+  const cambiaElNombre = (e) => {
+    handleChange(e);
+    setNameErrors((prev) => ({ ...prev, [e.target.name]: '' }));
+  };
+
+  /**
+   * Ya guardado el nombre, la sesión compartida lo sabe aunque recargarla falle:
+   * si no, la guardia de la cuenta sin nombre devolvería aquí con la sesión vieja.
+   */
+  const apuntaElNombre = (guardado, delServidor) => {
+    if (!faltaElNombre || !user) return;
+    // Lo que devolvió el servidor, si es su registro (el DTO): es la sesión
+    // confirmada. Si no (la entidad, u otra cosa), solo el nombre en memoria,
+    // sin copia del dispositivo ni marcas ni un `display_name` inventado
+    if (delServidor && Object.hasOwn(delServidor, 'first_name')) {
+      anotaLaSesion(delServidor);
+      return;
+    }
+    corrigeElNombreEnLaSesion(guardado);
+  };
+
+  /** Recarga la sesión; si falla, lo guardado ya está y se sigue igual. */
+  const recargaLaSesion = async () => {
+    try {
+      await refetchUser();
+    } catch (error) {
+      console.warn('[CompleteProfile] Session refresh failed:', error);
+    }
+  };
+
+  /** El nombre que se guarda, si había que pedirlo. */
+  const nombreQueGuardar = () =>
+    faltaElNombre
+      ? {
+          firstName: formData.firstName.trim(),
+          lastName: formData.lastName.trim(),
+        }
+      : {};
 
   const handleAcceptTermsChange = (marcada) => {
     setAcceptedTerms(marcada);
@@ -113,7 +211,9 @@ const CompleteProfile = () => {
   const handleSave = async (e) => {
     e.preventDefault();
 
-    if (!exigirTerminos()) return;
+    if (esperandoLaSesion) return;
+    const nombreValido = exigirElNombre();
+    if (!exigirTerminos() || !nombreValido) return;
     if (!user) return;
 
     setIsSaving(true);
@@ -122,7 +222,7 @@ const CompleteProfile = () => {
       return;
     }
     try {
-      const updateData = {};
+      const updateData = nombreQueGuardar();
 
       if (formData.countryCode) {
         updateData.countryCode = formData.countryCode;
@@ -133,7 +233,11 @@ const CompleteProfile = () => {
 
       // Update profile if there are changes
       if (Object.keys(updateData).length > 0) {
-        await updateUserProfileUseCase.execute(user.id, updateData);
+        const delServidor = await updateUserProfileUseCase.execute(
+          user.id,
+          updateData,
+        );
+        apuntaElNombre(updateData, delServidor);
       }
 
       // Update handicap if provided
@@ -144,9 +248,9 @@ const CompleteProfile = () => {
         });
       }
 
-      await refetchUser();
+      await recargaLaSesion();
       customToast.success(t('google.completeProfile.success'));
-      navigate('/dashboard', { replace: true });
+      navigate(destino, { replace: true });
     } catch (error) {
       registraElFallo(
         'CompleteProfile.error-completing-profile',
@@ -160,15 +264,38 @@ const CompleteProfile = () => {
   };
 
   const handleSkip = async () => {
-    if (!exigirTerminos()) return;
+    if (esperandoLaSesion) return;
+    // Lo demás se puede dejar para luego; el nombre, no
+    const nombreValido = exigirElNombre();
+    if (!exigirTerminos() || !nombreValido) return;
 
     setIsSaving(true);
     if (!(await aceptaLosTerminos())) {
       setIsSaving(false);
       return;
     }
+    if (faltaElNombre) {
+      try {
+        const nombre = nombreQueGuardar();
+        const delServidor = await updateUserProfileUseCase.execute(
+          user.id,
+          nombre,
+        );
+        apuntaElNombre(nombre, delServidor);
+      } catch (error) {
+        registraElFallo(
+          'CompleteProfile.error-saving-name',
+          'Error saving name:',
+          error,
+        );
+        customToast.error(mensajeDelError(error, t('google.genericError')));
+        setIsSaving(false);
+        return;
+      }
+    }
+    if (faltaElNombre) await recargaLaSesion();
     // La sesión ya está sembrada con la aceptación: se entra sin más consultas
-    navigate('/dashboard', { replace: true });
+    navigate(destino, { replace: true });
   };
 
   return (
@@ -208,6 +335,88 @@ const CompleteProfile = () => {
 
           {/* Form */}
           <form onSubmit={handleSave} className="space-y-5">
+            {/* El nombre, solo si falta (Apple no lo dio): primero y obligatorio */}
+            {faltaElNombre && (
+              <fieldset className="space-y-3">
+                <legend className="text-base font-semibold text-tinta">
+                  {t('google.completeProfile.nameTitle')}
+                </legend>
+                <p className="text-xs text-gray-500">
+                  {t(
+                    vieneDeApple
+                      ? 'google.completeProfile.nameHint'
+                      : 'google.completeProfile.nameHintNeutral',
+                  )}
+                </p>
+                <div>
+                  <label
+                    htmlFor="firstName"
+                    className="block text-sm font-semibold text-gray-700 mb-2"
+                  >
+                    {t('register.firstNameLabel')}
+                  </label>
+                  <input
+                    id="firstName"
+                    name="firstName"
+                    type="text"
+                    autoComplete="given-name"
+                    maxLength={100}
+                    placeholder={t('register.firstNamePlaceholder')}
+                    value={formData.firstName}
+                    onChange={cambiaElNombre}
+                    aria-invalid={nameErrors.firstName ? 'true' : 'false'}
+                    aria-describedby={
+                      nameErrors.firstName ? 'firstName-error' : undefined
+                    }
+                    disabled={isSaving}
+                    className="w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-gray-900 placeholder:text-tinta-suave"
+                  />
+                  {nameErrors.firstName && (
+                    <p
+                      id="firstName-error"
+                      role="alert"
+                      className="text-red-600 text-xs mt-2"
+                    >
+                      {nameErrors.firstName}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label
+                    htmlFor="lastName"
+                    className="block text-sm font-semibold text-gray-700 mb-2"
+                  >
+                    {t('register.lastNameLabel')}
+                  </label>
+                  <input
+                    id="lastName"
+                    name="lastName"
+                    type="text"
+                    autoComplete="family-name"
+                    maxLength={100}
+                    placeholder={t('register.lastNamePlaceholder')}
+                    value={formData.lastName}
+                    onChange={cambiaElNombre}
+                    aria-invalid={nameErrors.lastName ? 'true' : 'false'}
+                    aria-describedby={
+                      nameErrors.lastName ? 'lastName-error' : undefined
+                    }
+                    disabled={isSaving}
+                    className="w-full px-4 py-3 rounded-lg border-2 border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-gray-900 placeholder:text-tinta-suave"
+                  />
+                  {nameErrors.lastName && (
+                    <p
+                      id="lastName-error"
+                      role="alert"
+                      className="text-red-600 text-xs mt-2"
+                    >
+                      {nameErrors.lastName}
+                    </p>
+                  )}
+                </div>
+              </fieldset>
+            )}
+
             {/* Country */}
             <div>
               {/* Evento sintético para no saltarse handleChange, que es quien
@@ -321,7 +530,7 @@ const CompleteProfile = () => {
             {/* Save Button */}
             <motion.button
               type="submit"
-              disabled={isSaving}
+              disabled={isSaving || esperandoLaSesion}
               whileHover={{ scale: isSaving ? 1 : 1.02 }}
               whileTap={{ scale: isSaving ? 1 : 0.98 }}
               className={BOTON_PRINCIPAL}
@@ -335,11 +544,39 @@ const CompleteProfile = () => {
             <button
               type="button"
               onClick={handleSkip}
-              disabled={isSaving}
+              disabled={isSaving || esperandoLaSesion}
               className={`w-full py-3 rounded-lg font-semibold text-gray-600 disabled:opacity-50 ${AL_PASAR}`}
             >
               {t('google.completeProfile.skipButton')}
             </button>
+
+            {/* Sin nombre no se sigue, pero sí se puede salir: cerrar la sesión
+                o eliminar la cuenta (decisión de Agustín, 3 dic 2026). La de
+                eliminar es pública: ninguna guardia la cierra */}
+            {faltaElNombre && (
+              <div className="pt-2 border-t border-linea space-y-1">
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  disabled={isSaving}
+                  className={`w-full py-3 rounded-lg font-semibold text-gray-600 disabled:opacity-50 ${AL_PASAR}`}
+                >
+                  {t('acceptTermsPage.logout')}
+                </button>
+                {/* Mientras se guarda, no: se iría a mitad del guardado */}
+                <Link
+                  to="/delete-account"
+                  aria-disabled={isSaving || undefined}
+                  tabIndex={isSaving ? -1 : undefined}
+                  onClick={(e) => {
+                    if (isSaving) e.preventDefault();
+                  }}
+                  className={`block w-full py-2 text-center text-sm text-tinta-suave underline underline-offset-4 ${isSaving ? 'opacity-50 pointer-events-none cursor-not-allowed' : ''}`}
+                >
+                  {t('google.completeProfile.deleteAccount')}
+                </Link>
+              </div>
+            )}
           </form>
         </div>
       </motion.div>

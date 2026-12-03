@@ -21,6 +21,7 @@ import ContrasenaParaGoogleModal from './ContrasenaParaGoogleModal';
  *   M8 al escribir otra vez, el error se borra
  *   M9 cerrada desde fuera mientras comprueba, al reabrirla está limpia
  *   M10 la respuesta de una comprobación anterior al cierre desde fuera no la toca
+ *   M11 de Apple (ADR-016): su explicación, al vincular y al desvincular
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -350,5 +351,26 @@ describe('ContrasenaParaGoogleModal · para desvincular', () => {
     expect(
       screen.getByText('edit.linkedAccounts.wrongPassword'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('ContrasenaParaGoogleModal · Apple (ADR-016)', () => {
+  it.each([
+    ['vincular', 'edit.linkedAccounts.passwordExplanationApple'],
+    ['desvincular', 'edit.linkedAccounts.unlinkPasswordExplanationApple'],
+  ])('M11 %s: la explicación de Apple', (para, texto) => {
+    render(
+      <ContrasenaParaGoogleModal
+        isOpen
+        onClose={vi.fn()}
+        alConfirmar={vi.fn()}
+        para={para}
+        proveedor="apple"
+      />,
+    );
+    expect(screen.getByText(texto)).toBeInTheDocument();
+    expect(
+      screen.queryByText('edit.linkedAccounts.passwordExplanation'),
+    ).not.toBeInTheDocument();
   });
 });

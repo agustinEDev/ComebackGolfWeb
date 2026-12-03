@@ -1,4 +1,5 @@
 import { AL_PASAR } from './clasesDeComportamiento';
+import { TAMANO_DEL_BOTON_DE_PROVEEDOR } from './clasesDeBotonDeProveedor';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -53,7 +54,7 @@ const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
       disabled={disabled || yendoAGoogle}
       whileHover={{ scale: disabled || yendoAGoogle ? 1 : 1.02 }}
       whileTap={{ scale: disabled || yendoAGoogle ? 1 : 0.98 }}
-      className={`w-full flex items-center justify-center gap-2 py-3 px-3 whitespace-nowrap rounded-none bg-fondo text-tinta font-semibold text-sm transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${AL_PASAR}`}
+      className={`${TAMANO_DEL_BOTON_DE_PROVEEDOR} bg-fondo text-tinta transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${AL_PASAR}`}
     >
       {/* Google logo SVG - official 4 colors */}
       <svg

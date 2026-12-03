@@ -225,6 +225,34 @@ describe('la vuelta de Google con su cuenta (FE #1064, R7)', () => {
     expect(recogeLaVueltaDeGoogleConSuCuenta()).toBeNull();
   });
 
+  // Mirar no gasta (la hoja nativa de Apple, revisión de seguridad M-1): se
+  // recoge solo si entrar sale bien; si falla, el reintento la tiene
+  it('mirarla no la gasta; recogerla, sí', async () => {
+    const {
+      guardaLaVueltaDeGoogle,
+      miraLaVueltaDeGoogleConSuCuenta,
+      recogeLaVueltaDeGoogleConSuCuenta,
+    } = await import('./googleOAuth');
+
+    guardaLaVueltaDeGoogle({
+      pathname: '/confirm-email-change',
+      search: '?token=abc',
+      cuenta: 'u-1',
+    });
+    const esperada = { ruta: '/confirm-email-change?token=abc', cuenta: 'u-1' };
+
+    expect(miraLaVueltaDeGoogleConSuCuenta()).toEqual(esperada);
+    expect(miraLaVueltaDeGoogleConSuCuenta()).toEqual(esperada);
+    expect(recogeLaVueltaDeGoogleConSuCuenta()).toEqual(esperada);
+    expect(miraLaVueltaDeGoogleConSuCuenta()).toBeNull();
+  });
+
+  it('mirar una vuelta que no vale da null', async () => {
+    const { miraLaVueltaDeGoogleConSuCuenta } = await import('./googleOAuth');
+    sessionStorage.setItem('google_oauth_vuelta', '/admin');
+    expect(miraLaVueltaDeGoogleConSuCuenta()).toBeNull();
+  });
+
   it('sin cuenta apuntada, la vuelta sin cuenta (vale para cualquiera)', async () => {
     const { guardaLaVueltaDeGoogle, recogeLaVueltaDeGoogleConSuCuenta } =
       await import('./googleOAuth');

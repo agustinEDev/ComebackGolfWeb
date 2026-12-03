@@ -1,4 +1,5 @@
 import { esRutaDesconocida } from './rutasDeLaAplicacion';
+import { VUELTA_DE_APPLE, VUELTA_DE_APPLE_EN_LA_APP } from './rutasDeApple';
 
 /**
  * Las rutas que se pueden ver sin sesion.
@@ -28,6 +29,8 @@ const RUTAS_PUBLICAS = [
   '/delete-account',
   '/auth/google/callback',
   '/auth/google/app-callback',
+  VUELTA_DE_APPLE,
+  VUELTA_DE_APPLE_EN_LA_APP,
 ];
 
 /** La clasificacion compartida de una competicion. */

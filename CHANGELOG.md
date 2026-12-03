@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.100.0] - 2026-12-03
+
+Sign in with Apple (ADR-016). **Ships together with API 2.86.0, the API first**: that API asks every
+account to confirm before linking or unlinking Google or Apple, and this web brings the emailed code
+for accounts without a password. The Apple button stays hidden until `VITE_APPLE_SERVICES_ID` is set
+(it is saved in both Static Sites).
+
+### Added
+
+- **Sign in with Apple.** The button sits above Google on sign-in, sign-up and the app start screen,
+  the same size, black on the light theme and white on the dark one. On the web, the PWA and the
+  Android app it goes to Apple and back through the API (`/auth/apple/callback`, or
+  `/auth/apple/app-callback` inside the Android app); the ticket and state leave the address bar
+  first, and a state that isn't ours never reaches the API. Inside the iOS app it uses the native
+  sheet (`EntrarConApple`) and sends its identity token too; without that plugin there is no Apple
+  button there.
+- **Apple in the profile**, above Google, to link and unlink it.
+- **The emailed code for accounts without a password.** Linking or unlinking Google or Apple asks
+  every account to confirm it is you: with the password, or without one with a 6-digit code sent to
+  the account's email (send, resend after 60 s, remembered for 10 minutes; a code already spent asks
+  for another; a confirmation stays valid for 5 minutes if the next step fails before reaching the
+  API).
+- **Your name, when Apple doesn't give it.** «Completa tu perfil» asks for first and last name, keeps
+  what the account already has, and is not skipped from any other screen; it offers «Cerrar sesión»
+  and «Eliminar mi cuenta» as a way out.
+
+### Changed
+
+- **Google can be unlinked without a password** when Apple is linked (the rule now is that another
+  way in remains).
+- **Privacy and Cookies** name Apple as a sign-in provider, what it gives us (the name only the first
+  time, the email or Apple's relay address, its identifier), the encrypted token kept only to revoke
+  access and for how long if Apple doesn't confirm, and that an Apple-only account is deleted when
+  its Apple account is.
+- **Texts no longer ask accounts without a password for a password**; an Apple relay address that
+  isn't forwarding points to turning forwarding back on or to hola@comebackgolf.com.
+
+### Fixed
+
+- **Google's return explains a second Google account** on an account that already has one
+  (`GOOGLE_ACCOUNT_LINKED_TO_ANOTHER_GOOGLE`), with a button to sign in with email.
+- **Both sign-in return pages end in an error screen** on any failure instead of an endless loader.
+- **The identity token and the emailed codes never reach Sentry** with a failed request.
+
 ## [2.99.3] - 2026-12-02
 
 ### Added

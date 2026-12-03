@@ -53,6 +53,26 @@ setting it. The CSP must allow the Sentry ingest host in `connect-src` (see
 **The variable changed but the behaviour did not.** It is read at build time: deploy again. Returning users
 may keep the previous version until the service worker updates.
 
+## Sign in with Apple
+
+| Variable | Production value | If not set |
+|---|---|---|
+| `VITE_APPLE_SERVICES_ID` | `com.comebackgolf.signin` (the Services ID of the Apple portal) | No Apple button anywhere |
+
+Set it in **both** Static Sites and deploy. Each site sends Apple back to its own API
+(`VITE_API_BASE_URL` + `/api/v1/auth/apple/callback`, and `/apple/app-callback` for the Android app), so both
+API hosts have to be Return URLs of that Services ID, and the API needs its `APPLE_*` variables (API ADR-060):
+without them every Apple route answers 404 and the button fails with a generic error. See ADR-016.
+
+Inside the iOS app the button needs only the native plugin, not this variable (the sheet uses the bundle id).
+
+**Apple's Private Email Relay.** People who hide their email get an `@privaterelay.appleid.com` address, and
+Apple only forwards mail from registered senders. Registered on 2 Dec 2026 (Apple Developer → Certificates,
+Identifiers & Profiles → Services → Sign in with Apple for Email Communication): the domains
+`comebackgolf.com` and `send.comebackgolf.com`, and the addresses `noreply@comebackgolf.com` and
+`hola@comebackgolf.com`. Brevo's own sending domains are **not** registered, so the emails Brevo sends as the
+last fallback may not reach relay addresses. A new sending domain or address has to be added there too.
+
 ## Files for the store apps (`/.well-known/`)
 
 `public/.well-known/` holds two files that the store apps depend on, guarded by

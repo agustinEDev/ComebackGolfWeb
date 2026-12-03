@@ -12,14 +12,49 @@ import {
   updateRfegHandicapUseCase,
   fetchCountriesUseCase,
   unlinkGoogleAccountUseCase,
+  unlinkAppleAccountUseCase,
+  linkAppleAccountUseCase,
   reauthenticateUseCase,
+  requestReauthenticationCodeUseCase,
 } from '../composition';
+import { getApiBaseUrl } from '../composition/http';
 import { buildGoogleOAuthUrl } from '../utils/googleOAuth';
+import {
+  comoEntrarConApple,
+  construyeLaIdaAApple,
+  entraConAppleNativo,
+  esCancelacionDeApple,
+} from '../utils/appleSignIn';
+import { claveDelErrorDeApple } from '../utils/erroresDeApple';
+import {
+  CON_CONTRASENA,
+  SIN_CONTRASENA,
+  claveDelErrorAlConfirmar,
+  claveDelErrorAlPedirElCodigo,
+} from '../utils/erroresDeConfirmarQueEresTu';
+import {
+  apuntaElCodigoPedido,
+  haceCuantoSePidioElCodigo,
+  olvidaElCodigoPedido,
+} from '../utils/codigoDeConfirmacionPedido';
 import { useVueltaSinEntrar } from './useVueltaSinEntrar';
 
 import { useAuth } from './useAuth';
 import { mensajeDelError } from '../utils/mensajeDelError';
 import { registraElFallo } from '../utils/registraElFallo';
+
+// La API dice que el código pedido ya no sirve: mal, caducado o anulado, o la
+// cuenta tiene contraseña (ADR-061)
+const CODIGO_QUE_YA_NO_SIRVE = new Set([
+  'INVALID_REAUTHENTICATION_CODE',
+  'ACCOUNT_HAS_PASSWORD',
+]);
+
+// Hasta cuándo se cuenta con la marca de un código aceptado: lo que dice la API
+// (5 minutos si no lo dice), con un margen para no contar con una a punto de caducar
+const MARGEN_DE_LA_MARCA_MS = 15_000;
+const caducidadDeLaMarca = (segundos) =>
+  Date.now() + (Number(segundos) || 300) * 1000 - MARGEN_DE_LA_MARCA_MS;
 
 // 409 Conflict: el alias pedido ya lo tiene otra persona (BE #239)
 const CONFLICTO = 409;
@@ -34,6 +69,7 @@ export const useEditProfile = () => {
   const [isUpdatingRFEG, setIsUpdatingRFEG] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isUnlinkingGoogle, setIsUnlinkingGoogle] = useState(false);
+  const [isUnlinkingApple, setIsUnlinkingApple] = useState(false);
 
   const [countries, setCountries] = useState([]);
   const [isLoadingCountries, setIsLoadingCountries] = useState(true);
@@ -330,22 +366,100 @@ export const useEditProfile = () => {
 
   // Google OAuth - derived state (user comes from useAuth raw API response, always snake_case)
   const isGoogleLinked = user?.auth_providers?.includes('google') || false;
+  const isAppleLinked = user?.auth_providers?.includes('apple') || false;
   const hasPassword = user?.has_password ?? true;
+  // Cómo se vincula Apple aquí (ADR-016): por la web, por la hoja nativa de la
+  // app de iOS, o no se puede (sin configurar, o iOS sin el plugin)
+  const modoDeApple = comoEntrarConApple();
+  // Apple o Google se pueden quitar si queda otra forma de entrar: la contraseña u
+  // el otro proveedor (APPLE_ONLY_SIGN_IN_METHOD en la API; Google, desde ADR-061)
+  const canUnlinkApple = hasPassword || isGoogleLinked;
+  const canUnlinkGoogle = hasPassword || isAppleLinked;
 
-  // Vincular Google pide la contraseña actual a quien la tiene (BE #753): con
-  // solo la sesión, una robada podía añadir un Google que sobrevive al restablecimiento
+  // Con qué se confirma que es el dueño: la contraseña o, sin ella, el código del
+  // correo (ADR-061). Si la API dice otra cosa que la copia del usuario
+  // (`ACCOUNT_HAS_PASSWORD`, `ACCOUNT_WITHOUT_PASSWORD`), manda la API
+  const [confirmaCon, setConfirmaCon] = useState(null);
+  // Cuando llega el usuario de verdad (cambia `has_password`), manda él otra vez
+  const [contrasenaAntes, setContrasenaAntes] = useState(hasPassword);
+  if (contrasenaAntes !== hasPassword) {
+    setContrasenaAntes(hasPassword);
+    setConfirmaCon(null);
+  }
+  const confirmaConCodigo = confirmaCon
+    ? confirmaCon === 'codigo'
+    : !hasPassword;
+
+  // Vincular y desvincular piden confirmar que es el dueño a TODA cuenta (BE #753,
+  // ADR-061): con solo la sesión, una robada podía añadir un Google (o un Apple)
+  // que sobrevive al restablecimiento, o quitar el del dueño. La misma ventana
+  // para los dos proveedores (ADR-016) y para la contraseña o el código; los
+  // nombres con «Google» se quedan por no mover lo que ya usaban sus pruebas
   const [isGooglePasswordOpen, setIsGooglePasswordOpen] = useState(false);
-  // Para qué se abrió la ventana: desvincular también pide la contraseña (tabla D, 8 nov
-  // 2026); el estado es para pintarla
+  // Para qué se abrió la ventana, vincular o desvincular (las dos piden confirmar que
+  // es el dueño: tabla D, 8 nov 2026; ADR-061); el estado es para pintarla
   const [accionDeGoogle, setAccionDeGoogle] = useState('vincular');
+  const [proveedorDeLaVentana, setProveedorDeLaVentana] = useState('google');
+  // Si hay un código pedido que sigue valiendo, hace cuánto (se mira al abrir)
+  const [codigoPedidoHaceMs, setCodigoPedidoHaceMs] = useState(null);
+
+  // La marca de 5 minutos que dejó un código aceptado (ADR-061). El código ya no
+  // vuelve a valer, pero la marca sí, hasta que una llamada de vincular o
+  // desvincular llega a la API: si lo de antes falla (sin configuración de
+  // Google, la ida a Apple, la hoja nativa), se puede reintentar sin otro código.
+  const marcaDelCodigo = useRef(null);
+  // Cada cambio de la marca (una nueva, una gastada, una olvidada) sube la versión:
+  // una llamada solo devuelve la suya si nadie la ha cambiado después
+  const versionDeLaMarca = useRef(0);
+  const ponLaMarca = (valor) => {
+    marcaDelCodigo.current = valor;
+    versionDeLaMarca.current += 1;
+  };
+  const marcaVigente = () =>
+    marcaDelCodigo.current !== null && Date.now() < marcaDelCodigo.current;
+  // Si lo de después de confirmar llegó a llamar a la API (y gastó la marca)
+  const llamoALaApi = useRef(false);
+  /**
+   * Gasta la marca al llamar a la API; devuelve lo que hace falta para devolverla.
+   * @returns {{marca: number|null, version: number}}
+   */
+  const gastaLaMarca = () => {
+    const antes = marcaDelCodigo.current;
+    llamoALaApi.current = true;
+    ponLaMarca(null);
+    return { marca: antes, version: versionDeLaMarca.current };
+  };
+  // Un 429 del limitador o la falta de conexión no llegan a gastarla en el
+  // servidor: se devuelve la de esa llamada, y se reintenta sin otro código. Solo
+  // si ninguna otra la ha puesto o gastado después
+  const conservaLaMarcaSi = (error, gasto) => {
+    if (error?.status !== 429 && error?.sinConexion !== true) return;
+    if (!gasto || versionDeLaMarca.current !== gasto.version) return;
+    llamoALaApi.current = false;
+    ponLaMarca(gasto.marca);
+  };
+  const [yaConfirmado, setYaConfirmado] = useState(false);
   // La ventana de AHORA: cada apertura y cada cierre cambian `id`. Una comprobación solo
   // actúa si al acabar sigue siendo la de su ventana, abierta, y hace aquello para lo que
   // empezó: una de «Vincular» cancelada no desvincula si luego se abre «Desvincular», ni
-  // al revés (code-review)
-  const ventana = useRef({ id: 0, abierta: false, para: 'vincular' });
-  const abreLaVentanaPara = (para) => {
-    ventana.current = { id: ventana.current.id + 1, abierta: true, para };
+  // al revés (code-review); ni la de un proveedor actúa sobre el otro
+  const ventana = useRef({
+    id: 0,
+    abierta: false,
+    para: 'vincular',
+    proveedor: 'google',
+  });
+  const abreLaVentanaPara = (para, proveedor = 'google') => {
+    ventana.current = {
+      id: ventana.current.id + 1,
+      abierta: true,
+      para,
+      proveedor,
+    };
     setAccionDeGoogle(para);
+    setProveedorDeLaVentana(proveedor);
+    setCodigoPedidoHaceMs(haceCuantoSePidioElCodigo(user?.id));
+    setYaConfirmado(marcaVigente());
     setIsGooglePasswordOpen(true);
   };
 
@@ -367,19 +481,92 @@ export const useEditProfile = () => {
   };
 
   const handleLinkGoogle = () => {
-    if (hasPassword) {
-      abreLaVentanaPara('vincular');
-      return;
-    }
-    vaAGoogle().catch((error) => {
-      // Sin la configuración de Google (o sin `crypto.subtle`) no hay a dónde ir
+    abreLaVentanaPara('vincular');
+  };
+
+  // Apple: por la web se sale de la página, como Google; por la hoja nativa de
+  // iOS la página se queda y se vincula aquí mismo. Una sola ida a la vez
+  const yendoAApple = useRef(false);
+  const [isGoingToApple, setIsGoingToApple] = useState(false);
+
+  /**
+   * Vincula Apple con la hoja nativa de la app de iOS.
+   * @returns {Promise<string|null>} La clave (espacio `auth`) del fallo que enseñar, o null
+   *   (vinculado, o la persona cerró la hoja)
+   */
+  const vinculaConLaHojaDeApple = async () => {
+    let credencial;
+    try {
+      credencial = await entraConAppleNativo();
+    } catch (error) {
+      if (esCancelacionDeApple(error)) return null;
       registraElFallo(
-        'useEditProfile.google-oauth-url-error',
-        'Google OAuth URL error:',
+        'useEditProfile.apple-native-sheet-error',
+        'Apple native sheet error:',
         error,
       );
-      customToast.error(t('auth:google.genericError'));
-    });
+      return 'apple.linkError';
+    }
+    let gasto;
+    try {
+      gasto = gastaLaMarca();
+      await linkAppleAccountUseCase.execute(credencial);
+    } catch (error) {
+      conservaLaMarcaSi(error, gasto);
+      registraElFallo(
+        'useEditProfile.apple-native-link-error',
+        'Apple native link error:',
+        error,
+      );
+      return claveDelErrorDeApple(error, 'link');
+    }
+    try {
+      await refetchUser();
+    } catch (error) {
+      console.warn(
+        '[useEditProfile] Session refresh after linking Apple failed:',
+        error,
+      );
+    }
+    customToast.success(t('auth:apple.linkSuccess'));
+    return null;
+  };
+
+  /**
+   * Va a vincular Apple. Por la web la página se va; por la hoja nativa, al acabar
+   * se avisa con un toast.
+   * @returns {Promise<string|null>} La clave (espacio `auth`) del fallo de la hoja nativa
+   */
+  const vaAApple = async () => {
+    if (yendoAApple.current) return null;
+    yendoAApple.current = true;
+    setIsGoingToApple(true);
+    const termina = () => {
+      yendoAApple.current = false;
+      setIsGoingToApple(false);
+    };
+    if (modoDeApple === 'nativo') {
+      try {
+        return await vinculaConLaHojaDeApple();
+      } finally {
+        termina();
+      }
+    }
+    try {
+      globalThis.location.href = await construyeLaIdaAApple(
+        'link',
+        getApiBaseUrl(),
+      );
+    } catch (error) {
+      termina();
+      throw error;
+    }
+    return null;
+  };
+
+  const handleLinkApple = () => {
+    if (!modoDeApple) return;
+    abreLaVentanaPara('vincular', 'apple');
   };
 
   const cierraContrasenaParaGoogle = () => {
@@ -399,28 +586,61 @@ export const useEditProfile = () => {
   useVueltaSinEntrar(isGoingToGoogle, () => {
     yendoAGoogle.current = false;
     setIsGoingToGoogle(false);
-    if (ventana.current.abierta && ventana.current.para === 'vincular')
+    // Solo la ventana de Google: la de Apple no es de esta ida
+    if (
+      ventana.current.abierta &&
+      ventana.current.para === 'vincular' &&
+      ventana.current.proveedor === 'google'
+    )
+      cierraContrasenaParaGoogle();
+  });
+  // Lo mismo con Apple por la web dentro de la app de Android. La hoja nativa no
+  // sale de la página: ella misma acaba la ida
+  useVueltaSinEntrar(isGoingToApple && modoDeApple === 'web', () => {
+    yendoAApple.current = false;
+    setIsGoingToApple(false);
+    if (
+      ventana.current.abierta &&
+      ventana.current.para === 'vincular' &&
+      ventana.current.proveedor === 'apple'
+    )
       cierraContrasenaParaGoogle();
   });
 
   /**
-   * Desvincula, ya con la contraseña confirmada (D6, D9).
+   * Desvincula, ya confirmado que es el dueño (D6, D9; ADR-061).
+   * @param {'google'|'apple'} proveedor
    * @returns {Promise<string|null>} La clave del error que enseñar en la ventana, o null
    */
-  const desvincula = async () => {
-    setIsUnlinkingGoogle(true);
+  const desvincula = async (proveedor = 'google') => {
+    const deApple = proveedor === 'apple';
+    const marca = deApple ? setIsUnlinkingApple : setIsUnlinkingGoogle;
+    marca(true);
+    let gasto;
     try {
-      await unlinkGoogleAccountUseCase.execute();
+      gasto = gastaLaMarca();
+      await (
+        deApple ? unlinkAppleAccountUseCase : unlinkGoogleAccountUseCase
+      ).execute();
     } catch (error) {
-      setIsUnlinkingGoogle(false);
-      // La marca caducó o ya se usó: que la confirme otra vez, en la ventana
+      marca(false);
+      conservaLaMarcaSi(error, gasto);
+      // La marca caducó o ya se usó: que la confirme otra vez, en la ventana (con
+      // otro código, si confirma con él: el de antes ya se gastó)
       if (error?.errorCode === 'REAUTHENTICATION_REQUIRED')
-        return 'edit.linkedAccounts.reauthExpired';
+        return confirmaConCodigo
+          ? 'edit.linkedAccounts.reauthExpiredCode'
+          : 'edit.linkedAccounts.reauthExpired';
       registraElFallo(
-        'useEditProfile.error-unlinking-google',
-        'Error unlinking Google:',
+        deApple
+          ? 'useEditProfile.error-unlinking-apple'
+          : 'useEditProfile.error-unlinking-google',
+        deApple ? 'Error unlinking Apple:' : 'Error unlinking Google:',
         error,
       );
+      // Apple: el fallo vuelve a quien llamó, que lo enseña en la ventana de la
+      // contraseña (y esta se queda abierta) o en un toast si no hay ventana
+      if (deApple) return `auth:${claveDelErrorDeApple(error, 'unlink')}`;
       customToast.error(
         mensajeDelError(error, t('edit.linkedAccounts.unlinkError')),
       );
@@ -436,30 +656,139 @@ export const useEditProfile = () => {
         error,
       );
     } finally {
-      setIsUnlinkingGoogle(false);
+      marca(false);
     }
-    customToast.success(t('edit.linkedAccounts.unlinkSuccess'));
+    customToast.success(
+      t(
+        deApple
+          ? 'edit.linkedAccounts.unlinkSuccessApple'
+          : 'edit.linkedAccounts.unlinkSuccess',
+      ),
+    );
     return null;
   };
 
   /**
-   * Comprueba la contraseña y, si vale, se va a Google (con la marca de 5 minutos) o
-   * desvincula, según para qué se abrió la ventana.
+   * La API sabe mejor que la copia del usuario si la cuenta tiene contraseña: si
+   * dice otra cosa, la ventana pasa a pedir lo que toca y se recarga el usuario.
+   */
+  const ajustaElMetodo = (error) => {
+    const metodo = {
+      [CON_CONTRASENA]: 'contrasena',
+      [SIN_CONTRASENA]: 'codigo',
+    }[error?.errorCode];
+    if (!metodo) return;
+    setConfirmaCon(metodo);
+    Promise.resolve()
+      .then(() => refetchUser())
+      .catch((fallo) =>
+        console.warn('[useEditProfile] Session refresh failed:', fallo),
+      );
+  };
+
+  /**
+   * Pide el código del correo para confirmar que es el dueño (ADR-061).
+   * @returns {Promise<string|null>} La clave del error que enseñar, o null si se mandó
+   */
+  const pideElCodigoDeConfirmacion = async () => {
+    try {
+      await requestReauthenticationCodeUseCase.execute();
+      apuntaElCodigoPedido(user?.id);
+      // Una marca usada y ya caducada no vale: sin olvidarla, el código nuevo no
+      // llegaría a la API (se diría «caducada»). Una vigente se queda
+      if (marcaDelCodigo.current !== null && !marcaVigente()) ponLaMarca(null);
+      return null;
+    } catch (error) {
+      ajustaElMetodo(error);
+      const clave = claveDelErrorAlPedirElCodigo(error);
+      // Lo que no es una respuesta conocida, a Sentry (sin el código: no lo hay)
+      if (clave === 'edit.linkedAccounts.codeNotSent')
+        registraElFallo(
+          'useEditProfile.reauth-code-request-failed',
+          'Reauthentication code request failed:',
+          error,
+        );
+      return clave;
+    }
+  };
+
+  /**
+   * Comprueba la contraseña o el código y, si vale, se va a Google o a Apple (con la
+   * marca de 5 minutos) o desvincula, según para qué y para quién se abrió la ventana.
+   * @param {string} secreto La contraseña o, sin ella, el código del correo
+   * @returns {Promise<string|null|{clave: string, codigoGastado: true}>} La clave del
+   *   error que enseñar, o null. Con el código, si la llamada a la API de vincular o
+   *   desvincular falló (y gastó la marca), dice además que hay que pedir otro
+   */
+  const confirmaContrasenaParaGoogle = async (secreto) => {
+    const laVentana = ventana.current;
+    const conCodigo = confirmaConCodigo;
+    if (!conCodigo) {
+      try {
+        await reauthenticateUseCase.execute({ password: secreto });
+      } catch (error) {
+        ajustaElMetodo(error);
+        return claveDelErrorAlConfirmar(error, { conCodigo });
+      }
+      return continuaTrasConfirmar(laVentana);
+    }
+    if (!marcaVigente()) {
+      // Ya se usó un código y su marca caducó: ese código no vuelve a valer
+      if (marcaDelCodigo.current !== null) {
+        ponLaMarca(null);
+        return {
+          clave: 'edit.linkedAccounts.reauthExpiredCode',
+          codigoGastado: true,
+        };
+      }
+      let confirmado;
+      try {
+        confirmado = await reauthenticateUseCase.execute({ code: secreto });
+      } catch (error) {
+        ajustaElMetodo(error);
+        // Un código que no vale (o una cuenta que sí tiene contraseña): lo pedido
+        // ya no sirve para abrir la ventana en su campo
+        if (CODIGO_QUE_YA_NO_SIRVE.has(error?.errorCode))
+          olvidaElCodigoPedido(user?.id);
+        return claveDelErrorAlConfirmar(error, { conCodigo });
+      }
+      // La API ya lo aceptó: ese código no vuelve a valer; su marca, 5 minutos
+      olvidaElCodigoPedido(user?.id);
+      ponLaMarca(caducidadDeLaMarca(confirmado?.expiresIn));
+    }
+    llamoALaApi.current = false;
+    const fallo = await continuaTrasConfirmar(laVentana);
+    if (!fallo) return null;
+    return llamoALaApi.current ? { clave: fallo, codigoGastado: true } : fallo;
+  };
+
+  /**
+   * Lo de después de confirmar: ir a Google o a Apple, o desvincular. Solo si la
+   * ventana para la que se confirmó sigue siendo la de ahora, abierta.
+   * @param {{id: number, para: string, proveedor: string}} laVentana La de cuando se empezó
    * @returns {Promise<string|null>} La clave del error que enseñar, o null
    */
-  const confirmaContrasenaParaGoogle = async (password) => {
-    const { id, para } = ventana.current;
-    try {
-      await reauthenticateUseCase.execute(password);
-    } catch (error) {
-      if (error?.errorCode === 'CURRENT_PASSWORD_INCORRECT')
-        return 'edit.linkedAccounts.wrongPassword';
-      if (error?.errorCode === 'TOO_MANY_SECURITY_CHANGES')
-        return 'toasts.tooManySecurityChanges';
-      return 'edit.linkedAccounts.passwordCheckFailed';
-    }
+  const continuaTrasConfirmar = async ({ id, para, proveedor }) => {
     if (ventana.current.id !== id || !ventana.current.abierta) return null;
-    if (para === 'desvincular') return desvincula();
+    if (para === 'desvincular') return desvincula(proveedor);
+    if (proveedor === 'apple') {
+      let fallo;
+      try {
+        fallo = await vaAApple();
+      } catch (error) {
+        registraElFallo(
+          'useEditProfile.apple-url-error-after-password',
+          'Apple sign-in URL error:',
+          error,
+        );
+        return 'auth:apple.linkError';
+      }
+      if (fallo) return `auth:${fallo}`;
+      // La hoja nativa no se va de la página: vinculado (o cancelado), se cierra
+      if (modoDeApple === 'nativo' && ventana.current.id === id)
+        cierraContrasenaParaGoogle();
+      return null;
+    }
     try {
       await vaAGoogle();
     } catch (error) {
@@ -474,13 +803,18 @@ export const useEditProfile = () => {
     return null;
   };
 
-  // Desvincular pide antes la contraseña, como vincular: con solo una sesión robada se
-  // quitaba el Google del dueño (tabla D, Agustín, 8 nov 2026). El botón solo sale a
-  // quien tiene contraseña
+  // Desvincular pide antes confirmar que es el dueño, como vincular: con solo una
+  // sesión robada se quitaba el Google del dueño (tabla D, Agustín, 8 nov 2026), y
+  // desde ADR-061 también sin contraseña, con el código. Solo si queda otra forma
+  // de entrar: sin ella, el botón ni sale
   const handleUnlinkGoogle = () => {
-    // Sin contraseña no hay nada que confirmar ni se puede desvincular (único método)
-    if (!hasPassword) return;
+    if (!canUnlinkGoogle) return;
     abreLaVentanaPara('desvincular');
+  };
+
+  const handleUnlinkApple = () => {
+    if (!canUnlinkApple) return;
+    abreLaVentanaPara('desvincular', 'apple');
   };
 
   const handleUpdateSecurity = async (e) => {
@@ -643,9 +977,18 @@ export const useEditProfile = () => {
     isRefreshing,
     isUnlinkingGoogle,
     isGoingToGoogle,
+    isUnlinkingApple,
+    isGoingToApple,
     sinConfirmar,
     isGoogleLinked,
-    hasPassword,
+    isAppleLinked,
+    canUnlinkApple,
+    canUnlinkGoogle,
+    modoDeApple,
+    confirmaConCodigo,
+    codigoPedidoHaceMs,
+    yaConfirmado,
+    correoDeLaCuenta: user?.email,
     countries,
     isLoadingCountries,
 
@@ -662,6 +1005,10 @@ export const useEditProfile = () => {
     accionDeGoogle,
     cierraContrasenaParaGoogle,
     confirmaContrasenaParaGoogle,
+    pideElCodigoDeConfirmacion,
     handleUnlinkGoogle,
+    proveedorDeLaVentana,
+    handleLinkApple,
+    handleUnlinkApple,
   };
 };

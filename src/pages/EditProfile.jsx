@@ -15,6 +15,8 @@ import CampoDeHandicap from '../components/ui/CampoDeHandicap';
 import { formatoDeIndice } from '../utils/formatoDeHandicap';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import ContrasenaParaGoogleModal from '../components/profile/ContrasenaParaGoogleModal';
+import LogoDeApple from '../components/ui/LogoDeApple';
+import DesvincularBloqueado from '../components/profile/DesvincularBloqueado';
 import { Gender } from '../domain/value_objects/Gender';
 
 const EditProfile = () => {
@@ -40,7 +42,6 @@ const EditProfile = () => {
     handleUpdateHandicapRFEG,
     handleRefreshUserData,
     isGoogleLinked,
-    hasPassword,
     isUnlinkingGoogle,
     isGoingToGoogle,
     sinConfirmar,
@@ -50,6 +51,20 @@ const EditProfile = () => {
     accionDeGoogle,
     cierraContrasenaParaGoogle,
     confirmaContrasenaParaGoogle,
+    proveedorDeLaVentana,
+    isAppleLinked,
+    canUnlinkApple,
+    canUnlinkGoogle,
+    confirmaConCodigo,
+    codigoPedidoHaceMs,
+    yaConfirmado,
+    correoDeLaCuenta,
+    pideElCodigoDeConfirmacion,
+    modoDeApple,
+    isUnlinkingApple,
+    isGoingToApple,
+    handleLinkApple,
+    handleUnlinkApple,
   } = useEditProfile();
 
   const {
@@ -646,6 +661,64 @@ const EditProfile = () => {
                   {t('edit.linkedAccounts.subtitle')}
                 </p>
 
+                {/* Apple, encima de Google (ADR-016). Sin Apple configurado
+                    aquí (o en la app de iOS sin su plugin) solo sale si ya
+                    está vinculado, para poder quitarlo */}
+                {(modoDeApple || isAppleLinked) && (
+                  <div
+                    data-testid="cuenta-de-apple"
+                    className="mb-3 flex flex-wrap items-center justify-between gap-3 p-4 border border-linea bg-fondo rounded-lg"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <LogoDeApple
+                        className="shrink-0 text-tinta"
+                        tamano={24}
+                      />
+                      <div className="min-w-0 break-words">
+                        <p className="font-semibold text-tinta">
+                          {t('edit.linkedAccounts.apple')}
+                        </p>
+                        <p
+                          className={`text-sm ${isAppleLinked ? 'text-exito' : 'text-tinta-suave'}`}
+                        >
+                          {isAppleLinked
+                            ? t('edit.linkedAccounts.linked')
+                            : t('edit.linkedAccounts.notLinked')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div data-testid="accion-de-apple" className="ml-auto">
+                      {!isAppleLinked ? (
+                        <button
+                          type="button"
+                          onClick={handleLinkApple}
+                          disabled={isGoingToApple}
+                          className="px-4 py-2 bg-contraste text-sobre-contraste text-sm font-semibold rounded-boton transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {t('edit.linkedAccounts.linkApple')}
+                        </button>
+                      ) : canUnlinkApple ? (
+                        <button
+                          type="button"
+                          onClick={handleUnlinkApple}
+                          disabled={isUnlinkingApple}
+                          className="min-h-11 px-4 py-2 border border-error bg-fondo text-error text-sm font-semibold rounded-boton hover:brightness-95 transition-[filter] disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {isUnlinkingApple
+                            ? t('edit.linkedAccounts.unlinking')
+                            : t('edit.linkedAccounts.unlink')}
+                        </button>
+                      ) : (
+                        <DesvincularBloqueado
+                          texto={t('edit.linkedAccounts.unlink')}
+                          motivo={t('edit.linkedAccounts.cannotUnlinkOnly')}
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Si «Vincular Google» no cabe al lado (letra grande de
                     Android, 2 dic 2026: la página se desplazaba de lado), baja
                     a la línea de debajo, a la derecha */}
@@ -703,7 +776,7 @@ const EditProfile = () => {
                       >
                         {t('edit.linkedAccounts.link')}
                       </button>
-                    ) : hasPassword ? (
+                    ) : canUnlinkGoogle ? (
                       <button
                         type="button"
                         onClick={handleUnlinkGoogle}
@@ -715,20 +788,10 @@ const EditProfile = () => {
                           : t('edit.linkedAccounts.unlink')}
                       </button>
                     ) : (
-                      <div className="relative group">
-                        <button
-                          type="button"
-                          disabled
-                          aria-label={t('edit.linkedAccounts.cannotUnlinkOnly')}
-                          title={t('edit.linkedAccounts.cannotUnlinkOnly')}
-                          className="px-4 py-2 border border-linea bg-fondo text-tinta-suave text-sm font-semibold rounded-boton cursor-not-allowed opacity-60"
-                        >
-                          {t('edit.linkedAccounts.unlink')}
-                        </button>
-                        <div className="absolute bottom-full right-0 mb-2 w-64 p-2 bg-contraste text-sobre-contraste text-xs rounded-boton opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity pointer-events-none">
-                          {t('edit.linkedAccounts.cannotUnlinkOnly')}
-                        </div>
-                      </div>
+                      <DesvincularBloqueado
+                        texto={t('edit.linkedAccounts.unlink')}
+                        motivo={t('edit.linkedAccounts.cannotUnlinkOnly')}
+                      />
                     )}
                   </div>
                 </div>
@@ -753,6 +816,12 @@ const EditProfile = () => {
         onClose={cierraContrasenaParaGoogle}
         alConfirmar={confirmaContrasenaParaGoogle}
         para={accionDeGoogle}
+        proveedor={proveedorDeLaVentana}
+        conCodigo={Boolean(confirmaConCodigo)}
+        correo={correoDeLaCuenta}
+        alPedirElCodigo={pideElCodigoDeConfirmacion}
+        codigoPedidoHaceMs={codigoPedidoHaceMs ?? null}
+        yaConfirmado={Boolean(yaConfirmado)}
       />
     </div>
   );

@@ -150,6 +150,7 @@ const MyQuickMatchesPage = lazyWithRetry(
 
 // Google OAuth pages
 const GoogleCallback = lazyWithRetry(() => import('./pages/GoogleCallback'));
+const AppleCallback = lazyWithRetry(() => import('./pages/AppleCallback'));
 const CompleteProfile = lazyWithRetry(() => import('./pages/CompleteProfile'));
 const AcceptTerms = lazyWithRetry(() => import('./pages/AcceptTerms'));
 const ConfirmEmailChange = lazyWithRetry(
@@ -486,6 +487,10 @@ export const rutasDeLaApp = createRoutesFromElements(
       {/* La vuelta de Google de la app de las tiendas: la misma pantalla, en una
           direccion que solo reclama la app (ADR-014) */}
       <Route path="/auth/google/app-callback" element={<GoogleCallback />} />
+      {/* La vuelta de Apple: la API recibe su form_post y vuelve aquí con un
+          ticket; la de la app de Android, en su propia dirección (ADR-016) */}
+      <Route path="/auth/apple/callback" element={<AppleCallback />} />
+      <Route path="/auth/apple/app-callback" element={<AppleCallback />} />
       <Route
         path="/competitions/:id/leaderboard"
         element={<LeaderboardPage />}

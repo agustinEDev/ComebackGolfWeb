@@ -1,8 +1,9 @@
 /**
  * El cuerpo de una petición sin secretos, para lo que sale hacia Sentry: contraseñas,
- * tokens de sesión, los enlaces de un solo uso (verificar, restablecer) y el canje de
- * Google con PKCE (fase 3). Lo usa el procesador de eventos de `sentryScrubbing`, el
- * que corre de verdad en el navegador (main.jsx).
+ * tokens de sesión, los enlaces de un solo uso (verificar, restablecer), el canje de
+ * Google con PKCE (fase 3), el token de identidad de Apple y los códigos del correo.
+ * Lo usa el procesador de eventos de `sentryScrubbing`, el que corre de verdad en el
+ * navegador (main.jsx).
  *
  * Sin dependencias: va en el primer chunk.
  */
@@ -13,6 +14,12 @@ const CAMPOS_SECRETOS = [
   'token',
   'code_verifier',
   'authorization_code',
+  // El token de identidad de la hoja nativa de Apple (ADR-060) y el código de 6
+  // números del correo (ADR-059, ADR-061). Cualquier `code` del cuerpo se tacha:
+  // un campo nuevo que se llame así y NO sea secreto se renombra en la API (p. ej.
+  // `country_code`, que no coincide), no se saca de esta lista
+  'identity_token',
+  'code',
 ];
 const TACHADO = '[Filtered]';
 const PATRONES_SECRETOS = CAMPOS_SECRETOS.flatMap((campo) => [

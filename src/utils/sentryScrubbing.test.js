@@ -226,6 +226,8 @@ describe('sentryScrubbing.eventProcessor · el cuerpo de la petición (fase 3)',
     token: 't1',
     code_verifier: 'v1',
     authorization_code: 'c1',
+    identity_token: 'i1',
+    code: 'k1',
   };
 
   it('como objeto: se quitan los campos secretos', () => {
@@ -247,12 +249,23 @@ describe('sentryScrubbing.eventProcessor · el cuerpo de la petición (fase 3)',
   it('como texto que no es JSON: por patrón', () => {
     const evento = sentryScrubbing.eventProcessor({
       request: {
-        data: 'token=t1&code_verifier=v1&authorization_code=c1&otro=2',
+        data: 'token=t1&code_verifier=v1&authorization_code=c1&identity_token=i1&code=k1&otro=2',
       },
     });
 
-    expect(evento.request.data).not.toMatch(/t1|v1|c1/);
+    expect(evento.request.data).not.toMatch(/t1|v1|c1|i1|k1/);
     expect(evento.request.data).toContain('otro=2');
+  });
+
+  it('Dado un error_code en el cuerpo, Cuando se tacha, Entonces no se confunde con «code»', () => {
+    const texto =
+      '{"error_code": "INVALID_REAUTHENTICATION_CODE", "code": "123456"';
+    const evento = sentryScrubbing.eventProcessor({
+      request: { data: texto },
+    });
+
+    expect(evento.request.data).toContain('INVALID_REAUTHENTICATION_CODE');
+    expect(evento.request.data).not.toContain('123456');
   });
 
   it('sin cuerpo, el evento sigue igual', () => {

@@ -1,6 +1,7 @@
 /**
  * Quita de la barra de direcciones los secretos que trae la URL: el token del
- * enlace de restablecimiento o de verificacion, y el code/state de Google.
+ * enlace de restablecimiento o de verificacion, el code/state de Google y el
+ * ticket/state de Apple.
  *
  * La pagina lo llama en cuanto los ha leido. Replay graba el href de la pagina
  * sin pasar por ningun gancho de Sentry, y la barra acaba tambien en el
@@ -13,12 +14,12 @@
  * la barra ni lo graba Replay y que el navegador conserva al recargar y al
  * volver atras. Sin eso, una recarga -tambien la que hace sola la app al
  * entrar una version nueva- dejaba el enlace inservible. El code y el state de
- * Google no se guardan: son de un solo uso.
+ * Google y el ticket de Apple no se guardan: son de un solo uso.
  */
 import { SENSITIVE_PATH_PREFIXES } from './scrubUrl';
 
 /** Los secretos que pueden venir en la barra; lat/lon no lo son. */
-const ADDRESS_BAR_PARAMS = ['token', 'code', 'state'];
+const ADDRESS_BAR_PARAMS = ['token', 'code', 'state', 'ticket'];
 
 /** Los que se guardan para poder recargar. */
 const RECOVERABLE = ['token'];

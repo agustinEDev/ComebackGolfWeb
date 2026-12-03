@@ -8,6 +8,7 @@ import {
   estadoParaElLogin,
 } from '../../utils/vueltaTrasEntrar';
 import { debeAceptarLosTerminos } from '../../domain/services/aceptacionDeTerminos';
+import { faltaElNombre } from '../../domain/services/nombreDeLaCuenta';
 import { sePuedeEstarConTerminosPendientes } from '../../utils/rutasPublicas';
 
 /**
@@ -70,6 +71,22 @@ const ProtectedRoute = ({ children }) => {
     !sePuedeEstarConTerminosPendientes(location.pathname)
   ) {
     return <Navigate to="/accept-terms" state={{ from: location }} replace />;
+  }
+
+  // Sin nombre (Apple no lo dio, ADR-016): a completar el perfil, recordando a
+  // dónde iba, y sin dejar saltárselo volviendo atrás o escribiendo otra
+  // dirección. Se puede estar donde se puede con los Términos pendientes
+  if (
+    faltaElNombre(user) &&
+    !sePuedeEstarConTerminosPendientes(location.pathname)
+  ) {
+    return (
+      <Navigate
+        to="/auth/complete-profile"
+        state={{ from: location }}
+        replace
+      />
+    );
   }
 
   return children;

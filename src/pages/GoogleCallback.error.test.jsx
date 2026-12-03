@@ -16,6 +16,11 @@ import { BrowserRouter, Routes, Route } from 'react-router';
  *   G5  Google no verificó el correo   | google.emailNotVerified (backend: ni alta ni vínculo)
  *   G6  la cuenta está desactivada     | google.accountDeactivated, no invitar a reintentar
  *   G7  vincular sin el correo verificado | google.linkNeedsVerifiedEmail (BE #749)
+ *   G8  la cuenta ya tiene OTRO Google (409 GOOGLE_ACCOUNT_LINKED_TO_ANOTHER_GOOGLE)
+ *       | google.linkedToAnotherGoogle y el botón «entrar con correo» a /login
+ *   G9  otro 409 sin ese código       | google.alreadyLinked, con el botón de siempre
+ *   G10 algo lanza antes de llamar a la API | la pantalla de error (genericError), no una
+ *                                     | espera sin fin
  */
 import {
   noAvisesDeCierres,
@@ -43,7 +48,10 @@ const estado = vi.hoisted(() => ({
 }));
 vi.mock('../utils/googleOAuth', () => ({
   VUELTA_DE_LA_APP: '/auth/google/app-callback',
-  verifyOAuthState: () => ({ flow: estado.flow, valid: estado.valid }),
+  verifyOAuthState: () => {
+    if (estado.lanza) throw new Error('almacenamiento bloqueado');
+    return { flow: estado.flow, valid: estado.valid };
+  },
   recogeLaVueltaDeGoogle: () => {
     estado.recogidas += 1;
     return estado.vuelta;
@@ -397,5 +405,52 @@ describe('GoogleCallback · a dónde va cada usuario (M1)', () => {
     expect(await screen.findByText('completar perfil')).toBeInTheDocument();
     // La vuelta guardada (con el token del enlace) no se queda en el almacenamiento
     expect(estado.recogidas).toBe(1);
+  });
+
+  it('G8: la cuenta ya tiene otro Google: texto propio y botón para entrar con correo', async () => {
+    googleLoginUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('conflict'), {
+        status: 409,
+        errorCode: 'GOOGLE_ACCOUNT_LINKED_TO_ANOTHER_GOOGLE',
+      }),
+    );
+
+    abrir('?code=abc&state=ok');
+
+    expect(
+      await screen.findByText('google.linkedToAnotherGoogle'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('google.alreadyLinked')).not.toBeInTheDocument();
+    const boton = screen.getByRole('link', {
+      name: 'appStart.signInWithEmail',
+    });
+    expect(boton).toHaveAttribute('href', '/login');
+  });
+
+  it('G9: otro 409, sin ese código: el texto y el botón de siempre', async () => {
+    googleLoginUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('conflict'), { status: 409 }),
+    );
+
+    abrir('?code=abc&state=ok');
+
+    expect(await screen.findByText('google.alreadyLinked')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'login.signInButton' }),
+    ).toBeInTheDocument();
+  });
+
+  it('G10 si algo lanza antes de la API, la pantalla de error y no la espera', async () => {
+    estado.lanza = true;
+    try {
+      abrir('?code=abc&state=ok');
+      expect(
+        await screen.findByText('google.genericError'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('google.errorTitle')).toBeInTheDocument();
+      expect(googleLoginUseCase.execute).not.toHaveBeenCalled();
+    } finally {
+      estado.lanza = false;
+    }
   });
 });
