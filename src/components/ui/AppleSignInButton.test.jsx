@@ -284,6 +284,8 @@ describe('AppleSignInButton (ADR-016)', () => {
     expect(credencial).toEqual({
       authorizationCode: 'codigo',
       nonce: expect.stringMatching(/^[A-Za-z0-9\-_]{43}$/),
+      // El de la hoja va a la API: comprueba en él el nonce (ADR-060)
+      identityToken: 'id',
       givenName: 'Ana',
       familyName: 'Pérez',
     });

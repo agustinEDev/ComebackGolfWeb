@@ -15,6 +15,7 @@ import {
   unlinkAppleAccountUseCase,
   linkAppleAccountUseCase,
   reauthenticateUseCase,
+  requestReauthenticationCodeUseCase,
 } from '../composition';
 import { getApiBaseUrl } from '../composition/http';
 import { buildGoogleOAuthUrl } from '../utils/googleOAuth';
@@ -25,6 +26,12 @@ import {
   esCancelacionDeApple,
 } from '../utils/appleSignIn';
 import { claveDelErrorDeApple } from '../utils/erroresDeApple';
+import {
+  CON_CONTRASENA,
+  SIN_CONTRASENA,
+  claveDelErrorAlConfirmar,
+  claveDelErrorAlPedirElCodigo,
+} from '../utils/erroresDeConfirmarQueEresTu';
 import { useVueltaSinEntrar } from './useVueltaSinEntrar';
 
 import { useAuth } from './useAuth';
@@ -346,13 +353,23 @@ export const useEditProfile = () => {
   // Cómo se vincula Apple aquí (ADR-016): por la web, por la hoja nativa de la
   // app de iOS, o no se puede (sin configurar, o iOS sin el plugin)
   const modoDeApple = comoEntrarConApple();
-  // Apple se puede quitar si queda otra forma de entrar: la contraseña u otro
-  // proveedor (APPLE_ONLY_SIGN_IN_METHOD en la API)
+  // Apple o Google se pueden quitar si queda otra forma de entrar: la contraseña u
+  // el otro proveedor (APPLE_ONLY_SIGN_IN_METHOD en la API; Google, desde ADR-061)
   const canUnlinkApple = hasPassword || isGoogleLinked;
+  const canUnlinkGoogle = hasPassword || isAppleLinked;
 
-  // Vincular pide la contraseña actual a quien la tiene (BE #753): con solo la
-  // sesión, una robada podía añadir un Google (o un Apple) que sobrevive al
-  // restablecimiento. La misma ventana para los dos proveedores (ADR-016); los
+  // Con qué se confirma que es el dueño: la contraseña o, sin ella, el código del
+  // correo (ADR-061). Si la API dice otra cosa que la copia del usuario
+  // (`ACCOUNT_HAS_PASSWORD`, `ACCOUNT_WITHOUT_PASSWORD`), manda la API
+  const [confirmaCon, setConfirmaCon] = useState(null);
+  const confirmaConCodigo = confirmaCon
+    ? confirmaCon === 'codigo'
+    : !hasPassword;
+
+  // Vincular y desvincular piden confirmar que es el dueño a TODA cuenta (BE #753,
+  // ADR-061): con solo la sesión, una robada podía añadir un Google (o un Apple)
+  // que sobrevive al restablecimiento, o quitar el del dueño. La misma ventana
+  // para los dos proveedores (ADR-016) y para la contraseña o el código; los
   // nombres con «Google» se quedan por no mover lo que ya usaban sus pruebas
   const [isGooglePasswordOpen, setIsGooglePasswordOpen] = useState(false);
   // Para qué se abrió la ventana: desvincular también pide la contraseña (tabla D, 8 nov
@@ -399,19 +416,7 @@ export const useEditProfile = () => {
   };
 
   const handleLinkGoogle = () => {
-    if (hasPassword) {
-      abreLaVentanaPara('vincular');
-      return;
-    }
-    vaAGoogle().catch((error) => {
-      // Sin la configuración de Google (o sin `crypto.subtle`) no hay a dónde ir
-      registraElFallo(
-        'useEditProfile.google-oauth-url-error',
-        'Google OAuth URL error:',
-        error,
-      );
-      customToast.error(t('auth:google.genericError'));
-    });
+    abreLaVentanaPara('vincular');
   };
 
   // Apple: por la web se sale de la página, como Google; por la hoja nativa de
@@ -493,22 +498,7 @@ export const useEditProfile = () => {
 
   const handleLinkApple = () => {
     if (!modoDeApple) return;
-    if (hasPassword) {
-      abreLaVentanaPara('vincular', 'apple');
-      return;
-    }
-    vaAApple()
-      .then((fallo) => {
-        if (fallo) customToast.error(t(`auth:${fallo}`));
-      })
-      .catch((error) => {
-        registraElFallo(
-          'useEditProfile.apple-url-error',
-          'Apple sign-in URL error:',
-          error,
-        );
-        customToast.error(t('auth:apple.linkError'));
-      });
+    abreLaVentanaPara('vincular', 'apple');
   };
 
   const cierraContrasenaParaGoogle = () => {
@@ -550,8 +540,7 @@ export const useEditProfile = () => {
   });
 
   /**
-   * Desvincula, ya con la contraseña confirmada (D6, D9), o sin ella si no la tiene
-   * (solo Apple, con Google para seguir entrando).
+   * Desvincula, ya confirmado que es el dueño (D6, D9; ADR-061).
    * @param {'google'|'apple'} proveedor
    * @returns {Promise<string|null>} La clave del error que enseñar en la ventana, o null
    */
@@ -565,9 +554,12 @@ export const useEditProfile = () => {
       ).execute();
     } catch (error) {
       marca(false);
-      // La marca caducó o ya se usó: que la confirme otra vez, en la ventana
+      // La marca caducó o ya se usó: que la confirme otra vez, en la ventana (con
+      // otro código, si confirma con él: el de antes ya se gastó)
       if (error?.errorCode === 'REAUTHENTICATION_REQUIRED')
-        return 'edit.linkedAccounts.reauthExpired';
+        return confirmaConCodigo
+          ? 'edit.linkedAccounts.reauthExpiredCode'
+          : 'edit.linkedAccounts.reauthExpired';
       registraElFallo(
         deApple
           ? 'useEditProfile.error-unlinking-apple'
@@ -606,20 +598,61 @@ export const useEditProfile = () => {
   };
 
   /**
-   * Comprueba la contraseña y, si vale, se va a Google o a Apple (con la marca de 5
-   * minutos) o desvincula, según para qué y para quién se abrió la ventana.
+   * La API sabe mejor que la copia del usuario si la cuenta tiene contraseña: si
+   * dice otra cosa, la ventana pasa a pedir lo que toca y se recarga el usuario.
+   */
+  const ajustaElMetodo = (error) => {
+    const metodo = {
+      [CON_CONTRASENA]: 'contrasena',
+      [SIN_CONTRASENA]: 'codigo',
+    }[error?.errorCode];
+    if (!metodo) return;
+    setConfirmaCon(metodo);
+    Promise.resolve()
+      .then(() => refetchUser())
+      .catch((fallo) =>
+        console.warn('[useEditProfile] Session refresh failed:', fallo),
+      );
+  };
+
+  /**
+   * Pide el código del correo para confirmar que es el dueño (ADR-061).
+   * @returns {Promise<string|null>} La clave del error que enseñar, o null si se mandó
+   */
+  const pideElCodigoDeConfirmacion = async () => {
+    try {
+      await requestReauthenticationCodeUseCase.execute();
+      return null;
+    } catch (error) {
+      ajustaElMetodo(error);
+      const clave = claveDelErrorAlPedirElCodigo(error);
+      // Lo que no es una respuesta conocida, a Sentry (sin el código: no lo hay)
+      if (clave === 'edit.linkedAccounts.codeNotSent')
+        registraElFallo(
+          'useEditProfile.reauth-code-request-failed',
+          'Reauthentication code request failed:',
+          error,
+        );
+      return clave;
+    }
+  };
+
+  /**
+   * Comprueba la contraseña o el código y, si vale, se va a Google o a Apple (con la
+   * marca de 5 minutos) o desvincula, según para qué y para quién se abrió la ventana.
+   * @param {string} secreto La contraseña o, sin ella, el código del correo
    * @returns {Promise<string|null>} La clave del error que enseñar, o null
    */
-  const confirmaContrasenaParaGoogle = async (password) => {
+  const confirmaContrasenaParaGoogle = async (secreto) => {
     const { id, para, proveedor } = ventana.current;
+    const conCodigo = confirmaConCodigo;
     try {
-      await reauthenticateUseCase.execute(password);
+      await reauthenticateUseCase.execute(
+        conCodigo ? { code: secreto } : { password: secreto },
+      );
     } catch (error) {
-      if (error?.errorCode === 'CURRENT_PASSWORD_INCORRECT')
-        return 'edit.linkedAccounts.wrongPassword';
-      if (error?.errorCode === 'TOO_MANY_SECURITY_CHANGES')
-        return 'toasts.tooManySecurityChanges';
-      return 'edit.linkedAccounts.passwordCheckFailed';
+      ajustaElMetodo(error);
+      return claveDelErrorAlConfirmar(error, { conCodigo });
     }
     if (ventana.current.id !== id || !ventana.current.abierta) return null;
     if (para === 'desvincular') return desvincula(proveedor);
@@ -655,46 +688,18 @@ export const useEditProfile = () => {
     return null;
   };
 
-  // Desvincular pide antes la contraseña, como vincular: con solo una sesión robada se
-  // quitaba el Google del dueño (tabla D, Agustín, 8 nov 2026). El botón solo sale a
-  // quien tiene contraseña
+  // Desvincular pide antes confirmar que es el dueño, como vincular: con solo una
+  // sesión robada se quitaba el Google del dueño (tabla D, Agustín, 8 nov 2026), y
+  // desde ADR-061 también sin contraseña, con el código. Solo si queda otra forma
+  // de entrar: sin ella, el botón ni sale
   const handleUnlinkGoogle = () => {
-    // Sin contraseña no hay nada que confirmar ni se puede desvincular (único método)
-    if (!hasPassword) return;
+    if (!canUnlinkGoogle) return;
     abreLaVentanaPara('desvincular');
   };
 
-  // Apple: con contraseña, la misma ventana. Sin ella, solo si queda Google para
-  // entrar; entonces la API no pide la marca, y se confirma antes con una
-  // ventana de sí o no
-  const [isConfirmUnlinkAppleOpen, setIsConfirmUnlinkAppleOpen] =
-    useState(false);
   const handleUnlinkApple = () => {
     if (!canUnlinkApple) return;
-    if (hasPassword) {
-      abreLaVentanaPara('desvincular', 'apple');
-      return;
-    }
-    setIsConfirmUnlinkAppleOpen(true);
-  };
-
-  const cancelaDesvincularApple = () => setIsConfirmUnlinkAppleOpen(false);
-
-  /** Desvincula Apple tras el «sí»; sin ventana de contraseña, un fallo va a un toast. */
-  const confirmaDesvincularApple = async () => {
-    // La ventana sigue abierta mientras desvincula: enseña que está en ello
-    const fallo = await desvincula('apple');
-    setIsConfirmUnlinkAppleOpen(false);
-    if (!fallo) return;
-    // Sin contraseña no hay nada que escribir otra vez: un texto neutro, no el
-    // de «escribe tu contraseña» (revisión de seguridad, M-3)
-    customToast.error(
-      t(
-        fallo === 'edit.linkedAccounts.reauthExpired'
-          ? 'edit.linkedAccounts.unlinkAppleNotConfirmed'
-          : fallo,
-      ),
-    );
+    abreLaVentanaPara('desvincular', 'apple');
   };
 
   const handleUpdateSecurity = async (e) => {
@@ -863,8 +868,11 @@ export const useEditProfile = () => {
     isGoogleLinked,
     isAppleLinked,
     canUnlinkApple,
+    canUnlinkGoogle,
     modoDeApple,
     hasPassword,
+    confirmaConCodigo,
+    correoDeLaCuenta: user?.email,
     countries,
     isLoadingCountries,
 
@@ -881,12 +889,10 @@ export const useEditProfile = () => {
     accionDeGoogle,
     cierraContrasenaParaGoogle,
     confirmaContrasenaParaGoogle,
+    pideElCodigoDeConfirmacion,
     handleUnlinkGoogle,
     proveedorDeLaVentana,
     handleLinkApple,
     handleUnlinkApple,
-    isConfirmUnlinkAppleOpen,
-    cancelaDesvincularApple,
-    confirmaDesvincularApple,
   };
 };

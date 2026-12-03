@@ -5,6 +5,7 @@ import {
   compruebaLaVueltaDeApple,
   construyeLaIdaAApple,
   entraConAppleNativo,
+  MAXIMO_DEL_TOKEN_DE_IDENTIDAD,
   esCancelacionDeApple,
   generaElNonceDeApple,
   sha256Hex,
@@ -366,9 +367,38 @@ describe('Entrar con Apple (ADR-016)', () => {
     expect(entra).toHaveBeenCalledWith({
       nonce: await sha256Hex(credencial.nonce),
     });
-    // El token no se usa: la API canjea el código
-    expect(credencial).not.toHaveProperty('identityToken');
+    // El token va a la API: comprueba en él el nonce si el canje no lo trae
+    expect(credencial.identityToken).toBe('token');
   });
+
+  /**
+   * S18d el `identityToken` de la hoja (ADR-060, API: 1-4096 caracteres)
+   *   lo que da el plugin        | lo que se manda
+   *   texto de 4096              | tal cual
+   *   texto de 4097              | nada (cortado sería inválido; entero, 422)
+   *   vacío, número, null, nada  | nada
+   */
+  it.each([
+    ['un texto de 4096', 'a'.repeat(4096), 'a'.repeat(4096)],
+    ['un texto de 4097', 'a'.repeat(4097), undefined],
+    ['un texto vacío', '', undefined],
+    ['un número', 42, undefined],
+    ['null', null, undefined],
+    ['nada', undefined, undefined],
+  ])(
+    'S18d Dado %s como identityToken, Cuando abre la hoja, Entonces la credencial lleva el que acepta la API',
+    async (_caso, identityToken, esperado) => {
+      const entra = vi
+        .fn()
+        .mockResolvedValue({ authorizationCode: 'c', identityToken });
+      vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: { entra } } });
+
+      const credencial = await entraConAppleNativo();
+
+      expect(credencial.identityToken).toBe(esperado);
+      expect(MAXIMO_DEL_TOKEN_DE_IDENTIDAD).toBe(4096);
+    },
+  );
 
   it('S19 la hoja nativa sin código, o sin plugin, lanza', async () => {
     await expect(entraConAppleNativo()).rejects.toThrow(/plugin/);

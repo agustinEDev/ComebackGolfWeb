@@ -52,13 +52,23 @@ class IAuthRepository {
   }
 
   /**
-   * Confirma la contraseña actual antes de vincular Google (BE #753): deja una
-   * marca de 5 minutos en una cookie httpOnly.
-   * @param {string} password
+   * Confirma que es el dueño antes de vincular o desvincular Google o Apple (BE #753,
+   * ADR-061): con la contraseña actual o con el código del correo. Deja una marca de
+   * 5 minutos en una cookie httpOnly.
+   * @param {{password?: string, code?: string}} _credencial Una de las dos
    * @returns {Promise<{expiresIn: number}>}
    */
-  async reauthenticate(password) {
+  async reauthenticate(_credencial) {
     throw new Error('Method not implemented: reauthenticate');
+  }
+
+  /**
+   * Pide el código de 6 números para confirmar que es el dueño (ADR-061): solo una
+   * cuenta sin contraseña. Va al correo de la cuenta y vale 10 minutos.
+   * @returns {Promise<{expiresIn: number}>}
+   */
+  async requestReauthenticationCode() {
+    throw new Error('Method not implemented: requestReauthenticationCode');
   }
 
   /**
@@ -93,7 +103,7 @@ class IAuthRepository {
 
   /**
    * Entra o se registra con Apple desde la hoja nativa de la app de iOS.
-   * @param {{authorizationCode: string, nonce: string, givenName?: string, familyName?: string}} _credencial
+   * @param {{authorizationCode: string, nonce: string, identityToken?: string, givenName?: string, familyName?: string}} _credencial
    * @returns {Promise<{user: import('../entities/User').default, csrfToken: string, isNewUser: boolean, nameMissing: boolean}>}
    */
   async appleNativeLogin(_credencial) {
@@ -112,7 +122,7 @@ class IAuthRepository {
 
   /**
    * Vincula Apple a la cuenta con sesión desde la hoja nativa de la app de iOS.
-   * @param {{authorizationCode: string, nonce: string}} _credencial
+   * @param {{authorizationCode: string, nonce: string, identityToken?: string}} _credencial
    * @returns {Promise<{message: string, provider: string, providerEmail: string}>}
    */
   async linkAppleNativeAccount(_credencial) {

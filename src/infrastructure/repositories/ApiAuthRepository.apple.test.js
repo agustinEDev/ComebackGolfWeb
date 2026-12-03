@@ -14,6 +14,7 @@ import * as api from '../http/api.js';
  *   R5  linkAppleNativeAccount    | POST /auth/apple/native/link, sin nombre
  *   R6  unlinkAppleAccount        | DELETE /auth/apple/unlink
  *   R7  sin name_missing          | nameMissing false
+ *   R8  nativas con identityToken | identity_token en el cuerpo (entrar y vincular)
  */
 vi.mock('../http/api.js', async () => ({
   segmento: (await vi.importActual('../http/rutaDeLaApi')).segmento,
@@ -124,6 +125,29 @@ describe('ApiAuthRepository · Apple', () => {
       body: JSON.stringify({ authorization_code: 'codigo', nonce: NONCE }),
     });
   });
+
+  it.each([
+    ['appleNativeLogin', '/api/v1/auth/apple/native'],
+    ['linkAppleNativeAccount', '/api/v1/auth/apple/native/link'],
+  ])(
+    'R8 Dado el identityToken de la hoja, Cuando %s, Entonces va como identity_token',
+    async (metodo, ruta) => {
+      api.default.mockResolvedValue(sesion());
+
+      await new ApiAuthRepository()[metodo]({
+        authorizationCode: 'codigo',
+        nonce: NONCE,
+        identityToken: 'jwt',
+      });
+
+      expect(api.default.mock.calls[0][0]).toBe(ruta);
+      expect(JSON.parse(api.default.mock.calls[0][1].body)).toEqual({
+        authorization_code: 'codigo',
+        nonce: NONCE,
+        identity_token: 'jwt',
+      });
+    },
+  );
 
   it('R6 desvincula', async () => {
     api.default.mockResolvedValue({ message: 'ok', provider: 'apple' });

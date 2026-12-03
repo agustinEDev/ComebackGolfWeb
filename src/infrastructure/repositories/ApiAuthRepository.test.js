@@ -256,15 +256,39 @@ describe('ApiAuthRepository · register con la aceptación de los Términos', ()
     it('manda la contraseña y devuelve cuánto dura la marca', async () => {
       api.default.mockResolvedValue({ expires_in: 300 });
 
-      const resultado = await new ApiAuthRepository().reauthenticate(
-        'Actual123!',
-      );
+      const resultado = await new ApiAuthRepository().reauthenticate({
+        password: 'Actual123!',
+      });
 
       expect(api.default).toHaveBeenCalledWith('/api/v1/auth/reauthenticate', {
         method: 'POST',
         body: JSON.stringify({ password: 'Actual123!' }),
       });
       expect(resultado).toEqual({ expiresIn: 300 });
+    });
+
+    it('Dado el código del correo, Cuando confirma, Entonces manda solo el código (ADR-061)', async () => {
+      api.default.mockResolvedValue({ expires_in: 300 });
+
+      await new ApiAuthRepository().reauthenticate({ code: '012345' });
+
+      expect(api.default).toHaveBeenCalledWith('/api/v1/auth/reauthenticate', {
+        method: 'POST',
+        body: JSON.stringify({ code: '012345' }),
+      });
+    });
+
+    it('Cuando pide el código, Entonces POST sin cuerpo y devuelve cuánto dura (ADR-061)', async () => {
+      api.default.mockResolvedValue({ message: 'sent', expires_in: 600 });
+
+      const resultado =
+        await new ApiAuthRepository().requestReauthenticationCode();
+
+      expect(api.default).toHaveBeenCalledWith(
+        '/api/v1/auth/reauthenticate/code',
+        { method: 'POST' },
+      );
+      expect(resultado).toEqual({ expiresIn: 600 });
     });
   });
 });

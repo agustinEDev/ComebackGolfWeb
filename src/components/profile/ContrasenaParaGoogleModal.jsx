@@ -15,11 +15,31 @@ const EXPLICACION = {
     desvincular: 'edit.linkedAccounts.unlinkPasswordExplanationApple',
   },
 };
+// Y la de confirmar con el código del correo (cuenta sin contraseña, ADR-061)
+const EXPLICACION_CON_CODIGO = {
+  google: {
+    vincular: 'edit.linkedAccounts.codeExplanation',
+    desvincular: 'edit.linkedAccounts.unlinkCodeExplanation',
+  },
+  apple: {
+    vincular: 'edit.linkedAccounts.codeExplanationApple',
+    desvincular: 'edit.linkedAccounts.unlinkCodeExplanationApple',
+  },
+};
+
+/** Lo que se espera antes de poder pedir otro código (la API: 3 por hora). */
+const ESPERA_PARA_REENVIAR_S = 60;
+/** Los números del código del correo. */
+const LARGO_DEL_CODIGO = 6;
 
 /**
  * Pide la contraseña actual antes de ir a Google a vincularlo (BE #753), o antes
  * de desvincularlo (tabla D, 8 nov 2026). Con solo la sesión, una robada podía añadir un
  * Google que sobrevive a restablecer la contraseña, o quitar el del dueño.
+ *
+ * A una cuenta sin contraseña le pide, en su lugar, el código de 6 números que se le
+ * manda al correo (ADR-061): primero «Enviar código», luego el código, con «Reenviar»
+ * tras una espera.
  *
  * De un modal se sale siempre: «Cancelar» y Escape cierran también mientras comprueba;
  * lo escrito no se pierde por un toque en el fondo.
@@ -36,6 +56,11 @@ const EXPLICACION = {
  * @param {'google'|'apple'} [props.proveedor] De quién es la cuenta (ADR-016): solo cambia
  *   la explicación. Vincular Apple desde la hoja nativa de iOS no se va de la página: la
  *   cierra quien llama
+ * @param {boolean} [props.conCodigo] Sin contraseña: confirma con el código del correo
+ *   (ADR-061); `alConfirmar` recibe entonces el código
+ * @param {string} [props.correo] A dónde va el código (el correo de la cuenta)
+ * @param {() => Promise<string|null>} [props.alPedirElCodigo] Pide el código; devuelve
+ *   la clave del error que enseñar, o null si se mandó
  */
 const ContrasenaParaGoogleModal = ({
   isOpen,
@@ -43,13 +68,26 @@ const ContrasenaParaGoogleModal = ({
   alConfirmar,
   para = 'vincular',
   proveedor = 'google',
+  conCodigo = false,
+  correo,
+  alPedirElCodigo,
 }) => {
   const desvincular = para === 'desvincular';
   const { t } = useTranslation('profile');
   const [password, setPassword] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [codigoPedido, setCodigoPedido] = useState(false);
+  const [pidiendo, setPidiendo] = useState(false);
+  const [segundos, setSegundos] = useState(0);
   const [error, setError] = useState(null);
   const [comprobando, setComprobando] = useState(false);
   const inputRef = useRef(null);
+  const enviarRef = useRef(null);
+  // Lo que responda un «Enviar código» de antes de cerrar ya no toca la ventana
+  const peticion = useRef(0);
+  // Una petición del código a la vez: un doble toque llega antes de que se pinte
+  // el botón desactivado, y cada código anula el anterior (cupo de 3 por hora)
+  const pidiendoAhora = useRef(false);
   // Cuál es la comprobación en curso: lo que responda una anterior, o una de antes de
   // cancelar, ya no toca la ventana (CodeRabbit en FE #1058)
   const comprobacion = useRef(0);
@@ -66,6 +104,10 @@ const ContrasenaParaGoogleModal = ({
     setEstabaAbierta(isOpen);
     if (!isOpen) {
       setPassword('');
+      setCodigo('');
+      setCodigoPedido(false);
+      setPidiendo(false);
+      setSegundos(0);
       setError(null);
       setComprobando(false);
     }
@@ -75,26 +117,95 @@ const ContrasenaParaGoogleModal = ({
   // ventana, como al cancelar (CodeRabbit en FE #109). En un efecto: un ref no se
   // cambia al pintar
   useEffect(() => {
-    if (!isOpen) comprobacion.current += 1;
+    if (!isOpen) {
+      comprobacion.current += 1;
+      peticion.current += 1;
+      pidiendoAhora.current = false;
+    }
   }, [isOpen]);
+
+  // La cuenta atrás para reenviar el código, de segundo en segundo. Un solo
+  // intervalo mientras dura, no uno por segundo
+  const contando = segundos > 0;
+  useEffect(() => {
+    if (!contando) return undefined;
+    const intervalo = setInterval(
+      () => setSegundos((s) => Math.max(0, s - 1)),
+      1000,
+    );
+    return () => clearInterval(intervalo);
+  }, [contando]);
+
+  // Mandado el código, el foco va a su campo
+  useEffect(() => {
+    if (codigoPedido && conCodigo) inputRef.current?.focus();
+  }, [codigoPedido, conCodigo]);
 
   const cierra = () => {
     comprobacion.current += 1;
+    peticion.current += 1;
+    pidiendoAhora.current = false;
     setPassword('');
+    setCodigo('');
+    setCodigoPedido(false);
+    setPidiendo(false);
+    setSegundos(0);
     setError(null);
     setComprobando(false);
     onClose();
   };
 
+  const pideElCodigo = async () => {
+    if (
+      pidiendoAhora.current ||
+      segundos > 0 ||
+      comprobando ||
+      !alPedirElCodigo
+    )
+      return;
+    const esta = ++peticion.current;
+    pidiendoAhora.current = true;
+    setPidiendo(true);
+    setError(null);
+    let fallo;
+    try {
+      fallo = await alPedirElCodigo();
+    } catch (errorAlPedir) {
+      registraElFallo(
+        'ContrasenaParaGoogleModal.code-request-failed',
+        'Reauthentication code request failed:',
+        errorAlPedir,
+      );
+      fallo = 'edit.linkedAccounts.codeNotSent';
+    } finally {
+      if (esta === peticion.current) pidiendoAhora.current = false;
+    }
+    if (esta !== peticion.current) return;
+    setPidiendo(false);
+    if (fallo) {
+      setError(fallo);
+      return;
+    }
+    setCodigoPedido(true);
+    setCodigo('');
+    setSegundos(ESPERA_PARA_REENVIAR_S);
+  };
+
+  // Lo que se manda: la contraseña o, sin ella, el código entero
+  const secreto = conCodigo ? codigo : password;
+  const listo = conCodigo
+    ? codigoPedido && codigo.length === LARGO_DEL_CODIGO
+    : password !== '';
+
   const envia = async (e) => {
     e.preventDefault();
-    if (!password || comprobando) return;
+    if (!listo || comprobando || pidiendo) return;
     const esta = ++comprobacion.current;
     setComprobando(true);
     setError(null);
     let fallo;
     try {
-      fallo = await alConfirmar(password);
+      fallo = await alConfirmar(secreto);
     } catch (errorAlComprobar) {
       registraElFallo(
         'ContrasenaParaGoogleModal.password-check-failed',
@@ -113,51 +224,131 @@ const ContrasenaParaGoogleModal = ({
     }
   };
 
+  const explicaciones = conCodigo ? EXPLICACION_CON_CODIGO : EXPLICACION;
+  // Sin el código pedido no hay campo: el foco, al botón de pedirlo
+  const sinCampo = conCodigo && !codigoPedido;
+  const CAMPO =
+    'bg-fondo w-full rounded-lg border border-borde px-3 py-2 text-base text-tinta focus:outline-none focus-visible:border-tinta';
+
   return (
     <ModalShell
       isOpen={isOpen}
       onClose={cierra}
       labelledBy={titulo}
       describedBy={explicacion}
-      busy={comprobando}
-      inicialRef={inputRef}
+      busy={comprobando || pidiendo}
+      inicialRef={sinCampo ? enviarRef : inputRef}
       testId="contrasena-para-google"
     >
-      <form onSubmit={envia} className="p-6">
+      <form onSubmit={envia} className="p-6" noValidate>
         <h2 id={titulo} className="text-lg font-bold text-tinta mb-2">
-          {t('edit.linkedAccounts.passwordTitle')}
+          {t(
+            conCodigo
+              ? 'edit.linkedAccounts.codeTitle'
+              : 'edit.linkedAccounts.passwordTitle',
+          )}
         </h2>
         <p id={explicacion} className="text-sm text-tinta-suave mb-4">
           {t(
-            (EXPLICACION[proveedor] ?? EXPLICACION.google)[
+            (explicaciones[proveedor] ?? explicaciones.google)[
               desvincular ? 'desvincular' : 'vincular'
             ],
           )}
         </p>
-        <label
-          htmlFor={campo}
-          className="block text-sm font-medium text-tinta mb-1"
-        >
-          {t('edit.linkedAccounts.currentPassword')}
-        </label>
-        <input
-          id={campo}
-          ref={inputRef}
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-            // Lo escrito ya no es lo que falló
-            setError(null);
-          }}
-          aria-invalid={error ? 'true' : 'false'}
-          className="bg-fondo w-full rounded-lg border border-borde px-3 py-2 text-base focus:outline-none focus-visible:border-tinta"
-        />
+        {!conCodigo && (
+          <>
+            <label
+              htmlFor={campo}
+              className="block text-sm font-medium text-tinta mb-1"
+            >
+              {t('edit.linkedAccounts.currentPassword')}
+            </label>
+            <input
+              id={campo}
+              ref={inputRef}
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                // Lo escrito ya no es lo que falló
+                setError(null);
+              }}
+              aria-invalid={error ? 'true' : 'false'}
+              className={CAMPO}
+            />
+          </>
+        )}
+        {sinCampo && (
+          <button
+            ref={enviarRef}
+            type="button"
+            onClick={pideElCodigo}
+            disabled={pidiendo}
+            className="w-full min-h-11 px-4 py-2 rounded-boton text-sm font-semibold text-sobre-contraste transition-opacity hover:opacity-90 bg-contraste disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {pidiendo
+              ? t('edit.linkedAccounts.sendingCode')
+              : t('edit.linkedAccounts.sendCode')}
+          </button>
+        )}
+        {conCodigo && codigoPedido && (
+          <>
+            <p
+              data-testid="codigo-enviado-a"
+              className="text-sm text-tinta-suave mb-3 break-words"
+            >
+              {correo
+                ? t('edit.linkedAccounts.codeSentTo', { correo })
+                : t('edit.linkedAccounts.codeSent')}
+            </p>
+            <label
+              htmlFor={campo}
+              className="block text-sm font-medium text-tinta mb-1"
+            >
+              {t('edit.linkedAccounts.codeLabel')}
+            </label>
+            <input
+              id={campo}
+              ref={inputRef}
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={LARGO_DEL_CODIGO}
+              value={codigo}
+              onChange={(e) => {
+                // Solo los números ASCII que acepta la API, y como mucho 6
+                setCodigo(
+                  e.target.value
+                    .replace(/[^0-9]/g, '')
+                    .slice(0, LARGO_DEL_CODIGO),
+                );
+                setError(null);
+              }}
+              aria-invalid={error ? 'true' : 'false'}
+              className={`${CAMPO} tracking-[0.3em]`}
+            />
+          </>
+        )}
         {error && (
           <p role="alert" className="mt-2 text-sm text-error">
             {t(error)}
           </p>
+        )}
+        {conCodigo && codigoPedido && (
+          <button
+            type="button"
+            onClick={pideElCodigo}
+            disabled={pidiendo || segundos > 0 || comprobando}
+            className="mt-3 min-h-11 text-sm font-semibold text-tinta underline enabled:cursor-pointer disabled:no-underline disabled:text-tinta-suave"
+          >
+            {pidiendo
+              ? t('edit.linkedAccounts.sendingCode')
+              : segundos > 0
+                ? t('edit.linkedAccounts.resendCodeIn', { segundos })
+                : t('edit.linkedAccounts.resendCode')}
+          </button>
         )}
         <div className="mt-6 flex gap-3 justify-end">
           <button
@@ -167,19 +358,22 @@ const ContrasenaParaGoogleModal = ({
           >
             {t('edit.linkedAccounts.cancel')}
           </button>
-          <button
-            type="submit"
-            disabled={!password || comprobando}
-            className="px-4 py-2 rounded-boton text-sm font-semibold text-sobre-contraste transition-opacity hover:opacity-90 bg-contraste disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {comprobando
-              ? t('edit.linkedAccounts.checking')
-              : t(
-                  desvincular
-                    ? 'edit.linkedAccounts.unlink'
-                    : 'edit.linkedAccounts.continue',
-                )}
-          </button>
+          {/* Sin el código pedido no hay nada que mandar: el botón es «Enviar código» */}
+          {!sinCampo && (
+            <button
+              type="submit"
+              disabled={!listo || comprobando || pidiendo}
+              className="px-4 py-2 rounded-boton text-sm font-semibold text-sobre-contraste transition-opacity hover:opacity-90 bg-contraste disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {comprobando
+                ? t('edit.linkedAccounts.checking')
+                : t(
+                    desvincular
+                      ? 'edit.linkedAccounts.unlink'
+                      : 'edit.linkedAccounts.continue',
+                  )}
+            </button>
+          )}
         </div>
       </form>
     </ModalShell>

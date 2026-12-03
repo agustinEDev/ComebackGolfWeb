@@ -1,12 +1,17 @@
 /**
- * Vincular Google pide la contraseña actual (BE #753, punto 2).
+ * Vincular Google pide confirmar que es el dueño (BE #753, punto 2; ADR-061).
  *
  *   H1 con contraseña: «Vincular» abre la ventana y aún no va a Google
- *   H2 sin contraseña (solo Google): va directo, como hasta ahora
+ *   H2 sin contraseña: también abre la ventana, con el código (antes iba directo)
  *   H3 contraseña correcta: se va a Google
  *   H4 incorrecta: lo dice en la ventana, sin ir a Google
  *   H5 demasiados intentos: lo dice
  *   H6 otro fallo: un aviso general
+ *   H9  sin contraseña, el código correcto: confirma con {code} y va a Google
+ *   H10 pedir el código: lo pide al caso de uso; si va bien, null
+ *   H11 pedirlo falla: la clave de su fallo; ACCOUNT_HAS_PASSWORD pasa a la contraseña
+ *   H12 la API corrige el método al confirmar (tiene / no tiene contraseña)
+ *   H13 código incorrecto: lo dice, sin ir a Google
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -32,6 +37,9 @@ vi.mock('react-i18next', () => ({
 // Mock dependencies
 vi.mock('../composition', () => ({
   reauthenticateUseCase: {
+    execute: vi.fn(),
+  },
+  requestReauthenticationCodeUseCase: {
     execute: vi.fn(),
   },
   updateUserSecurityUseCase: {
@@ -90,7 +98,7 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
   const monta = async (hasPassword = true) => {
     useAuthHook.useAuth.mockReturnValue({
       user: usuario(hasPassword),
-      refetch: vi.fn(),
+      refetch: vi.fn().mockResolvedValue(undefined),
     });
     const { result } = renderHook(() => useEditProfile());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -106,41 +114,27 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
     expect(globalThis.location.href).toBe('/profile/edit');
   });
 
-  it('H2: sin contraseña, va directo a Google', async () => {
+  it('H2: sin contraseña, abre la ventana con el código y no va a Google', async () => {
     const result = await monta(false);
 
-    // La URL se espera: el reto de PKCE es asíncrono (fase 3)
-    await act(async () => result.current.handleLinkGoogle());
+    act(() => result.current.handleLinkGoogle());
 
-    expect(result.current.isGooglePasswordOpen).toBe(false);
-    expect(globalThis.location.href).toBe('https://google/vincular');
+    expect(result.current.isGooglePasswordOpen).toBe(true);
+    expect(result.current.confirmaConCodigo).toBe(true);
+    expect(result.current.correoDeLaCuenta).toBe('john@example.com');
+    expect(googleOAuth.buildGoogleOAuthUrl).not.toHaveBeenCalled();
+    expect(globalThis.location.href).toBe('/profile/edit');
   });
 
-  it('H2c: un doble clic sin contraseña no genera dos pares de PKCE (revisión de la fase 3)', async () => {
+  it('H2d: en la app, sin contraseña: al volver de Google sin vincular, se cierra y «Vincular» sirve otra vez (ADR-014)', async () => {
     const result = await monta(false);
-    let termina;
-    googleOAuth.buildGoogleOAuthUrl.mockImplementationOnce(
-      () =>
-        new Promise((r) => {
-          termina = r;
-        }),
-    );
-
-    act(() => {
-      result.current.handleLinkGoogle();
-      result.current.handleLinkGoogle();
+    act(() => result.current.handleLinkGoogle());
+    composition.reauthenticateUseCase.execute.mockResolvedValue({
+      expiresIn: 300,
     });
-
-    expect(googleOAuth.buildGoogleOAuthUrl).toHaveBeenCalledTimes(1);
-    expect(result.current.isGoingToGoogle).toBe(true);
-    await act(async () => termina('https://google/vincular'));
-  });
-
-  it('H2d: en la app, si se vuelve de Google sin vincular, «Vincular» sirve otra vez (ADR-014)', async () => {
-    // Alli salir a Google no descarga la pagina: sin esto quedaba desactivado
-    // hasta recargar la app
-    const result = await monta(false);
-    await act(async () => result.current.handleLinkGoogle());
+    await act(async () => {
+      await result.current.confirmaContrasenaParaGoogle('123456');
+    });
     expect(result.current.isGoingToGoogle).toBe(true);
 
     vi.useFakeTimers();
@@ -154,9 +148,7 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
     }
 
     expect(result.current.isGoingToGoogle).toBe(false);
-    // Y de verdad: otra pulsacion vuelve a salir a Google
-    await act(async () => result.current.handleLinkGoogle());
-    expect(googleOAuth.buildGoogleOAuthUrl).toHaveBeenCalledTimes(2);
+    expect(result.current.isGooglePasswordOpen).toBe(false);
   });
 
   it('H2e: en la app, con contraseña: al volver de Google sin vincular se cierra la ventana (ADR-014)', async () => {
@@ -187,25 +179,6 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
     expect(result.current.isGoingToGoogle).toBe(false);
   });
 
-  it('H2b: sin contraseña, si no se puede montar la ida a Google, lo dice (fase 3)', async () => {
-    const toast = (await import('../utils/toast')).default;
-    const consola = vi
-      .spyOn(globalThis.console, 'error')
-      .mockImplementation(() => {});
-    const result = await monta(false);
-    googleOAuth.buildGoogleOAuthUrl.mockRejectedValueOnce(
-      new Error('sin crypto.subtle'),
-    );
-
-    await act(async () => result.current.handleLinkGoogle());
-
-    expect(toast.error).toHaveBeenCalledWith('auth:google.genericError');
-    expect(globalThis.location.href).toBe('/profile/edit');
-    // Y se puede volver a intentar
-    expect(result.current.isGoingToGoogle).toBe(false);
-    consola.mockRestore();
-  });
-
   it('H3: con la contraseña correcta, va a Google', async () => {
     const result = await monta(true);
     act(() => result.current.handleLinkGoogle());
@@ -218,9 +191,9 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
       fallo = await result.current.confirmaContrasenaParaGoogle('Actual123!');
     });
 
-    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledWith(
-      'Actual123!',
-    );
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledWith({
+      password: 'Actual123!',
+    });
     expect(fallo).toBeNull();
     expect(globalThis.location.href).toBe('https://google/vincular');
   });
@@ -284,6 +257,136 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
     });
 
     expect(fallo).toBe(clave);
+    expect(globalThis.location.href).toBe('/profile/edit');
+  });
+
+  it('H9: sin contraseña, con el código correcto confirma con él y va a Google', async () => {
+    const result = await monta(false);
+    act(() => result.current.handleLinkGoogle());
+    composition.reauthenticateUseCase.execute.mockResolvedValue({
+      expiresIn: 300,
+    });
+
+    let fallo;
+    await act(async () => {
+      fallo = await result.current.confirmaContrasenaParaGoogle('012345');
+    });
+
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledWith({
+      code: '012345',
+    });
+    expect(fallo).toBeNull();
+    expect(globalThis.location.href).toBe('https://google/vincular');
+  });
+
+  it('H10: pedir el código se lo pide al caso de uso; si va bien, nada que enseñar', async () => {
+    const result = await monta(false);
+    composition.requestReauthenticationCodeUseCase.execute.mockResolvedValue({
+      expiresIn: 600,
+    });
+
+    let fallo;
+    await act(async () => {
+      fallo = await result.current.pideElCodigoDeConfirmacion();
+    });
+
+    expect(
+      composition.requestReauthenticationCodeUseCase.execute,
+    ).toHaveBeenCalledTimes(1);
+    expect(fallo).toBeNull();
+  });
+
+  it.each([
+    [
+      'REAUTHENTICATION_NEEDS_VERIFIED_EMAIL',
+      403,
+      'edit.linkedAccounts.codeNeedsVerifiedEmail',
+      true,
+    ],
+    [
+      'REAUTHENTICATION_EMAIL_UNREACHABLE',
+      409,
+      'edit.linkedAccounts.codeEmailUnreachable',
+      true,
+    ],
+    [undefined, 429, 'edit.linkedAccounts.codeTooMany', true],
+    [
+      'REAUTHENTICATION_CODE_NOT_SENT',
+      502,
+      'edit.linkedAccounts.codeNotSent',
+      true,
+    ],
+    ['ACCOUNT_HAS_PASSWORD', 409, 'edit.linkedAccounts.codeHasPassword', false],
+  ])(
+    'H11: pedirlo falla con %s (%s): %s; ¿sigue con código? %s',
+    async (errorCode, status, clave, sigueConCodigo) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const result = await monta(false);
+      composition.requestReauthenticationCodeUseCase.execute.mockRejectedValue(
+        Object.assign(new Error('no'), { errorCode, status }),
+      );
+
+      let fallo;
+      await act(async () => {
+        fallo = await result.current.pideElCodigoDeConfirmacion();
+      });
+
+      expect(fallo).toBe(clave);
+      expect(result.current.confirmaConCodigo).toBe(sigueConCodigo);
+    },
+  );
+
+  it.each([
+    [
+      false,
+      'ACCOUNT_HAS_PASSWORD',
+      'edit.linkedAccounts.codeHasPassword',
+      false,
+    ],
+    [
+      true,
+      'ACCOUNT_WITHOUT_PASSWORD',
+      'edit.linkedAccounts.passwordNotSet',
+      true,
+    ],
+  ])(
+    'H12: con contraseña=%s, la API responde %s: %s y pasa a código=%s',
+    async (hasPassword, errorCode, clave, conCodigo) => {
+      const result = await monta(hasPassword);
+      act(() => result.current.handleLinkGoogle());
+      composition.reauthenticateUseCase.execute.mockRejectedValue(
+        Object.assign(new Error('no'), { errorCode, status: 409 }),
+      );
+
+      let fallo;
+      await act(async () => {
+        fallo = await result.current.confirmaContrasenaParaGoogle(
+          hasPassword ? 'Actual123!' : '123456',
+        );
+      });
+
+      expect(fallo).toBe(clave);
+      expect(result.current.confirmaConCodigo).toBe(conCodigo);
+      expect(globalThis.location.href).toBe('/profile/edit');
+    },
+  );
+
+  it('H13: código incorrecto: lo dice y no va a Google', async () => {
+    const result = await monta(false);
+    act(() => result.current.handleLinkGoogle());
+    composition.reauthenticateUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('no'), {
+        errorCode: 'INVALID_REAUTHENTICATION_CODE',
+        status: 400,
+      }),
+    );
+
+    let fallo;
+    await act(async () => {
+      fallo = await result.current.confirmaContrasenaParaGoogle('999999');
+    });
+
+    expect(fallo).toBe('edit.linkedAccounts.invalidCode');
     expect(globalThis.location.href).toBe('/profile/edit');
   });
 });

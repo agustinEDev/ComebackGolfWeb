@@ -8,16 +8,20 @@ import apiRequest, {
 /**
  * El cuerpo de las rutas nativas de Apple: el nombre solo si lo dio Apple (la
  * primera vez), y sin campos vacíos.
- * @param {{authorizationCode: string, nonce: string, givenName?: string, familyName?: string}} credencial
+ * @param {{authorizationCode: string, nonce: string, identityToken?: string, givenName?: string, familyName?: string}} credencial
  */
 const cuerpoNativoDeApple = ({
   authorizationCode,
   nonce,
+  identityToken,
   givenName,
   familyName,
 }) => ({
   authorization_code: authorizationCode,
   nonce,
+  // El `identityToken` de la hoja: la API comprueba en él el nonce si el canje
+  // del código no lo trae (ADR-060)
+  ...(identityToken ? { identity_token: identityToken } : {}),
   ...(givenName ? { given_name: givenName } : {}),
   ...(familyName ? { family_name: familyName } : {}),
 });
@@ -207,13 +211,25 @@ class ApiAuthRepository extends IAuthRepository {
 
   /**
    * @override
+   * @param {{password?: string, code?: string}} [credencial]
    */
-  async reauthenticate(password) {
+  async reauthenticate({ password, code } = {}) {
+    // Solo la que trae: con las dos, la API responde 422
     const data = await apiRequest('/api/v1/auth/reauthenticate', {
       method: 'POST',
-      body: JSON.stringify({ password }),
+      body: JSON.stringify(code === undefined ? { password } : { code }),
     });
     return { expiresIn: data.expires_in };
+  }
+
+  /**
+   * @override
+   */
+  async requestReauthenticationCode() {
+    const data = await apiRequest('/api/v1/auth/reauthenticate/code', {
+      method: 'POST',
+    });
+    return { expiresIn: data?.expires_in };
   }
 
   /**
@@ -281,13 +297,20 @@ class ApiAuthRepository extends IAuthRepository {
   /**
    * @override
    */
-  async appleNativeLogin({ authorizationCode, nonce, givenName, familyName }) {
+  async appleNativeLogin({
+    authorizationCode,
+    nonce,
+    identityToken,
+    givenName,
+    familyName,
+  }) {
     const data = await apiRequest('/api/v1/auth/apple/native', {
       method: 'POST',
       body: JSON.stringify(
         cuerpoNativoDeApple({
           authorizationCode,
           nonce,
+          identityToken,
           givenName,
           familyName,
         }),
@@ -314,10 +337,12 @@ class ApiAuthRepository extends IAuthRepository {
   /**
    * @override
    */
-  async linkAppleNativeAccount({ authorizationCode, nonce }) {
+  async linkAppleNativeAccount({ authorizationCode, nonce, identityToken }) {
     const data = await apiRequest('/api/v1/auth/apple/native/link', {
       method: 'POST',
-      body: JSON.stringify(cuerpoNativoDeApple({ authorizationCode, nonce })),
+      body: JSON.stringify(
+        cuerpoNativoDeApple({ authorizationCode, nonce, identityToken }),
+      ),
     });
     return {
       message: data.message,

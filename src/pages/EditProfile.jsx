@@ -17,7 +17,6 @@ import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import ContrasenaParaGoogleModal from '../components/profile/ContrasenaParaGoogleModal';
 import LogoDeApple from '../components/ui/LogoDeApple';
 import DesvincularBloqueado from '../components/profile/DesvincularBloqueado';
-import ConfirmarDesvincularAppleModal from '../components/profile/ConfirmarDesvincularAppleModal';
 import { Gender } from '../domain/value_objects/Gender';
 
 const EditProfile = () => {
@@ -43,7 +42,6 @@ const EditProfile = () => {
     handleUpdateHandicapRFEG,
     handleRefreshUserData,
     isGoogleLinked,
-    hasPassword,
     isUnlinkingGoogle,
     isGoingToGoogle,
     sinConfirmar,
@@ -56,21 +54,16 @@ const EditProfile = () => {
     proveedorDeLaVentana,
     isAppleLinked,
     canUnlinkApple,
+    canUnlinkGoogle,
+    confirmaConCodigo,
+    correoDeLaCuenta,
+    pideElCodigoDeConfirmacion,
     modoDeApple,
     isUnlinkingApple,
     isGoingToApple,
     handleLinkApple,
     handleUnlinkApple,
-    isConfirmUnlinkAppleOpen,
-    cancelaDesvincularApple,
-    confirmaDesvincularApple,
   } = useEditProfile();
-
-  // Sin contraseña, Google no se puede quitar: si además hay Apple, no es el único
-  // método, pero quitarlo pide la contraseña (la ventana de confirmarla)
-  const motivoParaNoDesvincularGoogle = isAppleLinked
-    ? 'edit.linkedAccounts.cannotUnlinkNeedsPassword'
-    : 'edit.linkedAccounts.cannotUnlinkOnly';
 
   const {
     presets: avatarPresets,
@@ -781,7 +774,7 @@ const EditProfile = () => {
                       >
                         {t('edit.linkedAccounts.link')}
                       </button>
-                    ) : hasPassword ? (
+                    ) : canUnlinkGoogle ? (
                       <button
                         type="button"
                         onClick={handleUnlinkGoogle}
@@ -795,7 +788,7 @@ const EditProfile = () => {
                     ) : (
                       <DesvincularBloqueado
                         texto={t('edit.linkedAccounts.unlink')}
-                        motivo={t(motivoParaNoDesvincularGoogle)}
+                        motivo={t('edit.linkedAccounts.cannotUnlinkOnly')}
                       />
                     )}
                   </div>
@@ -822,13 +815,9 @@ const EditProfile = () => {
         alConfirmar={confirmaContrasenaParaGoogle}
         para={accionDeGoogle}
         proveedor={proveedorDeLaVentana}
-      />
-      {/* Desvincular Apple sin contraseña (queda Google para entrar): se confirma */}
-      <ConfirmarDesvincularAppleModal
-        isOpen={Boolean(isConfirmUnlinkAppleOpen)}
-        isLoading={Boolean(isUnlinkingApple)}
-        onConfirm={confirmaDesvincularApple}
-        onCancel={cancelaDesvincularApple}
+        conCodigo={Boolean(confirmaConCodigo)}
+        correo={correoDeLaCuenta}
+        alPedirElCodigo={pideElCodigoDeConfirmacion}
       />
     </div>
   );

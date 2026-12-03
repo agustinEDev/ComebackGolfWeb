@@ -7,20 +7,22 @@
  *   P1   auth_providers                                  | isAppleLinked; modoDeApple del sitio
  *   P2   con contraseña: «Vincular Apple»                | ventana para vincular, proveedor apple
  *   P3   contraseña correcta (web)                       | marca y a Apple con 'link' y la API
- *   P4   sin contraseña (web)                            | a Apple directamente, sin ventana
+ *   P4   sin contraseña (web)                            | ventana con el código (ADR-061); con el
+ *                                                        | código bueno, {code} y a Apple
+ *   P4b  app de iOS sin contraseña                       | código, luego la hoja; vincula con el
+ *                                                        | identityToken de la hoja
  *   P5   app de iOS con contraseña                       | hoja nativa tras la contraseña; vincula,
  *                                                        | recarga, avisa y cierra la ventana
  *   P6   app de iOS: cierra la hoja                      | sin vincular ni avisar; la ventana se cierra
  *   P7   app de iOS: la API lo rechaza                   | su texto en la ventana
  *   P8   desvincular con contraseña                      | ventana; con la contraseña, DELETE apple
- *   P9   desvincular sin contraseña, con Google          | sin contraseña: pide confirmar (sí/no);
- *                                                        | con el sí, desvincula
- *   P9b  ... y se cancela                                | no desvincula
- *   P9d  ... mientras desvincula                         | la ventana sigue abierta y «desvinculando»
- *   P9c  ... y la API pide la marca                      | un toast neutro (no «escribe tu contraseña»:
- *                                                        | no tiene), no hay ventana
+ *   P9   desvincular sin contraseña, con Google          | ventana con el código; con el código
+ *                                                        | bueno, desvincula (antes: sí/no, sin marca)
+ *   P9c  ... y la API pide la marca otra vez             | en la ventana: «pide otro código» (no
+ *                                                        | «escribe tu contraseña»: no tiene)
  *   P10  desvincular sin contraseña ni Google            | no se puede (ni llama)
- *   P11  la API: APPLE_ONLY_SIGN_IN_METHOD               | su texto en un toast
+ *   P11  la API: APPLE_ONLY_SIGN_IN_METHOD               | su texto en la ventana
+ *   P16  429 al desvincular o al vincular con la hoja     | «espera un rato (hasta una hora)»
  *   P12  la ventana de Apple no hace lo de Google        | desvincula Apple, no Google
  *   P13  sin Apple configurado                           | «Vincular» no hace nada
  *   P14  se vuelve de Google sin vincular con la ventana  | la de Apple no se cierra (la vuelta de
@@ -52,6 +54,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('../composition', () => ({
   reauthenticateUseCase: { execute: vi.fn() },
+  requestReauthenticationCodeUseCase: { execute: vi.fn() },
   unlinkGoogleAccountUseCase: { execute: vi.fn() },
   unlinkAppleAccountUseCase: { execute: vi.fn() },
   linkAppleAccountUseCase: { execute: vi.fn() },
@@ -123,10 +126,10 @@ describe('useEditProfile · Apple', () => {
     return result;
   };
 
-  const confirma = async (result) => {
+  const confirma = async (result, secreto = 'Actual123!') => {
     let fallo;
     await act(async () => {
-      fallo = await result.current.confirmaContrasenaParaGoogle('Actual123!');
+      fallo = await result.current.confirmaContrasenaParaGoogle(secreto);
     });
     return fallo;
   };
@@ -163,16 +166,47 @@ describe('useEditProfile · Apple', () => {
     expect(globalThis.location.href).toBe('https://appleid.apple.com/x');
   });
 
-  it('P4 sin contraseña, a Apple sin ventana', async () => {
+  it('P4 sin contraseña (web): la ventana con el código y, con él, a Apple', async () => {
     const result = await monta(
       cuenta({ has_password: false, auth_providers: ['google'] }),
     );
     act(() => result.current.handleLinkApple());
-    await waitFor(() =>
-      expect(globalThis.location.href).toBe('https://appleid.apple.com/x'),
+    expect(result.current.isGooglePasswordOpen).toBe(true);
+    expect(result.current.proveedorDeLaVentana).toBe('apple');
+    expect(result.current.confirmaConCodigo).toBe(true);
+    expect(ida.construye).not.toHaveBeenCalled();
+
+    expect(await confirma(result, '123456')).toBeNull();
+
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledWith({
+      code: '123456',
+    });
+    expect(globalThis.location.href).toBe('https://appleid.apple.com/x');
+  });
+
+  it('P4b app de iOS sin contraseña: el código, la hoja y vincula con su identityToken', async () => {
+    conUserAgent(IOS);
+    conHoja(
+      vi.fn().mockResolvedValue({
+        authorizationCode: 'codigo',
+        identityToken: 'jwt',
+      }),
     );
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['google'] }),
+    );
+
+    act(() => result.current.handleLinkApple());
+    expect(await confirma(result, '123456')).toBeNull();
+
+    expect(composition.linkAppleAccountUseCase.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authorizationCode: 'codigo',
+        identityToken: 'jwt',
+      }),
+    );
+    expect(customToast.success).toHaveBeenCalledWith('auth:apple.linkSuccess');
     expect(result.current.isGooglePasswordOpen).toBe(false);
-    expect(composition.reauthenticateUseCase.execute).not.toHaveBeenCalled();
   });
 
   it('P5 app de iOS: la hoja nativa tras la contraseña, y vincula aquí', async () => {
@@ -244,65 +278,33 @@ describe('useEditProfile · Apple', () => {
     );
   });
 
-  it('P9 sin contraseña pero con Google: desvincula sin ventana', async () => {
+  it('P9 sin contraseña pero con Google: la ventana con el código y, con él, desvincula', async () => {
     const result = await monta(
       cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
     );
     expect(result.current.canUnlinkApple).toBe(true);
     act(() => result.current.handleUnlinkApple());
-    expect(result.current.isConfirmUnlinkAppleOpen).toBe(true);
+    expect(result.current.isGooglePasswordOpen).toBe(true);
+    expect(result.current.accionDeGoogle).toBe('desvincular');
+    expect(result.current.confirmaConCodigo).toBe(true);
     expect(
       composition.unlinkAppleAccountUseCase.execute,
     ).not.toHaveBeenCalled();
 
-    await act(async () => result.current.confirmaDesvincularApple());
+    expect(await confirma(result, '123456')).toBeNull();
 
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledWith({
+      code: '123456',
+    });
     expect(
       composition.unlinkAppleAccountUseCase.execute,
     ).toHaveBeenCalledOnce();
-    expect(result.current.isConfirmUnlinkAppleOpen).toBe(false);
-    expect(result.current.isGooglePasswordOpen).toBe(false);
-    expect(composition.reauthenticateUseCase.execute).not.toHaveBeenCalled();
+    expect(customToast.success).toHaveBeenCalledWith(
+      'edit.linkedAccounts.unlinkSuccessApple',
+    );
   });
 
-  it('P9d la ventana de confirmar sigue abierta, «desvinculando», hasta que acaba', async () => {
-    let acaba;
-    composition.unlinkAppleAccountUseCase.execute.mockReturnValue(
-      new Promise((r) => {
-        acaba = r;
-      }),
-    );
-    const result = await monta(
-      cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
-    );
-    act(() => result.current.handleUnlinkApple());
-    let enCurso;
-    act(() => {
-      enCurso = result.current.confirmaDesvincularApple();
-    });
-    expect(result.current.isConfirmUnlinkAppleOpen).toBe(true);
-    expect(result.current.isUnlinkingApple).toBe(true);
-    await act(async () => {
-      acaba({ provider: 'apple' });
-      await enCurso;
-    });
-    expect(result.current.isConfirmUnlinkAppleOpen).toBe(false);
-    expect(result.current.isUnlinkingApple).toBe(false);
-  });
-
-  it('P9b se cancela la confirmación: no desvincula', async () => {
-    const result = await monta(
-      cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
-    );
-    act(() => result.current.handleUnlinkApple());
-    act(() => result.current.cancelaDesvincularApple());
-    expect(result.current.isConfirmUnlinkAppleOpen).toBe(false);
-    expect(
-      composition.unlinkAppleAccountUseCase.execute,
-    ).not.toHaveBeenCalled();
-  });
-
-  it('P9c la API pide confirmar la contraseña: un toast, que no hay ventana', async () => {
+  it('P9c sin contraseña, la API pide la marca otra vez: pide otro código, en la ventana', async () => {
     composition.unlinkAppleAccountUseCase.execute.mockRejectedValue(
       Object.assign(new Error('x'), {
         status: 403,
@@ -313,14 +315,11 @@ describe('useEditProfile · Apple', () => {
       cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
     );
     act(() => result.current.handleUnlinkApple());
-    await act(async () => result.current.confirmaDesvincularApple());
-    // Sin contraseña no se pide escribirla otra vez: un texto neutro
-    expect(customToast.error).toHaveBeenCalledWith(
-      'edit.linkedAccounts.unlinkAppleNotConfirmed',
+
+    expect(await confirma(result, '123456')).toBe(
+      'edit.linkedAccounts.reauthExpiredCode',
     );
-    expect(customToast.error).not.toHaveBeenCalledWith(
-      'edit.linkedAccounts.reauthExpired',
-    );
+    expect(customToast.error).not.toHaveBeenCalled();
   });
 
   it('P10 sin contraseña ni Google: no se puede desvincular', async () => {
@@ -335,7 +334,7 @@ describe('useEditProfile · Apple', () => {
     ).not.toHaveBeenCalled();
   });
 
-  it('P11 la API dice que es el único método: su texto', async () => {
+  it('P11 la API dice que es el único método: su texto, en la ventana', async () => {
     composition.unlinkAppleAccountUseCase.execute.mockRejectedValue(
       Object.assign(new Error('x'), {
         status: 409,
@@ -346,13 +345,33 @@ describe('useEditProfile · Apple', () => {
       cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
     );
     act(() => result.current.handleUnlinkApple());
-    await act(async () => result.current.confirmaDesvincularApple());
-    await waitFor(() =>
-      expect(customToast.error).toHaveBeenCalledWith(
-        'auth:apple.onlySignInMethod',
-      ),
+
+    expect(await confirma(result, '123456')).toBe(
+      'auth:apple.onlySignInMethod',
     );
     expect(result.current.isUnlinkingApple).toBe(false);
+  });
+
+  it('P16 Dado un 429 al desvincular, Cuando confirma, Entonces «espera hasta una hora»', async () => {
+    composition.unlinkAppleAccountUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('x'), { status: 429 }),
+    );
+    const result = await monta(cuenta({ auth_providers: ['apple'] }));
+    act(() => result.current.handleUnlinkApple());
+
+    expect(await confirma(result)).toBe('auth:apple.tooManyLinkChanges');
+  });
+
+  it('P16b Dado un 429 al vincular con la hoja, Cuando confirma, Entonces «espera hasta una hora»', async () => {
+    conUserAgent(IOS);
+    conHoja(vi.fn().mockResolvedValue({ authorizationCode: 'c' }));
+    composition.linkAppleAccountUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('x'), { status: 429 }),
+    );
+    const result = await monta();
+    act(() => result.current.handleLinkApple());
+
+    expect(await confirma(result)).toBe('auth:apple.tooManyLinkChanges');
   });
 
   it('P12 la ventana de Google sigue desvinculando Google', async () => {

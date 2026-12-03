@@ -9,6 +9,10 @@
  *   D9 el desvincular dice REAUTHENTICATION_REQUIRED: pide confirmar otra vez en la
  *      ventana; otro fallo, el aviso de siempre
  *   y vincular después sigue yendo a Google
+ *   D10 sin contraseña ni Apple: no se puede (único método), ni abre la ventana
+ *   D11 sin contraseña, con Apple (ADR-061): se puede; abre la ventana con el
+ *       código y, con el código bueno, desvincula
+ *   D12 sin contraseña, la marca caducó: pide otro código (no «escribe tu contraseña»)
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -134,9 +138,9 @@ describe('useEditProfile · la contraseña antes de desvincular Google', () => {
     const fallo = await confirma(result);
 
     expect(fallo).toBeNull();
-    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledWith(
-      'Actual123!',
-    );
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledWith({
+      password: 'Actual123!',
+    });
     expect(
       composition.unlinkGoogleAccountUseCase.execute,
     ).toHaveBeenCalledTimes(1);
@@ -331,17 +335,60 @@ describe('useEditProfile · la contraseña antes de desvincular Google', () => {
     expect(customToast.error).not.toHaveBeenCalled();
   });
 
-  it('sin contraseña, «Desvincular» no abre una ventana que no se puede completar', async () => {
+  const montaSinContrasena = async (authProviders) => {
+    refetch = vi.fn().mockResolvedValue(undefined);
     useAuthHook.useAuth.mockReturnValue({
-      user: { ...usuario, has_password: false },
-      refetch: vi.fn(),
+      user: { ...usuario, has_password: false, auth_providers: authProviders },
+      refetch,
     });
     const { result } = renderHook(() => useEditProfile());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
+    return result;
+  };
+
+  it('D10: sin contraseña ni Apple, «Desvincular» no abre una ventana que no se puede completar', async () => {
+    const result = await montaSinContrasena(['google']);
 
     act(() => result.current.handleUnlinkGoogle());
 
+    expect(result.current.canUnlinkGoogle).toBe(false);
     expect(result.current.isGooglePasswordOpen).toBe(false);
+  });
+
+  it('D11: sin contraseña pero con Apple, se desvincula confirmando con el código', async () => {
+    const result = await montaSinContrasena(['google', 'apple']);
+    expect(result.current.canUnlinkGoogle).toBe(true);
+
+    act(() => result.current.handleUnlinkGoogle());
+    expect(result.current.isGooglePasswordOpen).toBe(true);
+    expect(result.current.confirmaConCodigo).toBe(true);
+
+    expect(await confirma(result, '123456')).toBeNull();
+
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledWith({
+      code: '123456',
+    });
+    expect(
+      composition.unlinkGoogleAccountUseCase.execute,
+    ).toHaveBeenCalledTimes(1);
+    expect(customToast.success).toHaveBeenCalledWith(
+      'edit.linkedAccounts.unlinkSuccess',
+    );
+  });
+
+  it('D12: sin contraseña, si la marca caducó, pide otro código', async () => {
+    const result = await montaSinContrasena(['google', 'apple']);
+    composition.unlinkGoogleAccountUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('no'), {
+        errorCode: 'REAUTHENTICATION_REQUIRED',
+        status: 403,
+      }),
+    );
+    act(() => result.current.handleUnlinkGoogle());
+
+    expect(await confirma(result, '123456')).toBe(
+      'edit.linkedAccounts.reauthExpiredCode',
+    );
   });
 
   it('una comprobación de «Desvincular» cancelada no desvincula si se vuelve a abrir «Desvincular»', async () => {
