@@ -32,6 +32,11 @@ import {
   claveDelErrorAlConfirmar,
   claveDelErrorAlPedirElCodigo,
 } from '../utils/erroresDeConfirmarQueEresTu';
+import {
+  apuntaElCodigoPedido,
+  haceCuantoSePidioElCodigo,
+  olvidaElCodigoPedido,
+} from '../utils/codigoDeConfirmacionPedido';
 import { useVueltaSinEntrar } from './useVueltaSinEntrar';
 
 import { useAuth } from './useAuth';
@@ -362,6 +367,12 @@ export const useEditProfile = () => {
   // correo (ADR-061). Si la API dice otra cosa que la copia del usuario
   // (`ACCOUNT_HAS_PASSWORD`, `ACCOUNT_WITHOUT_PASSWORD`), manda la API
   const [confirmaCon, setConfirmaCon] = useState(null);
+  // Cuando llega el usuario de verdad (cambia `has_password`), manda él otra vez
+  const [contrasenaAntes, setContrasenaAntes] = useState(hasPassword);
+  if (contrasenaAntes !== hasPassword) {
+    setContrasenaAntes(hasPassword);
+    setConfirmaCon(null);
+  }
   const confirmaConCodigo = confirmaCon
     ? confirmaCon === 'codigo'
     : !hasPassword;
@@ -376,6 +387,8 @@ export const useEditProfile = () => {
   // 2026); el estado es para pintarla
   const [accionDeGoogle, setAccionDeGoogle] = useState('vincular');
   const [proveedorDeLaVentana, setProveedorDeLaVentana] = useState('google');
+  // Si hay un código pedido que sigue valiendo, hace cuánto (se mira al abrir)
+  const [codigoPedidoHaceMs, setCodigoPedidoHaceMs] = useState(null);
   // La ventana de AHORA: cada apertura y cada cierre cambian `id`. Una comprobación solo
   // actúa si al acabar sigue siendo la de su ventana, abierta, y hace aquello para lo que
   // empezó: una de «Vincular» cancelada no desvincula si luego se abre «Desvincular», ni
@@ -395,6 +408,7 @@ export const useEditProfile = () => {
     };
     setAccionDeGoogle(para);
     setProveedorDeLaVentana(proveedor);
+    setCodigoPedidoHaceMs(haceCuantoSePidioElCodigo(user?.id));
     setIsGooglePasswordOpen(true);
   };
 
@@ -622,6 +636,7 @@ export const useEditProfile = () => {
   const pideElCodigoDeConfirmacion = async () => {
     try {
       await requestReauthenticationCodeUseCase.execute();
+      apuntaElCodigoPedido(user?.id);
       return null;
     } catch (error) {
       ajustaElMetodo(error);
@@ -641,10 +656,12 @@ export const useEditProfile = () => {
    * Comprueba la contraseña o el código y, si vale, se va a Google o a Apple (con la
    * marca de 5 minutos) o desvincula, según para qué y para quién se abrió la ventana.
    * @param {string} secreto La contraseña o, sin ella, el código del correo
-   * @returns {Promise<string|null>} La clave del error que enseñar, o null
+   * @returns {Promise<string|null|{clave: string, codigoGastado: true}>} La clave del
+   *   error que enseñar, o null. Con el código, un fallo de después de confirmarlo
+   *   dice además que ese código ya se gastó
    */
   const confirmaContrasenaParaGoogle = async (secreto) => {
-    const { id, para, proveedor } = ventana.current;
+    const laVentana = ventana.current;
     const conCodigo = confirmaConCodigo;
     try {
       await reauthenticateUseCase.execute(
@@ -654,6 +671,20 @@ export const useEditProfile = () => {
       ajustaElMetodo(error);
       return claveDelErrorAlConfirmar(error, { conCodigo });
     }
+    if (!conCodigo) return continuaTrasConfirmar(laVentana);
+    // La API ya lo aceptó: ese código no vuelve a valer, pase lo que pase después
+    olvidaElCodigoPedido(user?.id);
+    const fallo = await continuaTrasConfirmar(laVentana);
+    return fallo ? { clave: fallo, codigoGastado: true } : null;
+  };
+
+  /**
+   * Lo de después de confirmar: ir a Google o a Apple, o desvincular. Solo si la
+   * ventana para la que se confirmó sigue siendo la de ahora, abierta.
+   * @param {{id: number, para: string, proveedor: string}} laVentana La de cuando se empezó
+   * @returns {Promise<string|null>} La clave del error que enseñar, o null
+   */
+  const continuaTrasConfirmar = async ({ id, para, proveedor }) => {
     if (ventana.current.id !== id || !ventana.current.abierta) return null;
     if (para === 'desvincular') return desvincula(proveedor);
     if (proveedor === 'apple') {
@@ -872,6 +903,7 @@ export const useEditProfile = () => {
     modoDeApple,
     hasPassword,
     confirmaConCodigo,
+    codigoPedidoHaceMs,
     correoDeLaCuenta: user?.email,
     countries,
     isLoadingCountries,

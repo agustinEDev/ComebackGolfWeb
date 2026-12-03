@@ -163,10 +163,11 @@
       "codeNotSent": "We couldn't send you the code. Try again in a while.",
       "codeTooMany": "You've asked for too many codes. Wait a while (up to an hour) and ask again.",
       "codeNeedsVerifiedEmail": "To get the code, you first need to verify your email.",
-      "codeEmailUnreachable": "Your Apple email has forwarding turned off, so the code wouldn't reach you. Turn it on in your Apple Account settings (“Hide My Email”) and ask again, or create a password with “Forgot your password?”.",
+      "codeEmailUnreachable": "Your Apple email has forwarding turned off, so the code wouldn't reach you. Turn it on in your Apple Account settings (“Hide My Email”) and ask again, or create a password with “Forgot your password?”. If none of that works, write to us at hola@comebackgolf.com.",
       "codeHasPassword": "Your account has a password: enter it to confirm it's you.",
       "passwordNotSet": "Your account has no password: confirm with the code we email you.",
-      "reauthExpiredCode": "The confirmation has expired. Ask for another code and try again."
+      "reauthExpiredCode": "The confirmation has expired. Ask for another code and try again.",
+      "codeSpent": "This code has already been used. Ask for another one."
     }
   },
   "toasts": {

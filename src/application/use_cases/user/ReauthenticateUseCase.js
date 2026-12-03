@@ -24,14 +24,20 @@ class ReauthenticateUseCase {
    */
   async execute(credencial) {
     const { password, code } = credencial ?? {};
-    const conContrasena = typeof password === 'string' && password !== '';
-    const conCodigo = code !== undefined && code !== null && code !== '';
+    const hay = (valor) =>
+      valor !== undefined && valor !== null && valor !== '';
+    const conContrasena = hay(password);
+    const conCodigo = hay(code);
     // Exactamente una: con las dos la API responde 422
     if (conContrasena === conCodigo) {
       throw new Error('Either the current password or the code is required');
     }
-    if (conContrasena)
+    if (conContrasena) {
+      if (typeof password !== 'string') {
+        throw new Error('The current password must be text');
+      }
       return await this.authRepository.reauthenticate({ password });
+    }
     if (typeof code !== 'string' || !FORMA_DEL_CODIGO.test(code)) {
       throw new Error('The code must be 6 digits');
     }

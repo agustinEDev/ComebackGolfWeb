@@ -386,9 +386,10 @@ describe('useEditProfile · la contraseña antes de desvincular Google', () => {
     );
     act(() => result.current.handleUnlinkGoogle());
 
-    expect(await confirma(result, '123456')).toBe(
-      'edit.linkedAccounts.reauthExpiredCode',
-    );
+    expect(await confirma(result, '123456')).toEqual({
+      clave: 'edit.linkedAccounts.reauthExpiredCode',
+      codigoGastado: true,
+    });
   });
 
   it('una comprobación de «Desvincular» cancelada no desvincula si se vuelve a abrir «Desvincular»', async () => {

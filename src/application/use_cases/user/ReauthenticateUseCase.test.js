@@ -12,6 +12,8 @@ import ReauthenticateUseCase from './ReauthenticateUseCase';
  *   R5  {password, code} (las dos)         | no pregunta (la API: 422)
  *   R6  código de 5 o 7, con letras, con   | no pregunta (la API: 422)
  *       espacios, dígitos no ASCII, número
+ *   R7  contraseña que no es texto, sola o | no pregunta (no es «solo el código»)
+ *       con un código válido
  */
 const repositorio = () => ({
   reauthenticate: vi.fn().mockResolvedValue({ expiresIn: 300 }),
@@ -54,6 +56,11 @@ describe('ReauthenticateUseCase (BE #753, ADR-061)', () => {
     ['un código con espacios', { code: '123 45' }],
     ['dígitos no ASCII', { code: '١٢٣٤٥٦' }],
     ['un número', { code: 123456 }],
+    ['una contraseña que no es texto', { password: 123456 }],
+    [
+      'una contraseña que no es texto con un código válido',
+      { password: 123456, code: '123456' },
+    ],
   ])(
     'R4-R6 Dado %s, Cuando confirma, Entonces no pregunta',
     async (_caso, credencial) => {

@@ -56,6 +56,7 @@ const EditProfile = () => {
     canUnlinkApple,
     canUnlinkGoogle,
     confirmaConCodigo,
+    codigoPedidoHaceMs,
     correoDeLaCuenta,
     pideElCodigoDeConfirmacion,
     modoDeApple,
@@ -818,6 +819,7 @@ const EditProfile = () => {
         conCodigo={Boolean(confirmaConCodigo)}
         correo={correoDeLaCuenta}
         alPedirElCodigo={pideElCodigoDeConfirmacion}
+        codigoPedidoHaceMs={codigoPedidoHaceMs ?? null}
       />
     </div>
   );

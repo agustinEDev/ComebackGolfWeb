@@ -211,9 +211,9 @@ class ApiAuthRepository extends IAuthRepository {
 
   /**
    * @override
-   * @param {{password?: string, code?: string}} [credencial]
+   * @param {{password?: string, code?: string}} credencial
    */
-  async reauthenticate({ password, code } = {}) {
+  async reauthenticate({ password, code }) {
     // Solo la que trae: con las dos, la API responde 422
     const data = await apiRequest('/api/v1/auth/reauthenticate', {
       method: 'POST',

@@ -316,9 +316,11 @@ describe('useEditProfile · Apple', () => {
     );
     act(() => result.current.handleUnlinkApple());
 
-    expect(await confirma(result, '123456')).toBe(
-      'edit.linkedAccounts.reauthExpiredCode',
-    );
+    // El código ya se gastó: la ventana pide otro
+    expect(await confirma(result, '123456')).toEqual({
+      clave: 'edit.linkedAccounts.reauthExpiredCode',
+      codigoGastado: true,
+    });
     expect(customToast.error).not.toHaveBeenCalled();
   });
 
@@ -346,9 +348,10 @@ describe('useEditProfile · Apple', () => {
     );
     act(() => result.current.handleUnlinkApple());
 
-    expect(await confirma(result, '123456')).toBe(
-      'auth:apple.onlySignInMethod',
-    );
+    expect(await confirma(result, '123456')).toEqual({
+      clave: 'auth:apple.onlySignInMethod',
+      codigoGastado: true,
+    });
     expect(result.current.isUnlinkingApple).toBe(false);
   });
 
@@ -435,5 +438,47 @@ describe('useEditProfile · Apple', () => {
     expect(result.current.isGooglePasswordOpen).toBe(true);
     expect(customToast.error).not.toHaveBeenCalled();
     expect(result.current.isUnlinkingApple).toBe(false);
+  });
+
+  it('P17 Dada una cuenta sin contraseña en iOS, Cuando la hoja falla tras el código, Entonces el código consta como gastado', async () => {
+    conUserAgent(IOS);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    conHoja(vi.fn().mockRejectedValue(new Error('hoja rota')));
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['google'] }),
+    );
+    act(() => result.current.handleLinkApple());
+
+    expect(await confirma(result, '123456')).toEqual({
+      clave: 'auth:apple.linkError',
+      codigoGastado: true,
+    });
+  });
+
+  it('P17b Dada una cuenta sin contraseña en la web, Cuando no se puede montar la ida tras el código, Entonces el código consta como gastado', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    ida.construye.mockRejectedValue(new Error('sin crypto'));
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['google'] }),
+    );
+    act(() => result.current.handleLinkApple());
+
+    expect(await confirma(result, '123456')).toEqual({
+      clave: 'auth:apple.linkError',
+      codigoGastado: true,
+    });
+  });
+
+  it('P17c Con contraseña, un fallo tras confirmarla sigue siendo solo su clave', async () => {
+    composition.unlinkAppleAccountUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('x'), {
+        status: 400,
+        errorCode: 'APPLE_NOT_LINKED',
+      }),
+    );
+    const result = await monta(cuenta({ auth_providers: ['apple'] }));
+    act(() => result.current.handleUnlinkApple());
+
+    expect(await confirma(result)).toBe('auth:apple.notLinked');
   });
 });

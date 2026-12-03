@@ -1,5 +1,6 @@
 /* global crypto, TextEncoder */
 import { esLaAppDeLasTiendas } from './standalone';
+import { registraElFallo } from './registraElFallo';
 import {
   MARCA_DE_LA_APP,
   NONCE_DE_LA_APP,
@@ -233,10 +234,16 @@ export async function entraConAppleNativo() {
   // el canje del código no lo trae. Uno vacío o más largo de lo que acepta la API
   // no va (cortarlo lo rompería, y con él la API respondería 422)
   const token = respuesta.identityToken;
+  const largoDeMas =
+    typeof token === 'string' && token.length > MAXIMO_DEL_TOKEN_DE_IDENTIDAD;
+  // Uno más largo es raro: que se sepa, con su largo y nunca el token
+  if (largoDeMas)
+    registraElFallo(
+      'appleSignIn.identity-token-too-long',
+      `Apple identityToken too long: ${token.length} characters`,
+    );
   const identityToken =
-    typeof token === 'string' &&
-    token !== '' &&
-    token.length <= MAXIMO_DEL_TOKEN_DE_IDENTIDAD
+    typeof token === 'string' && token !== '' && !largoDeMas
       ? token
       : undefined;
   return {

@@ -47,9 +47,11 @@ const LARGO_DEL_CODIGO = 6;
  * @param {Object} props
  * @param {boolean} props.isOpen
  * @param {Function} props.onClose
- * @param {(password: string) => Promise<string|null>} props.alConfirmar Devuelve la
- *   clave del error que enseñar en la ventana, o null si no hay nada que enseñar en ella
- *   (fue bien, o el fallo ya lo avisó quien llama con un toast: D9)
+ * @param {(password: string) => Promise<string|null|{clave: string, codigoGastado: true}>} props.alConfirmar
+ *   Devuelve la clave del error que enseñar en la ventana, o null si no hay nada que
+ *   enseñar en ella (fue bien, o el fallo ya lo avisó quien llama con un toast: D9).
+ *   Con el código, si falla lo de después de confirmarlo, `{clave, codigoGastado}`:
+ *   ese código ya no vale y hay que pedir otro
  * @param {'vincular'|'desvincular'} [props.para] Para vincular, si va bien la página se va
  *   a Google y la ventana se queda; para desvincular, la página se queda y la ventana se
  *   cierra (también tras un fallo general avisado con un toast)
@@ -61,6 +63,8 @@ const LARGO_DEL_CODIGO = 6;
  * @param {string} [props.correo] A dónde va el código (el correo de la cuenta)
  * @param {() => Promise<string|null>} [props.alPedirElCodigo] Pide el código; devuelve
  *   la clave del error que enseñar, o null si se mandó
+ * @param {number|null} [props.codigoPedidoHaceMs] Si ya se pidió un código que sigue
+ *   valiendo, hace cuánto: la ventana se abre en su campo, con lo que quede de espera
  */
 const ContrasenaParaGoogleModal = ({
   isOpen,
@@ -71,14 +75,26 @@ const ContrasenaParaGoogleModal = ({
   conCodigo = false,
   correo,
   alPedirElCodigo,
+  codigoPedidoHaceMs = null,
 }) => {
   const desvincular = para === 'desvincular';
   const { t } = useTranslation('profile');
   const [password, setPassword] = useState('');
+  // Un código pedido hace poco (y que sigue valiendo) abre en su campo, con lo que
+  // quede de la espera para reenviarlo
+  const yaPedido = conCodigo && codigoPedidoHaceMs !== null;
+  const esperaQueQueda = yaPedido
+    ? Math.max(
+        0,
+        Math.ceil((ESPERA_PARA_REENVIAR_S * 1000 - codigoPedidoHaceMs) / 1000),
+      )
+    : 0;
   const [codigo, setCodigo] = useState('');
-  const [codigoPedido, setCodigoPedido] = useState(false);
+  const [codigoPedido, setCodigoPedido] = useState(yaPedido);
+  // El código se gastó (la API lo aceptó) y lo de después falló: hay que pedir otro
+  const [codigoGastado, setCodigoGastado] = useState(false);
   const [pidiendo, setPidiendo] = useState(false);
-  const [segundos, setSegundos] = useState(0);
+  const [segundos, setSegundos] = useState(esperaQueQueda);
   const [error, setError] = useState(null);
   const [comprobando, setComprobando] = useState(false);
   const inputRef = useRef(null);
@@ -106,12 +122,28 @@ const ContrasenaParaGoogleModal = ({
       setPassword('');
       setCodigo('');
       setCodigoPedido(false);
+      setCodigoGastado(false);
       setPidiendo(false);
       setSegundos(0);
       setError(null);
       setComprobando(false);
+    } else {
+      setCodigoPedido(yaPedido);
+      setSegundos(esperaQueQueda);
     }
   }
+
+  // Si cambia con qué se confirma con la ventana abierta (la API dijo otra cosa que
+  // la copia del usuario), el foco va a lo que hay ahora
+  const conCodigoAntes = useRef(conCodigo);
+  useEffect(() => {
+    if (conCodigoAntes.current === conCodigo) return;
+    conCodigoAntes.current = conCodigo;
+    if (!isOpen) return;
+    const destino =
+      conCodigo && !codigoPedido ? enviarRef.current : inputRef.current;
+    destino?.focus();
+  }, [conCodigo, isOpen, codigoPedido]);
 
   // Y lo que responda una comprobación de antes de ese cierre ya no toca la
   // ventana, como al cancelar (CodeRabbit en FE #109). En un efecto: un ref no se
@@ -148,6 +180,7 @@ const ContrasenaParaGoogleModal = ({
     setPassword('');
     setCodigo('');
     setCodigoPedido(false);
+    setCodigoGastado(false);
     setPidiendo(false);
     setSegundos(0);
     setError(null);
@@ -187,6 +220,7 @@ const ContrasenaParaGoogleModal = ({
       return;
     }
     setCodigoPedido(true);
+    setCodigoGastado(false);
     setCodigo('');
     setSegundos(ESPERA_PARA_REENVIAR_S);
   };
@@ -212,11 +246,26 @@ const ContrasenaParaGoogleModal = ({
         'Password check failed:',
         errorAlComprobar,
       );
-      fallo = 'edit.linkedAccounts.passwordCheckFailed';
+      fallo = conCodigo
+        ? 'edit.linkedAccounts.codeCheckFailed'
+        : 'edit.linkedAccounts.passwordCheckFailed';
     }
     if (esta !== comprobacion.current) return;
-    if (fallo) {
-      setError(fallo);
+    // El código ya se gastó: se borra del campo (no se vuelve a mandar) y se vuelve
+    // a «Enviar código», con la espera que quede
+    const gastado =
+      typeof fallo === 'object' && fallo !== null && fallo.codigoGastado;
+    const clave =
+      typeof fallo === 'object' && fallo !== null ? fallo.clave : fallo;
+    if (gastado) {
+      setCodigo('');
+      setCodigoPedido(false);
+      setCodigoGastado(true);
+    }
+    if (clave) {
+      setError(clave);
+      setComprobando(false);
+    } else if (gastado) {
       setComprobando(false);
     } else if (desvincular) {
       // Desvinculado: la página se queda, la ventana se cierra y olvida lo escrito
@@ -284,12 +333,14 @@ const ContrasenaParaGoogleModal = ({
             ref={enviarRef}
             type="button"
             onClick={pideElCodigo}
-            disabled={pidiendo}
+            disabled={pidiendo || segundos > 0}
             className="w-full min-h-11 px-4 py-2 rounded-boton text-sm font-semibold text-sobre-contraste transition-opacity hover:opacity-90 bg-contraste disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {pidiendo
               ? t('edit.linkedAccounts.sendingCode')
-              : t('edit.linkedAccounts.sendCode')}
+              : segundos > 0
+                ? t('edit.linkedAccounts.resendCodeIn', { segundos })
+                : t('edit.linkedAccounts.sendCode')}
           </button>
         )}
         {conCodigo && codigoPedido && (
@@ -315,10 +366,10 @@ const ContrasenaParaGoogleModal = ({
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]*"
-              maxLength={LARGO_DEL_CODIGO}
               value={codigo}
               onChange={(e) => {
-                // Solo los números ASCII que acepta la API, y como mucho 6
+                // Solo los números ASCII que acepta la API, y como mucho 6. Sin
+                // `maxLength`: pegar «123 456» o «123-456» cortaría el último número
                 setCodigo(
                   e.target.value
                     .replace(/[^0-9]/g, '')
@@ -331,9 +382,11 @@ const ContrasenaParaGoogleModal = ({
             />
           </>
         )}
-        {error && (
+        {(error || codigoGastado) && (
           <p role="alert" className="mt-2 text-sm text-error">
-            {t(error)}
+            {error && t(error)}
+            {error && codigoGastado && ' '}
+            {codigoGastado && t('edit.linkedAccounts.codeSpent')}
           </p>
         )}
         {conCodigo && codigoPedido && (

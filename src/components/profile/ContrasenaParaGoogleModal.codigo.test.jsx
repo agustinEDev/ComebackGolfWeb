@@ -24,6 +24,13 @@ import ContrasenaParaGoogleModal from './ContrasenaParaGoogleModal';
  *   K10  la respuesta de una petición tras cancelar  | no toca la ventana
  *   K11  la API dice que sí tiene contraseña         | pasa al campo de la contraseña con el aviso
  *   K12  sin correo                                  | «a tu correo»
+ *   K13  falla lo de después de confirmar (gastado)  | borra el código, vuelve a «Enviar código»
+ *                                                    | con la espera; el aviso y «ya se ha usado»
+ *   K14  un código pedido hace 20 s                  | abre en su campo; reenviar en 40 s
+ *   K15  uno pedido hace 90 s                        | abre en su campo; reenviar ya
+ *   K16  la comprobación lanza con el código         | «no se ha podido comprobar el código»
+ *   K17  pegar «123 456» o «123-456»                 | 123456 (sin maxLength que corte)
+ *   K18  pasa a la contraseña con la ventana abierta | el foco va a su campo
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -263,5 +270,135 @@ describe('ContrasenaParaGoogleModal · con código (ADR-061)', () => {
     expect(screen.getByTestId('codigo-enviado-a')).toHaveTextContent(
       `${C}.codeSent`,
     );
+  });
+
+  it('K13 Dado que falla lo de después de confirmar, Cuando vuelve, Entonces el código gastado se borra y hay que pedir otro', async () => {
+    const p = props({
+      alConfirmar: vi.fn().mockResolvedValue({
+        clave: 'auth:apple.linkError',
+        codigoGastado: true,
+      }),
+    });
+    render(<ContrasenaParaGoogleModal {...p} />);
+    await pideYEspera();
+    fireEvent.change(campo(), { target: { value: '123456' } });
+
+    await act(async () => {
+      fireEvent.click(continuar());
+    });
+
+    expect(screen.queryByLabelText(`${C}.codeLabel`)).toBeNull();
+    expect(continuar()).toBeNull();
+    const alerta = screen.getByRole('alert');
+    expect(alerta).toHaveTextContent('auth:apple.linkError');
+    expect(alerta).toHaveTextContent(`${C}.codeSpent`);
+    // La espera para reenviar sigue: el botón la dice y no deja pedir aún
+    const boton = screen.getByRole('button', {
+      name: new RegExp(`${C}\\.resendCodeIn`),
+    });
+    expect(boton).toBeDisabled();
+    expect(p.alConfirmar).toHaveBeenCalledTimes(1);
+  });
+
+  it('K13b Dado el código gastado, Cuando se pide otro, Entonces vuelve el campo vacío y sin el aviso', async () => {
+    vi.useFakeTimers();
+    const p = props({
+      alConfirmar: vi
+        .fn()
+        .mockResolvedValue({ clave: null, codigoGastado: true }),
+    });
+    render(<ContrasenaParaGoogleModal {...p} />);
+    await pideYEspera();
+    fireEvent.change(campo(), { target: { value: '123456' } });
+    await act(async () => {
+      fireEvent.click(continuar());
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(`${C}.codeSpent`);
+
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    await act(async () => {
+      fireEvent.click(enviarCodigo());
+    });
+
+    expect(p.alPedirElCodigo).toHaveBeenCalledTimes(2);
+    expect(campo()).toHaveValue('');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each([
+    [20_000, true, `${C}.resendCodeIn:40`],
+    [90_000, false, `${C}.resendCode`],
+  ])(
+    'K14-K15 Dado un código pedido hace %i ms, Cuando se abre, Entonces va a su campo',
+    (hace, bloqueado, texto) => {
+      const p = props({ codigoPedidoHaceMs: hace });
+      render(<ContrasenaParaGoogleModal {...p} />);
+
+      expect(campo()).toBeInTheDocument();
+      expect(reenviar()).toHaveTextContent(texto);
+      if (bloqueado) expect(reenviar()).toBeDisabled();
+      else expect(reenviar()).toBeEnabled();
+      expect(p.alPedirElCodigo).not.toHaveBeenCalled();
+    },
+  );
+
+  it('K14b Dado un código pedido, Cuando se reabre la ventana, Entonces vuelve a su campo', () => {
+    const p = props({ codigoPedidoHaceMs: null });
+    const { rerender } = render(
+      <ContrasenaParaGoogleModal {...p} isOpen={false} />,
+    );
+
+    rerender(<ContrasenaParaGoogleModal {...p} codigoPedidoHaceMs={5_000} />);
+
+    expect(campo()).toBeInTheDocument();
+  });
+
+  it('K16 Dado el código, Cuando la comprobación lanza, Entonces dice que no se ha podido comprobar el código', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const p = props({ alConfirmar: vi.fn().mockRejectedValue(new Error('x')) });
+    render(<ContrasenaParaGoogleModal {...p} />);
+    await pideYEspera();
+    fireEvent.change(campo(), { target: { value: '123456' } });
+
+    await act(async () => {
+      fireEvent.click(continuar());
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(`${C}.codeCheckFailed`);
+  });
+
+  it.each(['123 456', '123-456'])(
+    'K17 Dado que se pega %s, Cuando llega al campo, Entonces quedan los 6 números',
+    async (pegado) => {
+      render(<ContrasenaParaGoogleModal {...props()} />);
+      await pideYEspera();
+
+      expect(campo()).not.toHaveAttribute('maxlength');
+      fireEvent.change(campo(), { target: { value: pegado } });
+
+      expect(campo()).toHaveValue('123456');
+    },
+  );
+
+  it('K18 Dada la ventana abierta con el código, Cuando pasa a la contraseña, Entonces el foco va a su campo', async () => {
+    const p = props();
+    const { rerender } = render(<ContrasenaParaGoogleModal {...p} />);
+
+    rerender(<ContrasenaParaGoogleModal {...p} conCodigo={false} />);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(`${C}.currentPassword`)).toHaveFocus(),
+    );
+  });
+
+  it('K18b Dada la ventana con la contraseña, Cuando pasa al código, Entonces el foco va a «Enviar código»', async () => {
+    const p = props({ conCodigo: false });
+    const { rerender } = render(<ContrasenaParaGoogleModal {...p} />);
+
+    rerender(<ContrasenaParaGoogleModal {...p} conCodigo />);
+
+    await waitFor(() => expect(enviarCodigo()).toHaveFocus());
   });
 });

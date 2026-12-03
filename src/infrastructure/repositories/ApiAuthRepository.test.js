@@ -278,6 +278,13 @@ describe('ApiAuthRepository · register con la aceptación de los Términos', ()
       });
     });
 
+    it('Sin credencial, Cuando confirma, Entonces lanza sin llamar a la API', async () => {
+      await expect(
+        new ApiAuthRepository().reauthenticate(undefined),
+      ).rejects.toThrow();
+      expect(api.default).not.toHaveBeenCalled();
+    });
+
     it('Cuando pide el código, Entonces POST sin cuerpo y devuelve cuánto dura (ADR-061)', async () => {
       api.default.mockResolvedValue({ message: 'sent', expires_in: 600 });
 

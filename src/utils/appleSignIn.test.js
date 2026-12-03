@@ -371,6 +371,29 @@ describe('Entrar con Apple (ADR-016)', () => {
     expect(credencial.identityToken).toBe('token');
   });
 
+  it('S18e Dado un identityToken de más de 4096, Cuando abre la hoja, Entonces lo registra solo con su largo', async () => {
+    const consola = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const token = 'x'.repeat(5000);
+    vi.stubGlobal('Capacitor', {
+      Plugins: {
+        EntrarConApple: {
+          entra: vi.fn().mockResolvedValue({
+            authorizationCode: 'c',
+            identityToken: token,
+          }),
+        },
+      },
+    });
+
+    await entraConAppleNativo();
+
+    expect(consola).toHaveBeenCalledTimes(1);
+    const dicho = consola.mock.calls[0].join(' ');
+    expect(dicho).toContain('5000');
+    expect(dicho).not.toContain('xxxx');
+    consola.mockRestore();
+  });
+
   /**
    * S18d el `identityToken` de la hoja (ADR-060, API: 1-4096 caracteres)
    *   lo que da el plugin        | lo que se manda

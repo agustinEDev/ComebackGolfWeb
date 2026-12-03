@@ -29,7 +29,9 @@ export function claveDelErrorDeApple(error, flow) {
   // Entrar: 30 por minuto (un momento). Vincular y desvincular: 10 por hora cada
   // ruta, por usuario: «un momento» sería falso
   if (error?.status === 429)
-    return flow === 'login' ? 'apple.rateLimited' : 'apple.tooManyLinkChanges';
+    return flow === 'link' || flow === 'unlink'
+      ? 'apple.tooManyLinkChanges'
+      : 'apple.rateLimited';
   if (flow === 'unlink') return 'apple.unlinkError';
   return flow === 'link' ? 'apple.linkError' : 'apple.genericError';
 }

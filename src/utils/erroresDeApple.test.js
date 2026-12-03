@@ -45,11 +45,14 @@ describe('erroresDeApple', () => {
     ).toBe(clave);
   });
 
-  it('E2 429 al entrar', () => {
-    expect(claveDelErrorDeApple({ status: 429 }, 'login')).toBe(
-      'apple.rateLimited',
-    );
-  });
+  it.each(['login', undefined, 'otro'])(
+    'E2 Dado un 429 con el flujo %s, Cuando se traduce, Entonces «espera un momento»',
+    (flow) => {
+      expect(claveDelErrorDeApple({ status: 429 }, flow)).toBe(
+        'apple.rateLimited',
+      );
+    },
+  );
 
   it.each(['link', 'unlink'])(
     'E2b Dado un 429 al %s, Cuando se traduce, Entonces dice que espere hasta una hora',

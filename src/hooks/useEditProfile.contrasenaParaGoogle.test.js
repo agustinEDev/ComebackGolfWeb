@@ -12,6 +12,8 @@
  *   H11 pedirlo falla: la clave de su fallo; ACCOUNT_HAS_PASSWORD pasa a la contraseña
  *   H12 la API corrige el método al confirmar (tiene / no tiene contraseña)
  *   H13 código incorrecto: lo dice, sin ir a Google
+ *   H14 un código pedido se recuerda al abrir otra vez la ventana; gastado, se olvida
+ *   H15 si cambia has_password del usuario, manda él otra vez (no lo que dijo la API antes)
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -388,5 +390,65 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
 
     expect(fallo).toBe('edit.linkedAccounts.invalidCode');
     expect(globalThis.location.href).toBe('/profile/edit');
+  });
+
+  it('H14: Dado un código pedido, Cuando se abre otra vez la ventana, Entonces sabe hace cuánto; gastado, ya no', async () => {
+    sessionStorage.clear();
+    const result = await monta(false);
+    composition.requestReauthenticationCodeUseCase.execute.mockResolvedValue({
+      expiresIn: 600,
+    });
+    act(() => result.current.handleLinkGoogle());
+    expect(result.current.codigoPedidoHaceMs).toBeNull();
+    await act(async () => {
+      await result.current.pideElCodigoDeConfirmacion();
+    });
+    act(() => result.current.cierraContrasenaParaGoogle());
+
+    act(() => result.current.handleLinkGoogle());
+    expect(result.current.codigoPedidoHaceMs).toBeGreaterThanOrEqual(0);
+    expect(result.current.codigoPedidoHaceMs).toBeLessThan(5_000);
+
+    composition.reauthenticateUseCase.execute.mockResolvedValue({
+      expiresIn: 300,
+    });
+    await act(async () => {
+      await result.current.confirmaContrasenaParaGoogle('123456');
+    });
+    act(() => result.current.cierraContrasenaParaGoogle());
+    act(() => result.current.handleLinkGoogle());
+    expect(result.current.codigoPedidoHaceMs).toBeNull();
+  });
+
+  it('H15: Dado que la API corrigió el método, Cuando cambia has_password del usuario, Entonces manda el usuario', async () => {
+    useAuthHook.useAuth.mockReturnValue({
+      user: usuario(true),
+      refetch: vi.fn().mockResolvedValue(undefined),
+    });
+    const { result, rerender } = renderHook(() => useEditProfile());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    composition.reauthenticateUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('no'), {
+        errorCode: 'ACCOUNT_WITHOUT_PASSWORD',
+        status: 409,
+      }),
+    );
+    act(() => result.current.handleLinkGoogle());
+    await act(async () => {
+      await result.current.confirmaContrasenaParaGoogle('Actual123!');
+    });
+    expect(result.current.confirmaConCodigo).toBe(true);
+
+    // Llega el usuario de verdad (sin contraseña) y luego crea una
+    for (const tiene of [false, true]) {
+      useAuthHook.useAuth.mockReturnValue({
+        user: usuario(tiene),
+        refetch: vi.fn().mockResolvedValue(undefined),
+      });
+      rerender();
+      await waitFor(() => expect(result.current.hasPassword).toBe(tiene));
+    }
+
+    expect(result.current.confirmaConCodigo).toBe(false);
   });
 });

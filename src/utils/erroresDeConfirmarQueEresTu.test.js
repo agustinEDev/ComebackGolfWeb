@@ -171,3 +171,16 @@ describe('las claves existen en es y en', () => {
     }
   });
 });
+
+describe('sin salida: Apple sin reenvío y sin contraseña', () => {
+  it.each([
+    ['es', profileEs],
+    ['en', profileEn],
+  ])(
+    '%s: Dado REAUTHENTICATION_EMAIL_UNREACHABLE, Cuando se lee el texto, Entonces ofrece escribir a hola@ como última salida',
+    (_i, profile) => {
+      const texto = profile.edit.linkedAccounts.codeEmailUnreachable;
+      expect(texto).toMatch(/hola@comebackgolf\.com\.?$/);
+    },
+  );
+});
