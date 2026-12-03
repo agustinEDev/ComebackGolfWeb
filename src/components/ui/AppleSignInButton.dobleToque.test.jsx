@@ -15,12 +15,17 @@ import { MemoryRouter } from 'react-router';
  *   D2  web: la página no se va (sigue visible)       | a los MARGEN ms el botón vuelve a servir,
  *                                                     | y un toque nuevo sale otra vez
  *   D3  web: la página se va (pagehide)               | no se libera: ni a los MARGEN ms
- *   D4  web: beforeunload                             | tampoco se libera
+ *   D4  web: beforeunload y la navegación se cancela  | no se libera al plazo de siempre; sí al
+ *                                                     | plazo alargado desde el beforeunload
  *   D5  web: la página está oculta al cumplirse       | no se libera (la vuelta la trata
  *                                                     | useVueltaSinEntrar)
  *   D6  web: desmontado antes del plazo               | el plazo se cancela, sin tocar nada
  *   D7  iOS: dos toques antes de repintar             | una sola hoja nativa
  *   D8  web: preparar la ida falla                    | el botón (y la guarda) vuelven a servir
+ *   D9  web: la red lo libera                         | onEnCurso(false): el formulario de correo
+ *                                                     | vuelve a servir
+ *   D10 web: desmontado mientras se preparaba la ida  | no se arma ningún plazo
+ *   D11 iOS: otro botón empezó después (este, viejo)  | este vuelve a servir igual
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -152,21 +157,39 @@ describe('AppleSignInButton · doble toque (2.100.0)', () => {
     expect(ida.construye).toHaveBeenCalledTimes(2);
   });
 
-  it.each([['pagehide'], ['beforeunload']])(
-    'D3-D4 si la página se va (%s), no se libera',
-    async (evento) => {
-      vi.useFakeTimers({ shouldAdvanceTime: true });
-      pintar();
-      await act(async () => boton().click());
-      await waitFor(() => expect(asignaciones).toHaveLength(1));
+  it('D3 si la página se va (pagehide), no se libera', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    pintar();
+    await act(async () => boton().click());
+    await waitFor(() => expect(asignaciones).toHaveLength(1));
 
-      act(() => {
-        globalThis.dispatchEvent(new window.Event(evento));
-      });
-      act(() => vi.advanceTimersByTime(MARGEN_SIN_SALIR_MS * 2));
-      expect(boton()).toBeDisabled();
-    },
-  );
+    act(() => {
+      globalThis.dispatchEvent(new window.Event('pagehide'));
+    });
+    act(() => vi.advanceTimersByTime(MARGEN_SIN_SALIR_MS * 2));
+    expect(boton()).toBeDisabled();
+  });
+
+  it('D4 beforeunload y luego se cancela la navegación: se libera tras el plazo alargado', async () => {
+    vi.useFakeTimers();
+    pintar();
+    await act(async () => {
+      boton().click();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(asignaciones).toHaveLength(1);
+
+    act(() => vi.advanceTimersByTime(MARGEN_SIN_SALIR_MS - 1000));
+    act(() => {
+      globalThis.dispatchEvent(new window.Event('beforeunload'));
+    });
+    // El plazo de siempre ya no basta
+    act(() => vi.advanceTimersByTime(1000));
+    expect(boton()).toBeDisabled();
+    // El alargado, sí: la página sigue aquí y a la vista
+    act(() => vi.advanceTimersByTime(MARGEN_SIN_SALIR_MS - 1000));
+    expect(boton()).toBeEnabled();
+  });
 
   it('D5 si al cumplirse el margen la página está oculta, no se libera', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -208,5 +231,74 @@ describe('AppleSignInButton · doble toque (2.100.0)', () => {
     await waitFor(() => expect(boton()).toBeEnabled());
     await act(async () => boton().click());
     await waitFor(() => expect(asignaciones).toHaveLength(1));
+  });
+
+  it('D9 cuando la red lo libera, avisa de que el intento acabó', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onEnCurso = vi.fn();
+    render(
+      <MemoryRouter>
+        <AppleSignInButton onEnCurso={onEnCurso} />
+      </MemoryRouter>,
+    );
+    await act(async () => boton().click());
+    await waitFor(() => expect(asignaciones).toHaveLength(1));
+    expect(onEnCurso).toHaveBeenLastCalledWith(true);
+    act(() => vi.advanceTimersByTime(MARGEN_SIN_SALIR_MS + 10));
+    expect(onEnCurso).toHaveBeenLastCalledWith(false);
+  });
+
+  it('D10 desmontado mientras se preparaba la ida: no arma ningún plazo', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let lista;
+    ida.construye.mockReturnValue(
+      new Promise((r) => {
+        lista = r;
+      }),
+    );
+    const { unmount } = pintar();
+    await act(async () => boton().click());
+    unmount();
+    await act(async () => {
+      lista('https://appleid.apple.com/auth/x');
+    });
+    expect(asignaciones).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('D11 en iOS, si otro botón empezó después, este vuelve a servir', async () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: IOS,
+      configurable: true,
+    });
+    const hojas = [];
+    const entra = vi.fn(
+      () =>
+        new Promise((r) => {
+          hojas.push(r);
+        }),
+    );
+    vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: { entra } } });
+    render(
+      <MemoryRouter>
+        <AppleSignInButton />
+        <AppleSignInButton />
+      </MemoryRouter>,
+    );
+    const [primero, segundo] = screen.getAllByRole('button', {
+      name: 'apple.signIn',
+    });
+    await act(async () => primero.click());
+    await waitFor(() => expect(entra).toHaveBeenCalledTimes(1));
+    await act(async () => segundo.click());
+    await waitFor(() => expect(entra).toHaveBeenCalledTimes(2));
+    expect(primero).toBeDisabled();
+
+    // La hoja del primero contesta: ya no es el intento vigente
+    await act(async () => {
+      hojas[0]({ authorizationCode: 'c' });
+    });
+    await waitFor(() => expect(primero).toBeEnabled());
+    expect(segundo).toBeDisabled();
   });
 });

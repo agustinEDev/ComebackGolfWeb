@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useLocation } from 'react-router';
@@ -18,7 +18,7 @@ import { registraElFallo } from '../../utils/registraElFallo';
 import customToast from '../../utils/toast';
 import { consultaLaSesion } from '../../services/sesionCompartida';
 import { getApiBaseUrl } from '../../composition/http';
-import { useVueltaSinEntrar } from '../../hooks/useVueltaSinEntrar';
+import { useIdaAlProveedor } from '../../hooks/useIdaAlProveedor';
 import { useTrasEntrarConApple } from '../../hooks/useTrasEntrarConApple';
 import LogoDeApple from './LogoDeApple';
 import { TAMANO_DEL_BOTON_DE_PROVEEDOR } from './clasesDeBotonDeProveedor';
@@ -60,12 +60,8 @@ const AppleSignInButton = ({ label, disabled = false, onEnCurso }) => {
  */
 let ultimoIntento = 0;
 
-/**
- * Por la web, lo que se espera a que la página se vaya tras mandarla a Apple.
- * Si sigue a la vista y no se ha ido (Safari puede cancelar la navegación: le
- * pasó a un doble toque en el móvil, 2.100.0), el botón vuelve a servir.
- */
-export const MARGEN_SIN_SALIR_MS = 4000;
+// El margen de «la página no se fue» vive en la ida común (`useIdaAlProveedor`)
+export { MARGEN_SIN_SALIR_MS } from '../../hooks/useIdaAlProveedor';
 
 /**
  * El botón, ya con Apple disponible (`modo`).
@@ -76,81 +72,22 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
   const { t } = useTranslation('auth');
   const location = useLocation();
   const trasEntrar = useTrasEntrarConApple();
-  // Una sola ida a la vez: otra pisaría el state y el nonce de la primera.
-  // `yendo` desactiva el botón al repintar; `enMarcha` corta ya el segundo
-  // toque que llega antes de ese repintado (doble toque en el móvil, 2.100.0)
-  const [yendo, setYendo] = useState(false);
-  const enMarcha = useRef(false);
-  // El plazo de «la página no se fue» (por la web), para poder cancelarlo
-  const red = useRef(null);
-  const quitaLaRed = () => {
-    red.current?.();
-    red.current = null;
-  };
-  /** El intento acabó sin irse de la página: el botón sirve otra vez. */
-  const libera = () => {
-    quitaLaRed();
-    enMarcha.current = false;
-    setYendo(false);
-  };
-  // Si el botón sigue en pantalla. Si no, la sesión que abrió su intento se
-  // pone (usuario y CSRF: la API ya puso las cookies) y se vuelve a leer, pero
-  // sin navegar ni avisar: la persona ya está en otra pantalla
-  const montado = useRef(true);
-  useEffect(() => {
-    montado.current = true;
-    return () => {
-      montado.current = false;
-      // El plazo de la web, si lo había: desmontado ya no hay botón que liberar
-      red.current?.();
-      red.current = null;
-    };
-  }, []);
+  // Una sola ida a la vez (también contra el doble toque, 2.100.0), la vuelta
+  // atrás desde la caché, la vuelta sin entrar en la app de Android y la red de
+  // «la página no se fue»: la ida común. La hoja nativa no sale de la página:
+  // allí solo cuenta lo primero. `montado`: si el botón sigue en pantalla; si
+  // no, la sesión que abrió su intento se pone, pero sin navegar ni avisar
+  const { yendo, empieza, libera, vigilaLaSalida, montado } = useIdaAlProveedor(
+    { vigilaLaVuelta: modo === 'web' },
+  );
   // El intento se avisa mientras dura, también por la web: mientras se prepara
   // la ida (el SHA-256 es asíncrono) y, en la app de Android, mientras Apple
-  // está en la pestaña de encima y la página sigue aquí
+  // está en la pestaña de encima y la página sigue aquí. Al liberarse (también
+  // por la red), `false`: el formulario de correo vuelve a servir
   const avisaDelIntento = useEffectEvent((enCurso) => onEnCurso?.(enCurso));
   useEffect(() => {
     avisaDelIntento(yendo);
   }, [yendo]);
-
-  // Dentro de la app de Android salir a Apple no descarga la página: si se
-  // vuelve sin haber entrado, el botón sirve otra vez (ADR-014)
-  useVueltaSinEntrar(yendo && modo === 'web', libera);
-  const liberaAlVolver = useEffectEvent(() => libera());
-
-  // Y en el navegador, al volver atrás con la página guardada (bfcache): la
-  // página vuelve tal cual se fue, con el intento «en marcha». Sin esto el
-  // formulario se quedaba bloqueado
-  useEffect(() => {
-    if (!yendo || modo !== 'web') return undefined;
-    const alVolver = (evento) => {
-      if (evento.persisted) liberaAlVolver();
-    };
-    globalThis.addEventListener('pageshow', alVolver);
-    return () => globalThis.removeEventListener('pageshow', alVolver);
-  }, [yendo, modo]);
-
-  /**
-   * Si a los `MARGEN_SIN_SALIR_MS` la página sigue a la vista y no empezó a
-   * irse (`pagehide`, `beforeunload`), la navegación no ocurrió: el botón
-   * vuelve a servir. Mientras la página se va, nunca.
-   */
-  const armaLaRed = () => {
-    quitaLaRed();
-    const seVa = () => quitaLaRed();
-    const plazo = globalThis.setTimeout(() => {
-      quitaLaRed();
-      if (document.visibilityState === 'visible' && montado.current) libera();
-    }, MARGEN_SIN_SALIR_MS);
-    globalThis.addEventListener('pagehide', seVa);
-    globalThis.addEventListener('beforeunload', seVa);
-    red.current = () => {
-      globalThis.clearTimeout(plazo);
-      globalThis.removeEventListener('pagehide', seVa);
-      globalThis.removeEventListener('beforeunload', seVa);
-    };
-  };
 
   const vaPorLaWeb = async () => {
     const url = await construyeLaIdaAApple('login', getApiBaseUrl());
@@ -159,7 +96,8 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
     // ya preparada: si prepararla falla, no queda una vuelta guardada sin ida
     guardaLaVueltaDeGoogle(location.state?.from);
     globalThis.location.href = url;
-    armaLaRed();
+    // Si se desmontó mientras se preparaba, no arma nada (lo comprueba la ida)
+    vigilaLaSalida();
   };
 
   const entraConLaHojaNativa = async (este) => {
@@ -168,13 +106,17 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
     try {
       credencial = await entraConAppleNativo();
     } catch (error) {
-      if (!vigente()) return;
+      // Viejo o no, este botón ya no espera nada: vuelve a servir
       libera();
+      if (!vigente()) return;
       // Cerrar la hoja no es un fallo: no se avisa
       if (esCancelacionDeApple(error)) return;
       throw error;
     }
-    if (!vigente()) return;
+    if (!vigente()) {
+      libera();
+      return;
+    }
     // La misma página de vuelta que por la web, con el mismo filtro. Se mira
     // ahora y se gasta solo si entrar sale bien: si la API falla (un 429), el
     // reintento la sigue teniendo
@@ -187,6 +129,7 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
       if (!vigente()) {
         // Otro intento empezó después: este no navega ni avisa, pero entró y la
         // API puso sus cookies; que la interfaz lo sepa
+        libera();
         consultaLaSesion({ forzar: true }).catch(() => {});
         return;
       }
@@ -200,8 +143,8 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
       recogeLaVueltaDeGoogleConSuCuenta();
       trasEntrar(resultado, vuelta);
     } catch (error) {
-      if (!vigente()) return;
       libera();
+      if (!vigente()) return;
       registraElFallo(
         'AppleSignInButton.native-sign-in-error',
         'Apple native sign-in error:',
@@ -215,9 +158,7 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
 
   const handleClick = async () => {
     // El segundo toque antes de repintar no hace nada
-    if (enMarcha.current) return;
-    enMarcha.current = true;
-    setYendo(true);
+    if (!empieza()) return;
     try {
       // Solo la hoja nativa cuenta intentos: por la web la página se va
       if (modo === 'nativo') {

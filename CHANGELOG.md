@@ -9,12 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- **A quick double tap on «Iniciar sesión con Apple» left the button disabled for good** (mobile
-  Safari and the installed PWA, 2.100.0). The second tap landed before the button was disabled, so two
-  trips started, the address was set twice and Safari cancelled both navigations; the page never left,
-  so nothing freed the button. Now a second tap while the first trip is being prepared does nothing,
-  and if the page is still visible and has not started to leave 4 seconds after going to Apple, the
-  button works again. The Google button gets the same double-tap guard.
+- **A quick double tap on «Iniciar sesión con Apple» could leave the page where it was and the button
+  disabled for good** (mobile Safari and the installed PWA, 2.100.0). Now a tap while a trip to Apple
+  or Google is starting does nothing, so there is a single navigation; and if the page is still visible
+  and has not left 10 seconds after going to the provider, the button works again (also the profile's
+  «Vincular» buttons, and Back to a cached page frees them).
 
 ## [2.100.0] - 2026-12-03
 

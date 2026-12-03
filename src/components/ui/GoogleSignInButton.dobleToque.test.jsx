@@ -10,6 +10,8 @@ import { MemoryRouter } from 'react-router';
  *   ----|-----------------------------------------|---------------------------------------
  *   G1  dos toques antes de repintar              | una sola ida a Google
  *   G2  preparar la ida falla                     | el botón (y la guarda) vuelven a servir
+ *   G3  la página no se va y sigue a la vista     | a los MARGEN_SIN_SALIR_MS vuelve a servir
+ *   G4  volver atrás con la página guardada       | vuelve a servir (bfcache)
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -37,6 +39,7 @@ vi.mock('../../utils/googleOAuth', () => ({
 }));
 
 const { default: GoogleSignInButton } = await import('./GoogleSignInButton');
+const { MARGEN_SIN_SALIR_MS } = await import('../../hooks/useIdaAlProveedor');
 
 const boton = () =>
   screen.getByRole('button', { name: 'google.continueWithGoogle' });
@@ -49,6 +52,7 @@ const pintar = () =>
 
 describe('GoogleSignInButton · doble toque', () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.clearAllMocks();
     globalThis.location.hash = '';
   });
@@ -76,5 +80,29 @@ describe('GoogleSignInButton · doble toque', () => {
     await waitFor(() => expect(globalThis.location.hash).toBe('#google'));
     expect(ida.construye).toHaveBeenCalledTimes(2);
     error.mockRestore();
+  });
+
+  it('G3 si la página no se va, vuelve a servir al cabo del margen', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    ida.construye.mockResolvedValue('#google');
+    pintar();
+    await act(async () => boton().click());
+    await waitFor(() => expect(globalThis.location.hash).toBe('#google'));
+    expect(boton()).toBeDisabled();
+    act(() => vi.advanceTimersByTime(MARGEN_SIN_SALIR_MS + 10));
+    expect(boton()).toBeEnabled();
+  });
+
+  it('G4 al volver atrás con la página guardada, vuelve a servir', async () => {
+    ida.construye.mockResolvedValue('#google');
+    pintar();
+    await act(async () => boton().click());
+    await waitFor(() => expect(globalThis.location.hash).toBe('#google'));
+    act(() => {
+      globalThis.dispatchEvent(
+        Object.assign(new window.Event('pageshow'), { persisted: true }),
+      );
+    });
+    expect(boton()).toBeEnabled();
   });
 });
