@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.100.1] - 2026-12-03
+
 ### Fixed
 
 - **A quick double tap on «Iniciar sesión con Apple» could leave the page where it was and the button
