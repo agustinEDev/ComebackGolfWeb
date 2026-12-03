@@ -82,6 +82,52 @@ class IAuthRepository {
   }
 
   /**
+   * Entra o se registra con Apple con el ticket de la vuelta (ADR-016).
+   * @param {string} ticket - El ticket sellado por la API en la vuelta de Apple.
+   * @param {string} nonce - El nonce en crudo guardado al salir a Apple.
+   * @returns {Promise<{user: import('../entities/User').default, csrfToken: string, isNewUser: boolean, nameMissing: boolean}>}
+   */
+  async appleLogin(ticket, nonce) {
+    throw new Error('Method not implemented: appleLogin');
+  }
+
+  /**
+   * Entra o se registra con Apple desde la hoja nativa de la app de iOS.
+   * @param {{authorizationCode: string, nonce: string, givenName?: string, familyName?: string}} _credencial
+   * @returns {Promise<{user: import('../entities/User').default, csrfToken: string, isNewUser: boolean, nameMissing: boolean}>}
+   */
+  async appleNativeLogin(_credencial) {
+    throw new Error('Method not implemented: appleNativeLogin');
+  }
+
+  /**
+   * Vincula Apple a la cuenta con sesión, con el ticket de la vuelta.
+   * @param {string} ticket
+   * @param {string} nonce
+   * @returns {Promise<{message: string, provider: string, providerEmail: string}>}
+   */
+  async linkAppleAccount(ticket, nonce) {
+    throw new Error('Method not implemented: linkAppleAccount');
+  }
+
+  /**
+   * Vincula Apple a la cuenta con sesión desde la hoja nativa de la app de iOS.
+   * @param {{authorizationCode: string, nonce: string}} _credencial
+   * @returns {Promise<{message: string, provider: string, providerEmail: string}>}
+   */
+  async linkAppleNativeAccount(_credencial) {
+    throw new Error('Method not implemented: linkAppleNativeAccount');
+  }
+
+  /**
+   * Desvincula Apple de la cuenta con sesión (la API revoca su token).
+   * @returns {Promise<{message: string, provider: string}>}
+   */
+  async unlinkAppleAccount() {
+    throw new Error('Method not implemented: unlinkAppleAccount');
+  }
+
+  /**
    * Logout the current user (invalidate session/cookies).
    * @returns {Promise<{success: boolean}>}
    */

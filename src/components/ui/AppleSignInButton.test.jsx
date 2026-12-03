@@ -1,0 +1,270 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+
+/**
+ * El botón de Apple (ADR-016).
+ *
+ *   #    caso                                           | se espera
+ *   -----|-----------------------------------------------|-------------------------------------------
+ *   A1   sin VITE_APPLE_SERVICES_ID                      | no se pinta
+ *   A2   navegador, configurado                          | «apple.signIn», negro/blanco por tokens, logo propio
+ *   A3   mismo tamaño que el de Google                   | las clases de tamaño de Google, y min-h-11 (44 px)
+ *   A4   el texto que se le pase (registro)              | ese texto
+ *   A5   pulsar en el navegador                          | sale a Apple con 'login' y la API; se desactiva
+ *   A6   no se puede construir la ida                    | toast genérico, el botón vuelve a servir
+ *   A7   app de iOS sin el plugin                        | no se pinta (nunca a appleid.apple.com)
+ *   A8   app de iOS con el plugin: bien                  | entra.nonce = sha256(crudo); POST nativo; entra
+ *   A9   app de iOS: la persona cierra la hoja           | sin toast, sin POST, el botón vuelve a servir
+ *   A10  app de iOS: la API lo rechaza                   | toast con su texto
+ *   A11  en las tres pantallas                           | Apple ENCIMA de Google
+ */
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (clave) => clave }),
+}));
+vi.mock('framer-motion', () => ({
+  motion: {
+    button: ({ children, ...props }) => (
+      <button
+        {...Object.fromEntries(
+          Object.entries(props).filter(([k]) => !k.startsWith('while')),
+        )}
+      >
+        {children}
+      </button>
+    ),
+  },
+}));
+const toast = vi.hoisted(() => ({
+  error: vi.fn(),
+  success: vi.fn(),
+  info: vi.fn(),
+}));
+vi.mock('../../utils/toast', () => ({ default: toast }));
+const auth = vi.hoisted(() => ({ setUser: vi.fn(), updateCsrfToken: vi.fn() }));
+vi.mock('../../hooks/useAuthContext', () => ({ useAuthContext: () => auth }));
+vi.mock('../../composition', () => ({
+  appleLoginUseCase: { execute: vi.fn() },
+}));
+vi.mock('../../composition/http', () => ({
+  getApiBaseUrl: () => 'https://api.comebackgolf.com',
+}));
+const ida = vi.hoisted(() => ({ construye: vi.fn() }));
+vi.mock('../../utils/appleSignIn', async (importOriginal) => ({
+  ...(await importOriginal()),
+  construyeLaIdaAApple: ida.construye,
+}));
+vi.mock('../../utils/googleOAuth', () => ({
+  guardaLaVueltaDeGoogle: vi.fn(),
+  buildGoogleOAuthUrl: vi.fn(() => '#google'),
+}));
+
+const { default: AppleSignInButton, TAMANO_DEL_BOTON_DE_PROVEEDOR } =
+  await import('./AppleSignInButton');
+const { default: GoogleSignInButton } = await import('./GoogleSignInButton');
+const { appleLoginUseCase } = await import('../../composition');
+const { sha256Hex } = await import('../../utils/appleSignIn');
+
+const IOS =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ComebackGolfApp';
+const conUserAgent = (valor) =>
+  Object.defineProperty(navigator, 'userAgent', {
+    value: valor,
+    configurable: true,
+  });
+
+const pintar = (props = {}) =>
+  render(
+    <MemoryRouter>
+      <AppleSignInButton {...props} />
+    </MemoryRouter>,
+  );
+
+describe('AppleSignInButton (ADR-016)', () => {
+  const uaOriginal = navigator.userAgent;
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_APPLE_SERVICES_ID', 'com.comebackgolf.signin');
+    ida.construye.mockResolvedValue('#apple');
+  });
+
+  afterEach(() => {
+    conUserAgent(uaOriginal);
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+    globalThis.location.hash = '';
+  });
+
+  it('A1 sin Services ID no se pinta', () => {
+    vi.stubEnv('VITE_APPLE_SERVICES_ID', '');
+    const { container } = pintar();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('A2 se pinta con su texto, los colores del tema y el logo propio', () => {
+    pintar();
+    const boton = screen.getByRole('button', { name: 'apple.signIn' });
+    expect(boton.className).toContain('bg-apple');
+    expect(boton.className).toContain('text-sobre-apple');
+    // Sin colores fijos ni de marca: negro o blanco según el tema (HIG)
+    expect(boton.className).not.toMatch(/bg-(black|white|forest|lime)/);
+    const logo = boton.querySelector('svg');
+    expect(logo).toHaveAttribute('fill', 'currentColor');
+    expect(logo).toHaveAttribute('aria-hidden', 'true');
+    expect(logo.querySelector('use, image')).toBeNull();
+  });
+
+  it('A3 del mismo tamaño que el de Google, y de 44 px como poco', () => {
+    render(
+      <MemoryRouter>
+        <AppleSignInButton />
+        <GoogleSignInButton />
+      </MemoryRouter>,
+    );
+    const apple = screen.getByRole('button', { name: 'apple.signIn' });
+    const google = screen.getByRole('button', {
+      name: 'google.continueWithGoogle',
+    });
+    const TAMANO = [
+      'w-full',
+      'py-3',
+      'px-3',
+      'text-sm',
+      'font-semibold',
+      'gap-2',
+      'whitespace-nowrap',
+      'rounded-none',
+    ];
+    for (const clase of TAMANO) {
+      expect(google.classList).toContain(clase);
+      expect(apple.classList).toContain(clase);
+    }
+    expect(TAMANO_DEL_BOTON_DE_PROVEEDOR.split(' ')).toEqual(
+      expect.arrayContaining([...TAMANO, 'min-h-11']),
+    );
+  });
+
+  it('A4 con el texto que se le pase', () => {
+    pintar({ label: 'apple.signUp' });
+    expect(
+      screen.getByRole('button', { name: 'apple.signUp' }),
+    ).toBeInTheDocument();
+  });
+
+  it('A5 en el navegador sale a Apple para entrar, con la API de este sitio', async () => {
+    pintar();
+    const boton = screen.getByRole('button', { name: 'apple.signIn' });
+    fireEvent.click(boton);
+    await waitFor(() => expect(globalThis.location.hash).toBe('#apple'));
+    expect(ida.construye).toHaveBeenCalledWith(
+      'login',
+      'https://api.comebackgolf.com',
+    );
+    expect(boton).toBeDisabled();
+  });
+
+  it('A6 si no se puede preparar la ida, lo dice y vuelve a servir', async () => {
+    ida.construye.mockRejectedValue(new Error('sin config'));
+    pintar();
+    const boton = screen.getByRole('button', { name: 'apple.signIn' });
+    fireEvent.click(boton);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('apple.genericError'),
+    );
+    expect(boton).toBeEnabled();
+  });
+
+  it('A7 en la app de iOS sin el plugin no se pinta', () => {
+    conUserAgent(IOS);
+    const { container } = pintar();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('A8 en la app de iOS entra con la hoja nativa', async () => {
+    conUserAgent(IOS);
+    const entra = vi.fn().mockResolvedValue({
+      authorizationCode: 'codigo',
+      identityToken: 'id',
+      givenName: 'Ana',
+      familyName: 'Pérez',
+    });
+    vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: { entra } } });
+    appleLoginUseCase.execute.mockResolvedValue({
+      user: { id: 'u1', firstName: 'Ana' },
+      csrfToken: 'c',
+      isNewUser: true,
+      nameMissing: false,
+    });
+
+    pintar();
+    fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
+
+    await waitFor(() => expect(auth.setUser).toHaveBeenCalled());
+    const credencial = appleLoginUseCase.execute.mock.calls[0][0];
+    expect(credencial).toEqual({
+      authorizationCode: 'codigo',
+      nonce: expect.stringMatching(/^[A-Za-z0-9\-_]{43}$/),
+      givenName: 'Ana',
+      familyName: 'Pérez',
+    });
+    expect(entra).toHaveBeenCalledWith({
+      nonce: await sha256Hex(credencial.nonce),
+    });
+    // Nunca a appleid.apple.com dentro de iOS
+    expect(ida.construye).not.toHaveBeenCalled();
+  });
+
+  it.each([[{ code: 'cancelado' }], [{ code: 1001 }]])(
+    'A9 cerrar la hoja (%o) no es un fallo',
+    async (cancelacion) => {
+      conUserAgent(IOS);
+      const entra = vi.fn().mockRejectedValue(cancelacion);
+      vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: { entra } } });
+
+      pintar();
+      const boton = screen.getByRole('button', { name: 'apple.signIn' });
+      fireEvent.click(boton);
+
+      await waitFor(() => expect(boton).toBeEnabled());
+      expect(entra).toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(appleLoginUseCase.execute).not.toHaveBeenCalled();
+    },
+  );
+
+  it('A10 la API lo rechaza: su texto', async () => {
+    conUserAgent(IOS);
+    const entra = vi.fn().mockResolvedValue({ authorizationCode: 'c' });
+    vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: { entra } } });
+    appleLoginUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('x'), {
+        status: 400,
+        errorCode: 'APPLE_EMAIL_NOT_VERIFIED',
+      }),
+    );
+
+    pintar();
+    const boton = screen.getByRole('button', { name: 'apple.signIn' });
+    fireEvent.click(boton);
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('apple.emailNotVerified'),
+    );
+    expect(boton).toBeEnabled();
+  });
+
+  it.each([
+    'src/components/auth/SignInForm.jsx',
+    'src/pages/Register.jsx',
+    'src/pages/AppStart.jsx',
+  ])('A11 %s pinta Apple encima de Google', (ruta) => {
+    const fuente = readFileSync(resolve(process.cwd(), ruta), 'utf8');
+    const apple = fuente.indexOf('<AppleSignInButton');
+    const google = fuente.indexOf('<GoogleSignInButton');
+    expect(apple).toBeGreaterThan(-1);
+    expect(google).toBeGreaterThan(apple);
+  });
+});

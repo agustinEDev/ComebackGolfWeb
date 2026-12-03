@@ -140,7 +140,12 @@
       "wrongPassword": "La contraseña no es correcta.",
       "passwordCheckFailed": "No se ha podido comprobar la contraseña. Inténtalo de nuevo.",
       "unlinkPasswordExplanation": "Para desvincular Google, escribe la contraseña de tu cuenta. Así nadie puede quitarlo solo con tu sesión abierta.",
-      "reauthExpired": "La confirmación ha caducado. Escribe otra vez tu contraseña."
+      "reauthExpired": "La confirmación ha caducado. Escribe otra vez tu contraseña.",
+      "apple": "Apple",
+      "linkApple": "Vincular Apple",
+      "unlinkSuccessApple": "Cuenta de Apple desvinculada.",
+      "passwordExplanationApple": "Para vincular Apple, escribe la contraseña de tu cuenta. Así nadie puede vincularlo solo con tu sesión abierta.",
+      "unlinkPasswordExplanationApple": "Para desvincular Apple, escribe la contraseña de tu cuenta. Así nadie puede quitarlo solo con tu sesión abierta."
     }
   },
   "toasts": {

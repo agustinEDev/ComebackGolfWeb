@@ -28,6 +28,8 @@ const RUTAS_PUBLICAS = [
   '/delete-account',
   '/auth/google/callback',
   '/auth/google/app-callback',
+  '/auth/apple/callback',
+  '/auth/apple/app-callback',
 ];
 
 /** La clasificacion compartida de una competicion. */

@@ -53,6 +53,17 @@ setting it. The CSP must allow the Sentry ingest host in `connect-src` (see
 **The variable changed but the behaviour did not.** It is read at build time: deploy again. Returning users
 may keep the previous version until the service worker updates.
 
+## Sign in with Apple
+
+| Variable | Production value | If not set |
+|---|---|---|
+| `VITE_APPLE_SERVICES_ID` | `com.comebackgolf.signin` (the Services ID of the Apple portal) | No Apple button anywhere |
+
+Set it in **both** Static Sites and deploy. Each site sends Apple back to its own API
+(`VITE_API_BASE_URL` + `/api/v1/auth/apple/callback`, and `/apple/app-callback` for the Android app), so both
+API hosts have to be Return URLs of that Services ID, and the API needs its `APPLE_*` variables (API ADR-060):
+without them every Apple route answers 404 and the button fails with a generic error. See ADR-016.
+
 ## Files for the store apps (`/.well-known/`)
 
 `public/.well-known/` holds two files that the store apps depend on, guarded by

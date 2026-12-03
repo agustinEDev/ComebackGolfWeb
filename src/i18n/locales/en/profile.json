@@ -140,7 +140,12 @@
       "wrongPassword": "The password is not correct.",
       "passwordCheckFailed": "The password could not be checked. Please try again.",
       "unlinkPasswordExplanation": "To unlink Google, enter your account password. That way nobody can remove it with just your open session.",
-      "reauthExpired": "The confirmation has expired. Enter your password again."
+      "reauthExpired": "The confirmation has expired. Enter your password again.",
+      "apple": "Apple",
+      "linkApple": "Link Apple",
+      "unlinkSuccessApple": "Apple account unlinked.",
+      "passwordExplanationApple": "To link Apple, enter your account password. This way nobody can link it with just your open session.",
+      "unlinkPasswordExplanationApple": "To unlink Apple, enter your account password. That way nobody can remove it with just your open session."
     }
   },
   "toasts": {

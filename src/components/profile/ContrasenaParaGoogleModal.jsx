@@ -4,6 +4,18 @@ import { useTranslation } from 'react-i18next';
 import ModalShell from '../ui/ModalShell';
 import { registraElFallo } from '../../utils/registraElFallo';
 
+// La explicación de la ventana, por proveedor y acción
+const EXPLICACION = {
+  google: {
+    vincular: 'edit.linkedAccounts.passwordExplanation',
+    desvincular: 'edit.linkedAccounts.unlinkPasswordExplanation',
+  },
+  apple: {
+    vincular: 'edit.linkedAccounts.passwordExplanationApple',
+    desvincular: 'edit.linkedAccounts.unlinkPasswordExplanationApple',
+  },
+};
+
 /**
  * Pide la contraseña actual antes de ir a Google a vincularlo (BE #753), o antes
  * de desvincularlo (tabla D, 8 nov 2026). Con solo la sesión, una robada podía añadir un
@@ -21,12 +33,16 @@ import { registraElFallo } from '../../utils/registraElFallo';
  * @param {'vincular'|'desvincular'} [props.para] Para vincular, si va bien la página se va
  *   a Google y la ventana se queda; para desvincular, la página se queda y la ventana se
  *   cierra (también tras un fallo general avisado con un toast)
+ * @param {'google'|'apple'} [props.proveedor] De quién es la cuenta (ADR-016): solo cambia
+ *   la explicación. Vincular Apple desde la hoja nativa de iOS no se va de la página: la
+ *   cierra quien llama
  */
 const ContrasenaParaGoogleModal = ({
   isOpen,
   onClose,
   alConfirmar,
   para = 'vincular',
+  proveedor = 'google',
 }) => {
   const desvincular = para === 'desvincular';
   const { t } = useTranslation('profile');
@@ -113,9 +129,9 @@ const ContrasenaParaGoogleModal = ({
         </h2>
         <p id={explicacion} className="text-sm text-tinta-suave mb-4">
           {t(
-            desvincular
-              ? 'edit.linkedAccounts.unlinkPasswordExplanation'
-              : 'edit.linkedAccounts.passwordExplanation',
+            (EXPLICACION[proveedor] ?? EXPLICACION.google)[
+              desvincular ? 'desvincular' : 'vincular'
+            ],
           )}
         </p>
         <label

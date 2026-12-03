@@ -44,6 +44,7 @@ npm run dev               # http://localhost:5173, opens the browser
 |---|---|---|
 | `VITE_API_BASE_URL` | `http://localhost:8000` | If left empty, the app calls `/api/...` on its own origin and the Vite dev server proxies it to `http://localhost:8000` |
 | `VITE_GOOGLE_CLIENT_ID` · `VITE_GOOGLE_REDIRECT_URI` | Your OAuth client | Only needed to try Google sign-in |
+| `VITE_APPLE_SERVICES_ID` | *(empty)* | Without it there is no Apple button. Apple only returns to the API addresses registered in the Services ID, never to localhost (ADR-016) |
 | `VITE_SENTRY_DSN` | *(empty)* | Without a DSN Sentry is not started, which is what you want locally. After `cp .env.example .env`, clear it: the placeholder value is not empty, so `src/main.jsx` would start Sentry with it |
 | `TEST_EMAIL` · `TEST_PASSWORD` | A test user of **your local** backend | Only for the Playwright tests that log in. Never real credentials |
 

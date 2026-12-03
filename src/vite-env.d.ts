@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_SESSION_REPLAY: string;
   readonly VITE_ENABLE_PERFORMANCE_MONITORING: string;
   readonly VITE_SENTRY_DEBUG: string;
+  // El Services ID de Apple (ADR-016); sin él no hay botón de Apple
+  readonly VITE_APPLE_SERVICES_ID?: string;
   readonly MODE: string;
   readonly DEV: boolean;
   readonly PROD: boolean;

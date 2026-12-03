@@ -35,6 +35,32 @@ describe('User Entity', () => {
     });
   });
 
+  // Apple solo da el nombre la primera vez, y a veces ni eso (ADR-016): la cuenta
+  // existe sin nombre y se le pide al completar el perfil
+  describe('cuenta sin nombre (Apple)', () => {
+    it('acepta el nombre y los apellidos vacíos', () => {
+      const user = new User({
+        id: 'u1',
+        email: 'x@privaterelay.appleid.com',
+        first_name: '',
+        last_name: '',
+        display_name: 'Jugador',
+      });
+      expect(user.firstName).toBe('');
+      expect(user.displayName).toBe('Jugador');
+    });
+
+    it.each([
+      [{ first_name: null, last_name: '' }],
+      [{ first_name: '', last_name: undefined }],
+      [{ first_name: 3, last_name: 'Pérez' }],
+    ])('sin ellos, o que no son texto, sigue lanzando: %o', (nombres) => {
+      expect(
+        () => new User({ id: 'u1', email: 'a@example.com', ...nombres }),
+      ).toThrow('User entity requires id, email, first_name, and last_name');
+    });
+  });
+
   describe('country_code field', () => {
     it('should accept country_code as string and create CountryCode VO', () => {
       const userData = {

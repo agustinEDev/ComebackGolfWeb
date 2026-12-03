@@ -14,6 +14,7 @@ import { vueltaTrasEntrar } from '../../utils/vueltaTrasEntrar';
 import { vuelvenLosAvisosDeCierre } from '../../utils/avisoDeCierreForzado';
 import PasswordInput from '../ui/PasswordInput';
 import GoogleSignInButton from '../ui/GoogleSignInButton';
+import AppleSignInButton from '../ui/AppleSignInButton';
 import { loginUseCase } from '../../composition';
 import { useAuthContext } from '../../hooks/useAuthContext';
 import {
@@ -337,8 +338,12 @@ const SignInForm = () => {
         <div className="h-px flex-1 bg-gray-200" />
       </div>
 
-      {/* Google Sign In */}
-      <GoogleSignInButton flow="login" disabled={isLoading} />
+      {/* Apple encima de Google, del mismo tamaño (ADR-016). Sin Apple
+          configurado, solo Google */}
+      <div className="grid gap-3">
+        <AppleSignInButton disabled={isLoading} />
+        <GoogleSignInButton flow="login" disabled={isLoading} />
+      </div>
 
       {/* Register Link */}
       <div className="text-center mt-6">
