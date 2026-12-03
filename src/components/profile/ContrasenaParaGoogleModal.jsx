@@ -65,6 +65,9 @@ const LARGO_DEL_CODIGO = 6;
  *   la clave del error que enseñar, o null si se mandó
  * @param {number|null} [props.codigoPedidoHaceMs] Si ya se pidió un código que sigue
  *   valiendo, hace cuánto: la ventana se abre en su campo, con lo que quede de espera
+ * @param {boolean} [props.yaConfirmado] Con el código, si la marca de un código ya
+ *   aceptado sigue viva (lo de después falló antes de llegar a la API): se continúa
+ *   sin pedir otro, y `alConfirmar` recibe un texto vacío
  */
 const ContrasenaParaGoogleModal = ({
   isOpen,
@@ -76,6 +79,7 @@ const ContrasenaParaGoogleModal = ({
   correo,
   alPedirElCodigo,
   codigoPedidoHaceMs = null,
+  yaConfirmado = false,
 }) => {
   const desvincular = para === 'desvincular';
   const { t } = useTranslation('profile');
@@ -93,12 +97,15 @@ const ContrasenaParaGoogleModal = ({
   const [codigoPedido, setCodigoPedido] = useState(yaPedido);
   // El código se gastó (la API lo aceptó) y lo de después falló: hay que pedir otro
   const [codigoGastado, setCodigoGastado] = useState(false);
+  // Confirmado ya con un código cuya marca sigue viva: se continúa sin otro
+  const [confirmado, setConfirmado] = useState(conCodigo && yaConfirmado);
   const [pidiendo, setPidiendo] = useState(false);
   const [segundos, setSegundos] = useState(esperaQueQueda);
   const [error, setError] = useState(null);
   const [comprobando, setComprobando] = useState(false);
   const inputRef = useRef(null);
   const enviarRef = useRef(null);
+  const continuarRef = useRef(null);
   // Lo que responda un «Enviar código» de antes de cerrar ya no toca la ventana
   const peticion = useRef(0);
   // Una petición del código a la vez: un doble toque llega antes de que se pinte
@@ -130,6 +137,7 @@ const ContrasenaParaGoogleModal = ({
     } else {
       setCodigoPedido(yaPedido);
       setSegundos(esperaQueQueda);
+      setConfirmado(conCodigo && yaConfirmado);
     }
   }
 
@@ -167,6 +175,11 @@ const ContrasenaParaGoogleModal = ({
     );
     return () => clearInterval(intervalo);
   }, [contando]);
+
+  // Gastado el código, el foco va a «Enviar código» (el campo ya no está)
+  useEffect(() => {
+    if (codigoGastado && !codigoPedido) enviarRef.current?.focus();
+  }, [codigoGastado, codigoPedido]);
 
   // Mandado el código, el foco va a su campo
   useEffect(() => {
@@ -225,10 +238,12 @@ const ContrasenaParaGoogleModal = ({
     setSegundos(ESPERA_PARA_REENVIAR_S);
   };
 
-  // Lo que se manda: la contraseña o, sin ella, el código entero
+  // Lo que se manda: la contraseña o, sin ella, el código entero. Ya confirmado,
+  // no hay campo y el código está vacío: se manda vacío
+  const conConfirmacion = conCodigo && confirmado;
   const secreto = conCodigo ? codigo : password;
   const listo = conCodigo
-    ? codigoPedido && codigo.length === LARGO_DEL_CODIGO
+    ? conConfirmacion || (codigoPedido && codigo.length === LARGO_DEL_CODIGO)
     : password !== '';
 
   const envia = async (e) => {
@@ -260,6 +275,7 @@ const ContrasenaParaGoogleModal = ({
     if (gastado) {
       setCodigo('');
       setCodigoPedido(false);
+      setConfirmado(false);
       setCodigoGastado(true);
     }
     if (clave) {
@@ -274,8 +290,12 @@ const ContrasenaParaGoogleModal = ({
   };
 
   const explicaciones = conCodigo ? EXPLICACION_CON_CODIGO : EXPLICACION;
+  // «Ya se ha usado, pide otro» sobra si el aviso ya dice que se pida otro código
+  const avisaDelGastado =
+    codigoGastado && error !== 'edit.linkedAccounts.reauthExpiredCode';
   // Sin el código pedido no hay campo: el foco, al botón de pedirlo
-  const sinCampo = conCodigo && !codigoPedido;
+  const sinCampo = conCodigo && !conConfirmacion && !codigoPedido;
+  const conCampoDeCodigo = conCodigo && !conConfirmacion && codigoPedido;
   const CAMPO =
     'bg-fondo w-full rounded-lg border border-borde px-3 py-2 text-base text-tinta focus:outline-none focus-visible:border-tinta';
 
@@ -286,7 +306,9 @@ const ContrasenaParaGoogleModal = ({
       labelledBy={titulo}
       describedBy={explicacion}
       busy={comprobando || pidiendo}
-      inicialRef={sinCampo ? enviarRef : inputRef}
+      inicialRef={
+        conConfirmacion ? continuarRef : sinCampo ? enviarRef : inputRef
+      }
       testId="contrasena-para-google"
     >
       <form onSubmit={envia} className="p-6" noValidate>
@@ -328,13 +350,23 @@ const ContrasenaParaGoogleModal = ({
             />
           </>
         )}
+        {conConfirmacion && (
+          <p
+            data-testid="ya-confirmado"
+            className="text-sm text-tinta-suave mb-1"
+          >
+            {t('edit.linkedAccounts.codeAlreadyConfirmed')}
+          </p>
+        )}
+        {/* `aria-disabled` y no `disabled`: mientras espera, el foco puede estar en
+            él (tras gastar un código) y un botón desactivado no lo admite */}
         {sinCampo && (
           <button
             ref={enviarRef}
             type="button"
             onClick={pideElCodigo}
-            disabled={pidiendo || segundos > 0}
-            className="w-full min-h-11 px-4 py-2 rounded-boton text-sm font-semibold text-sobre-contraste transition-opacity hover:opacity-90 bg-contraste disabled:opacity-50 disabled:cursor-not-allowed"
+            aria-disabled={pidiendo || segundos > 0 ? 'true' : 'false'}
+            className="w-full min-h-11 px-4 py-2 rounded-boton text-sm font-semibold text-sobre-contraste transition-opacity hover:opacity-90 bg-contraste aria-disabled:opacity-50 aria-disabled:cursor-not-allowed"
           >
             {pidiendo
               ? t('edit.linkedAccounts.sendingCode')
@@ -343,7 +375,7 @@ const ContrasenaParaGoogleModal = ({
                 : t('edit.linkedAccounts.sendCode')}
           </button>
         )}
-        {conCodigo && codigoPedido && (
+        {conCampoDeCodigo && (
           <>
             <p
               data-testid="codigo-enviado-a"
@@ -385,11 +417,11 @@ const ContrasenaParaGoogleModal = ({
         {(error || codigoGastado) && (
           <p role="alert" className="mt-2 text-sm text-error">
             {error && t(error)}
-            {error && codigoGastado && ' '}
-            {codigoGastado && t('edit.linkedAccounts.codeSpent')}
+            {error && avisaDelGastado && ' '}
+            {avisaDelGastado && t('edit.linkedAccounts.codeSpent')}
           </p>
         )}
-        {conCodigo && codigoPedido && (
+        {conCampoDeCodigo && (
           <button
             type="button"
             onClick={pideElCodigo}
@@ -414,6 +446,7 @@ const ContrasenaParaGoogleModal = ({
           {/* Sin el código pedido no hay nada que mandar: el botón es «Enviar código» */}
           {!sinCampo && (
             <button
+              ref={continuarRef}
               type="submit"
               disabled={!listo || comprobando || pidiendo}
               className="px-4 py-2 rounded-boton text-sm font-semibold text-sobre-contraste transition-opacity hover:opacity-90 bg-contraste disabled:opacity-50 disabled:cursor-not-allowed"

@@ -440,33 +440,101 @@ describe('useEditProfile · Apple', () => {
     expect(result.current.isUnlinkingApple).toBe(false);
   });
 
-  it('P17 Dada una cuenta sin contraseña en iOS, Cuando la hoja falla tras el código, Entonces el código consta como gastado', async () => {
+  it('P17 Dada una cuenta sin contraseña en iOS, Cuando la hoja falla tras el código, Entonces la marca sigue y se reintenta sin otro código', async () => {
     conUserAgent(IOS);
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    conHoja(vi.fn().mockRejectedValue(new Error('hoja rota')));
+    const hoja = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('hoja rota'))
+      .mockResolvedValueOnce({ authorizationCode: 'codigo' });
+    conHoja(hoja);
     const result = await monta(
       cuenta({ has_password: false, auth_providers: ['google'] }),
     );
     act(() => result.current.handleLinkApple());
 
-    expect(await confirma(result, '123456')).toEqual({
-      clave: 'auth:apple.linkError',
-      codigoGastado: true,
-    });
+    // La API no llegó a llamarse: solo el aviso, sin «pide otro código»
+    expect(await confirma(result, '123456')).toBe('auth:apple.linkError');
+
+    expect(await confirma(result, '123456')).toBeNull();
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledTimes(1);
+    expect(composition.linkAppleAccountUseCase.execute).toHaveBeenCalledTimes(
+      1,
+    );
   });
 
-  it('P17b Dada una cuenta sin contraseña en la web, Cuando no se puede montar la ida tras el código, Entonces el código consta como gastado', async () => {
+  it('P17b Dada una cuenta sin contraseña en la web, Cuando no se puede montar la ida tras el código, Entonces la marca sigue', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    ida.construye.mockRejectedValue(new Error('sin crypto'));
+    ida.construye.mockRejectedValueOnce(new Error('sin crypto'));
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['google'] }),
+    );
+    act(() => result.current.handleLinkApple());
+
+    expect(await confirma(result, '123456')).toBe('auth:apple.linkError');
+    expect(await confirma(result, '123456')).toBeNull();
+
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledTimes(1);
+    expect(globalThis.location.href).toBe('https://appleid.apple.com/x');
+  });
+
+  it('P17d Dada la hoja cerrada tras el código, Cuando se abre otra vez la ventana, Entonces ya consta confirmado', async () => {
+    conUserAgent(IOS);
+    conHoja(vi.fn().mockRejectedValue({ code: 'cancelado' }));
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['google'] }),
+    );
+    act(() => result.current.handleLinkApple());
+    expect(result.current.yaConfirmado).toBe(false);
+    expect(await confirma(result, '123456')).toBeNull();
+    expect(result.current.isGooglePasswordOpen).toBe(false);
+
+    act(() => result.current.handleLinkApple());
+
+    expect(result.current.yaConfirmado).toBe(true);
+  });
+
+  it('P17e Dada la API de vincular llamada y rechazada, Cuando vuelve, Entonces el código consta como gastado', async () => {
+    conUserAgent(IOS);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    conHoja(vi.fn().mockResolvedValue({ authorizationCode: 'c' }));
+    composition.linkAppleAccountUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('x'), {
+        status: 409,
+        errorCode: 'APPLE_ALREADY_LINKED_TO_ANOTHER_ACCOUNT',
+      }),
+    );
     const result = await monta(
       cuenta({ has_password: false, auth_providers: ['google'] }),
     );
     act(() => result.current.handleLinkApple());
 
     expect(await confirma(result, '123456')).toEqual({
-      clave: 'auth:apple.linkError',
+      clave: 'auth:apple.alreadyLinkedToAnotherAccount',
       codigoGastado: true,
     });
+    act(() => result.current.cierraContrasenaParaGoogle());
+    act(() => result.current.handleLinkApple());
+    expect(result.current.yaConfirmado).toBe(false);
+  });
+
+  it('P17f Dada una marca usada que ya caducó, Cuando se reintenta, Entonces pide otro código sin llamar a la API', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    ida.construye.mockRejectedValueOnce(new Error('sin crypto'));
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['google'] }),
+    );
+    act(() => result.current.handleLinkApple());
+    expect(await confirma(result, '123456')).toBe('auth:apple.linkError');
+
+    const ahora = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(ahora + 5 * 60 * 1000);
+
+    expect(await confirma(result, '123456')).toEqual({
+      clave: 'edit.linkedAccounts.reauthExpiredCode',
+      codigoGastado: true,
+    });
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledTimes(1);
   });
 
   it('P17c Con contraseña, un fallo tras confirmarla sigue siendo solo su clave', async () => {

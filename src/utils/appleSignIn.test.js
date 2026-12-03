@@ -391,6 +391,10 @@ describe('Entrar con Apple (ADR-016)', () => {
     const dicho = consola.mock.calls[0].join(' ');
     expect(dicho).toContain('5000');
     expect(dicho).not.toContain('xxxx');
+    // Y el largo, como número, para Sentry en producción
+    expect(consola.mock.calls[0]).toContainEqual(
+      expect.objectContaining({ valores: { largo: 5000 } }),
+    );
     consola.mockRestore();
   });
 

@@ -31,6 +31,10 @@ import ContrasenaParaGoogleModal from './ContrasenaParaGoogleModal';
  *   K16  la comprobación lanza con el código         | «no se ha podido comprobar el código»
  *   K17  pegar «123 456» o «123-456»                 | 123456 (sin maxLength que corte)
  *   K18  pasa a la contraseña con la ventana abierta | el foco va a su campo
+ *   K19  gastado y el aviso ya dice «pide otro»      | sin repetir «ya se ha usado»
+ *   K20  ya confirmado (marca viva)                  | sin campo ni «Enviar código»; continuar
+ *                                                    | manda texto vacío; un fallo no gastado
+ *                                                    | deja reintentar; uno gastado, a pedir otro
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -292,11 +296,15 @@ describe('ContrasenaParaGoogleModal · con código (ADR-061)', () => {
     const alerta = screen.getByRole('alert');
     expect(alerta).toHaveTextContent('auth:apple.linkError');
     expect(alerta).toHaveTextContent(`${C}.codeSpent`);
-    // La espera para reenviar sigue: el botón la dice y no deja pedir aún
+    // La espera para reenviar sigue: el botón la dice y no deja pedir aún; el
+    // foco, en él
     const boton = screen.getByRole('button', {
       name: new RegExp(`${C}\\.resendCodeIn`),
     });
-    expect(boton).toBeDisabled();
+    expect(boton).toHaveAttribute('aria-disabled', 'true');
+    await waitFor(() => expect(boton).toHaveFocus());
+    fireEvent.click(boton);
+    expect(p.alPedirElCodigo).toHaveBeenCalledTimes(1);
     expect(p.alConfirmar).toHaveBeenCalledTimes(1);
   });
 
@@ -400,5 +408,81 @@ describe('ContrasenaParaGoogleModal · con código (ADR-061)', () => {
     rerender(<ContrasenaParaGoogleModal {...p} conCodigo />);
 
     await waitFor(() => expect(enviarCodigo()).toHaveFocus());
+  });
+
+  it('K19 Dado el código gastado por la marca caducada, Cuando vuelve, Entonces no repite «ya se ha usado»', async () => {
+    const p = props({
+      alConfirmar: vi.fn().mockResolvedValue({
+        clave: `${C}.reauthExpiredCode`,
+        codigoGastado: true,
+      }),
+    });
+    render(<ContrasenaParaGoogleModal {...p} />);
+    await pideYEspera();
+    fireEvent.change(campo(), { target: { value: '123456' } });
+
+    await act(async () => {
+      fireEvent.click(continuar());
+    });
+
+    const alerta = screen.getByRole('alert');
+    expect(alerta).toHaveTextContent(`${C}.reauthExpiredCode`);
+    expect(alerta).not.toHaveTextContent(`${C}.codeSpent`);
+  });
+
+  it('K20 Dado que ya está confirmado, Cuando continúa, Entonces no pide código y manda texto vacío', async () => {
+    const p = props({
+      yaConfirmado: true,
+      alConfirmar: vi.fn().mockResolvedValueOnce('auth:apple.linkError'),
+    });
+    render(<ContrasenaParaGoogleModal {...p} />);
+
+    expect(screen.getByTestId('ya-confirmado')).toHaveTextContent(
+      `${C}.codeAlreadyConfirmed`,
+    );
+    expect(screen.queryByLabelText(`${C}.codeLabel`)).toBeNull();
+    expect(screen.queryByRole('button', { name: `${C}.sendCode` })).toBeNull();
+    await waitFor(() => expect(continuar()).toHaveFocus());
+
+    await act(async () => {
+      fireEvent.click(continuar());
+    });
+    expect(p.alConfirmar).toHaveBeenLastCalledWith('');
+    // Un fallo que no gastó la marca: se reintenta igual
+    expect(screen.getByRole('alert')).toHaveTextContent('auth:apple.linkError');
+    expect(continuar()).toBeEnabled();
+    await act(async () => {
+      fireEvent.click(continuar());
+    });
+    expect(p.alConfirmar).toHaveBeenCalledTimes(2);
+  });
+
+  it('K20b Dado que ya está confirmado, Cuando la marca ya no vale, Entonces pasa a «Enviar código»', async () => {
+    const p = props({
+      yaConfirmado: true,
+      alConfirmar: vi.fn().mockResolvedValue({
+        clave: `${C}.reauthExpiredCode`,
+        codigoGastado: true,
+      }),
+    });
+    render(<ContrasenaParaGoogleModal {...p} />);
+
+    await act(async () => {
+      fireEvent.click(continuar());
+    });
+
+    expect(screen.queryByTestId('ya-confirmado')).toBeNull();
+    expect(enviarCodigo()).toBeInTheDocument();
+  });
+
+  it('K20c Con la contraseña, yaConfirmado no cambia nada', () => {
+    render(
+      <ContrasenaParaGoogleModal
+        {...props({ conCodigo: false, yaConfirmado: true })}
+      />,
+    );
+
+    expect(screen.queryByTestId('ya-confirmado')).toBeNull();
+    expect(screen.getByLabelText(`${C}.currentPassword`)).toBeInTheDocument();
   });
 });

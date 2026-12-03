@@ -1,6 +1,6 @@
 /* global crypto, TextEncoder */
 import { esLaAppDeLasTiendas } from './standalone';
-import { registraElFallo } from './registraElFallo';
+import { conCifras, registraElFallo } from './registraElFallo';
 import {
   MARCA_DE_LA_APP,
   NONCE_DE_LA_APP,
@@ -241,6 +241,7 @@ export async function entraConAppleNativo() {
     registraElFallo(
       'appleSignIn.identity-token-too-long',
       `Apple identityToken too long: ${token.length} characters`,
+      conCifras({ largo: token.length }),
     );
   const identityToken =
     typeof token === 'string' && token !== '' && !largoDeMas

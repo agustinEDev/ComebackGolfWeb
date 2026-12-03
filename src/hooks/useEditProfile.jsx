@@ -43,6 +43,19 @@ import { useAuth } from './useAuth';
 import { mensajeDelError } from '../utils/mensajeDelError';
 import { registraElFallo } from '../utils/registraElFallo';
 
+// La API dice que el código pedido ya no sirve: mal, caducado o anulado, o la
+// cuenta tiene contraseña (ADR-061)
+const CODIGO_QUE_YA_NO_SIRVE = new Set([
+  'INVALID_REAUTHENTICATION_CODE',
+  'ACCOUNT_HAS_PASSWORD',
+]);
+
+// Hasta cuándo se cuenta con la marca de un código aceptado: lo que dice la API
+// (5 minutos si no lo dice), con un margen para no contar con una a punto de caducar
+const MARGEN_DE_LA_MARCA_MS = 15_000;
+const caducidadDeLaMarca = (segundos) =>
+  Date.now() + (Number(segundos) || 300) * 1000 - MARGEN_DE_LA_MARCA_MS;
+
 // 409 Conflict: el alias pedido ya lo tiene otra persona (BE #239)
 const CONFLICTO = 409;
 
@@ -389,6 +402,21 @@ export const useEditProfile = () => {
   const [proveedorDeLaVentana, setProveedorDeLaVentana] = useState('google');
   // Si hay un código pedido que sigue valiendo, hace cuánto (se mira al abrir)
   const [codigoPedidoHaceMs, setCodigoPedidoHaceMs] = useState(null);
+
+  // La marca de 5 minutos que dejó un código aceptado (ADR-061). El código ya no
+  // vuelve a valer, pero la marca sí, hasta que una llamada de vincular o
+  // desvincular llega a la API: si lo de antes falla (sin configuración de
+  // Google, la ida a Apple, la hoja nativa), se puede reintentar sin otro código.
+  const marcaDelCodigo = useRef(null);
+  const marcaVigente = () =>
+    marcaDelCodigo.current !== null && Date.now() < marcaDelCodigo.current;
+  // Si lo de después de confirmar llegó a llamar a la API (y gastó la marca)
+  const llamoALaApi = useRef(false);
+  const gastaLaMarca = () => {
+    llamoALaApi.current = true;
+    marcaDelCodigo.current = null;
+  };
+  const [yaConfirmado, setYaConfirmado] = useState(false);
   // La ventana de AHORA: cada apertura y cada cierre cambian `id`. Una comprobación solo
   // actúa si al acabar sigue siendo la de su ventana, abierta, y hace aquello para lo que
   // empezó: una de «Vincular» cancelada no desvincula si luego se abre «Desvincular», ni
@@ -409,6 +437,7 @@ export const useEditProfile = () => {
     setAccionDeGoogle(para);
     setProveedorDeLaVentana(proveedor);
     setCodigoPedidoHaceMs(haceCuantoSePidioElCodigo(user?.id));
+    setYaConfirmado(marcaVigente());
     setIsGooglePasswordOpen(true);
   };
 
@@ -457,6 +486,7 @@ export const useEditProfile = () => {
       return 'apple.linkError';
     }
     try {
+      gastaLaMarca();
       await linkAppleAccountUseCase.execute(credencial);
     } catch (error) {
       registraElFallo(
@@ -563,6 +593,7 @@ export const useEditProfile = () => {
     const marca = deApple ? setIsUnlinkingApple : setIsUnlinkingGoogle;
     marca(true);
     try {
+      gastaLaMarca();
       await (
         deApple ? unlinkAppleAccountUseCase : unlinkGoogleAccountUseCase
       ).execute();
@@ -657,25 +688,49 @@ export const useEditProfile = () => {
    * marca de 5 minutos) o desvincula, según para qué y para quién se abrió la ventana.
    * @param {string} secreto La contraseña o, sin ella, el código del correo
    * @returns {Promise<string|null|{clave: string, codigoGastado: true}>} La clave del
-   *   error que enseñar, o null. Con el código, un fallo de después de confirmarlo
-   *   dice además que ese código ya se gastó
+   *   error que enseñar, o null. Con el código, si la llamada a la API de vincular o
+   *   desvincular falló (y gastó la marca), dice además que hay que pedir otro
    */
   const confirmaContrasenaParaGoogle = async (secreto) => {
     const laVentana = ventana.current;
     const conCodigo = confirmaConCodigo;
-    try {
-      await reauthenticateUseCase.execute(
-        conCodigo ? { code: secreto } : { password: secreto },
-      );
-    } catch (error) {
-      ajustaElMetodo(error);
-      return claveDelErrorAlConfirmar(error, { conCodigo });
+    if (!conCodigo) {
+      try {
+        await reauthenticateUseCase.execute({ password: secreto });
+      } catch (error) {
+        ajustaElMetodo(error);
+        return claveDelErrorAlConfirmar(error, { conCodigo });
+      }
+      return continuaTrasConfirmar(laVentana);
     }
-    if (!conCodigo) return continuaTrasConfirmar(laVentana);
-    // La API ya lo aceptó: ese código no vuelve a valer, pase lo que pase después
-    olvidaElCodigoPedido(user?.id);
+    if (!marcaVigente()) {
+      // Ya se usó un código y su marca caducó: ese código no vuelve a valer
+      if (marcaDelCodigo.current !== null) {
+        marcaDelCodigo.current = null;
+        return {
+          clave: 'edit.linkedAccounts.reauthExpiredCode',
+          codigoGastado: true,
+        };
+      }
+      let confirmado;
+      try {
+        confirmado = await reauthenticateUseCase.execute({ code: secreto });
+      } catch (error) {
+        ajustaElMetodo(error);
+        // Un código que no vale (o una cuenta que sí tiene contraseña): lo pedido
+        // ya no sirve para abrir la ventana en su campo
+        if (CODIGO_QUE_YA_NO_SIRVE.has(error?.errorCode))
+          olvidaElCodigoPedido(user?.id);
+        return claveDelErrorAlConfirmar(error, { conCodigo });
+      }
+      // La API ya lo aceptó: ese código no vuelve a valer; su marca, 5 minutos
+      olvidaElCodigoPedido(user?.id);
+      marcaDelCodigo.current = caducidadDeLaMarca(confirmado?.expiresIn);
+    }
+    llamoALaApi.current = false;
     const fallo = await continuaTrasConfirmar(laVentana);
-    return fallo ? { clave: fallo, codigoGastado: true } : null;
+    if (!fallo) return null;
+    return llamoALaApi.current ? { clave: fallo, codigoGastado: true } : fallo;
   };
 
   /**
@@ -904,6 +959,7 @@ export const useEditProfile = () => {
     hasPassword,
     confirmaConCodigo,
     codigoPedidoHaceMs,
+    yaConfirmado,
     correoDeLaCuenta: user?.email,
     countries,
     isLoadingCountries,

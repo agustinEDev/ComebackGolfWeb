@@ -155,8 +155,10 @@ describe('EditProfile · la fila de Apple (ADR-016)', () => {
       confirmaConCodigo: true,
       correoDeLaCuenta: 'ana@example.com',
       pideElCodigoDeConfirmacion: pide,
+      yaConfirmado: true,
     });
     expect(ventana.props.conCodigo).toBe(true);
+    expect(ventana.props.yaConfirmado).toBe(true);
     expect(ventana.props.correo).toBe('ana@example.com');
     expect(ventana.props.alPedirElCodigo).toBe(pide);
   });

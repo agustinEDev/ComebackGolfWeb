@@ -181,6 +181,8 @@ describe('sin salida: Apple sin reenvío y sin contraseña', () => {
     (_i, profile) => {
       const texto = profile.edit.linkedAccounts.codeEmailUnreachable;
       expect(texto).toMatch(/hola@comebackgolf\.com\.?$/);
+      // Sin «restablece la contraseña»: el correo iría al mismo reenvío muerto
+      expect(texto).not.toMatch(/Olvidaste|Forgot/i);
     },
   );
 });

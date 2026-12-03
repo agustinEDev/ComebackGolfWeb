@@ -163,11 +163,12 @@
       "codeNotSent": "No hemos podido mandarte el código. Inténtalo dentro de un rato.",
       "codeTooMany": "Has pedido demasiados códigos. Espera un rato (hasta una hora) y vuelve a pedirlo.",
       "codeNeedsVerifiedEmail": "Para recibir el código, primero tienes que verificar tu correo.",
-      "codeEmailUnreachable": "Tu correo de Apple tiene el reenvío desactivado y el código no te llegaría. Actívalo en los ajustes de tu cuenta de Apple («Ocultar mi correo») y vuelve a pedirlo, o crea una contraseña con «¿Olvidaste tu contraseña?». Si nada de eso funciona, escríbenos a hola@comebackgolf.com.",
+      "codeEmailUnreachable": "Tu correo de Apple tiene el reenvío desactivado y el código no te llegaría. Actívalo en los ajustes de tu cuenta de Apple («Ocultar mi correo») y vuelve a pedirlo, o escríbenos a hola@comebackgolf.com.",
       "codeHasPassword": "Tu cuenta tiene contraseña: escríbela para confirmar que eres tú.",
       "passwordNotSet": "Tu cuenta no tiene contraseña: confirma con el código que te mandamos al correo.",
       "reauthExpiredCode": "La confirmación ha caducado. Pide otro código y vuelve a probar.",
-      "codeSpent": "Este código ya se ha usado. Pide otro."
+      "codeSpent": "Este código ya se ha usado. Pide otro.",
+      "codeAlreadyConfirmed": "Ya has confirmado que eres tú hace un momento: puedes continuar sin otro código."
     }
   },
   "toasts": {

@@ -63,6 +63,23 @@ describe('registraElFallo', () => {
       });
     });
 
+    it('Given numbers marked with conCifras, When reported, Then only those finite numbers travel as extra', async () => {
+      vi.resetModules();
+      const modulo = await import('./registraElFallo');
+
+      modulo.registraElFallo(
+        'appleSignIn.identity-token-too-long',
+        'Apple identityToken too long',
+        modulo.conCifras({ largo: 5000, raro: 'texto', infinito: Infinity }),
+        { email: 'ana@club.es' },
+      );
+
+      const [, contexto] = captureError.mock.calls[0];
+      expect(contexto.extra).toEqual({ largo: 5000 });
+      expect(JSON.stringify(contexto)).not.toContain('ana@club.es');
+      expect(JSON.stringify(contexto)).not.toContain('texto');
+    });
+
     it('sends nothing but the error: no extra with the other arguments', async () => {
       const registraElFallo = await carga();
 

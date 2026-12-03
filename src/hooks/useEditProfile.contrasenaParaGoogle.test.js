@@ -14,6 +14,8 @@
  *   H13 código incorrecto: lo dice, sin ir a Google
  *   H14 un código pedido se recuerda al abrir otra vez la ventana; gastado, se olvida
  *   H15 si cambia has_password del usuario, manda él otra vez (no lo que dijo la API antes)
+ *   H16 un código que no vale (o la cuenta tiene contraseña): se olvida lo pedido
+ *   H17 sin configuración de Google tras el código: la marca sigue y se reintenta sin otro
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -450,5 +452,59 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
     }
 
     expect(result.current.confirmaConCodigo).toBe(false);
+  });
+
+  it.each([
+    ['INVALID_REAUTHENTICATION_CODE', 400],
+    ['ACCOUNT_HAS_PASSWORD', 409],
+  ])(
+    'H16: Dado un código pedido, Cuando la API responde %s, Entonces se olvida',
+    async (errorCode, status) => {
+      sessionStorage.clear();
+      const result = await monta(false);
+      composition.requestReauthenticationCodeUseCase.execute.mockResolvedValue({
+        expiresIn: 600,
+      });
+      act(() => result.current.handleLinkGoogle());
+      await act(async () => {
+        await result.current.pideElCodigoDeConfirmacion();
+      });
+      composition.reauthenticateUseCase.execute.mockRejectedValue(
+        Object.assign(new Error('no'), { errorCode, status }),
+      );
+      await act(async () => {
+        await result.current.confirmaContrasenaParaGoogle('999999');
+      });
+      act(() => result.current.cierraContrasenaParaGoogle());
+
+      act(() => result.current.handleLinkGoogle());
+
+      expect(result.current.codigoPedidoHaceMs).toBeNull();
+    },
+  );
+
+  it('H17: Dado que no se puede montar la ida a Google tras el código, Cuando se reintenta, Entonces no vuelve a confirmar', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const result = await monta(false);
+    composition.reauthenticateUseCase.execute.mockResolvedValue({
+      expiresIn: 300,
+    });
+    googleOAuth.buildGoogleOAuthUrl.mockImplementationOnce(() => {
+      throw new Error('sin configuración');
+    });
+    act(() => result.current.handleLinkGoogle());
+
+    let fallo;
+    await act(async () => {
+      fallo = await result.current.confirmaContrasenaParaGoogle('123456');
+    });
+    expect(fallo).toBe('auth:google.genericError');
+    await act(async () => {
+      fallo = await result.current.confirmaContrasenaParaGoogle('123456');
+    });
+
+    expect(fallo).toBeNull();
+    expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledTimes(1);
+    expect(globalThis.location.href).toBe('https://google/vincular');
   });
 });

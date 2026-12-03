@@ -34,16 +34,37 @@ export const registraElFallo = (sitio, ...argumentos) => {
   const error = argumentos.find((a) => a instanceof Error);
   if (!merecePorAviso(error)) return;
   if (!tocaAvisar(sitio)) return;
+  const cifras = argumentos.find((a) => a instanceof Cifras);
   try {
     captureError(error ? sinSuTexto(sitio, error) : `Fallo en ${sitio}`, {
       level: 'warning',
       tags: etiquetas(sitio, error),
       fingerprint: ['registraElFallo', sitio],
+      ...(cifras ? { extra: cifras.valores } : {}),
     });
   } catch {
     // Sentry caído no rompe el catch de quien llama
   }
 };
+
+/** Números que sí pueden ir a Sentry: solo los finitos, nunca un texto. */
+class Cifras {
+  /** @param {Record<string, unknown>} datos */
+  constructor(datos) {
+    this.valores = Object.fromEntries(
+      Object.entries(datos ?? {}).filter(
+        ([, valor]) => typeof valor === 'number' && Number.isFinite(valor),
+      ),
+    );
+  }
+}
+
+/**
+ * Marca unos números (un largo, una cuenta) para que viajen a Sentry como `extra`
+ * con el aviso. Solo números: un texto puede llevar datos de la persona.
+ * @param {Record<string, number>} datos
+ */
+export const conCifras = (datos) => new Cifras(datos);
 
 // El error que se manda: el sitio y la clase, nunca el texto del original
 const sinSuTexto = (sitio, original) => {
