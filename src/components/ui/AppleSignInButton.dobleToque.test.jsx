@@ -1,0 +1,212 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, act, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+
+/**
+ * Doble toque en «Iniciar sesión con Apple» (producción 2.100.0, móvil): dos
+ * idas a la vez guardaban dos state/nonce, asignaban `location.href` dos veces,
+ * Safari cancelaba las dos navegaciones y el botón se quedaba desactivado para
+ * siempre (la página no se iba: ni `pageshow` ni la vuelta lo liberaban).
+ *
+ *   #   caso                                          | se espera
+ *   ----|---------------------------------------------|----------------------------------------
+ *   D1  web: dos toques antes de repintar             | una sola ida: construye y location.href,
+ *                                                     | una vez cada uno
+ *   D2  web: la página no se va (sigue visible)       | a los MARGEN ms el botón vuelve a servir,
+ *                                                     | y un toque nuevo sale otra vez
+ *   D3  web: la página se va (pagehide)               | no se libera: ni a los MARGEN ms
+ *   D4  web: beforeunload                             | tampoco se libera
+ *   D5  web: la página está oculta al cumplirse       | no se libera (la vuelta la trata
+ *                                                     | useVueltaSinEntrar)
+ *   D6  web: desmontado antes del plazo               | el plazo se cancela, sin tocar nada
+ *   D7  iOS: dos toques antes de repintar             | una sola hoja nativa
+ *   D8  web: preparar la ida falla                    | el botón (y la guarda) vuelven a servir
+ */
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (clave) => clave }),
+}));
+vi.mock('framer-motion', () => ({
+  motion: {
+    button: ({ children, ...props }) => (
+      <button
+        {...Object.fromEntries(
+          Object.entries(props).filter(([k]) => !k.startsWith('while')),
+        )}
+      >
+        {children}
+      </button>
+    ),
+  },
+}));
+vi.mock('../../utils/toast', () => ({
+  default: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+}));
+vi.mock('../../hooks/useAuthContext', () => ({
+  useAuthContext: () => ({ setUser: vi.fn(), updateCsrfToken: vi.fn() }),
+}));
+vi.mock('../../composition', () => ({
+  appleLoginUseCase: { execute: vi.fn(() => new Promise(() => {})) },
+}));
+vi.mock('../../composition/http', () => ({
+  getApiBaseUrl: () => 'https://api.comebackgolf.com',
+}));
+const ida = vi.hoisted(() => ({ construye: vi.fn() }));
+vi.mock('../../utils/appleSignIn', async (importOriginal) => ({
+  ...(await importOriginal()),
+  construyeLaIdaAApple: ida.construye,
+}));
+vi.mock('../../utils/googleOAuth', () => ({
+  guardaLaVueltaDeGoogle: vi.fn(),
+  miraLaVueltaDeGoogleConSuCuenta: vi.fn(() => null),
+  recogeLaVueltaDeGoogleConSuCuenta: vi.fn(() => null),
+}));
+
+const { default: AppleSignInButton, MARGEN_SIN_SALIR_MS } =
+  await import('./AppleSignInButton');
+
+const IOS =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ComebackGolfApp';
+
+/** `location` de prueba: cuenta las veces que se asigna `href`. */
+const asignaciones = [];
+const locationDePrueba = () => ({
+  origin: 'http://localhost:3000',
+  pathname: '/login',
+  search: '',
+  hash: '',
+  get href() {
+    return asignaciones.at(-1) ?? 'http://localhost:3000/login';
+  },
+  set href(valor) {
+    asignaciones.push(valor);
+  },
+});
+
+let visibilidad = 'visible';
+
+const pintar = () =>
+  render(
+    <MemoryRouter>
+      <AppleSignInButton />
+    </MemoryRouter>,
+  );
+const boton = () => screen.getByRole('button', { name: 'apple.signIn' });
+
+/** Dos toques en el mismo turno: el segundo antes de que React repinte. */
+const dobleToque = async () => {
+  await act(async () => {
+    boton().click();
+    boton().click();
+  });
+};
+
+describe('AppleSignInButton · doble toque (2.100.0)', () => {
+  const uaOriginal = navigator.userAgent;
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_APPLE_SERVICES_ID', 'com.comebackgolf.signin');
+    asignaciones.length = 0;
+    vi.stubGlobal('location', locationDePrueba());
+    visibilidad = 'visible';
+    Object.defineProperty(document, 'visibilityState', {
+      get: () => visibilidad,
+      configurable: true,
+    });
+    ida.construye.mockResolvedValue('https://appleid.apple.com/auth/x');
+  });
+
+  afterEach(() => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: uaOriginal,
+      configurable: true,
+    });
+    delete document.visibilityState;
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it('D1 dos toques seguidos: una sola ida', async () => {
+    pintar();
+    await dobleToque();
+    await waitFor(() => expect(asignaciones).toHaveLength(1));
+    expect(ida.construye).toHaveBeenCalledTimes(1);
+    expect(boton()).toBeDisabled();
+  });
+
+  it('D2 si la página no se va, el botón vuelve a servir al cabo del margen', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    pintar();
+    await dobleToque();
+    await waitFor(() => expect(asignaciones).toHaveLength(1));
+
+    act(() => vi.advanceTimersByTime(MARGEN_SIN_SALIR_MS - 100));
+    expect(boton()).toBeDisabled();
+    act(() => vi.advanceTimersByTime(200));
+    expect(boton()).toBeEnabled();
+
+    // Y otro toque sale otra vez a Apple
+    await act(async () => boton().click());
+    await waitFor(() => expect(asignaciones).toHaveLength(2));
+    expect(ida.construye).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([['pagehide'], ['beforeunload']])(
+    'D3-D4 si la página se va (%s), no se libera',
+    async (evento) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      pintar();
+      await act(async () => boton().click());
+      await waitFor(() => expect(asignaciones).toHaveLength(1));
+
+      act(() => {
+        globalThis.dispatchEvent(new window.Event(evento));
+      });
+      act(() => vi.advanceTimersByTime(MARGEN_SIN_SALIR_MS * 2));
+      expect(boton()).toBeDisabled();
+    },
+  );
+
+  it('D5 si al cumplirse el margen la página está oculta, no se libera', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    pintar();
+    await act(async () => boton().click());
+    await waitFor(() => expect(asignaciones).toHaveLength(1));
+    visibilidad = 'hidden';
+    act(() => vi.advanceTimersByTime(MARGEN_SIN_SALIR_MS + 100));
+    expect(boton()).toBeDisabled();
+  });
+
+  it('D6 desmontado antes del margen: el plazo se cancela', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { unmount } = pintar();
+    await act(async () => boton().click());
+    await waitFor(() => expect(asignaciones).toHaveLength(1));
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('D7 en iOS, dos toques: una sola hoja nativa', async () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: IOS,
+      configurable: true,
+    });
+    const entra = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: { entra } } });
+    pintar();
+    await dobleToque();
+    await waitFor(() => expect(entra).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(entra).toHaveBeenCalledTimes(1);
+  });
+
+  it('D8 si preparar la ida falla, el botón vuelve a servir', async () => {
+    ida.construye.mockRejectedValueOnce(new Error('sin config'));
+    pintar();
+    await act(async () => boton().click());
+    await waitFor(() => expect(boton()).toBeEnabled());
+    await act(async () => boton().click());
+    await waitFor(() => expect(asignaciones).toHaveLength(1));
+  });
+});

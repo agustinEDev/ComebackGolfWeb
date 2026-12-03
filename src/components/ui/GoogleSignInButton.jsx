@@ -1,6 +1,6 @@
 import { AL_PASAR } from './clasesDeComportamiento';
 import { TAMANO_DEL_BOTON_DE_PROVEEDOR } from './clasesDeBotonDeProveedor';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useLocation } from 'react-router';
@@ -21,18 +21,24 @@ const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
       : t('google.signUpWithGoogle');
 
   // Mientras se calcula el reto y se sale a Google, el botón queda desactivado: un
-  // segundo clic generaría otro par de PKCE y pisaría el verifier del primero. React
-  // pinta el cambio antes del siguiente clic (evento discreto), así que basta el
-  // estado. Si aun así salieran dos idas, vale la última: cada una guarda su par
-  // justo antes de navegar
+  // segundo clic generaría otro par de PKCE y pisaría el verifier del primero. El
+  // estado lo desactiva al repintar; un doble toque en el móvil llega antes de ese
+  // repintado (2.100.0, con Apple), y `enMarcha` lo corta ya en el primero
   const [yendoAGoogle, setYendoAGoogle] = useState(false);
+  const enMarcha = useRef(false);
+  const libera = () => {
+    enMarcha.current = false;
+    setYendoAGoogle(false);
+  };
 
   // Dentro de la app de las tiendas (ADR-014) salir a Google no descarga esta
   // página: si se vuelve sin haber entrado, el botón sirve otra vez
-  useVueltaSinEntrar(yendoAGoogle, () => setYendoAGoogle(false));
+  useVueltaSinEntrar(yendoAGoogle, libera);
 
   // Asíncrono: el reto de PKCE se calcula con `crypto.subtle` (fase 3)
   const handleClick = async () => {
+    if (enMarcha.current) return;
+    enMarcha.current = true;
     setYendoAGoogle(true);
     try {
       // Si se vino al login desde una página que lo pide (confirmar el cambio de
@@ -43,7 +49,7 @@ const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
     } catch (error) {
       console.error('Google OAuth URL error:', error);
       customToast.error(t('google.genericError'));
-      setYendoAGoogle(false);
+      libera();
     }
   };
 

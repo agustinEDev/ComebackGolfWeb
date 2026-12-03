@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A quick double tap on «Iniciar sesión con Apple» left the button disabled for good** (mobile
+  Safari and the installed PWA, 2.100.0). The second tap landed before the button was disabled, so two
+  trips started, the address was set twice and Safari cancelled both navigations; the page never left,
+  so nothing freed the button. Now a second tap while the first trip is being prepared does nothing,
+  and if the page is still visible and has not started to leave 4 seconds after going to Apple, the
+  button works again. The Google button gets the same double-tap guard.
+
 ## [2.100.0] - 2026-12-03
 
 Sign in with Apple (ADR-016). **Ships together with API 2.86.0, the API first**: that API asks every
