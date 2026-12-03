@@ -1353,7 +1353,12 @@ describe('Apple en los textos legales (ADR-016)', () => {
         /token de Apple se guarda cifrado/,
         /desvinculas o eliminas tu cuenta/,
         /retire nuestro acceso/,
-        /hasta que Apple confirma[^.]*puede tardar más si Apple no está disponible/,
+        // Si Apple no confirma la revocación (API ADR-060): unos 8 días de
+        // reintentos y se borra 30 días después
+        /Si Apple no lo confirma, guardamos el identificador de tu cuenta de Apple y el token cifrado/,
+        /durante unos 8 días[^.]*30 días después/,
+        // Borrar la cuenta de Apple que era la única forma de entrar (API ADR-062)
+        /Si borras tu cuenta de Apple y era tu única forma de entrar, eliminamos tu cuenta de Comeback Golf/,
       ],
       /inicio de sesión con Google o con Apple/,
       /app de Android[^\n]*Google o con Apple[^\n]*localStorage[^\n]*10 minutos[^\n]*sessionStorage/,
@@ -1372,7 +1377,9 @@ describe('Apple en los textos legales (ADR-016)', () => {
         /Apple token is kept encrypted/,
         /unlink it or delete your account/,
         /remove our access/,
-        /until Apple confirms[^.]*may take longer if Apple is unavailable/,
+        /If Apple does not confirm it, we keep your Apple account identifier and the encrypted token/,
+        /for about 8 days[^.]*30 days later/,
+        /If you delete your Apple account and it was your only way to sign in, we delete your Comeback Golf account/,
       ],
       /signing in with Google or Apple/,
       /Android app[^\n]*Google or Apple[^\n]*localStorage[^\n]*10 minutes[^\n]*sessionStorage/,

@@ -26,7 +26,12 @@ const POR_CODIGO = {
 export function claveDelErrorDeApple(error, flow) {
   const porCodigo = POR_CODIGO[error?.errorCode];
   if (porCodigo) return porCodigo;
-  if (error?.status === 429) return 'apple.rateLimited';
+  // Entrar: 30 por minuto (un momento). Vincular y desvincular: 10 por hora cada
+  // ruta, por usuario: «un momento» sería falso
+  if (error?.status === 429)
+    return flow === 'link' || flow === 'unlink'
+      ? 'apple.tooManyLinkChanges'
+      : 'apple.rateLimited';
   if (flow === 'unlink') return 'apple.unlinkError';
   return flow === 'link' ? 'apple.linkError' : 'apple.genericError';
 }

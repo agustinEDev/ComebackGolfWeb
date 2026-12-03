@@ -15,11 +15,12 @@ class LinkAppleAccountUseCase {
   }
 
   /**
-   * @param {{ticket?: string, authorizationCode?: string, nonce: string}} credencial
+   * @param {{ticket?: string, authorizationCode?: string, nonce: string, identityToken?: string}} credencial
    * @returns {Promise<{message: string, provider: string, providerEmail: string}>}
    */
   async execute(credencial) {
-    const { ticket, authorizationCode, nonce } = credencial ?? {};
+    const { ticket, authorizationCode, nonce, identityToken } =
+      credencial ?? {};
     if (!nonce || typeof nonce !== 'string') {
       throw new Error('Nonce is required');
     }
@@ -27,6 +28,7 @@ class LinkAppleAccountUseCase {
       return await this.authRepository.linkAppleNativeAccount({
         authorizationCode: authorizationCode.trim(),
         nonce,
+        identityToken,
       });
     }
     if (typeof ticket === 'string' && ticket.trim()) {

@@ -15,6 +15,7 @@ import UnlinkAppleAccountUseCase from './UnlinkAppleAccountUseCase';
  *   U5  sin ticket ni código                    | lanza sin llamar al repositorio
  *   U6  vincular con ticket / con código        | linkAppleAccount / linkAppleNativeAccount
  *   U7  desvincular                             | unlinkAppleAccount
+ *   U8  nativo con identityToken (entrar, vincular) | pasa el token al repositorio
  */
 const NONCE = 'n'.repeat(43);
 const repositorio = () => ({
@@ -95,6 +96,25 @@ describe('casos de uso de Apple', () => {
       authorizationCode: 'c',
       nonce: NONCE,
     });
+  });
+
+  it('U8 Dado el identityToken de la hoja, Cuando entra o vincula, Entonces llega al repositorio', async () => {
+    const repo = repositorio();
+    const credencial = {
+      authorizationCode: 'c',
+      nonce: NONCE,
+      identityToken: 'jwt',
+    };
+
+    await new AppleLoginUseCase({ authRepository: repo }).execute(credencial);
+    await new LinkAppleAccountUseCase({ authRepository: repo }).execute(
+      credencial,
+    );
+
+    expect(repo.appleNativeLogin.mock.calls[0][0].identityToken).toBe('jwt');
+    expect(repo.linkAppleNativeAccount.mock.calls[0][0].identityToken).toBe(
+      'jwt',
+    );
   });
 
   it('U7 desvincular', async () => {

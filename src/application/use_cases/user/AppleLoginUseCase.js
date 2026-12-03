@@ -17,12 +17,18 @@ class AppleLoginUseCase {
   }
 
   /**
-   * @param {{ticket?: string, authorizationCode?: string, nonce: string, givenName?: string, familyName?: string}} credencial
+   * @param {{ticket?: string, authorizationCode?: string, nonce: string, identityToken?: string, givenName?: string, familyName?: string}} credencial
    * @returns {Promise<{user: import('../../../domain/entities/User').default, csrfToken: string, isNewUser: boolean, nameMissing: boolean}>}
    */
   async execute(credencial) {
-    const { ticket, authorizationCode, nonce, givenName, familyName } =
-      credencial ?? {};
+    const {
+      ticket,
+      authorizationCode,
+      nonce,
+      identityToken,
+      givenName,
+      familyName,
+    } = credencial ?? {};
     if (!nonce || typeof nonce !== 'string') {
       throw new Error('Nonce is required');
     }
@@ -30,6 +36,7 @@ class AppleLoginUseCase {
       return await this.authRepository.appleNativeLogin({
         authorizationCode: authorizationCode.trim(),
         nonce,
+        identityToken,
         givenName,
         familyName,
       });

@@ -13,10 +13,11 @@ import { MemoryRouter } from 'react-router';
  *   F4  sin Apple aquí y sin vincular              | sin fila
  *   F5  sin Apple aquí pero vinculado              | la fila, para poder quitarlo
  *   F6  la ventana de la contraseña                | recibe el proveedor
- *   F7  desvincular Apple sin contraseña           | ventana de sí o no; «sí» y «no» van al hook
- *   F8  fila de Google, sin contraseña, con Apple  | el motivo: hace falta una contraseña
+ *   F7  cuenta sin contraseña                      | la ventana pide el código: recibe conCodigo,
+ *                                                  | el correo y cómo pedirlo (ADR-061)
+ *   F8  fila de Google, sin contraseña, con Apple  | se puede desvincular (ADR-061)
  *   F9  fila de Google, sin contraseña ni Apple    | el motivo de siempre: único método
- *       (F3, F8, F9: el botón se llama «Desvincular», como se ve; el motivo va
+ *       (F3, F9: el botón se llama «Desvincular», como se ve; el motivo va
  *       como su descripción accesible)
  */
 vi.mock('react-i18next', () => ({
@@ -61,11 +62,11 @@ const pintar = (extra) => {
     },
     countries: [],
     handleInputChange: vi.fn(),
-    hasPassword: true,
     isGoogleLinked: false,
     modoDeApple: 'web',
     isAppleLinked: false,
     canUnlinkApple: true,
+    canUnlinkGoogle: true,
     handleLinkApple: vi.fn(),
     handleUnlinkApple: vi.fn(),
     proveedorDeLaVentana: 'apple',
@@ -147,37 +148,50 @@ describe('EditProfile · la fila de Apple (ADR-016)', () => {
     expect(ventana.props.proveedor).toBe('apple');
   });
 
-  it('F7 desvincular Apple sin contraseña pide confirmarlo', () => {
+  it('F7 Dada una cuenta sin contraseña, Cuando se pinta, Entonces la ventana pide el código', () => {
+    const pide = vi.fn();
     pintar({
-      isAppleLinked: true,
-      isConfirmUnlinkAppleOpen: true,
-      confirmaDesvincularApple: vi.fn(),
-      cancelaDesvincularApple: vi.fn(),
+      confirmaConCodigo: true,
+      correoDeLaCuenta: 'ana@example.com',
+      pideElCodigoDeConfirmacion: pide,
+      yaConfirmado: true,
     });
-    expect(
-      screen.getByText('edit.linkedAccounts.confirmUnlinkAppleMessage'),
-    ).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'edit.linkedAccounts.confirmUnlinkAppleAction',
-      }),
-    );
-    expect(estado.confirmaDesvincularApple).toHaveBeenCalled();
+    expect(ventana.props.conCodigo).toBe(true);
+    expect(ventana.props.yaConfirmado).toBe(true);
+    expect(ventana.props.correo).toBe('ana@example.com');
+    expect(ventana.props.alPedirElCodigo).toBe(pide);
   });
 
-  it.each([
-    [true, 'edit.linkedAccounts.cannotUnlinkNeedsPassword'],
-    [false, 'edit.linkedAccounts.cannotUnlinkOnly'],
-  ])(
-    'F8-F9 Google sin contraseña, con Apple %s: %s',
-    (isAppleLinked, motivo) => {
-      pintar({ hasPassword: false, isGoogleLinked: true, isAppleLinked });
-      const boton = within(screen.getByTestId('cuenta-de-google')).getByRole(
-        'button',
-        { name: 'edit.linkedAccounts.unlink' },
-      );
-      expect(boton).toBeDisabled();
-      expect(boton).toHaveAccessibleDescription(motivo);
-    },
-  );
+  it('F7b Dada una cuenta con contraseña, Cuando se pinta, Entonces la ventana pide la contraseña', () => {
+    pintar({ confirmaConCodigo: false });
+    expect(ventana.props.conCodigo).toBe(false);
+  });
+
+  it('F8 Dada una cuenta sin contraseña con Apple, Cuando se pinta Google, Entonces se puede desvincular', () => {
+    pintar({
+      isGoogleLinked: true,
+      isAppleLinked: true,
+      canUnlinkGoogle: true,
+      handleUnlinkGoogle: vi.fn(),
+    });
+    const boton = within(screen.getByTestId('cuenta-de-google')).getByRole(
+      'button',
+      { name: 'edit.linkedAccounts.unlink' },
+    );
+    expect(boton).toBeEnabled();
+    fireEvent.click(boton);
+    expect(estado.handleUnlinkGoogle).toHaveBeenCalled();
+  });
+
+  it('F9 Dada una cuenta sin contraseña ni Apple, Cuando se pinta Google, Entonces no se puede quitar', () => {
+    pintar({ isGoogleLinked: true, canUnlinkGoogle: false });
+    const boton = within(screen.getByTestId('cuenta-de-google')).getByRole(
+      'button',
+      { name: 'edit.linkedAccounts.unlink' },
+    );
+    expect(boton).toBeDisabled();
+    expect(boton).toHaveAccessibleDescription(
+      'edit.linkedAccounts.cannotUnlinkOnly',
+    );
+  });
 });

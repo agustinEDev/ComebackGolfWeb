@@ -12,7 +12,8 @@ import {
  *   #   fallo                                       | clave
  *   ----|---------------------------------------------|-------------------------------------
  *   E1  cada `error_code` del contrato              | su texto propio
- *   E2  429 sin código                              | apple.rateLimited
+ *   E2  429 sin código al entrar                    | apple.rateLimited (30 por minuto)
+ *   E2b 429 al vincular o desvincular               | apple.tooManyLinkChanges (10 por hora)
  *   E3  otro, al entrar / vincular / desvincular    | genericError / linkError / unlinkError
  *   E4  cada clave existe en es y en                | sí
  *   E5  ¿se arregla entrando con correo?            | solo con otro Apple vinculado (Google, en su vuelta)
@@ -44,11 +45,23 @@ describe('erroresDeApple', () => {
     ).toBe(clave);
   });
 
-  it('E2 429', () => {
-    expect(claveDelErrorDeApple({ status: 429 }, 'link')).toBe(
-      'apple.rateLimited',
-    );
-  });
+  it.each(['login', undefined, 'otro'])(
+    'E2 Dado un 429 con el flujo %s, Cuando se traduce, Entonces «espera un momento»',
+    (flow) => {
+      expect(claveDelErrorDeApple({ status: 429 }, flow)).toBe(
+        'apple.rateLimited',
+      );
+    },
+  );
+
+  it.each(['link', 'unlink'])(
+    'E2b Dado un 429 al %s, Cuando se traduce, Entonces dice que espere hasta una hora',
+    (flow) => {
+      expect(claveDelErrorDeApple({ status: 429 }, flow)).toBe(
+        'apple.tooManyLinkChanges',
+      );
+    },
+  );
 
   it.each([
     ['login', 'apple.genericError'],
@@ -66,6 +79,7 @@ describe('erroresDeApple', () => {
     const claves = [
       ...PORCODIGO.map(([, clave]) => clave),
       'apple.rateLimited',
+      'apple.tooManyLinkChanges',
       'apple.genericError',
       'apple.linkError',
       'apple.unlinkError',

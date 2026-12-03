@@ -28,6 +28,7 @@ import AppleLoginUseCase from '../application/use_cases/user/AppleLoginUseCase';
 import LinkAppleAccountUseCase from '../application/use_cases/user/LinkAppleAccountUseCase';
 import UnlinkAppleAccountUseCase from '../application/use_cases/user/UnlinkAppleAccountUseCase';
 import ReauthenticateUseCase from '../application/use_cases/user/ReauthenticateUseCase';
+import RequestReauthenticationCodeUseCase from '../application/use_cases/user/RequestReauthenticationCodeUseCase';
 import LogoutUseCase from '../application/use_cases/user/LogoutUseCase';
 import ResendVerificationEmailUseCase from '../application/use_cases/user/ResendVerificationEmailUseCase';
 import ResendVerificationLinkUseCase from '../application/use_cases/user/ResendVerificationLinkUseCase';
@@ -359,6 +360,10 @@ const unlinkAppleAccountUseCase = new UnlinkAppleAccountUseCase({
 const reauthenticateUseCase = new ReauthenticateUseCase({
   authRepository: apiAuthRepository,
 });
+const requestReauthenticationCodeUseCase =
+  new RequestReauthenticationCodeUseCase({
+    authRepository: apiAuthRepository,
+  });
 const logoutUseCase = new LogoutUseCase({ authRepository: apiAuthRepository });
 const resendVerificationEmailUseCase = new ResendVerificationEmailUseCase({
   authRepository: apiAuthRepository,
@@ -1012,6 +1017,7 @@ export {
   linkAppleAccountUseCase,
   unlinkAppleAccountUseCase,
   reauthenticateUseCase,
+  requestReauthenticationCodeUseCase,
   logoutUseCase,
   resendVerificationEmailUseCase,
   resendVerificationLinkUseCase,

@@ -1,5 +1,6 @@
 /* global crypto, TextEncoder */
 import { esLaAppDeLasTiendas } from './standalone';
+import { conCifras, registraElFallo } from './registraElFallo';
 import {
   MARCA_DE_LA_APP,
   NONCE_DE_LA_APP,
@@ -191,6 +192,9 @@ export function compruebaLaVueltaDeApple(state) {
 /** El largo máximo de cada nombre que acepta la API en las rutas nativas. */
 const MAXIMO_DEL_NOMBRE = 100;
 
+/** El largo máximo del `identity_token` que acepta la API en las rutas nativas. */
+export const MAXIMO_DEL_TOKEN_DE_IDENTIDAD = 4096;
+
 /** Los códigos con que el plugin dice que se canceló la hoja (1001 es el de iOS). */
 const CANCELACIONES = new Set(['cancelado', 'canceled', 'cancelled', '1001']);
 
@@ -205,7 +209,7 @@ export const esCancelacionDeApple = (error) =>
 /**
  * Abre la hoja nativa de Apple (app de iOS). El nonce en crudo no sale de aquí
  * más que hacia la API; al plugin va su SHA-256.
- * @returns {Promise<{authorizationCode: string, nonce: string, givenName?: string, familyName?: string}>}
+ * @returns {Promise<{authorizationCode: string, nonce: string, identityToken?: string, givenName?: string, familyName?: string}>}
  */
 export async function entraConAppleNativo() {
   const plugin = pluginDeApple();
@@ -226,9 +230,27 @@ export async function entraConAppleNativo() {
       .trim();
     return cortado || undefined;
   };
+  // El `identityToken` de la hoja, si lo da: la API comprueba en él el nonce cuando
+  // el canje del código no lo trae. Uno vacío o más largo de lo que acepta la API
+  // no va (cortarlo lo rompería, y con él la API respondería 422)
+  const token = respuesta.identityToken;
+  const largoDeMas =
+    typeof token === 'string' && token.length > MAXIMO_DEL_TOKEN_DE_IDENTIDAD;
+  // Uno más largo es raro: que se sepa, con su largo y nunca el token
+  if (largoDeMas)
+    registraElFallo(
+      'appleSignIn.identity-token-too-long',
+      `Apple identityToken too long: ${token.length} characters`,
+      conCifras({ largo: token.length }),
+    );
+  const identityToken =
+    typeof token === 'string' && token !== '' && !largoDeMas
+      ? token
+      : undefined;
   return {
     authorizationCode: respuesta.authorizationCode,
     nonce,
+    identityToken,
     givenName: nombre(respuesta.givenName),
     familyName: nombre(respuesta.familyName),
   };

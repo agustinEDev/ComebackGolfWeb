@@ -117,6 +117,8 @@ const TRAMOS_FIJOS = new Set([
   'captain',
   'captains',
   'close-enrollments',
+  // POST /auth/reauthenticate/code (ADR-061)
+  'code',
   'competitions',
   'complete',
   'concede',
