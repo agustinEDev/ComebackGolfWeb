@@ -18,6 +18,7 @@ import { MemoryRouter, Routes, Route } from 'react-router';
  *   A1   sin VITE_APPLE_SERVICES_ID                      | no se pinta
  *   A2   navegador, configurado                          | «apple.signIn», negro/blanco por tokens, logo propio
  *   A3   mismo tamaño que el de Google                   | las clases de tamaño de Google, y min-h-11 (44 px)
+ *   A3b  la misma constante en los dos botones           | `clasesDeBotonDeProveedor.js`
  *   A4   el texto que se le pase (registro)              | ese texto
  *   A5   pulsar en el navegador                          | sale a Apple con 'login' y la API; se desactiva
  *   A6   no se puede construir la ida                    | toast genérico, el botón vuelve a servir
@@ -39,6 +40,8 @@ import { MemoryRouter, Routes, Route } from 'react-router';
  *   A15b otro intento empezó después (otro botón)        | el viejo no pone sesión, ni navega, ni avisa;
  *                                                        | entró, así que la compartida se relee
  *   A16  app de iOS con el plugin y sin Services ID      | el botón sale (la hoja va con el bundle id)
+ *   A17  iOS: la API falla (429) y se reintenta          | la página de vuelta no se gasta con el fallo;
+ *                                                        | se gasta al entrar, y se sigue a ella
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -101,6 +104,7 @@ vi.mock('../../utils/googleOAuth', () => ({
       ? { ruta: `${from.pathname}${from.search ?? ''}`, cuenta: null }
       : null;
   }),
+  miraLaVueltaDeGoogleConSuCuenta: vi.fn(() => vuelta.guardada),
   recogeLaVueltaDeGoogleConSuCuenta: vi.fn(() => {
     const guardada = vuelta.guardada;
     vuelta.guardada = null;
@@ -114,7 +118,8 @@ const { default: AppleSignInButton, TAMANO_DEL_BOTON_DE_PROVEEDOR } =
 const { default: GoogleSignInButton } = await import('./GoogleSignInButton');
 const { appleLoginUseCase } = await import('../../composition');
 const { sha256Hex } = await import('../../utils/appleSignIn');
-const { guardaLaVueltaDeGoogle } = await import('../../utils/googleOAuth');
+const { guardaLaVueltaDeGoogle, recogeLaVueltaDeGoogleConSuCuenta } =
+  await import('../../utils/googleOAuth');
 
 const IOS =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ComebackGolfApp';
@@ -195,6 +200,24 @@ describe('AppleSignInButton (ADR-016)', () => {
     expect(TAMANO_DEL_BOTON_DE_PROVEEDOR.split(' ')).toEqual(
       expect.arrayContaining([...TAMANO, 'min-h-11']),
     );
+    // Las dos con TODAS las clases de la constante común, 44 px incluidos
+    for (const clase of TAMANO_DEL_BOTON_DE_PROVEEDOR.split(' ')) {
+      expect(google.classList).toContain(clase);
+      expect(apple.classList).toContain(clase);
+    }
+  });
+
+  it('A3b los dos botones usan la misma constante de tamaño', () => {
+    for (const fichero of ['AppleSignInButton.jsx', 'GoogleSignInButton.jsx']) {
+      const fuente = readFileSync(
+        resolve(process.cwd(), 'src/components/ui', fichero),
+        'utf8',
+      );
+      expect(fuente).toMatch(
+        /import \{ TAMANO_DEL_BOTON_DE_PROVEEDOR \} from '\.\/clasesDeBotonDeProveedor'/,
+      );
+      expect(fuente).toContain('${TAMANO_DEL_BOTON_DE_PROVEEDOR}');
+    }
   });
 
   it('A4 con el texto que se le pase', () => {
@@ -524,5 +547,57 @@ describe('AppleSignInButton (ADR-016)', () => {
     expect(
       screen.getByRole('button', { name: 'apple.signIn' }),
     ).toBeInTheDocument();
+  });
+
+  it('A17 un 429 no gasta la página de vuelta; el reintento sigue a ella', async () => {
+    conUserAgent(IOS);
+    const entra = vi.fn().mockResolvedValue({ authorizationCode: 'c' });
+    vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: { entra } } });
+    appleLoginUseCase.execute
+      .mockRejectedValueOnce(Object.assign(new Error('x'), { status: 429 }))
+      .mockResolvedValueOnce({
+        user: { id: 'u1', firstName: 'Ana' },
+        csrfToken: 'c',
+        isNewUser: false,
+        nameMissing: false,
+      });
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/login',
+            state: {
+              from: { pathname: '/confirm-email-change', search: '?token=t' },
+            },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/login" element={<AppleSignInButton />} />
+          <Route
+            path="/confirm-email-change"
+            element={<p>confirmar el correo</p>}
+          />
+          <Route path="/dashboard" element={<p>panel</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const boton = screen.getByRole('button', { name: 'apple.signIn' });
+    fireEvent.click(boton);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('apple.rateLimited'),
+    );
+    // El fallo no la gasta
+    expect(recogeLaVueltaDeGoogleConSuCuenta).not.toHaveBeenCalled();
+    expect(vuelta.guardada).toEqual({
+      ruta: '/confirm-email-change?token=t',
+      cuenta: null,
+    });
+
+    await waitFor(() => expect(boton).toBeEnabled());
+    fireEvent.click(boton);
+    expect(await screen.findByText('confirmar el correo')).toBeInTheDocument();
+    expect(recogeLaVueltaDeGoogleConSuCuenta).toHaveBeenCalledOnce();
   });
 });

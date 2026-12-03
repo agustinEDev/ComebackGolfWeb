@@ -685,7 +685,16 @@ export const useEditProfile = () => {
     // La ventana sigue abierta mientras desvincula: enseña que está en ello
     const fallo = await desvincula('apple');
     setIsConfirmUnlinkAppleOpen(false);
-    if (fallo) customToast.error(t(fallo));
+    if (!fallo) return;
+    // Sin contraseña no hay nada que escribir otra vez: un texto neutro, no el
+    // de «escribe tu contraseña» (revisión de seguridad, M-3)
+    customToast.error(
+      t(
+        fallo === 'edit.linkedAccounts.reauthExpired'
+          ? 'edit.linkedAccounts.unlinkAppleNotConfirmed'
+          : fallo,
+      ),
+    );
   };
 
   const handleUpdateSecurity = async (e) => {

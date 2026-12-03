@@ -94,6 +94,22 @@ export function recogeLaVueltaDeGoogleConSuCuenta() {
 }
 
 /**
+ * La vuelta guardada y su cuenta, SIN gastarlas: para quien solo la recoge si
+ * entrar sale bien (la hoja nativa de Apple, que no sale de la página; si la API
+ * falla, el reintento la sigue teniendo). Null si no hay, no vale o no se puede leer.
+ * @returns {{ruta: string, cuenta: string|null}|null}
+ */
+export function miraLaVueltaDeGoogleConSuCuenta() {
+  try {
+    const ruta = sessionStorage.getItem(VUELTA_KEY);
+    if (!esVueltaPermitida(ruta)) return null;
+    return { ruta, cuenta: sessionStorage.getItem(VUELTA_CUENTA_KEY) };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * La vuelta guardada, una sola vez: se borra al leerla. Null si no hay o no vale.
  * @returns {string|null}
  */

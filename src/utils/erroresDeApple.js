@@ -33,10 +33,10 @@ export function claveDelErrorDeApple(error, flow) {
 
 /**
  * Si el fallo se arregla entrando con correo y contraseña (la cuenta ya tiene
- * otro Apple u otro Google vinculado): la pantalla ofrece ese botón.
+ * otro Apple vinculado): la pantalla ofrece ese botón. El caso de Google lo
+ * trata su propia vuelta (`GoogleCallback`).
  * @param {{errorCode?: string}|null|undefined} error
  * @returns {boolean}
  */
 export const seArreglaEntrandoConCorreo = (error) =>
-  error?.errorCode === 'APPLE_ACCOUNT_LINKED_TO_ANOTHER_APPLE' ||
-  error?.errorCode === 'GOOGLE_ACCOUNT_LINKED_TO_ANOTHER_GOOGLE';
+  error?.errorCode === 'APPLE_ACCOUNT_LINKED_TO_ANOTHER_APPLE';

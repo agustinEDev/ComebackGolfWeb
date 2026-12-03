@@ -26,6 +26,14 @@ describe('rutas publicas', () => {
     expect(esRutaPublica('/auth/google/callback')).toBe(true);
   });
 
+  // Las vueltas de Apple (ADR-016): sin sesión todavía, un 401 es lo esperable
+  it.each(['/auth/apple/callback', '/auth/apple/app-callback'])(
+    'la vuelta de Apple %s es pública',
+    (ruta) => {
+      expect(esRutaPublica(ruta)).toBe(true);
+    },
+  );
+
   it('el enlace de restablecer, que lleva un token detras', () => {
     expect(esRutaPublica('/reset-password/abc123')).toBe(true);
   });

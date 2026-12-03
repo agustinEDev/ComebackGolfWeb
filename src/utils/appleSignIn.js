@@ -32,8 +32,7 @@ const CLAVE_DEL_STATE = 'apple_oauth_state';
 const CLAVE_DEL_NONCE = 'apple_oauth_nonce';
 
 /** La página de vuelta de la web y la de la app de Android (su App Link). */
-export const VUELTA_DE_APPLE = '/auth/apple/callback';
-export const VUELTA_DE_APPLE_EN_LA_APP = '/auth/apple/app-callback';
+export { VUELTA_DE_APPLE, VUELTA_DE_APPLE_EN_LA_APP } from './rutasDeApple';
 
 const AUTORIZACION_DE_APPLE = 'https://appleid.apple.com/auth/authorize';
 

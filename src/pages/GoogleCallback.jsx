@@ -226,12 +226,24 @@ const GoogleCallback = () => {
     }
   });
 
+  const fallaLaVuelta = useEffectEvent((error) => {
+    registraElFallo(
+      'GoogleCallback.unexpected-error',
+      'GoogleCallback unexpected error:',
+      error,
+    );
+    setError(t('google.genericError'));
+  });
+
   useEffect(() => {
     // StrictMode monta los efectos dos veces en desarrollo: el ref, que sobrevive
     // a ese doble montaje, deja pasar solo la primera
     if (hasProcessed.current) return;
     hasProcessed.current = true;
-    procesaLaVuelta();
+    // Cualquier fallo antes de llegar a la API (leer lo guardado, la URL, el
+    // almacenamiento bloqueado) acaba en la pantalla de error, nunca en una
+    // espera sin fin (revisión de seguridad, M-2)
+    procesaLaVuelta().catch(fallaLaVuelta);
   }, []);
 
   if (hayQueVolverALaApp) {

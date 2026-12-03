@@ -15,7 +15,7 @@ import {
  *   E2  429 sin código                              | apple.rateLimited
  *   E3  otro, al entrar / vincular / desvincular    | genericError / linkError / unlinkError
  *   E4  cada clave existe en es y en                | sí
- *   E5  ¿se arregla entrando con correo?            | solo con otro Apple u otro Google vinculado
+ *   E5  ¿se arregla entrando con correo?            | solo con otro Apple vinculado (Google, en su vuelta)
  */
 const PORCODIGO = [
   ['APPLE_AUTH_FAILED', 'apple.authFailed'],
@@ -76,7 +76,8 @@ describe('erroresDeApple', () => {
 
   it.each([
     ['APPLE_ACCOUNT_LINKED_TO_ANOTHER_APPLE', true],
-    ['GOOGLE_ACCOUNT_LINKED_TO_ANOTHER_GOOGLE', true],
+    // El de Google lo trata GoogleCallback, no esta función
+    ['GOOGLE_ACCOUNT_LINKED_TO_ANOTHER_GOOGLE', false],
     ['APPLE_ALREADY_LINKED', false],
     [undefined, false],
   ])('E5 %s → %s', (codigo, esperado) => {

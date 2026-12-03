@@ -82,5 +82,8 @@ sign in with email.
 - Apple's Private Email Relay (registered 2 Dec 2026): `comebackgolf.com`, `send.comebackgolf.com`,
   `noreply@` and `hola@`. Brevo's own sending domains are not registered, so its fallback emails may not
   reach `@privaterelay.appleid.com` addresses.
+- **Known gap:** an account without a password links or unlinks Apple with the session alone (no
+  `/auth/reauthenticate` mark to ask for). Owner decision (3 Dec 2026): those accounts will confirm with
+  an email code, which comes with the API's next PR and then its own web change; until then the gap stays.
 - Privacy and Cookies policies updated (3 Dec 2026). The Terms do not name sign-in methods and were not
   changed.

@@ -10,6 +10,7 @@ import {
 } from '../../utils/appleSignIn';
 import {
   guardaLaVueltaDeGoogle,
+  miraLaVueltaDeGoogleConSuCuenta,
   recogeLaVueltaDeGoogleConSuCuenta,
 } from '../../utils/googleOAuth';
 import { claveDelErrorDeApple } from '../../utils/erroresDeApple';
@@ -20,14 +21,10 @@ import { getApiBaseUrl } from '../../composition/http';
 import { useVueltaSinEntrar } from '../../hooks/useVueltaSinEntrar';
 import { useTrasEntrarConApple } from '../../hooks/useTrasEntrarConApple';
 import LogoDeApple from './LogoDeApple';
+import { TAMANO_DEL_BOTON_DE_PROVEEDOR } from './clasesDeBotonDeProveedor';
 
-/**
- * El tamaño, igual que el de Google (`GoogleSignInButton`): los dos botones van
- * uno encima del otro y Apple pide que el suyo no sea más pequeño que los demás.
- * Lo vigila un test.
- */
-export const TAMANO_DEL_BOTON_DE_PROVEEDOR =
-  'w-full min-h-11 flex items-center justify-center gap-2 py-3 px-3 whitespace-nowrap rounded-none font-semibold text-sm';
+// El tamaño, el mismo que el de Google (`clasesDeBotonDeProveedor.js`)
+export { TAMANO_DEL_BOTON_DE_PROVEEDOR };
 
 /**
  * «Iniciar sesión con Apple» (ADR-016). Negro en el tema claro y blanco en el
@@ -130,10 +127,11 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
       throw error;
     }
     if (!vigente()) return;
-    // La misma página de vuelta que por la web, con el mismo filtro: se guarda
-    // y se recoge aquí mismo, porque la página no se va
+    // La misma página de vuelta que por la web, con el mismo filtro. Se mira
+    // ahora y se gasta solo si entrar sale bien: si la API falla (un 429), el
+    // reintento la sigue teniendo
     guardaLaVueltaDeGoogle(location.state?.from);
-    const vuelta = recogeLaVueltaDeGoogleConSuCuenta();
+    const vuelta = miraLaVueltaDeGoogleConSuCuenta();
     try {
       // Diferido: la composición no entra en el trozo de las pantallas de acceso
       const { appleLoginUseCase } = await import('../../composition');
@@ -144,6 +142,7 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
         consultaLaSesion({ forzar: true }).catch(() => {});
         return;
       }
+      recogeLaVueltaDeGoogleConSuCuenta();
       if (!montado.current) {
         // Se salió de la pantalla con la petición en vuelo: solo la sesión
         trasEntrar(resultado, vuelta, { soloLaSesion: true });
@@ -164,12 +163,13 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
   };
 
   const handleClick = async () => {
-    ultimoIntento += 1;
-    const este = ultimoIntento;
     setYendo(true);
     try {
-      if (modo === 'nativo') await entraConLaHojaNativa(este);
-      else await vaPorLaWeb();
+      // Solo la hoja nativa cuenta intentos: por la web la página se va
+      if (modo === 'nativo') {
+        ultimoIntento += 1;
+        await entraConLaHojaNativa(ultimoIntento);
+      } else await vaPorLaWeb();
     } catch (error) {
       registraElFallo(
         'AppleSignInButton.apple-sign-in-start-error',
