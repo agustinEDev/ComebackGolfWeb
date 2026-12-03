@@ -491,8 +491,11 @@ export const useEditProfile = () => {
   const vaAGoogle = async () => {
     if (!idaAGoogle.empieza()) return;
     try {
-      globalThis.location.href = await buildGoogleOAuthUrl('link');
-      idaAGoogle.vigilaLaSalida();
+      const url = await buildGoogleOAuthUrl('link');
+      // La red de «la página no se fue», armada antes de navegar
+      idaAGoogle.vigilaLaSalida(() => {
+        globalThis.location.href = url;
+      });
     } catch (error) {
       idaAGoogle.libera();
       throw error;
@@ -569,11 +572,11 @@ export const useEditProfile = () => {
       }
     }
     try {
-      globalThis.location.href = await construyeLaIdaAApple(
-        'link',
-        getApiBaseUrl(),
-      );
-      idaAApple.vigilaLaSalida();
+      const url = await construyeLaIdaAApple('link', getApiBaseUrl());
+      // La red de «la página no se fue», armada antes de navegar
+      idaAApple.vigilaLaSalida(() => {
+        globalThis.location.href = url;
+      });
     } catch (error) {
       idaAApple.libera();
       throw error;

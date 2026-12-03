@@ -95,9 +95,11 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
     // correo), a ella se vuelve: la misma marca que usa Google. Solo con la ida
     // ya preparada: si prepararla falla, no queda una vuelta guardada sin ida
     guardaLaVueltaDeGoogle(location.state?.from);
-    globalThis.location.href = url;
-    // Si se desmontó mientras se preparaba, no arma nada (lo comprueba la ida)
-    vigilaLaSalida();
+    // La red de «la página no se fue» se arma antes de navegar (si se desmontó
+    // mientras se preparaba, solo navega: lo comprueba la ida)
+    vigilaLaSalida(() => {
+      globalThis.location.href = url;
+    });
   };
 
   const entraConLaHojaNativa = async (este) => {

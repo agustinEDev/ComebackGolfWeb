@@ -19,12 +19,14 @@ export const MARGEN_SIN_SALIR_MS = 10_000;
  *   `persisted`): la ida se da por acabada.
  * - **La vuelta sin entrar** dentro de la app de las tiendas
  *   (`useVueltaSinEntrar`, ADR-014).
- * - **La página no se fue** (`vigilaLaSalida`, tras asignar `location.href`): a
- *   los `MARGEN_SIN_SALIR_MS`, si sigue a la vista, se da por acabada. `pagehide`
- *   (la página se va de verdad) lo cancela; `beforeunload` solo lo alarga, porque
- *   tras él la navegación aún puede cancelarse. Oculta al cumplirse (la pestaña
- *   de Android por encima) no hace nada: al volver a verse decide
- *   `useVueltaSinEntrar`.
+ * - **La página no se fue** (`vigilaLaSalida(navega)`, que arma la red y luego
+ *   asigna `location.href`): a los `MARGEN_SIN_SALIR_MS`, si sigue a la vista, se
+ *   da por acabada. `pagehide` (la página se va de verdad) lo cancela;
+ *   `beforeunload` solo lo alarga, porque tras él la navegación aún puede
+ *   cancelarse. Si la página se oculta (la pestaña de Android por encima), el
+ *   plazo se desarma: al volver a verse decide `useVueltaSinEntrar`. Con una
+ *   conexión muy lenta (más de 10 s), el botón puede volver antes de que la
+ *   página se vaya.
  *
  * Darla por acabada solo libera el botón: lo guardado para la ida (state, nonce,
  * verifier) sigue valiendo hasta que se pulse otra vez.
@@ -83,9 +85,18 @@ export function useIdaAlProveedor({
     return true;
   };
 
-  /** Tras asignar `location.href`: si la página no llega a irse, se libera. */
-  const vigilaLaSalida = () => {
-    if (!montado.current) return;
+  /**
+   * Arma la red de «la página no se fue» y DESPUÉS navega (`navega`, que asigna
+   * `location.href`): un `pagehide` o un `beforeunload` que salten durante la
+   * propia asignación ya se escuchan. Si navegar lanza, no queda nada armado.
+   * Ya desmontado, navega sin armar nada.
+   * @param {() => void} navega
+   */
+  const vigilaLaSalida = (navega) => {
+    if (!montado.current) {
+      navega();
+      return;
+    }
     quitaLaRed();
     let plazo;
     const alCumplirse = () => {
@@ -97,15 +108,29 @@ export function useIdaAlProveedor({
       globalThis.clearTimeout(plazo);
       plazo = globalThis.setTimeout(alCumplirse, MARGEN_SIN_SALIR_MS);
     };
+    // La página se va de verdad: nada que hacer
     const seVa = () => quitaLaRed();
+    // Oculta (la pestaña del proveedor por encima, en la app de Android): el
+    // plazo ya no decide; al volver a verse, `useVueltaSinEntrar`, con su margen
+    const alCambiarLaVisibilidad = () => {
+      if (document.visibilityState !== 'visible') quitaLaRed();
+    };
     arma();
     globalThis.addEventListener('pagehide', seVa);
     globalThis.addEventListener('beforeunload', arma);
+    document.addEventListener('visibilitychange', alCambiarLaVisibilidad);
     red.current = () => {
       globalThis.clearTimeout(plazo);
       globalThis.removeEventListener('pagehide', seVa);
       globalThis.removeEventListener('beforeunload', arma);
+      document.removeEventListener('visibilitychange', alCambiarLaVisibilidad);
     };
+    try {
+      navega();
+    } catch (error) {
+      quitaLaRed();
+      throw error;
+    }
   };
 
   // La vuelta sin entrar dentro de la app de las tiendas (ADR-014)

@@ -39,8 +39,11 @@ const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
       // correo), a ella se vuelve tras Google (BE #753). La guardada por una
       // redirección dura no se toca aquí: la usa y la gasta la vuelta de Google
       guardaLaVueltaDeGoogle(location.state?.from);
-      window.location.href = await buildGoogleOAuthUrl(flow);
-      vigilaLaSalida();
+      const url = await buildGoogleOAuthUrl(flow);
+      // La red de «la página no se fue», armada antes de navegar
+      vigilaLaSalida(() => {
+        window.location.href = url;
+      });
     } catch (error) {
       console.error('Google OAuth URL error:', error);
       customToast.error(t('google.genericError'));

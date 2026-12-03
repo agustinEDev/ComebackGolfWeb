@@ -127,6 +127,12 @@ describe('useEditProfile · idas a vincular', () => {
       const result = await monta();
       await sale(result, proveedor);
       expect(yendo(result, proveedor)).toBe(true);
+      // Salió de verdad a la dirección del proveedor
+      expect(globalThis.location.href).toBe(
+        proveedor === 'apple'
+          ? 'https://appleid.apple.com/x'
+          : 'https://google/vincular',
+      );
       act(() => {
         globalThis.dispatchEvent(
           Object.assign(new window.Event('pageshow'), { persisted: true }),

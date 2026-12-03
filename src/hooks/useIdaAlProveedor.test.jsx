@@ -18,13 +18,20 @@ import { MARGEN_AL_VOLVER_MS } from './useVueltaSinEntrar';
  *                                                       | alargado desde el beforeunload
  *   H6   oculta al cumplirse (la pestaña de Android)     | no se libera; al volver a verse, tras el
  *                                                       | margen de useVueltaSinEntrar, sí
- *   H7   vigilar la salida ya desmontado                 | no arma nada
+ *   H7   vigilar la salida ya desmontado                 | navega, pero no arma nada
  *   H8   desmontado con el plazo armado                  | sin temporizadores
  *   H9   volver atrás con la página guardada (bfcache)   | libre y avisa; un pageshow normal, no
  *   H10  sin vigilar la vuelta (hoja nativa)            | ni bfcache ni la vuelta lo liberan
  *   H11  lo guardado para la ida                        | liberar no toca nada guardado (el
  *                                                       | state y el nonce siguen valiendo)
  *   H12  datos móviles lentos: 5 s sin irse              | aún en marcha (el margen es de 10 s)
+ *   H13  se oculta a 0,5 s y se ve a 9,5 s              | el plazo (10 s) ya no libera: se desarmó al
+ *                                                       | ocultarse; libera useVueltaSinEntrar (11 s)
+ *   H14  las escuchas, antes de navegar                  | `navega` corre con pagehide/beforeunload ya
+ *                                                       | escuchados: un pagehide durante la asignación
+ *                                                       | cuenta (nunca se libera)
+ *   H15  beforeunload durante la asignación              | alarga el plazo desde ese momento
+ *   H16  navegar lanza                                   | no queda ningún plazo armado
  */
 let visibilidad = 'visible';
 const cambiaLaVisibilidad = (valor) => {
@@ -64,7 +71,7 @@ describe('useIdaAlProveedor', () => {
     act(() => {
       empezo = result.current.empieza();
     });
-    act(() => result.current.vigilaLaSalida());
+    act(() => result.current.vigilaLaSalida(() => {}));
     return empezo;
   };
 
@@ -138,7 +145,10 @@ describe('useIdaAlProveedor', () => {
     });
     const vigila = result.current.vigilaLaSalida;
     unmount();
-    vigila();
+    // Navega igual (la ida ya está preparada), pero sin armar nada
+    const navega = vi.fn();
+    vigila(navega);
+    expect(navega).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -188,5 +198,73 @@ describe('useIdaAlProveedor', () => {
     salio(result);
     pasa(5_000);
     expect(result.current.yendo).toBe(true);
+  });
+
+  it('H13 oculta tras salir: el plazo se desarma y decide la vuelta', () => {
+    const { result } = monta();
+    salio(result);
+    pasa(500);
+    cambiaLaVisibilidad('hidden');
+    pasa(9_000);
+    cambiaLaVisibilidad('visible');
+    // A los 10 s el plazo de «no se fue» no la libera: se desarmó al ocultarse
+    pasa(500);
+    expect(result.current.yendo).toBe(true);
+    // La vuelta sin entrar, con su margen desde que se vio otra vez
+    pasa(MARGEN_AL_VOLVER_MS - 500);
+    expect(result.current.yendo).toBe(false);
+  });
+
+  it('H14 navega con las escuchas ya puestas: un pagehide durante la asignación cuenta', () => {
+    const { result } = monta();
+    act(() => {
+      result.current.empieza();
+    });
+    const navega = vi.fn(() => {
+      globalThis.dispatchEvent(new window.Event('pagehide'));
+    });
+    act(() => result.current.vigilaLaSalida(navega));
+    // Una sola navegación, con la red ya armada
+    expect(navega).toHaveBeenCalledOnce();
+    pasa(MARGEN_SIN_SALIR_MS * 3);
+    expect(result.current.yendo).toBe(true);
+  });
+
+  it('H15 un beforeunload durante la asignación alarga el plazo', () => {
+    const { result } = monta();
+    act(() => {
+      result.current.empieza();
+    });
+    pasa(1_000);
+    const escuchado = [];
+    const espia = vi.spyOn(globalThis, 'addEventListener');
+    act(() =>
+      result.current.vigilaLaSalida(() => {
+        // Ya escuchados cuando se navega
+        escuchado.push(...espia.mock.calls.map(([nombre]) => nombre));
+        globalThis.dispatchEvent(new window.Event('beforeunload'));
+      }),
+    );
+    espia.mockRestore();
+    expect(escuchado).toEqual(
+      expect.arrayContaining(['pagehide', 'beforeunload']),
+    );
+    pasa(MARGEN_SIN_SALIR_MS - 1);
+    expect(result.current.yendo).toBe(true);
+    pasa(1);
+    expect(result.current.yendo).toBe(false);
+  });
+
+  it('H16 si navegar lanza, no queda ningún plazo armado', () => {
+    const { result } = monta();
+    act(() => {
+      result.current.empieza();
+    });
+    expect(() =>
+      result.current.vigilaLaSalida(() => {
+        throw new Error('no');
+      }),
+    ).toThrow('no');
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

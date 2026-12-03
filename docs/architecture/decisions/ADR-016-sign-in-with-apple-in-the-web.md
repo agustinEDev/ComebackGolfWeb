@@ -42,7 +42,9 @@ in the Android app, while Apple's tab is on top) the screen's other ways in (ema
 disabled; a back-forward cache return (`pageshow` persisted) frees them. A response that arrives after
 leaving the screen only sets the session (user, CSRF) and re-reads the shared one: no navigation, no
 toast. One superseded by a newer attempt sets nothing, but a successful one still re-reads the shared
-session (the API set the cookies).
+session (the API set the cookies). **One trip at a time** (`hooks/useIdaAlProveedor.js`, both buttons and the profile): a second tap does
+nothing; a net armed before navigating frees the button if the page is still visible 10 s later and has
+not left (on connections slower than that it can come back before the page leaves).
 
 **After signing in.** Like Google, plus `name_missing`: the account has no name (Apple only gives it the
 first time, and not always), so `CompleteProfile` asks for first and last name, required, with the rules of
@@ -85,14 +87,12 @@ sign in with email.
 ## Consequences
 
 - Render: `VITE_APPLE_SERVICES_ID=com.comebackgolf.signin` in both Static Sites (`docs/RENDER_SETUP.md`),
-  and both API hosts registered as Return URLs of the Services ID.
-- Locally Apple cannot be tried end to end: it only returns to registered https addresses.
+  both API hosts as Return URLs of the Services ID; Apple can't be tried locally (https returns only).
 - The Android app must claim `/auth/apple/app-callback` (App Link) and open Apple in a Custom Tab; the iOS
   app must ship `EntrarConApple` with the contract above.
 - Apple's Private Email Relay (registered 2 Dec 2026): `comebackgolf.com`, `send.comebackgolf.com`,
   `noreply@` and `hola@`. Brevo's own sending domains are not registered, so its fallback emails may not
   reach `@privaterelay.appleid.com` addresses.
-- Ships together with the API of ADR-061, API first (an older API has no code route).
-- A «Hide My Email» account gets the code only while forwarding is on (else
-  `REAUTHENTICATION_EMAIL_UNREACHABLE`, with its own text).
+- Ships with the API of ADR-061, API first. A «Hide My Email» account gets the code only while
+  forwarding is on (else `REAUTHENTICATION_EMAIL_UNREACHABLE`, with its own text).
 - Privacy and Cookies updated (3 Dec 2026); the Terms name no sign-in method and were not changed.
