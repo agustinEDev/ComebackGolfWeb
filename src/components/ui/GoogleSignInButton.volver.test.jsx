@@ -82,6 +82,9 @@ describe('GoogleSignInButton · volver sin haber entrado', () => {
   const pulsar = async () => {
     fireEvent.click(screen.getByRole('button'));
     await waitFor(() => expect(buildGoogleOAuthUrl).toHaveBeenCalled());
+    // Y la navegación ya empezada: la vuelta sin entrar solo cuenta desde ahí
+    // (mientras se prepara la ida, la guarda no se suelta; ADR-017)
+    await act(async () => {});
     expect(screen.getByRole('button')).toBeDisabled();
   };
 

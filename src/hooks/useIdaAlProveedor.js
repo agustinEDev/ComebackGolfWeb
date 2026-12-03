@@ -18,7 +18,8 @@ export const MARGEN_SIN_SALIR_MS = 10_000;
  * - **Volver atrás** con la página guardada (bfcache, `pageshow` con
  *   `persisted`): la ida se da por acabada.
  * - **La vuelta sin entrar** dentro de la app de las tiendas
- *   (`useVueltaSinEntrar`, ADR-014).
+ *   (`useVueltaSinEntrar`, ADR-014), solo una vez empezada la navegación:
+ *   mientras se prepara la ida, la guarda no se suelta.
  * - **La página no se fue** (`vigilaLaSalida(navega)`, que arma la red y luego
  *   asigna `location.href`): a los `MARGEN_SIN_SALIR_MS`, si sigue a la vista, se
  *   da por acabada. `pagehide` (la página se va de verdad) lo cancela;
@@ -41,6 +42,10 @@ export function useIdaAlProveedor({
   alVolverSinSalir,
 } = {}) {
   const [yendo, setYendo] = useState(false);
+  // Ya navegando (desde `vigilaLaSalida`): solo entonces cuenta la vuelta sin
+  // entrar. Mientras se prepara la ida, volver a verse o recibir el foco no es
+  // volver de ningún sitio, y liberar dejaría empezar otra que pisaría lo guardado
+  const [navegando, setNavegando] = useState(false);
   const enMarcha = useRef(false);
   const montado = useRef(true);
   // Quitar el plazo de «la página no se fue» y sus escuchas, si lo hay
@@ -75,6 +80,7 @@ export function useIdaAlProveedor({
     quitaLaRed();
     enMarcha.current = false;
     setYendo(false);
+    setNavegando(false);
   };
 
   const vuelveSinSalir = () => {
@@ -122,6 +128,7 @@ export function useIdaAlProveedor({
       if (document.visibilityState !== 'visible') quitaLaRed();
     };
     arma();
+    setNavegando(true);
     globalThis.addEventListener('pagehide', seVa);
     globalThis.addEventListener('beforeunload', arma);
     document.addEventListener('visibilitychange', alCambiarLaVisibilidad);
@@ -139,8 +146,9 @@ export function useIdaAlProveedor({
     }
   };
 
-  // La vuelta sin entrar dentro de la app de las tiendas (ADR-014)
-  useVueltaSinEntrar(yendo && vigilaLaVuelta, vuelveSinSalir);
+  // La vuelta sin entrar dentro de la app de las tiendas (ADR-014), solo con la
+  // navegación ya empezada
+  useVueltaSinEntrar(yendo && navegando && vigilaLaVuelta, vuelveSinSalir);
 
   // Volver atrás con la página guardada: vuelve tal cual se fue, «en marcha»
   const alVolverDeLaCache = useEffectEvent(() => vuelveSinSalir());

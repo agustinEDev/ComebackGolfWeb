@@ -27,6 +27,8 @@ import { MemoryRouter } from 'react-router';
  *   D10 web: desmontado mientras se preparaba la ida  | ni se navega (ya está en otra pantalla) ni
  *                                                     | se arma ningún plazo
  *   D11 iOS: otro botón empezó después (este, viejo)  | este vuelve a servir igual
+ *   D12 web: foco mientras se prepara la ida (lenta)  | la guarda sigue: un segundo toque no hace
+ *                                                     | nada y la ida se construye una sola vez
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -302,5 +304,28 @@ describe('AppleSignInButton · doble toque (2.100.0)', () => {
     });
     await waitFor(() => expect(primero).toBeEnabled());
     expect(segundo).toBeDisabled();
+  });
+
+  it('D12 el foco mientras se prepara una ida lenta no libera la guarda', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let lista;
+    ida.construye.mockReturnValue(
+      new Promise((r) => {
+        lista = r;
+      }),
+    );
+    pintar();
+    await act(async () => boton().click());
+    act(() => {
+      globalThis.dispatchEvent(new window.Event('focus'));
+    });
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(boton()).toBeDisabled();
+    await act(async () => boton().click());
+    expect(ida.construye).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      lista('https://appleid.apple.com/auth/x');
+    });
+    expect(asignaciones).toHaveLength(1);
   });
 });

@@ -26,7 +26,10 @@ One shared hook, `src/hooks/useIdaAlProveedor.js`, used by the four:
   nothing. `libera()` ends the trip. The iOS native sheet (ADR-016) uses the guard too, with
   `vigilaLaVuelta: false` (it never leaves the page).
 - **Back from the cache.** `pageshow` with `persisted` ends the trip.
-- **Return without signing in** inside the store apps: `useVueltaSinEntrar` (ADR-014), unchanged.
+- **Return without signing in** inside the store apps: `useVueltaSinEntrar` (ADR-014), watched only once
+  the navigation has started. While the address is being prepared, the page becoming visible or getting
+  focus is not a return from anywhere, and freeing the guard there would let a second trip overwrite
+  what the first one stored.
 - **The page did not leave.** `vigilaLaSalida(navega)` arms a net and only then calls `navega`, which
   assigns `location.href`, so events fired during the assignment are already heard:
   - after `MARGEN_SIN_SALIR_MS` (10 s), if the page is still visible, the trip ends and the button works

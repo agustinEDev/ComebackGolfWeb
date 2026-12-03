@@ -33,6 +33,10 @@ import { MARGEN_AL_VOLVER_MS } from './useVueltaSinEntrar';
  *   H15  beforeunload durante la asignación              | alarga el plazo desde ese momento
  *   H16  navegar lanza                                   | no queda ningún plazo armado
  *   H17  alVolverSinSalir cambia con la ida en marcha    | se llama el último que se pasó
+ *   H18  vuelve a verse o a tener el foco mientras se    | la guarda sigue: la vuelta sin entrar solo
+ *        prepara la ida (antes de navegar)               | cuenta una vez empezada la navegación
+ *   H19  la ida anterior navegó y se liberó; la nueva    | la guarda de la nueva sigue (lo «navegando»
+ *        aún se prepara cuando vuelve a verse            | de la anterior no se arrastra)
  */
 let visibilidad = 'visible';
 const cambiaLaVisibilidad = (valor) => {
@@ -281,5 +285,45 @@ describe('useIdaAlProveedor', () => {
     expect(result.current.yendo).toBe(false);
     expect(nuevo).toHaveBeenCalledOnce();
     expect(viejo).not.toHaveBeenCalled();
+  });
+
+  it('H18 mientras se prepara la ida, volver a verse no la libera', () => {
+    const { result } = monta();
+    act(() => {
+      result.current.empieza();
+    });
+    act(() => {
+      globalThis.dispatchEvent(new window.Event('focus'));
+    });
+    cambiaLaVisibilidad('hidden');
+    cambiaLaVisibilidad('visible');
+    pasa(MARGEN_AL_VOLVER_MS * 3);
+    expect(result.current.yendo).toBe(true);
+    let otra;
+    act(() => {
+      otra = result.current.empieza();
+    });
+    expect(otra).toBe(false);
+    // Ya navegando, la vuelta sin entrar sí cuenta
+    act(() => result.current.vigilaLaSalida(() => {}));
+    cambiaLaVisibilidad('hidden');
+    cambiaLaVisibilidad('visible');
+    pasa(MARGEN_AL_VOLVER_MS);
+    expect(result.current.yendo).toBe(false);
+  });
+
+  it('H19 lo «navegando» de la ida anterior no cuenta para la siguiente', () => {
+    const { result } = monta();
+    salio(result);
+    pasa(MARGEN_SIN_SALIR_MS);
+    expect(result.current.yendo).toBe(false);
+    // Otra ida, aún preparándose
+    act(() => {
+      result.current.empieza();
+    });
+    cambiaLaVisibilidad('hidden');
+    cambiaLaVisibilidad('visible');
+    pasa(MARGEN_AL_VOLVER_MS * 3);
+    expect(result.current.yendo).toBe(true);
   });
 });
