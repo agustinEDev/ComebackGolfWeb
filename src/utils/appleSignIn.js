@@ -127,9 +127,12 @@ export async function construyeLaIdaAApple(flow, urlDeLaApi) {
   const nonceDelState = enLaApp
     ? `${generaElNonceDelState()}${MARCA_DE_LA_APP}`
     : generaElNonceDelState();
+  const state = `${flow}:${nonceDelState}`;
   const nonce = generaElNonceDeApple();
   const nonceFirmado = await sha256Hex(nonce);
-  guardaElSecreto(CLAVE_DEL_STATE, nonceDelState);
+  // El state entero, con su flujo: una vuelta de «vincular» no vale por una de
+  // «entrar» aunque el nonce sea el mismo
+  guardaElSecreto(CLAVE_DEL_STATE, state);
   guardaElSecreto(CLAVE_DEL_NONCE, nonce);
 
   // A mano y no con URLSearchParams: Apple documenta `scope=name%20email`, y
@@ -140,7 +143,7 @@ export async function construyeLaIdaAApple(flow, urlDeLaApi) {
     response_type: 'code',
     response_mode: 'form_post',
     scope: 'name email',
-    state: `${flow}:${nonceDelState}`,
+    state,
     nonce: nonceFirmado,
   };
   const query = Object.entries(parametros)
@@ -171,10 +174,8 @@ export function compruebaLaVueltaDeApple(state) {
     return { flow, valid: false, deLaApp: false, nonce: null };
   }
 
-  const guardado = recogeElSecreto(CLAVE_DEL_STATE, {
-    soloSiEs: nonceDelState,
-  });
-  const valid = guardado !== null && guardado === nonceDelState;
+  const guardado = recogeElSecreto(CLAVE_DEL_STATE, { soloSiEs: state });
+  const valid = guardado !== null && guardado === state;
   const deOtroIntento = idaPorLaApp() && guardado !== null && !valid;
   const nonce = deOtroIntento ? null : recogeElSecreto(CLAVE_DEL_NONCE);
   return {

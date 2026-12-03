@@ -659,14 +659,26 @@ export const useEditProfile = () => {
   };
 
   // Apple: con contraseña, la misma ventana. Sin ella, solo si queda Google para
-  // entrar; entonces la API no pide la marca y se desvincula sin más
+  // entrar; entonces la API no pide la marca, y se confirma antes con una
+  // ventana de sí o no
+  const [isConfirmUnlinkAppleOpen, setIsConfirmUnlinkAppleOpen] =
+    useState(false);
   const handleUnlinkApple = () => {
     if (!canUnlinkApple) return;
     if (hasPassword) {
       abreLaVentanaPara('desvincular', 'apple');
       return;
     }
-    desvincula('apple');
+    setIsConfirmUnlinkAppleOpen(true);
+  };
+
+  const cancelaDesvincularApple = () => setIsConfirmUnlinkAppleOpen(false);
+
+  /** Desvincula Apple tras el «sí»; sin ventana de contraseña, un fallo va a un toast. */
+  const confirmaDesvincularApple = async () => {
+    setIsConfirmUnlinkAppleOpen(false);
+    const fallo = await desvincula('apple');
+    if (fallo) customToast.error(t(fallo));
   };
 
   const handleUpdateSecurity = async (e) => {
@@ -857,5 +869,8 @@ export const useEditProfile = () => {
     proveedorDeLaVentana,
     handleLinkApple,
     handleUnlinkApple,
+    isConfirmUnlinkAppleOpen,
+    cancelaDesvincularApple,
+    confirmaDesvincularApple,
   };
 };

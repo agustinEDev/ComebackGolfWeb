@@ -23,8 +23,8 @@ in base64url, 43 characters), and goes to `https://appleid.apple.com/auth/author
 `nonce = SHA-256(raw nonce)` in hex. Apple returns to the API of the same site
 (`<VITE_API_BASE_URL>/api/v1/auth/apple/callback`, or `/apple/app-callback` from the Android app), which
 answers 303 to `/auth/apple/callback` (or `/auth/apple/app-callback`) with `?ticket=…&state=…` or
-`?error=…`. `AppleCallback` takes the ticket and state out of the address bar, spends what was stored, and
-only with the same state and a well-formed nonce posts `{ticket, nonce}` to `/auth/apple` or
+`?error=…`. `AppleCallback` takes the ticket and state out of the address bar before anything else, spends what was
+stored (the whole state, flow included), and only with the same state and a well-formed nonce posts `{ticket, nonce}` to `/auth/apple` or
 `/auth/apple/link`. Where the secrets live (`sessionStorage`; `localStorage` for 10 minutes inside the
 Android app, not spent by a return of another attempt) is shared with Google in `utils/idaDeOAuth.js`. A
 return marked `.app` that lands in the browser gets the same «back to the app» `intent:` link as Google
@@ -37,12 +37,14 @@ Apple's `1001`): nothing is shown. Without the plugin there is **no Apple button
 
 **After signing in.** Like Google, plus `name_missing`: the account has no name (Apple only gives it the
 first time, and not always), so `CompleteProfile` asks for first and last name, required, with the rules of
-the registration form. The `User` entity accepts empty names for that reason.
+the registration form, and continues to the page the user was going to. `ProtectedRoute` sends any
+session without a name back there (like pending Terms), so back or a typed URL cannot skip it. The `User`
+entity accepts empty names for that reason.
 
 **Profile.** A «Cuentas vinculadas» row for Apple, above Google, shown when Apple is available here or
 already linked. Link and unlink reuse Google's password window (`ContrasenaParaGoogleModal`, now with a
 `proveedor`): with a password, the `/auth/reauthenticate` mark first. Apple can be unlinked when another
-way in remains (password or Google); without a password that is a direct `DELETE`. The API does not send
+way in remains (password or Google); without a password it asks for a yes/no confirmation first. The API does not send
 the Apple email in the profile, so the row shows only «Conectada».
 
 **Look.** Apple's HIG: black button on the light theme, white on the dark one (tokens `--cbg-apple` /

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Routes, Route } from 'react-router';
 
 /**
  * El botón de Apple (ADR-016).
@@ -20,6 +20,9 @@ import { MemoryRouter } from 'react-router';
  *   A9   app de iOS: la persona cierra la hoja           | sin toast, sin POST, el botón vuelve a servir
  *   A10  app de iOS: la API lo rechaza                   | toast con su texto
  *   A11  en las tres pantallas                           | Apple ENCIMA de Google
+ *   A12  la página de la que venía, en la web            | se guarda DESPUÉS de preparar la ida;
+ *                                                        | si prepararla falla, no se guarda
+ *   A13  la página de la que venía, en iOS               | se sigue a ella tras entrar, como en la web
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -56,8 +59,18 @@ vi.mock('../../utils/appleSignIn', async (importOriginal) => ({
   ...(await importOriginal()),
   construyeLaIdaAApple: ida.construye,
 }));
+const vuelta = vi.hoisted(() => ({ guardada: null }));
 vi.mock('../../utils/googleOAuth', () => ({
-  guardaLaVueltaDeGoogle: vi.fn(),
+  guardaLaVueltaDeGoogle: vi.fn((from) => {
+    vuelta.guardada = from?.pathname
+      ? { ruta: `${from.pathname}${from.search ?? ''}`, cuenta: null }
+      : null;
+  }),
+  recogeLaVueltaDeGoogleConSuCuenta: vi.fn(() => {
+    const guardada = vuelta.guardada;
+    vuelta.guardada = null;
+    return guardada;
+  }),
   buildGoogleOAuthUrl: vi.fn(() => '#google'),
 }));
 
@@ -66,6 +79,7 @@ const { default: AppleSignInButton, TAMANO_DEL_BOTON_DE_PROVEEDOR } =
 const { default: GoogleSignInButton } = await import('./GoogleSignInButton');
 const { appleLoginUseCase } = await import('../../composition');
 const { sha256Hex } = await import('../../utils/appleSignIn');
+const { guardaLaVueltaDeGoogle } = await import('../../utils/googleOAuth');
 
 const IOS =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ComebackGolfApp';
@@ -266,5 +280,66 @@ describe('AppleSignInButton (ADR-016)', () => {
     const google = fuente.indexOf('<GoogleSignInButton');
     expect(apple).toBeGreaterThan(-1);
     expect(google).toBeGreaterThan(apple);
+  });
+
+  it('A12 la vuelta se guarda solo con la ida ya preparada', async () => {
+    const orden = [];
+    ida.construye.mockImplementation(async () => {
+      orden.push('ida');
+      return '#apple';
+    });
+    guardaLaVueltaDeGoogle.mockImplementationOnce(() => orden.push('vuelta'));
+    pintar();
+    fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
+    await waitFor(() => expect(orden).toEqual(['ida', 'vuelta']));
+  });
+
+  it('A12b si no se puede preparar la ida, no se guarda la vuelta', async () => {
+    ida.construye.mockRejectedValue(new Error('sin config'));
+    pintar();
+    fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(guardaLaVueltaDeGoogle).not.toHaveBeenCalled();
+  });
+
+  it('A13 en iOS, tras entrar se sigue a la página de la que venía', async () => {
+    conUserAgent(IOS);
+    const entra = vi.fn().mockResolvedValue({ authorizationCode: 'c' });
+    vi.stubGlobal('Capacitor', { Plugins: { EntrarConApple: { entra } } });
+    appleLoginUseCase.execute.mockResolvedValue({
+      user: { id: 'u1', firstName: 'Ana' },
+      csrfToken: 'c',
+      isNewUser: false,
+      nameMissing: false,
+    });
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/login',
+            state: {
+              from: { pathname: '/confirm-email-change', search: '?token=t' },
+            },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/login" element={<AppleSignInButton />} />
+          <Route
+            path="/confirm-email-change"
+            element={<p>confirmar el correo</p>}
+          />
+          <Route path="/dashboard" element={<p>panel</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
+
+    expect(await screen.findByText('confirmar el correo')).toBeInTheDocument();
+    expect(guardaLaVueltaDeGoogle).toHaveBeenCalledWith({
+      pathname: '/confirm-email-change',
+      search: '?token=t',
+    });
   });
 });

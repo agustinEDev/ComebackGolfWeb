@@ -32,10 +32,11 @@ import {
  *
  *   #   vuelta                                   | se hace
  *   ----|----------------------------------------|----------------------------------------
- *   1   cualquiera                               | el ticket y el state salen de la barra
+ *   1   cualquiera                               | el ticket y el state salen de la barra,
+ *                                                | ANTES del POST
  *   2   state que no es el guardado              | error, y NO se llama a la API
  *   3   state de la app, en el navegador         | botón para devolverla a la app
- *   4   `error=user_cancelled_authorize`         | «cancelaste», sin llamar a la API
+ *   4   `error=user_cancelled_authorize`         | «cancelaste» (entrar o vincular), sin API
  *   5   otro `error`, o sin ticket               | error genérico, sin llamar a la API
  *   6   sin el nonce guardado                    | error, sin llamar a la API
  *   7   login                                    | POST /auth/apple {ticket, nonce}
@@ -67,6 +68,9 @@ const AppleCallback = () => {
     const ticket = searchParams.get('ticket');
     const errorParam = searchParams.get('error');
     const stateParam = searchParams.get('state');
+    // Ya leídos: fuera de la barra ANTES de llamar a la API (el efecto de arriba
+    // lo hace igual; aquí, por si el orden de los efectos cambiara)
+    stripSecretsFromAddressBar();
 
     // La página de vuelta guardada al salir (confirmar el cambio de correo), la
     // misma que usa Google: se recoge siempre, para que no se quede guardada
@@ -100,7 +104,7 @@ const AppleCallback = () => {
       return;
     }
     if (errorParam === 'user_cancelled_authorize') {
-      setError(t('apple.cancelled'));
+      setError(t(flujo === 'link' ? 'apple.cancelledLink' : 'apple.cancelled'));
       return;
     }
     if (errorParam || !ticket) {

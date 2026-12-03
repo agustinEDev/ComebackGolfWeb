@@ -1332,7 +1332,8 @@ it.each([
  *   ---|-------------------------|-------------------------------------------------
  *   1  Privacidad, datos         | identificador, correo de reenvío, nombre 1.ª vez, token
  *   2  Privacidad, proveedores   | Apple (EE. UU.)
- *   3  Privacidad, conservación  | token cifrado; al desvincular o eliminar, se retira
+ *   3  Privacidad, conservación  | token cifrado; al desvincular o eliminar, se retira;
+ *                               | se guarda hasta que Apple lo confirma, que puede tardar
  *   4  Cookies, sessionStorage   | la comprobación de Google o de Apple
  */
 describe('Apple en los textos legales (ADR-016)', () => {
@@ -1351,6 +1352,7 @@ describe('Apple en los textos legales (ADR-016)', () => {
         /token de Apple se guarda cifrado/,
         /desvinculas o eliminas tu cuenta/,
         /retire nuestro acceso/,
+        /hasta que Apple confirma[^.]*puede tardar más si Apple no está disponible/,
       ],
       /inicio de sesión con Google o con Apple/,
     ],
@@ -1368,6 +1370,7 @@ describe('Apple en los textos legales (ADR-016)', () => {
         /Apple token is kept encrypted/,
         /unlink it or delete your account/,
         /remove our access/,
+        /until Apple confirms[^.]*may take longer if Apple is unavailable/,
       ],
       /signing in with Google or Apple/,
     ],

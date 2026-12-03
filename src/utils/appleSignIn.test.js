@@ -27,6 +27,7 @@ import {
  *   S8   sin Services ID                              | lanza sin guardar nada
  *   S9   vuelta con el state guardado                 | válida, flujo, nonce devuelto, todo gastado
  *   S10  vuelta con otro state                        | no válida, SIN nonce, y lo guardado gastado
+ *   S10b mismo nonce, otro flujo (login → link)       | no válida: se guarda y compara el state entero
  *   S11  vuelta sin state o malformado                | no válida, lo guardado gastado
  *   S11b malformado pero igual a lo guardado          | no válida (la forma se exige siempre)
  *   S12  vuelta de la app en el navegador             | `deLaApp`
@@ -107,9 +108,8 @@ describe('Entrar con Apple (ADR-016)', () => {
     const url = await construyeLaIdaAApple('login', API);
     const state = parametros(url).get('state');
     expect(state).toMatch(/^login:[a-f0-9]{32}$/);
-    expect(sessionStorage.getItem('apple_oauth_state')).toBe(
-      state.slice('login:'.length),
-    );
+    // El state entero, con su flujo
+    expect(sessionStorage.getItem('apple_oauth_state')).toBe(state);
     expect(sessionStorage.getItem('apple_oauth_nonce')).toMatch(
       /^[A-Za-z0-9\-_]{43}$/,
     );
@@ -164,7 +164,7 @@ describe('Entrar con Apple (ADR-016)', () => {
     expect(p.get('redirect_uri')).toBe(`${API}/api/v1/auth/apple/app-callback`);
     expect(sessionStorage.getItem('apple_oauth_state')).toBeNull();
     const guardado = JSON.parse(local.getItem('apple_oauth_state'));
-    expect(guardado.valor).toBe(p.get('state').slice('login:'.length));
+    expect(guardado.valor).toBe(p.get('state'));
     expect(guardado.hasta).toBeGreaterThan(Date.now());
     expect(JSON.parse(local.getItem('apple_oauth_nonce')).valor).toMatch(
       /^[A-Za-z0-9\-_]{43}$/,
@@ -228,8 +228,16 @@ describe('Entrar con Apple (ADR-016)', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
+  it('S10b la vuelta con el mismo nonce pero otro flujo no vale', async () => {
+    const url = await construyeLaIdaAApple('login', API);
+    const nonceDelState = parametros(url).get('state').slice('login:'.length);
+    const vuelta = compruebaLaVueltaDeApple(`link:${nonceDelState}`);
+    expect(vuelta.valid).toBe(false);
+    expect(vuelta.nonce).toBeNull();
+  });
+
   it('S11b un state sin la forma no vale aunque coincida con lo guardado', () => {
-    sessionStorage.setItem('apple_oauth_state', 'XYZ');
+    sessionStorage.setItem('apple_oauth_state', 'login:XYZ');
     sessionStorage.setItem('apple_oauth_nonce', 'n'.repeat(43));
     const vuelta = compruebaLaVueltaDeApple('login:XYZ');
     expect(vuelta.valid).toBe(false);
@@ -275,7 +283,7 @@ describe('Entrar con Apple (ADR-016)', () => {
 
   it('S14 el nonce guardado sin la forma de la API no se devuelve', () => {
     const nonceDelState = 'd'.repeat(32);
-    sessionStorage.setItem('apple_oauth_state', nonceDelState);
+    sessionStorage.setItem('apple_oauth_state', `login:${nonceDelState}`);
     sessionStorage.setItem('apple_oauth_nonce', 'corto');
     const vuelta = compruebaLaVueltaDeApple(`login:${nonceDelState}`);
     expect(vuelta.valid).toBe(true);

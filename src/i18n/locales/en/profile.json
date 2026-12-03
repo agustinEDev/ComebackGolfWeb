@@ -145,7 +145,11 @@
       "linkApple": "Link Apple",
       "unlinkSuccessApple": "Apple account unlinked.",
       "passwordExplanationApple": "To link Apple, enter your account password. This way nobody can link it with just your open session.",
-      "unlinkPasswordExplanationApple": "To unlink Apple, enter your account password. That way nobody can remove it with just your open session."
+      "unlinkPasswordExplanationApple": "To unlink Apple, enter your account password. That way nobody can remove it with just your open session.",
+      "cannotUnlinkNeedsPassword": "Create a password to be able to unlink Google.",
+      "confirmUnlinkAppleTitle": "Unlink Apple?",
+      "confirmUnlinkAppleMessage": "You will no longer be able to sign in with Apple. You can still sign in with Google.",
+      "confirmUnlinkAppleAction": "Unlink"
     }
   },
   "toasts": {

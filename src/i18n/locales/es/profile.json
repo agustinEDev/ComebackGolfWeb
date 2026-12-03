@@ -145,7 +145,11 @@
       "linkApple": "Vincular Apple",
       "unlinkSuccessApple": "Cuenta de Apple desvinculada.",
       "passwordExplanationApple": "Para vincular Apple, escribe la contraseña de tu cuenta. Así nadie puede vincularlo solo con tu sesión abierta.",
-      "unlinkPasswordExplanationApple": "Para desvincular Apple, escribe la contraseña de tu cuenta. Así nadie puede quitarlo solo con tu sesión abierta."
+      "unlinkPasswordExplanationApple": "Para desvincular Apple, escribe la contraseña de tu cuenta. Así nadie puede quitarlo solo con tu sesión abierta.",
+      "cannotUnlinkNeedsPassword": "Crea una contraseña para poder desvincular Google.",
+      "confirmUnlinkAppleTitle": "¿Desvincular Apple?",
+      "confirmUnlinkAppleMessage": "Ya no podrás entrar con Apple. Seguirás pudiendo entrar con Google.",
+      "confirmUnlinkAppleAction": "Desvincular"
     }
   },
   "toasts": {

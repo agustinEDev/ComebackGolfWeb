@@ -13,6 +13,9 @@ import { MemoryRouter } from 'react-router';
  *   F4  sin Apple aquí y sin vincular              | sin fila
  *   F5  sin Apple aquí pero vinculado              | la fila, para poder quitarlo
  *   F6  la ventana de la contraseña                | recibe el proveedor
+ *   F7  desvincular Apple sin contraseña           | ventana de sí o no; «sí» y «no» van al hook
+ *   F8  fila de Google, sin contraseña, con Apple  | el motivo: hace falta una contraseña
+ *   F9  fila de Google, sin contraseña ni Apple    | el motivo de siempre: único método
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave, i18n: { language: 'es' } }),
@@ -137,4 +140,37 @@ describe('EditProfile · la fila de Apple (ADR-016)', () => {
     pintar();
     expect(ventana.props.proveedor).toBe('apple');
   });
+
+  it('F7 desvincular Apple sin contraseña pide confirmarlo', () => {
+    pintar({
+      isAppleLinked: true,
+      isConfirmUnlinkAppleOpen: true,
+      confirmaDesvincularApple: vi.fn(),
+      cancelaDesvincularApple: vi.fn(),
+    });
+    expect(
+      screen.getByText('edit.linkedAccounts.confirmUnlinkAppleMessage'),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'edit.linkedAccounts.confirmUnlinkAppleAction',
+      }),
+    );
+    expect(estado.confirmaDesvincularApple).toHaveBeenCalled();
+  });
+
+  it.each([
+    [true, 'edit.linkedAccounts.cannotUnlinkNeedsPassword'],
+    [false, 'edit.linkedAccounts.cannotUnlinkOnly'],
+  ])(
+    'F8-F9 Google sin contraseña, con Apple %s: %s',
+    (isAppleLinked, motivo) => {
+      pintar({ hasPassword: false, isGoogleLinked: true, isAppleLinked });
+      expect(
+        within(screen.getByTestId('cuenta-de-google')).getByRole('button', {
+          name: motivo,
+        }),
+      ).toBeDisabled();
+    },
+  );
 });

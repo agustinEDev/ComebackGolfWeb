@@ -15,6 +15,9 @@ import { MemoryRouter, Routes, Route } from 'react-router';
  *   N5  guardar con nombre                          | se guarda con lo demás, recortado
  *   N6  omitir sin nombre                           | no deja; con nombre, lo guarda y entra
  *   N7  un nombre de una letra                      | el error de «demasiado corto»
+ *   N8  falta el nombre y la sesión aún no llega    | guardar y omitir desactivados; no se sale
+ *   N9  la explicación                              | la de Apple solo si viene de Apple
+ *   N10 con la página de la que venía (`from`)      | al guardar, se sigue allí
  */
 const actualizarPerfil = vi.fn();
 const refetch = vi.fn();
@@ -49,6 +52,7 @@ const abrir = (state) =>
       <Routes>
         <Route path="/auth/complete-profile" element={<CompleteProfile />} />
         <Route path="/dashboard" element={<p>panel</p>} />
+        <Route path="/competitions/:id" element={<p>competición</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -170,5 +174,53 @@ describe('CompleteProfile · el nombre que no dio Apple (ADR-016)', () => {
       ).toBeInTheDocument(),
     );
     expect(actualizarPerfil).not.toHaveBeenCalled();
+  });
+
+  it('N8 sin la sesión todavía no se puede ni guardar ni omitir', () => {
+    sesion.user = null;
+    abrir({ faltaElNombre: true });
+    escribe('firstName', 'Ana');
+    escribe('lastName', 'Pérez');
+    const botonGuardar = screen.getByRole('button', {
+      name: 'google.completeProfile.saveButton',
+    });
+    const botonOmitir = screen.getByRole('button', {
+      name: 'google.completeProfile.skipButton',
+    });
+    expect(botonGuardar).toBeDisabled();
+    expect(botonOmitir).toBeDisabled();
+    // Ni enviando el formulario a mano
+    fireEvent.submit(botonGuardar.closest('form'));
+    fireEvent.click(botonOmitir);
+    expect(screen.queryByText('panel')).not.toBeInTheDocument();
+    expect(actualizarPerfil).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ faltaElNombre: true }, 'google.completeProfile.nameHint'],
+    [undefined, 'google.completeProfile.nameHintNeutral'],
+  ])('N9 con el estado %o, la explicación %s', (state, texto) => {
+    sesion.user = {
+      id: 'u-1',
+      terms_accepted: true,
+      first_name: '',
+      last_name: '',
+    };
+    abrir(state);
+    expect(screen.getByText(texto)).toBeInTheDocument();
+  });
+
+  it('N10 al guardar, sigue a la página de la que venía', async () => {
+    sesion.user = {
+      id: 'u-1',
+      terms_accepted: true,
+      first_name: '',
+      last_name: '',
+    };
+    abrir({ from: { pathname: '/competitions/7', search: '' } });
+    escribe('firstName', 'Ana');
+    escribe('lastName', 'Pérez');
+    guardar();
+    expect(await screen.findByText('competición')).toBeInTheDocument();
   });
 });

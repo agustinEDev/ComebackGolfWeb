@@ -21,16 +21,12 @@ import { mensajeDelError } from '../utils/mensajeDelError';
 import { registraElFallo } from '../utils/registraElFallo';
 import { Gender } from '../domain/value_objects/Gender';
 import { validateName } from '../utils/validation';
+import { rutaDeVuelta } from '../utils/auth';
+import { faltaElNombre as faltaElNombreDeLaCuenta } from '../domain/services/nombreDeLaCuenta';
 import {
   BOTON_PRINCIPAL,
   TARJETA_DE_ACCESO,
 } from '../components/auth/clasesDeAcceso';
-
-/** Si la cuenta trae ese campo y está vacío (la API lo manda siempre). */
-const campoVacio = (user, campo) =>
-  user != null &&
-  Object.hasOwn(user, campo) &&
-  !String(user[campo] ?? '').trim();
 
 const CompleteProfile = () => {
   const { t } = useTranslation('auth');
@@ -50,10 +46,16 @@ const CompleteProfile = () => {
   // Apple solo da el nombre la primera vez, y a veces ni eso (ADR-016): sin él,
   // aquí se pide antes que nada, y es obligatorio. Lo dice la vuelta de Apple
   // (`faltaElNombre`) o la propia cuenta, que lo recuerda al recargar
-  const faltaElNombre =
-    location.state?.faltaElNombre === true ||
-    campoVacio(user, 'first_name') ||
-    campoVacio(user, 'last_name');
+  const vieneDeApple = location.state?.faltaElNombre === true;
+  const faltaElNombre = vieneDeApple || faltaElNombreDeLaCuenta(user);
+  // Tras entrar con Apple la sesión aún se está confirmando: sin la cuenta no se
+  // puede guardar el nombre, y sin guardarlo no se sale de aquí
+  const esperandoLaSesion = faltaElNombre && !user;
+  // A dónde seguir al acabar: la página de la que venía (la guardia de la cuenta
+  // sin nombre, o la vuelta de Apple), o el panel
+  const destino = location.state?.from
+    ? rutaDeVuelta(location.state.from)
+    : '/dashboard';
   const [countries, setCountries] = useState([]);
   const [isLoadingCountries, setIsLoadingCountries] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -166,6 +168,7 @@ const CompleteProfile = () => {
   const handleSave = async (e) => {
     e.preventDefault();
 
+    if (esperandoLaSesion) return;
     const nombreValido = exigirElNombre();
     if (!exigirTerminos() || !nombreValido) return;
     if (!user) return;
@@ -200,7 +203,7 @@ const CompleteProfile = () => {
 
       await refetchUser();
       customToast.success(t('google.completeProfile.success'));
-      navigate('/dashboard', { replace: true });
+      navigate(destino, { replace: true });
     } catch (error) {
       registraElFallo(
         'CompleteProfile.error-completing-profile',
@@ -214,6 +217,7 @@ const CompleteProfile = () => {
   };
 
   const handleSkip = async () => {
+    if (esperandoLaSesion) return;
     // Lo demás se puede dejar para luego; el nombre, no
     const nombreValido = exigirElNombre();
     if (!exigirTerminos() || !nombreValido) return;
@@ -223,7 +227,7 @@ const CompleteProfile = () => {
       setIsSaving(false);
       return;
     }
-    if (faltaElNombre && user) {
+    if (faltaElNombre) {
       try {
         await updateUserProfileUseCase.execute(user.id, nombreQueGuardar());
         await refetchUser();
@@ -239,7 +243,7 @@ const CompleteProfile = () => {
       }
     }
     // La sesión ya está sembrada con la aceptación: se entra sin más consultas
-    navigate('/dashboard', { replace: true });
+    navigate(destino, { replace: true });
   };
 
   return (
@@ -286,7 +290,11 @@ const CompleteProfile = () => {
                   {t('google.completeProfile.nameTitle')}
                 </legend>
                 <p className="text-xs text-gray-500">
-                  {t('google.completeProfile.nameHint')}
+                  {t(
+                    vieneDeApple
+                      ? 'google.completeProfile.nameHint'
+                      : 'google.completeProfile.nameHintNeutral',
+                  )}
                 </p>
                 <div>
                   <label
@@ -470,7 +478,7 @@ const CompleteProfile = () => {
             {/* Save Button */}
             <motion.button
               type="submit"
-              disabled={isSaving}
+              disabled={isSaving || esperandoLaSesion}
               whileHover={{ scale: isSaving ? 1 : 1.02 }}
               whileTap={{ scale: isSaving ? 1 : 0.98 }}
               className={BOTON_PRINCIPAL}
@@ -484,7 +492,7 @@ const CompleteProfile = () => {
             <button
               type="button"
               onClick={handleSkip}
-              disabled={isSaving}
+              disabled={isSaving || esperandoLaSesion}
               className={`w-full py-3 rounded-lg font-semibold text-gray-600 disabled:opacity-50 ${AL_PASAR}`}
             >
               {t('google.completeProfile.skipButton')}

@@ -51,6 +51,7 @@ const Destino = ({ nombre }) => {
     <p>
       {nombre}
       {location.state?.faltaElNombre ? ' pidiendo el nombre' : ''}
+      {location.state?.from ? ` después ${location.state.from.pathname}` : ''}
     </p>
   );
 };
@@ -106,6 +107,26 @@ describe('AppleCallback (ADR-016)', () => {
     vi.unstubAllEnvs();
     sessionStorage.clear();
     window.history.replaceState(null, '', '/');
+  });
+
+  it('C1b la barra ya está limpia cuando se llama a la API', async () => {
+    const { state } = await sale();
+    let barraAlLlamar;
+    appleLoginUseCase.execute.mockImplementation(async () => {
+      barraAlLlamar = globalThis.location.href;
+      return new Promise(() => {});
+    });
+    abrir(`?ticket=secreto&state=${encodeURIComponent(state)}`);
+    await waitFor(() => expect(appleLoginUseCase.execute).toHaveBeenCalled());
+    expect(barraAlLlamar).not.toContain('secreto');
+    expect(barraAlLlamar).not.toContain('state=');
+  });
+
+  it('C4b cancelar al vincular: su propio texto', async () => {
+    const { state } = await sale('link');
+    abrir(`?error=user_cancelled_authorize&state=${state}`);
+    expect(await screen.findByText('apple.cancelledLink')).toBeInTheDocument();
+    sinPost();
   });
 
   it('C1 el ticket y el state salen de la barra', async () => {
@@ -177,15 +198,37 @@ describe('AppleCallback (ADR-016)', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it('C8 sin nombre: a completar el perfil pidiéndolo', async () => {
+  it('C8 cuenta que ya existía, sin nombre: a pedirlo, guardando a dónde iba', async () => {
     const { state } = await sale();
+    sessionStorage.setItem('vuelta_tras_entrar', '/competitions/7');
     appleLoginUseCase.execute.mockResolvedValue(sesion({ nameMissing: true }));
+
+    abrir(`?ticket=t&state=${state}`);
+
+    expect(
+      await screen.findByText(
+        'completar perfil pidiendo el nombre después /competitions/7',
+      ),
+    ).toBeInTheDocument();
+    // Ni bienvenida de alta ni la de entrar: aún falta el nombre
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('C8b alta sin nombre: bienvenida, y la vuelta guardada se olvida', async () => {
+    const { state } = await sale();
+    sessionStorage.setItem('vuelta_tras_entrar', '/competitions/7');
+    appleLoginUseCase.execute.mockResolvedValue(
+      sesion({ nameMissing: true, isNewUser: true }),
+    );
 
     abrir(`?ticket=t&state=${state}`);
 
     expect(
       await screen.findByText('completar perfil pidiendo el nombre'),
     ).toBeInTheDocument();
+    expect(toast.info).toHaveBeenCalledWith('google.welcomeNewUser');
+    expect(sessionStorage.getItem('vuelta_tras_entrar')).toBeNull();
   });
 
   it('C9 alta con nombre: a completar el perfil, sin pedirlo', async () => {

@@ -15,9 +15,11 @@ import customToast from '../utils/toast';
  * veces ni eso).
  *
  *   #  resultado                      | se va a
- *   ---|------------------------------|---------------------------------------
- *   1  nameMissing                    | /auth/complete-profile, pidiendo el nombre
- *   2  isNewUser, con nombre          | /auth/complete-profile
+ *   ---|------------------------------|-------------------------------------------------
+ *   1  isNewUser (alta)               | /auth/complete-profile; la vuelta guardada se
+ *      |                              | olvida y se da la bienvenida (es otra cuenta)
+ *   2  cuenta que ya existía, sin     | /auth/complete-profile pidiendo el nombre, con
+ *      nombre (nameMissing)           | la página de la que venía para seguir allí después
  *   3  cuenta que ya existía          | la página de la que venía, o el panel
  *
  * @returns {(resultado: {user: any, csrfToken: string, isNewUser: boolean, nameMissing: boolean}, vuelta?: {ruta: string, cuenta: string|null}|null) => void}
@@ -33,7 +35,7 @@ export function useTrasEntrarConApple() {
     // Se entró: acaba el silencio de un cierre de sesión anterior (C5)
     vuelvenLosAvisosDeCierre();
 
-    if (nameMissing || isNewUser) {
+    if (isNewUser) {
       // Un alta es otra cuenta y no vuelve a ninguna página: la guardada se olvida
       olvidaLaVueltaTrasEntrar();
       customToast.info(t('google.welcomeNewUser'));
@@ -44,7 +46,6 @@ export function useTrasEntrarConApple() {
       return;
     }
 
-    customToast.success(t('login.welcomeMessage', { name: user?.firstName }));
     // A la página de la que se vino, con la cuenta que la apuntó: si es otra la
     // que entra, a su panel (FE #1064)
     const url = vuelta
@@ -58,6 +59,27 @@ export function useTrasEntrarConApple() {
           cuenta: vuelta.cuenta,
         }
       : undefined;
-    navigate(vueltaTrasEntrar(desde, { cuenta: user?.id }), { replace: true });
+    const destino = vueltaTrasEntrar(desde, { cuenta: user?.id });
+
+    if (nameMissing) {
+      // La cuenta ya existía pero sin nombre: primero el nombre, y después a
+      // donde iba (completar el perfil sigue allí al guardar)
+      const siguiente = new globalThis.URL(destino, globalThis.location.origin);
+      navigate('/auth/complete-profile', {
+        replace: true,
+        state: {
+          faltaElNombre: true,
+          from: {
+            pathname: siguiente.pathname,
+            search: siguiente.search,
+            hash: siguiente.hash,
+          },
+        },
+      });
+      return;
+    }
+
+    customToast.success(t('login.welcomeMessage', { name: user?.firstName }));
+    navigate(destino, { replace: true });
   };
 }

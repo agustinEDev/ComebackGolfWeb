@@ -8,7 +8,10 @@ import {
   entraConAppleNativo,
   esCancelacionDeApple,
 } from '../../utils/appleSignIn';
-import { guardaLaVueltaDeGoogle } from '../../utils/googleOAuth';
+import {
+  guardaLaVueltaDeGoogle,
+  recogeLaVueltaDeGoogleConSuCuenta,
+} from '../../utils/googleOAuth';
 import { claveDelErrorDeApple } from '../../utils/erroresDeApple';
 import { registraElFallo } from '../../utils/registraElFallo';
 import customToast from '../../utils/toast';
@@ -56,13 +59,12 @@ const BotonDeApple = ({ modo, label, disabled }) => {
   useVueltaSinEntrar(yendo && modo === 'web', () => setYendo(false));
 
   const vaPorLaWeb = async () => {
+    const url = await construyeLaIdaAApple('login', getApiBaseUrl());
     // Si se vino al login desde una página que lo pide (confirmar el cambio de
-    // correo), a ella se vuelve: la misma marca que usa Google
+    // correo), a ella se vuelve: la misma marca que usa Google. Solo con la ida
+    // ya preparada: si prepararla falla, no queda una vuelta guardada sin ida
     guardaLaVueltaDeGoogle(location.state?.from);
-    globalThis.location.href = await construyeLaIdaAApple(
-      'login',
-      getApiBaseUrl(),
-    );
+    globalThis.location.href = url;
   };
 
   const entraConLaHojaNativa = async () => {
@@ -75,10 +77,14 @@ const BotonDeApple = ({ modo, label, disabled }) => {
       if (esCancelacionDeApple(error)) return;
       throw error;
     }
+    // La misma página de vuelta que por la web, con el mismo filtro: se guarda
+    // y se recoge aquí mismo, porque la página no se va
+    guardaLaVueltaDeGoogle(location.state?.from);
+    const vuelta = recogeLaVueltaDeGoogleConSuCuenta();
     try {
       // Diferido: la composición no entra en el trozo de las pantallas de acceso
       const { appleLoginUseCase } = await import('../../composition');
-      trasEntrar(await appleLoginUseCase.execute(credencial));
+      trasEntrar(await appleLoginUseCase.execute(credencial), vuelta);
     } catch (error) {
       setYendo(false);
       registraElFallo(

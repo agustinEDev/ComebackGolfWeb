@@ -13,7 +13,10 @@
  *   P6   app de iOS: cierra la hoja                      | sin vincular ni avisar; la ventana se cierra
  *   P7   app de iOS: la API lo rechaza                   | su texto en la ventana
  *   P8   desvincular con contraseña                      | ventana; con la contraseña, DELETE apple
- *   P9   desvincular sin contraseña, con Google          | sin ventana, desvincula
+ *   P9   desvincular sin contraseña, con Google          | sin contraseña: pide confirmar (sí/no);
+ *                                                        | con el sí, desvincula
+ *   P9b  ... y se cancela                                | no desvincula
+ *   P9c  ... y la API pide la marca (reauthExpired)      | su texto en un toast (no hay ventana)
  *   P10  desvincular sin contraseña ni Google            | no se puede (ni llama)
  *   P11  la API: APPLE_ONLY_SIGN_IN_METHOD               | su texto en un toast
  *   P12  la ventana de Apple no hace lo de Google        | desvincula Apple, no Google
@@ -239,12 +242,49 @@ describe('useEditProfile · Apple', () => {
       cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
     );
     expect(result.current.canUnlinkApple).toBe(true);
-    await act(async () => result.current.handleUnlinkApple());
-    await waitFor(() =>
-      expect(composition.unlinkAppleAccountUseCase.execute).toHaveBeenCalled(),
-    );
+    act(() => result.current.handleUnlinkApple());
+    expect(result.current.isConfirmUnlinkAppleOpen).toBe(true);
+    expect(
+      composition.unlinkAppleAccountUseCase.execute,
+    ).not.toHaveBeenCalled();
+
+    await act(async () => result.current.confirmaDesvincularApple());
+
+    expect(
+      composition.unlinkAppleAccountUseCase.execute,
+    ).toHaveBeenCalledOnce();
+    expect(result.current.isConfirmUnlinkAppleOpen).toBe(false);
     expect(result.current.isGooglePasswordOpen).toBe(false);
     expect(composition.reauthenticateUseCase.execute).not.toHaveBeenCalled();
+  });
+
+  it('P9b se cancela la confirmación: no desvincula', async () => {
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
+    );
+    act(() => result.current.handleUnlinkApple());
+    act(() => result.current.cancelaDesvincularApple());
+    expect(result.current.isConfirmUnlinkAppleOpen).toBe(false);
+    expect(
+      composition.unlinkAppleAccountUseCase.execute,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('P9c la API pide confirmar la contraseña: un toast, que no hay ventana', async () => {
+    composition.unlinkAppleAccountUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('x'), {
+        status: 403,
+        errorCode: 'REAUTHENTICATION_REQUIRED',
+      }),
+    );
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
+    );
+    act(() => result.current.handleUnlinkApple());
+    await act(async () => result.current.confirmaDesvincularApple());
+    expect(customToast.error).toHaveBeenCalledWith(
+      'edit.linkedAccounts.reauthExpired',
+    );
   });
 
   it('P10 sin contraseña ni Google: no se puede desvincular', async () => {
@@ -269,7 +309,8 @@ describe('useEditProfile · Apple', () => {
     const result = await monta(
       cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
     );
-    await act(async () => result.current.handleUnlinkApple());
+    act(() => result.current.handleUnlinkApple());
+    await act(async () => result.current.confirmaDesvincularApple());
     await waitFor(() =>
       expect(customToast.error).toHaveBeenCalledWith(
         'auth:apple.onlySignInMethod',
