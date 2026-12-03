@@ -53,6 +53,10 @@
   --cbg-trazo: #d3c4ac;
   --cbg-contraste: var(--cbg-forest);
   --cbg-sobre-contraste: var(--cbg-sand);
+  /* El botón de «Iniciar sesión con Apple»: Apple solo lo permite negro o
+     blanco (HIG). Negro en claro y blanco en oscuro, como el resto del tema */
+  --cbg-apple: #000;
+  --cbg-sobre-apple: #fff;
   --cbg-foco: var(--cbg-forest);
   --cbg-team-a: #1f4e8c;
   --cbg-team-b: #b5341c;
@@ -107,6 +111,8 @@
   --cbg-trazo: #344437;
   --cbg-contraste: var(--cbg-sand);
   --cbg-sobre-contraste: var(--cbg-forest);
+  --cbg-apple: #fff;
+  --cbg-sobre-apple: #000;
   --cbg-foco: var(--cbg-lime);
   --cbg-team-a: #8fb8f0;
   /* Un punto más claro que antes (#f08a76): sobre el realce, Forest Medium, no
@@ -138,6 +144,9 @@
   /* La pieza que resalta sobre el fondo (filtro activo, equipo que gana) y su texto */
   --color-contraste: var(--cbg-contraste);
   --color-sobre-contraste: var(--cbg-sobre-contraste);
+  /* El botón de Apple: negro o blanco según el tema (HIG de Apple) */
+  --color-apple: var(--cbg-apple);
+  --color-sobre-apple: var(--cbg-sobre-apple);
   --color-team-a: var(--cbg-team-a);
   --color-team-b: var(--cbg-team-b);
   --color-aviso: var(--cbg-aviso);

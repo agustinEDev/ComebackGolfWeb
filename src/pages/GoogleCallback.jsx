@@ -20,38 +20,12 @@ import FullScreenLoader from '../components/ui/FullScreenLoader';
 import { registraElFallo } from '../utils/registraElFallo';
 import { esLaAppDeLasTiendas } from '../utils/standalone';
 import { saleA } from '../utils/saleA';
+import { enlaceDeVueltaALaApp } from '../utils/enlaceDeVueltaALaApp';
 import EstadoDeAcceso from '../components/auth/EstadoDeAcceso';
 import {
   BOTON_PRINCIPAL,
   ENLACE_PRINCIPAL,
 } from '../components/auth/clasesDeAcceso';
-
-// El identificador de la app de Android (capacitor.config.json de ComebackGolfApp)
-const PAQUETE_DE_LA_APP = 'com.comebackgolf.app';
-
-/**
- * El enlace que abre la app de Android con esta misma vuelta (ADR-014): un
- * `intent:` de Chrome dirigido SOLO a nuestro paquete. Lleva el código o el
- * error y el state, y nada más de lo que traiga la URL; van escapados, así que
- * nada de lo que llegue puede cerrar la consulta y escribir su propio destino.
- * Con el host de esta página: en producción es el que acepta la app; en local o
- * en el Kind la app lo ignora, así que este camino solo se prueba contra el sitio
- * de verdad.
- * El código no sirve sin el verifier, que no ha salido de la app; aun así no se
- * escribe en la página (ni en un `href`): se quitó de la barra de direcciones
- * para que no lo copie la grabación de sesiones, y de un atributo lo copiaría
- * igual. Se guarda aparte y se navega a él al pulsar.
- * @returns {string|null} Null si no hay ni código ni error que devolver
- */
-const enlaceDeVueltaALaApp = (searchParams) => {
-  const vuelta = new globalThis.URLSearchParams();
-  for (const clave of ['code', 'error', 'state']) {
-    const valor = searchParams.get(clave);
-    if (valor) vuelta.set(clave, valor);
-  }
-  if (!vuelta.has('code') && !vuelta.has('error')) return null;
-  return `intent://${globalThis.location.host}${VUELTA_DE_LA_APP}?${vuelta.toString()}#Intent;scheme=https;package=${PAQUETE_DE_LA_APP};end`;
-};
 
 const GoogleCallback = () => {
   const { t } = useTranslation('auth');
@@ -61,6 +35,8 @@ const GoogleCallback = () => {
   const hasProcessed = useRef(false);
   const [error, setError] = useState(null);
   const [flow, setFlow] = useState('login');
+  // El fallo se arregla entrando con correo y contraseña: el botón lo dice
+  const [conCorreo, setConCorreo] = useState(false);
   // Si hay que devolver la vuelta a la app, y su enlace: en un ref, no en el DOM
   const [hayQueVolverALaApp, setHayQueVolverALaApp] = useState(false);
   const enlaceALaApp = useRef(null);
@@ -110,7 +86,11 @@ const GoogleCallback = () => {
     // navegador de ese mismo aparato, que en una tableta o con «sitio de
     // escritorio» no dice «Android»
     if (!valid && deLaApp && !esLaAppDeLasTiendas()) {
-      const enlace = enlaceDeVueltaALaApp(searchParams);
+      const enlace = enlaceDeVueltaALaApp(searchParams, VUELTA_DE_LA_APP, [
+        'code',
+        'error',
+        'state',
+      ]);
       if (enlace) {
         enlaceALaApp.current = enlace;
         setHayQueVolverALaApp(true);
@@ -226,6 +206,11 @@ const GoogleCallback = () => {
       } else if (err.errorCode === 'ACCOUNT_DEACTIVATED') {
         // Reintentar no sirve: que lo diga
         setError(t('google.accountDeactivated'));
+      } else if (err.errorCode === 'GOOGLE_ACCOUNT_LINKED_TO_ANOTHER_GOOGLE') {
+        // La cuenta de ese correo ya tiene OTRO Google: se entra con el correo,
+        // se quita el viejo desde el perfil y se vincula este (Agustín, 2 dic 2026)
+        setError(t('google.linkedToAnotherGoogle'));
+        setConCorreo(true);
       } else if (err.status === 429) {
         setError(t('google.rateLimited'));
       } else if (err.status === 409) {
@@ -285,7 +270,9 @@ const GoogleCallback = () => {
         >
           {flow === 'link'
             ? t('google.backToProfile')
-            : t('login.signInButton')}
+            : conCorreo
+              ? t('appStart.signInWithEmail')
+              : t('login.signInButton')}
         </Link>
       </EstadoDeAcceso>
     );

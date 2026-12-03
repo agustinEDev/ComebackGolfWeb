@@ -101,6 +101,12 @@ describe('scrubUrl', () => {
     expect(scrubUrl(url)).toBe(url);
   });
 
+  it('R3b: tapa el ticket y el state de la vuelta de Apple (ADR-016)', () => {
+    expect(
+      scrubUrl('/auth/apple/callback?ticket=k1.abc-_&state=login%3Aff&x=1'),
+    ).toBe('/auth/apple/callback?ticket=[REDACTED]&state=[REDACTED]&x=1');
+  });
+
   it('R4: tapa una query suelta, sin ? delante', () => {
     expect(scrubUrl('token=abc&page=2')).toBe('token=[REDACTED]&page=2');
     expect(scrubUrl('code=abc')).toBe('code=[REDACTED]');

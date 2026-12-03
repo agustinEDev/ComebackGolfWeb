@@ -24,6 +24,9 @@ import ResetPasswordUseCase from '../application/use_cases/user/ResetPasswordUse
 import GoogleLoginUseCase from '../application/use_cases/user/GoogleLoginUseCase';
 import LinkGoogleAccountUseCase from '../application/use_cases/user/LinkGoogleAccountUseCase';
 import UnlinkGoogleAccountUseCase from '../application/use_cases/user/UnlinkGoogleAccountUseCase';
+import AppleLoginUseCase from '../application/use_cases/user/AppleLoginUseCase';
+import LinkAppleAccountUseCase from '../application/use_cases/user/LinkAppleAccountUseCase';
+import UnlinkAppleAccountUseCase from '../application/use_cases/user/UnlinkAppleAccountUseCase';
 import ReauthenticateUseCase from '../application/use_cases/user/ReauthenticateUseCase';
 import LogoutUseCase from '../application/use_cases/user/LogoutUseCase';
 import ResendVerificationEmailUseCase from '../application/use_cases/user/ResendVerificationEmailUseCase';
@@ -342,6 +345,15 @@ const linkGoogleAccountUseCase = new LinkGoogleAccountUseCase({
   authRepository: apiAuthRepository,
 });
 const unlinkGoogleAccountUseCase = new UnlinkGoogleAccountUseCase({
+  authRepository: apiAuthRepository,
+});
+const appleLoginUseCase = new AppleLoginUseCase({
+  authRepository: apiAuthRepository,
+});
+const linkAppleAccountUseCase = new LinkAppleAccountUseCase({
+  authRepository: apiAuthRepository,
+});
+const unlinkAppleAccountUseCase = new UnlinkAppleAccountUseCase({
   authRepository: apiAuthRepository,
 });
 const reauthenticateUseCase = new ReauthenticateUseCase({
@@ -996,6 +1008,9 @@ export {
   googleLoginUseCase,
   linkGoogleAccountUseCase,
   unlinkGoogleAccountUseCase,
+  appleLoginUseCase,
+  linkAppleAccountUseCase,
+  unlinkAppleAccountUseCase,
   reauthenticateUseCase,
   logoutUseCase,
   resendVerificationEmailUseCase,

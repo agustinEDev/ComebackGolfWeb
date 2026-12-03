@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useStandalone } from '../hooks/useStandalone';
 import { useRedirectIfAuthenticated } from '../hooks/useRedirectIfAuthenticated';
 import GoogleSignInButton from '../components/ui/GoogleSignInButton';
+import AppleSignInButton from '../components/ui/AppleSignInButton';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import BrandMark, { Wordmark } from '../components/ui/BrandMark';
 import {
@@ -122,6 +123,9 @@ const AppStart = () => {
             <Link to="/login" className={ENLACE_SECUNDARIO}>
               {t('appStart.signInWithEmail')}
             </Link>
+            {/* Apple encima de Google, del mismo tamaño (ADR-016): negro o
+                blanco segun el tema, se ve sin borde */}
+            <AppleSignInButton />
             {/* El boton de Google se pinta con el fondo de la app: sobre esta
                 pantalla, del mismo color, necesita su borde para verse boton */}
             <div className="border border-linea">

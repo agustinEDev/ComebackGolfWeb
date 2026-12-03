@@ -261,22 +261,23 @@ describe('Política de Privacidad', () => {
   // Privacidad y Aviso legal, el 1 dic 2026: la RFEG también se consulta al
   // registrarse y al entrar. Y el mismo día Privacidad y Términos: la cuenta se
   // elimina desde la aplicación y a un jugador se le denuncia desde su perfil. Y el 2 dic 2026,
-  // Privacidad y Términos: eliminar la cuenta la anonimiza, salvo con algo en juego
+  // Privacidad y Términos: eliminar la cuenta la anonimiza, salvo con algo en juego.
+  // Y el 3 dic 2026, Privacidad y Cookies: entrar con Apple (ADR-016)
   it.each([
     [
       'es',
       es,
+      '3 de diciembre de 2026',
       '2 de diciembre de 2026',
-      '2 de diciembre de 2026',
-      '16 de noviembre de 2026',
+      '3 de diciembre de 2026',
       '1 de diciembre de 2026',
     ],
     [
       'en',
       en,
+      '3 December 2026',
       '2 December 2026',
-      '2 December 2026',
-      '16 November 2026',
+      '3 December 2026',
       '1 December 2026',
     ],
   ])(
@@ -1115,8 +1116,8 @@ describe('revisión de la release', () => {
   );
 
   it.each([
-    ['es', es, 'Última actualización: 16 de noviembre de 2026'],
-    ['en', en, 'Last updated: 16 November 2026'],
+    ['es', es, 'Última actualización: 3 de diciembre de 2026'],
+    ['en', en, 'Last updated: 3 December 2026'],
   ])('Cookies (%s): fecha de la última actualización', (_i, textos, fecha) => {
     expect(textos.cookies.lastUpdated).toBe(fecha);
   });
@@ -1320,3 +1321,69 @@ it.each([
     expect(lineas[0]).toMatch(retirar);
   },
 );
+
+/**
+ * Entrar con Apple (ADR-016, 3 dic 2026): la Privacidad dice qué da Apple, que el
+ * correo puede ser de reenvío, que su token se guarda cifrado solo para retirar el
+ * acceso al desvincular o eliminar la cuenta, y que Apple es un proveedor. Las
+ * Cookies, que la comprobación de la ida también vale para Apple.
+ *
+ *   #  documento / apartado      | dice
+ *   ---|-------------------------|-------------------------------------------------
+ *   1  Privacidad, datos         | identificador, correo de reenvío, nombre 1.ª vez, token
+ *   2  Privacidad, proveedores   | Apple (EE. UU.)
+ *   3  Privacidad, conservación  | token cifrado; al desvincular o eliminar, se retira;
+ *                               | se guarda hasta que Apple lo confirma, que puede tardar
+ *   4  Cookies, sessionStorage   | la comprobación de Google o de Apple
+ *   5  Cookies, app de Android   | esa comprobación, en localStorage 10 minutos; en la web, en la pestaña
+ */
+describe('Apple en los textos legales (ADR-016)', () => {
+  it.each([
+    [
+      'es',
+      es,
+      [
+        /Si entras con Apple/,
+        /reenvío de Apple/,
+        /solo la primera vez, tu nombre/,
+        /token/,
+      ],
+      /- Apple: inicio de sesión con Apple[^\n]*\(EE\. UU\.\)/,
+      [
+        /token de Apple se guarda cifrado/,
+        /desvinculas o eliminas tu cuenta/,
+        /retire nuestro acceso/,
+        /hasta que Apple confirma[^.]*puede tardar más si Apple no está disponible/,
+      ],
+      /inicio de sesión con Google o con Apple/,
+      /app de Android[^\n]*Google o con Apple[^\n]*localStorage[^\n]*10 minutos[^\n]*sessionStorage/,
+    ],
+    [
+      'en',
+      en,
+      [
+        /If you sign in with Apple/,
+        /Apple forwarding address/,
+        /only the first time, your name/,
+        /token/,
+      ],
+      /- Apple: sign-in with Apple[^\n]*\(US\)/,
+      [
+        /Apple token is kept encrypted/,
+        /unlink it or delete your account/,
+        /remove our access/,
+        /until Apple confirms[^.]*may take longer if Apple is unavailable/,
+      ],
+      /signing in with Google or Apple/,
+      /Android app[^\n]*Google or Apple[^\n]*localStorage[^\n]*10 minutes[^\n]*sessionStorage/,
+    ],
+  ])('%s', (_i, textos, datos, proveedor, conservacion, cookies, enLaApp) => {
+    for (const patron of datos)
+      expect(textos.privacy.section2.content).toMatch(patron);
+    expect(textos.privacy.section7.content).toMatch(proveedor);
+    for (const patron of conservacion)
+      expect(textos.privacy.section9.content).toMatch(patron);
+    expect(textos.cookies.section1.content).toMatch(cookies);
+    expect(textos.cookies.section1.content).toMatch(enLaApp);
+  });
+});

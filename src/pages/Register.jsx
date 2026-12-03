@@ -15,6 +15,7 @@ import PasswordRequirements from '../components/ui/PasswordRequirements';
 import PasswordStrengthMeter from '../components/ui/PasswordStrengthMeter';
 import { registerUseCase, fetchCountriesUseCase } from '../composition';
 import GoogleSignInButton from '../components/ui/GoogleSignInButton';
+import AppleSignInButton from '../components/ui/AppleSignInButton';
 import CountryAutocomplete from '../components/ui/CountryAutocomplete';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import { useRedirectIfAuthenticated } from '../hooks/useRedirectIfAuthenticated';
@@ -666,11 +667,18 @@ const Register = () => {
         {/* Google Sign Up. Sin la casilla de arriba a propósito: este botón
             también entra con cuentas que ya existen, y los usuarios nuevos
             de Google aceptan los Términos en /auth/complete-profile */}
-        <GoogleSignInButton
-          flow="login"
-          label={t('google.signUpWithGoogle', { ns: 'auth' })}
-          disabled={isLoading}
-        />
+        <div className="grid gap-3">
+          {/* Apple encima de Google, del mismo tamaño (ADR-016) */}
+          <AppleSignInButton
+            label={t('apple.signUp', { ns: 'auth' })}
+            disabled={isLoading}
+          />
+          <GoogleSignInButton
+            flow="login"
+            label={t('google.signUpWithGoogle', { ns: 'auth' })}
+            disabled={isLoading}
+          />
+        </div>
 
         {/* Login Link */}
         <div className="text-center mt-6">

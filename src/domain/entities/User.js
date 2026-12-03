@@ -30,8 +30,15 @@ class User {
     terms_version_required = null,
     domain_events = [], // Array vacío por defecto para List
   }) {
-    // Validaciones básicas de la entidad
-    if (!id || !email || !first_name || !last_name) {
+    // Validaciones básicas de la entidad. El nombre y los apellidos tienen que
+    // venir, pero pueden venir vacíos: Apple solo da el nombre la primera vez, y
+    // a veces ni eso; la cuenta existe y se le pide al completar el perfil (ADR-016)
+    if (
+      !id ||
+      !email ||
+      typeof first_name !== 'string' ||
+      typeof last_name !== 'string'
+    ) {
       throw new Error(
         'User entity requires id, email, first_name, and last_name',
       );

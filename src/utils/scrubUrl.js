@@ -22,6 +22,8 @@ const SENSITIVE_QUERY_PARAMS = [
   // La vuelta de Google: el codigo de autorizacion y el nonce anti-CSRF
   'code',
   'state',
+  // La vuelta de Apple: el ticket sellado por la API con su codigo (ADR-016)
+  'ticket',
   // Lo que se teclea al buscar (FS-02): nombres de personas y correos. Los que
   // manda la aplicacion —jugadores (`query`), usuarios en Admin (`search`),
   // torneos por nombre y por creador, campos por nombre— y los habituales

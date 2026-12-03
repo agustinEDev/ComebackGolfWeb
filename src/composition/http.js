@@ -24,6 +24,8 @@ export {
   valeComoSegmento,
   urlDeImagenDeLaApi,
 } from '../infrastructure/http/rutaDeLaApi';
+// La URL base de la API de este sitio: la ida a Apple vuelve a ella (ADR-016)
+export { getApiBaseUrl } from '../infrastructure/http/urlDeLaApi';
 export { setCsrfTokenGlobal } from '../infrastructure/http/csrfTokenSync';
 export {
   copiaDelUsuarioEnElDispositivo,

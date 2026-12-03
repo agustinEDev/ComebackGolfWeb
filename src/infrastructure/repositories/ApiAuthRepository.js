@@ -5,6 +5,23 @@ import apiRequest, {
   mandaElCierrePendiente,
 } from '../http/api.js';
 
+/**
+ * El cuerpo de las rutas nativas de Apple: el nombre solo si lo dio Apple (la
+ * primera vez), y sin campos vacíos.
+ * @param {{authorizationCode: string, nonce: string, givenName?: string, familyName?: string}} credencial
+ */
+const cuerpoNativoDeApple = ({
+  authorizationCode,
+  nonce,
+  givenName,
+  familyName,
+}) => ({
+  authorization_code: authorizationCode,
+  nonce,
+  ...(givenName ? { given_name: givenName } : {}),
+  ...(familyName ? { family_name: familyName } : {}),
+});
+
 class ApiAuthRepository extends IAuthRepository {
   /**
    * @override
@@ -236,6 +253,87 @@ class ApiAuthRepository extends IAuthRepository {
       message: data.message,
       provider: data.provider,
     };
+  }
+
+  /**
+   * La sesión que abre Apple: como la de Google, más `name_missing` (ADR-060).
+   */
+  #sesionDeApple(data) {
+    return {
+      user: new User(data.user),
+      csrfToken: data.csrf_token,
+      isNewUser: data.is_new_user === true,
+      nameMissing: data.name_missing === true,
+    };
+  }
+
+  /**
+   * @override
+   */
+  async appleLogin(ticket, nonce) {
+    const data = await apiRequest('/api/v1/auth/apple', {
+      method: 'POST',
+      body: JSON.stringify({ ticket, nonce }),
+    });
+    return this.#sesionDeApple(data);
+  }
+
+  /**
+   * @override
+   */
+  async appleNativeLogin({ authorizationCode, nonce, givenName, familyName }) {
+    const data = await apiRequest('/api/v1/auth/apple/native', {
+      method: 'POST',
+      body: JSON.stringify(
+        cuerpoNativoDeApple({
+          authorizationCode,
+          nonce,
+          givenName,
+          familyName,
+        }),
+      ),
+    });
+    return this.#sesionDeApple(data);
+  }
+
+  /**
+   * @override
+   */
+  async linkAppleAccount(ticket, nonce) {
+    const data = await apiRequest('/api/v1/auth/apple/link', {
+      method: 'POST',
+      body: JSON.stringify({ ticket, nonce }),
+    });
+    return {
+      message: data.message,
+      provider: data.provider,
+      providerEmail: data.provider_email,
+    };
+  }
+
+  /**
+   * @override
+   */
+  async linkAppleNativeAccount({ authorizationCode, nonce }) {
+    const data = await apiRequest('/api/v1/auth/apple/native/link', {
+      method: 'POST',
+      body: JSON.stringify(cuerpoNativoDeApple({ authorizationCode, nonce })),
+    });
+    return {
+      message: data.message,
+      provider: data.provider,
+      providerEmail: data.provider_email,
+    };
+  }
+
+  /**
+   * @override
+   */
+  async unlinkAppleAccount() {
+    const data = await apiRequest('/api/v1/auth/apple/unlink', {
+      method: 'DELETE',
+    });
+    return { message: data.message, provider: data.provider };
   }
 
   /**

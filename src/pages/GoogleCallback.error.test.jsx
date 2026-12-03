@@ -16,6 +16,9 @@ import { BrowserRouter, Routes, Route } from 'react-router';
  *   G5  Google no verificó el correo   | google.emailNotVerified (backend: ni alta ni vínculo)
  *   G6  la cuenta está desactivada     | google.accountDeactivated, no invitar a reintentar
  *   G7  vincular sin el correo verificado | google.linkNeedsVerifiedEmail (BE #749)
+ *   G8  la cuenta ya tiene OTRO Google (409 GOOGLE_ACCOUNT_LINKED_TO_ANOTHER_GOOGLE)
+ *       | google.linkedToAnotherGoogle y el botón «entrar con correo» a /login
+ *   G9  otro 409 sin ese código       | google.alreadyLinked, con el botón de siempre
  */
 import {
   noAvisesDeCierres,
@@ -397,5 +400,38 @@ describe('GoogleCallback · a dónde va cada usuario (M1)', () => {
     expect(await screen.findByText('completar perfil')).toBeInTheDocument();
     // La vuelta guardada (con el token del enlace) no se queda en el almacenamiento
     expect(estado.recogidas).toBe(1);
+  });
+
+  it('G8: la cuenta ya tiene otro Google: texto propio y botón para entrar con correo', async () => {
+    googleLoginUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('conflict'), {
+        status: 409,
+        errorCode: 'GOOGLE_ACCOUNT_LINKED_TO_ANOTHER_GOOGLE',
+      }),
+    );
+
+    abrir('?code=abc&state=ok');
+
+    expect(
+      await screen.findByText('google.linkedToAnotherGoogle'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('google.alreadyLinked')).not.toBeInTheDocument();
+    const boton = screen.getByRole('link', {
+      name: 'appStart.signInWithEmail',
+    });
+    expect(boton).toHaveAttribute('href', '/login');
+  });
+
+  it('G9: otro 409, sin ese código: el texto y el botón de siempre', async () => {
+    googleLoginUseCase.execute.mockRejectedValue(
+      Object.assign(new Error('conflict'), { status: 409 }),
+    );
+
+    abrir('?code=abc&state=ok');
+
+    expect(await screen.findByText('google.alreadyLinked')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'login.signInButton' }),
+    ).toBeInTheDocument();
   });
 });
