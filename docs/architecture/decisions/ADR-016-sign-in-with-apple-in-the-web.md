@@ -51,21 +51,15 @@ session without a name back there (like pending Terms), so back or a typed URL c
 pre-fills whatever name the account has and offers a way out: sign out, or delete the account (the public
 `/delete-account`). The `User` entity accepts empty names for that reason.
 
-**Profile.** A «Cuentas vinculadas» row for Apple, above Google, shown when Apple is available here or
-already linked. Link and unlink, of Apple and of Google, reuse Google's password window
-(`ContrasenaParaGoogleModal`, with a `proveedor`) and always get the `/auth/reauthenticate` mark first
-(API ADR-061, every account): with a password, the password; without one, the window asks for the
-emailed code instead: «Enviar código» (`POST /auth/reauthenticate/code`), then where it went (the account
-email, not masked: it is the user's own, already shown in the profile), a 6-digit numeric field
-(`inputMode="numeric"`, `autocomplete="one-time-code"`, ASCII digits only) and «Reenviar» after 60 s (the
-API allows 3 per hour; its 429 has its own text). If the API says the account does (`ACCOUNT_HAS_PASSWORD`)
-or does not (`ACCOUNT_WITHOUT_PASSWORD`) have a password, the window switches to that method and the user
-is re-read. On `REAUTHENTICATION_REQUIRED` after confirming, the window asks again (for another code, if it
-was one). An accepted code is single use, but the front remembers its 5-minute mark until a link or unlink
-call reaches the API (a 429 or no connection does not spend it): earlier failures (no Google config, the
-Apple trip, the native sheet) retry without a new code. The mark is generic, as in the API: it is not tied
-to the action or provider it was confirmed for. Apple and Google can each be unlinked when another way in remains (a password or the other
-provider). The API does not send the Apple email in the profile, so the row shows only «Conectada».
+**Profile.** A «Cuentas vinculadas» row for Apple, above Google («Conectada»: the API sends no Apple
+email). Link and unlink, of both providers, reuse Google's password window (`ContrasenaParaGoogleModal`,
+with a `proveedor`) and always get the `/auth/reauthenticate` mark first (API ADR-061): the password, or
+without one the emailed code («Enviar código», the account email unmasked, 6 ASCII digits with
+`one-time-code`, «Reenviar» after 60 s; 3 per hour). `ACCOUNT_HAS_PASSWORD` / `ACCOUNT_WITHOUT_PASSWORD`
+switch the method; `REAUTHENTICATION_REQUIRED` asks again. The front keeps an accepted code's 5-minute
+mark until a link or unlink reaches the API (a 429 or no connection does not spend it), so earlier
+failures retry without a new code; the mark is generic, as in the API. Each provider can be unlinked when
+another way in remains.
 
 **Look.** Apple's HIG: black button on the light theme, white on the dark one (tokens `--cbg-apple` /
 `--cbg-sobre-apple`), its own inline logo, the same size classes as the Google button (at least 44 px) and
@@ -98,10 +92,7 @@ sign in with email.
 - Apple's Private Email Relay (registered 2 Dec 2026): `comebackgolf.com`, `send.comebackgolf.com`,
   `noreply@` and `hola@`. Brevo's own sending domains are not registered, so its fallback emails may not
   reach `@privaterelay.appleid.com` addresses.
-- The web and the API branch of ADR-061 ship together, API first: an older API has no code route, so an
-  account without a password could not link or unlink anything.
-- An Apple-only account with «Hide My Email» gets the code at its relay address: it arrives only while
-  the sender domains stay registered with Apple and the user keeps forwarding on (the API may answer
-  `REAUTHENTICATION_EMAIL_UNREACHABLE`, which has its own text).
-- Privacy and Cookies policies updated (3 Dec 2026). The Terms do not name sign-in methods and were not
-  changed.
+- Ships together with the API of ADR-061, API first (an older API has no code route).
+- A «Hide My Email» account gets the code only while forwarding is on (else
+  `REAUTHENTICATION_EMAIL_UNREACHABLE`, with its own text).
+- Privacy and Cookies updated (3 Dec 2026); the Terms name no sign-in method and were not changed.
