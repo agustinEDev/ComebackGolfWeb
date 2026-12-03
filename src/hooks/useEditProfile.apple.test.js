@@ -549,4 +549,56 @@ describe('useEditProfile · Apple', () => {
 
     expect(await confirma(result)).toBe('auth:apple.notLinked');
   });
+
+  it.each([
+    ['un 429 del limitador', { status: 429 }, 'auth:apple.tooManyLinkChanges'],
+    [
+      'sin conexión',
+      { status: 0, sinConexion: true },
+      'auth:apple.unlinkError',
+    ],
+  ])(
+    'P18 Dado %s al desvincular tras el código, Cuando vuelve, Entonces la marca sigue (la API no la gastó)',
+    async (_caso, extra, clave) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      composition.unlinkAppleAccountUseCase.execute
+        .mockRejectedValueOnce(Object.assign(new Error('x'), extra))
+        .mockResolvedValueOnce({ provider: 'apple' });
+      const result = await monta(
+        cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
+      );
+      act(() => result.current.handleUnlinkApple());
+
+      expect(await confirma(result, '123456')).toBe(clave);
+      expect(await confirma(result, '123456')).toBeNull();
+
+      expect(composition.reauthenticateUseCase.execute).toHaveBeenCalledTimes(
+        1,
+      );
+      expect(
+        composition.unlinkAppleAccountUseCase.execute,
+      ).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('P18b Dado un 429 al vincular con la hoja tras el código, Cuando vuelve, Entonces la marca sigue', async () => {
+    conUserAgent(IOS);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    conHoja(vi.fn().mockResolvedValue({ authorizationCode: 'c' }));
+    composition.linkAppleAccountUseCase.execute.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { status: 429 }),
+    );
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['google'] }),
+    );
+    act(() => result.current.handleLinkApple());
+
+    expect(await confirma(result, '123456')).toBe(
+      'auth:apple.tooManyLinkChanges',
+    );
+    act(() => result.current.cierraContrasenaParaGoogle());
+    act(() => result.current.handleLinkApple());
+
+    expect(result.current.yaConfirmado).toBe(true);
+  });
 });

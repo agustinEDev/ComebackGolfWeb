@@ -33,13 +33,14 @@ const ESPERA_PARA_REENVIAR_S = 60;
 const LARGO_DEL_CODIGO = 6;
 
 /**
- * Pide la contraseña actual antes de ir a Google a vincularlo (BE #753), o antes
- * de desvincularlo (tabla D, 8 nov 2026). Con solo la sesión, una robada podía añadir un
- * Google que sobrevive a restablecer la contraseña, o quitar el del dueño.
+ * Confirma que es el dueño antes de vincular o desvincular Google o Apple (BE #753,
+ * tabla D del 8 nov 2026, ADR-016, ADR-061). Con solo la sesión, una robada podía
+ * añadir un proveedor que sobrevive a restablecer la contraseña, o quitar el del
+ * dueño. El nombre con «Google» se queda por no mover lo que ya lo usaba.
  *
- * A una cuenta sin contraseña le pide, en su lugar, el código de 6 números que se le
- * manda al correo (ADR-061): primero «Enviar código», luego el código, con «Reenviar»
- * tras una espera.
+ * Con contraseña, pide la actual. Sin ella, el código de 6 números que se le manda
+ * al correo: primero «Enviar código», luego el código, con «Reenviar» tras una
+ * espera. Si la marca de un código ya aceptado sigue viva, deja continuar sin otro.
  *
  * De un modal se sale siempre: «Cancelar» y Escape cierran también mientras comprueba;
  * lo escrito no se pierde por un toque en el fondo.
@@ -47,11 +48,12 @@ const LARGO_DEL_CODIGO = 6;
  * @param {Object} props
  * @param {boolean} props.isOpen
  * @param {Function} props.onClose
- * @param {(password: string) => Promise<string|null|{clave: string, codigoGastado: true}>} props.alConfirmar
- *   Devuelve la clave del error que enseñar en la ventana, o null si no hay nada que
- *   enseñar en ella (fue bien, o el fallo ya lo avisó quien llama con un toast: D9).
- *   Con el código, si falla lo de después de confirmarlo, `{clave, codigoGastado}`:
- *   ese código ya no vale y hay que pedir otro
+ * @param {(secreto: string) => Promise<string|null|{clave: string, codigoGastado: true}>} props.alConfirmar
+ *   Recibe la contraseña, el código o, ya confirmado (`yaConfirmado`), un texto
+ *   vacío. Devuelve la clave del error que enseñar en la ventana, o null si no hay
+ *   nada que enseñar en ella (fue bien, o el fallo ya lo avisó quien llama con un
+ *   toast: D9). Con el código, si la llamada a la API de vincular o desvincular
+ *   falló y gastó la marca, `{clave, codigoGastado}`: hay que pedir otro
  * @param {'vincular'|'desvincular'} [props.para] Para vincular, si va bien la página se va
  *   a Google y la ventana se queda; para desvincular, la página se queda y la ventana se
  *   cierra (también tras un fallo general avisado con un toast)

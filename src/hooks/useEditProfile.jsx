@@ -396,8 +396,8 @@ export const useEditProfile = () => {
   // para los dos proveedores (ADR-016) y para la contraseña o el código; los
   // nombres con «Google» se quedan por no mover lo que ya usaban sus pruebas
   const [isGooglePasswordOpen, setIsGooglePasswordOpen] = useState(false);
-  // Para qué se abrió la ventana: desvincular también pide la contraseña (tabla D, 8 nov
-  // 2026); el estado es para pintarla
+  // Para qué se abrió la ventana, vincular o desvincular (las dos piden confirmar que
+  // es el dueño: tabla D, 8 nov 2026; ADR-061); el estado es para pintarla
   const [accionDeGoogle, setAccionDeGoogle] = useState('vincular');
   const [proveedorDeLaVentana, setProveedorDeLaVentana] = useState('google');
   // Si hay un código pedido que sigue valiendo, hace cuánto (se mira al abrir)
@@ -412,9 +412,18 @@ export const useEditProfile = () => {
     marcaDelCodigo.current !== null && Date.now() < marcaDelCodigo.current;
   // Si lo de después de confirmar llegó a llamar a la API (y gastó la marca)
   const llamoALaApi = useRef(false);
+  const marcaAntesDeLlamar = useRef(null);
   const gastaLaMarca = () => {
+    marcaAntesDeLlamar.current = marcaDelCodigo.current;
     llamoALaApi.current = true;
     marcaDelCodigo.current = null;
+  };
+  // Un 429 del limitador o la falta de conexión no llegan a gastarla en el
+  // servidor: se conserva, y se reintenta sin otro código
+  const conservaLaMarcaSi = (error) => {
+    if (error?.status !== 429 && error?.sinConexion !== true) return;
+    llamoALaApi.current = false;
+    marcaDelCodigo.current = marcaAntesDeLlamar.current;
   };
   const [yaConfirmado, setYaConfirmado] = useState(false);
   // La ventana de AHORA: cada apertura y cada cierre cambian `id`. Una comprobación solo
@@ -489,6 +498,7 @@ export const useEditProfile = () => {
       gastaLaMarca();
       await linkAppleAccountUseCase.execute(credencial);
     } catch (error) {
+      conservaLaMarcaSi(error);
       registraElFallo(
         'useEditProfile.apple-native-link-error',
         'Apple native link error:',
@@ -599,6 +609,7 @@ export const useEditProfile = () => {
       ).execute();
     } catch (error) {
       marca(false);
+      conservaLaMarcaSi(error);
       // La marca caducó o ya se usó: que la confirme otra vez, en la ventana (con
       // otro código, si confirma con él: el de antes ya se gastó)
       if (error?.errorCode === 'REAUTHENTICATION_REQUIRED')
@@ -956,7 +967,6 @@ export const useEditProfile = () => {
     canUnlinkApple,
     canUnlinkGoogle,
     modoDeApple,
-    hasPassword,
     confirmaConCodigo,
     codigoPedidoHaceMs,
     yaConfirmado,

@@ -448,7 +448,8 @@ describe('useEditProfile · la contraseña antes de vincular Google', () => {
         refetch: vi.fn().mockResolvedValue(undefined),
       });
       rerender();
-      await waitFor(() => expect(result.current.hasPassword).toBe(tiene));
+      // Sin proveedores: Google se puede quitar solo con contraseña
+      await waitFor(() => expect(result.current.canUnlinkGoogle).toBe(tiene));
     }
 
     expect(result.current.confirmaConCodigo).toBe(false);

@@ -62,7 +62,6 @@ const pintar = (extra) => {
     },
     countries: [],
     handleInputChange: vi.fn(),
-    hasPassword: true,
     isGoogleLinked: false,
     modoDeApple: 'web',
     isAppleLinked: false,

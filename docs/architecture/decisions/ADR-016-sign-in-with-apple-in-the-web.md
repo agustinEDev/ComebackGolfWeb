@@ -61,7 +61,10 @@ email, not masked: it is the user's own, already shown in the profile), a 6-digi
 API allows 3 per hour; its 429 has its own text). If the API says the account does (`ACCOUNT_HAS_PASSWORD`)
 or does not (`ACCOUNT_WITHOUT_PASSWORD`) have a password, the window switches to that method and the user
 is re-read. On `REAUTHENTICATION_REQUIRED` after confirming, the window asks again (for another code, if it
-was one). Apple and Google can each be unlinked when another way in remains (a password or the other
+was one). An accepted code is single use, but the front remembers its 5-minute mark until a link or unlink
+call reaches the API (a 429 or no connection does not spend it): earlier failures (no Google config, the
+Apple trip, the native sheet) retry without a new code. The mark is generic, as in the API: it is not tied
+to the action or provider it was confirmed for. Apple and Google can each be unlinked when another way in remains (a password or the other
 provider). The API does not send the Apple email in the profile, so the row shows only «Conectada».
 
 **Look.** Apple's HIG: black button on the light theme, white on the dark one (tokens `--cbg-apple` /
