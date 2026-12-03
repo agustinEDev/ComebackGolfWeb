@@ -1,6 +1,5 @@
 import { AL_PASAR } from './clasesDeComportamiento';
 import { TAMANO_DEL_BOTON_DE_PROVEEDOR } from './clasesDeBotonDeProveedor';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useLocation } from 'react-router';
@@ -9,7 +8,7 @@ import {
   guardaLaVueltaDeGoogle,
 } from '../../utils/googleOAuth';
 import customToast from '../../utils/toast';
-import { useVueltaSinEntrar } from '../../hooks/useVueltaSinEntrar';
+import { useIdaAlProveedor } from '../../hooks/useIdaAlProveedor';
 
 const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
   const { t } = useTranslation('auth');
@@ -20,30 +19,35 @@ const GoogleSignInButton = ({ flow = 'login', label, disabled = false }) => {
       ? t('google.continueWithGoogle')
       : t('google.signUpWithGoogle');
 
-  // Mientras se calcula el reto y se sale a Google, el botón queda desactivado: un
-  // segundo clic generaría otro par de PKCE y pisaría el verifier del primero. React
-  // pinta el cambio antes del siguiente clic (evento discreto), así que basta el
-  // estado. Si aun así salieran dos idas, vale la última: cada una guarda su par
-  // justo antes de navegar
-  const [yendoAGoogle, setYendoAGoogle] = useState(false);
-
-  // Dentro de la app de las tiendas (ADR-014) salir a Google no descarga esta
-  // página: si se vuelve sin haber entrado, el botón sirve otra vez
-  useVueltaSinEntrar(yendoAGoogle, () => setYendoAGoogle(false));
+  // Una sola ida a la vez: otra calcularía un segundo par de PKCE y pisaría el
+  // verifier del primero. El estado desactiva el botón al repintar, pero un
+  // doble toque en el móvil puede llegar antes; la ida común lo corta ya en el
+  // primero (2.100.0). Y si la página no llega a irse, o se vuelve atrás o sin
+  // entrar (dentro de la app de las tiendas, ADR-014), el botón sirve otra vez
+  const {
+    yendo: yendoAGoogle,
+    empieza,
+    libera,
+    vigilaLaSalida,
+  } = useIdaAlProveedor();
 
   // Asíncrono: el reto de PKCE se calcula con `crypto.subtle` (fase 3)
   const handleClick = async () => {
-    setYendoAGoogle(true);
+    if (!empieza()) return;
     try {
       // Si se vino al login desde una página que lo pide (confirmar el cambio de
       // correo), a ella se vuelve tras Google (BE #753). La guardada por una
       // redirección dura no se toca aquí: la usa y la gasta la vuelta de Google
       guardaLaVueltaDeGoogle(location.state?.from);
-      window.location.href = await buildGoogleOAuthUrl(flow);
+      const url = await buildGoogleOAuthUrl(flow);
+      // La red de «la página no se fue», armada antes de navegar
+      vigilaLaSalida(() => {
+        window.location.href = url;
+      });
     } catch (error) {
       console.error('Google OAuth URL error:', error);
       customToast.error(t('google.genericError'));
-      setYendoAGoogle(false);
+      libera();
     }
   };
 

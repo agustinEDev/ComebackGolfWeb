@@ -37,7 +37,7 @@ import {
   haceCuantoSePidioElCodigo,
   olvidaElCodigoPedido,
 } from '../utils/codigoDeConfirmacionPedido';
-import { useVueltaSinEntrar } from './useVueltaSinEntrar';
+import { useIdaAlProveedor } from './useIdaAlProveedor';
 
 import { useAuth } from './useAuth';
 import { mensajeDelError } from '../utils/mensajeDelError';
@@ -463,19 +463,41 @@ export const useEditProfile = () => {
     setIsGooglePasswordOpen(true);
   };
 
-  // Asíncrono: el reto de PKCE se calcula con `crypto.subtle` (fase 3). Una sola ida a
-  // la vez: un segundo clic generaría otro par y pisaría el verifier del primero
-  const yendoAGoogle = useRef(false);
-  const [isGoingToGoogle, setIsGoingToGoogle] = useState(false);
+  /**
+   * Se volvió sin vincular (la página no se fue, volver atrás, o la vuelta sin
+   * entrar dentro de la app de las tiendas, ADR-014): «Vincular» sirve otra vez y
+   * se cierra la ventana de la contraseña de ESE proveedor, que se quedó en
+   * «Comprobando…» esperando una página que no se fue.
+   * @param {'google'|'apple'} proveedor
+   */
+  function cierraLaVentanaDe(proveedor) {
+    if (
+      ventana.current.abierta &&
+      ventana.current.para === 'vincular' &&
+      ventana.current.proveedor === proveedor
+    )
+      cierraContrasenaParaGoogle();
+  }
+
+  // Las idas a Google y a Apple desde el perfil: una sola a la vez (un segundo
+  // clic pisaría el par de PKCE, o el state y el nonce), y nunca «en marcha» para
+  // siempre si la página no se va (`useIdaAlProveedor`)
+  const idaAGoogle = useIdaAlProveedor({
+    alVolverSinSalir: () => cierraLaVentanaDe('google'),
+  });
+  const isGoingToGoogle = idaAGoogle.yendo;
+
+  // Asíncrono: el reto de PKCE se calcula con `crypto.subtle` (fase 3)
   const vaAGoogle = async () => {
-    if (yendoAGoogle.current) return;
-    yendoAGoogle.current = true;
-    setIsGoingToGoogle(true);
+    if (!idaAGoogle.empieza()) return;
     try {
-      globalThis.location.href = await buildGoogleOAuthUrl('link');
+      const url = await buildGoogleOAuthUrl('link');
+      // La red de «la página no se fue», armada antes de navegar
+      idaAGoogle.vigilaLaSalida(() => {
+        globalThis.location.href = url;
+      });
     } catch (error) {
-      yendoAGoogle.current = false;
-      setIsGoingToGoogle(false);
+      idaAGoogle.libera();
       throw error;
     }
   };
@@ -485,9 +507,12 @@ export const useEditProfile = () => {
   };
 
   // Apple: por la web se sale de la página, como Google; por la hoja nativa de
-  // iOS la página se queda y se vincula aquí mismo. Una sola ida a la vez
-  const yendoAApple = useRef(false);
-  const [isGoingToApple, setIsGoingToApple] = useState(false);
+  // iOS la página se queda y se vincula aquí mismo (allí no hay vuelta que vigilar)
+  const idaAApple = useIdaAlProveedor({
+    vigilaLaVuelta: modoDeApple === 'web',
+    alVolverSinSalir: () => cierraLaVentanaDe('apple'),
+  });
+  const isGoingToApple = idaAApple.yendo;
 
   /**
    * Vincula Apple con la hoja nativa de la app de iOS.
@@ -538,27 +563,22 @@ export const useEditProfile = () => {
    * @returns {Promise<string|null>} La clave (espacio `auth`) del fallo de la hoja nativa
    */
   const vaAApple = async () => {
-    if (yendoAApple.current) return null;
-    yendoAApple.current = true;
-    setIsGoingToApple(true);
-    const termina = () => {
-      yendoAApple.current = false;
-      setIsGoingToApple(false);
-    };
+    if (!idaAApple.empieza()) return null;
     if (modoDeApple === 'nativo') {
       try {
         return await vinculaConLaHojaDeApple();
       } finally {
-        termina();
+        idaAApple.libera();
       }
     }
     try {
-      globalThis.location.href = await construyeLaIdaAApple(
-        'link',
-        getApiBaseUrl(),
-      );
+      const url = await construyeLaIdaAApple('link', getApiBaseUrl());
+      // La red de «la página no se fue», armada antes de navegar
+      idaAApple.vigilaLaSalida(() => {
+        globalThis.location.href = url;
+      });
     } catch (error) {
-      termina();
+      idaAApple.libera();
       throw error;
     }
     return null;
@@ -577,35 +597,6 @@ export const useEditProfile = () => {
     };
     setIsGooglePasswordOpen(false);
   };
-
-  // Dentro de la app de las tiendas (ADR-014) salir a Google no descarga la
-  // página: si se vuelve sin haber vinculado, «Vincular» sirve otra vez. Sin
-  // esto quedaba desactivado, y con contraseña ni siquiera avisaba
-  // Y la ventana de la contraseña se cierra: se quedó en «Comprobando…»
-  // esperando una página que no se fue, y la marca de la contraseña dura poco
-  useVueltaSinEntrar(isGoingToGoogle, () => {
-    yendoAGoogle.current = false;
-    setIsGoingToGoogle(false);
-    // Solo la ventana de Google: la de Apple no es de esta ida
-    if (
-      ventana.current.abierta &&
-      ventana.current.para === 'vincular' &&
-      ventana.current.proveedor === 'google'
-    )
-      cierraContrasenaParaGoogle();
-  });
-  // Lo mismo con Apple por la web dentro de la app de Android. La hoja nativa no
-  // sale de la página: ella misma acaba la ida
-  useVueltaSinEntrar(isGoingToApple && modoDeApple === 'web', () => {
-    yendoAApple.current = false;
-    setIsGoingToApple(false);
-    if (
-      ventana.current.abierta &&
-      ventana.current.para === 'vincular' &&
-      ventana.current.proveedor === 'apple'
-    )
-      cierraContrasenaParaGoogle();
-  });
 
   /**
    * Desvincula, ya confirmado que es el dueño (D6, D9; ADR-061).
