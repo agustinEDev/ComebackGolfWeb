@@ -142,13 +142,14 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
         consultaLaSesion({ forzar: true }).catch(() => {});
         return;
       }
-      recogeLaVueltaDeGoogleConSuCuenta();
       if (!montado.current) {
-        // Se salió de la pantalla con la petición en vuelo: solo la sesión
+        // Se salió de la pantalla con la petición en vuelo: solo la sesión. La
+        // página de vuelta guardada no se toca: puede ser ya de otra ida
         trasEntrar(resultado, vuelta, { soloLaSesion: true });
         consultaLaSesion({ forzar: true }).catch(() => {});
         return;
       }
+      recogeLaVueltaDeGoogleConSuCuenta();
       trasEntrar(resultado, vuelta);
     } catch (error) {
       if (!vigente()) return;
@@ -158,7 +159,9 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
         'Apple native sign-in error:',
         error,
       );
-      customToast.error(t(claveDelErrorDeApple(error, 'login')));
+      // Sin el botón, la persona ya está en otra pantalla: no se le avisa
+      if (montado.current)
+        customToast.error(t(claveDelErrorDeApple(error, 'login')));
     }
   };
 
@@ -176,7 +179,7 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
         'Apple sign-in start error:',
         error,
       );
-      customToast.error(t('apple.genericError'));
+      if (montado.current) customToast.error(t('apple.genericError'));
       setYendo(false);
     }
   };
