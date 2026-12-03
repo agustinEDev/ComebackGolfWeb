@@ -14,6 +14,7 @@ import { MemoryRouter, Routes, Route } from 'react-router';
  *   R2b registro   | no, mismo formulario lleno          | registra (el formulario vale)
  *   R3  registro   | acaba                               | vuelven a servir
  *   P1  portada    | sí                                  | Google desactivado; los enlaces no llevan
+ *                 |                                     | y se ven desactivados
  *   P2  portada    | acaba                               | los enlaces llevan otra vez
  */
 const registrar = vi.fn();
@@ -150,6 +151,11 @@ describe('portada de las apps con Apple en marcha', () => {
       name: 'appStart.signInWithEmail',
     });
     expect(correo).toHaveAttribute('aria-disabled', 'true');
+    // Y se ven desactivados, los dos
+    expect(correo.className).toContain('opacity-50');
+    expect(
+      screen.getByRole('link', { name: 'appStart.createAccount' }).className,
+    ).toContain('opacity-50');
     fireEvent.click(correo);
     expect(screen.queryByText('FORMULARIO')).not.toBeInTheDocument();
   });
@@ -159,6 +165,9 @@ describe('portada de las apps con Apple en marcha', () => {
     empieza();
     acaba();
     expect(google()).toBeEnabled();
+    expect(
+      screen.getByRole('link', { name: 'appStart.signInWithEmail' }).className,
+    ).not.toContain('opacity-50');
     fireEvent.click(
       screen.getByRole('link', { name: 'appStart.signInWithEmail' }),
     );

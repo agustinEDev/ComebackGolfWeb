@@ -24,8 +24,11 @@ import { esRutaPublica } from '../utils/rutasPublicas';
  *                                                   | la guardia no la toca)
  *   N12 con nombre (otra cosa pendiente)            | sin esas salidas
  *   N13 Apple dio solo el nombre                    | el campo viene relleno y se conserva al guardar
- *   N14 recargar la sesión falla tras guardar       | se sigue igual, sin error, con la sesión
- *                                                   | compartida ya con el nombre (la guardia no rebota)
+ *   N14 recargar la sesión falla tras guardar       | se sigue igual, sin error, con el nombre en la
+ *                                                   | sesión en memoria (la guardia no rebota); sin
+ *                                                   | sembrarla ni inventar el display_name
+ *   N14c guardar devuelve el registro del servidor  | se siembra la sesión con ese registro
+ *   N15 «Eliminar mi cuenta» mientras se guarda      | desactivado: no lleva a ningún sitio
  */
 const actualizarPerfil = vi.fn();
 const refetch = vi.fn();
@@ -43,7 +46,11 @@ vi.mock('../components/ui/CountryAutocomplete', () => ({
   default: () => null,
 }));
 const anotaLaSesion = vi.hoisted(() => vi.fn());
-vi.mock('../services/sesionCompartida', () => ({ anotaLaSesion }));
+const corrigeElNombreEnLaSesion = vi.hoisted(() => vi.fn());
+vi.mock('../services/sesionCompartida', () => ({
+  anotaLaSesion,
+  corrigeElNombreEnLaSesion,
+}));
 const salir = vi.hoisted(() => vi.fn());
 vi.mock('../hooks/useLogout', () => ({ useLogout: () => ({ logout: salir }) }));
 const toastError = vi.hoisted(() => vi.fn());
@@ -65,6 +72,7 @@ const abrir = (state) =>
         <Route path="/auth/complete-profile" element={<CompleteProfile />} />
         <Route path="/dashboard" element={<p>panel</p>} />
         <Route path="/competitions/:id" element={<p>competición</p>} />
+        <Route path="/delete-account" element={<p>eliminar</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -303,15 +311,59 @@ describe('CompleteProfile · el nombre que no dio Apple (ADR-016)', () => {
     guardar();
     expect(await screen.findByText('panel')).toBeInTheDocument();
     expect(toastError).not.toHaveBeenCalled();
-    expect(anotaLaSesion).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: 'u-1',
-        first_name: 'Ana',
-        last_name: 'Pérez',
-        display_name: 'Ana Pérez',
+    expect(corrigeElNombreEnLaSesion).toHaveBeenCalledWith({
+      firstName: 'Ana',
+      lastName: 'Pérez',
+    });
+    expect(anotaLaSesion).not.toHaveBeenCalled();
+    aviso.mockRestore();
+  });
+
+  it('N14c si guardar devuelve el registro del servidor, con él se siembra la sesión', async () => {
+    sesion.user = {
+      id: 'u-1',
+      terms_accepted: true,
+      first_name: '',
+      last_name: '',
+    };
+    const registro = {
+      id: 'u-1',
+      first_name: 'Ana',
+      last_name: 'Pérez',
+      display_name: 'Anita',
+    };
+    actualizarPerfil.mockResolvedValue(registro);
+    abrir({ faltaElNombre: true });
+    escribe('firstName', 'Ana');
+    escribe('lastName', 'Pérez');
+    guardar();
+    expect(await screen.findByText('panel')).toBeInTheDocument();
+    expect(anotaLaSesion).toHaveBeenCalledWith(registro);
+    expect(corrigeElNombreEnLaSesion).not.toHaveBeenCalled();
+  });
+
+  it('N15 «Eliminar mi cuenta» no lleva a ningún sitio mientras se guarda', async () => {
+    let acaba;
+    actualizarPerfil.mockReturnValue(
+      new Promise((r) => {
+        acaba = r;
       }),
     );
-    aviso.mockRestore();
+    abrir({ faltaElNombre: true });
+    escribe('firstName', 'Ana');
+    escribe('lastName', 'Pérez');
+    guardar();
+    const eliminar = await screen.findByRole('link', {
+      name: 'google.completeProfile.deleteAccount',
+    });
+    await waitFor(() =>
+      expect(eliminar).toHaveAttribute('aria-disabled', 'true'),
+    );
+    expect(eliminar.className).toContain('opacity-50');
+    fireEvent.click(eliminar);
+    expect(screen.queryByText('eliminar')).not.toBeInTheDocument();
+    acaba({});
+    expect(await screen.findByText('panel')).toBeInTheDocument();
   });
 
   it('N14b igual al omitir', async () => {
@@ -329,9 +381,10 @@ describe('CompleteProfile · el nombre que no dio Apple (ADR-016)', () => {
     omitir();
     expect(await screen.findByText('panel')).toBeInTheDocument();
     expect(toastError).not.toHaveBeenCalled();
-    expect(anotaLaSesion).toHaveBeenCalledWith(
-      expect.objectContaining({ first_name: 'Ana', last_name: 'Pérez' }),
-    );
+    expect(corrigeElNombreEnLaSesion).toHaveBeenCalledWith({
+      firstName: 'Ana',
+      lastName: 'Pérez',
+    });
     aviso.mockRestore();
   });
 });

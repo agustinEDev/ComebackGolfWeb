@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  act,
+} from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 
 /**
@@ -24,11 +30,14 @@ import { MemoryRouter, Routes, Route } from 'react-router';
  *                                                        | si prepararla falla, no se guarda
  *   A13  la página de la que venía, en iOS               | se sigue a ella tras entrar, como en la web
  *   A14  avisa de que hay un intento en marcha (iOS)     | onEnCurso(true) al pulsar; (false) al cancelar
- *   A14b por la web no lo avisa                          | nunca onEnCurso(true): la página se va, y al
- *                                                        | volver atrás nada se queda bloqueado
- *   A15  el botón se desmontó con la API contestando     | la sesión se aplica igual (cookies ya puestas)
- *                                                        | y la compartida se vuelve a confirmar
- *   A15b otro intento empezó después (otro botón)        | el resultado del viejo se descarta
+ *   A14b por la web, mientras se prepara la ida          | onEnCurso(true): no se entra a la vez por
+ *                                                        | el formulario
+ *   A14c volver atrás con la página guardada (bfcache)   | onEnCurso(false) y el botón sirve otra vez;
+ *                                                        | un pageshow normal no cambia nada
+ *   A15  el botón se desmontó con la API contestando     | solo la sesión: usuario, CSRF y releerla;
+ *                                                        | ni navega ni avisa
+ *   A15b otro intento empezó después (otro botón)        | el viejo no pone sesión, ni navega, ni avisa;
+ *                                                        | entró, así que la compartida se relee
  *   A16  app de iOS con el plugin y sin Services ID      | el botón sale (la hoja va con el bundle id)
  */
 vi.mock('react-i18next', () => ({
@@ -58,6 +67,20 @@ vi.mock('../../hooks/useAuthContext', () => ({ useAuthContext: () => auth }));
 vi.mock('../../composition', () => ({
   appleLoginUseCase: { execute: vi.fn() },
 }));
+const navegaciones = vi.hoisted(() => []);
+vi.mock('react-router', async (importOriginal) => {
+  const real = await importOriginal();
+  return {
+    ...real,
+    useNavigate: () => {
+      const navega = real.useNavigate();
+      return (...args) => {
+        navegaciones.push(args);
+        return navega(...args);
+      };
+    },
+  };
+});
 const sesionCompartida = vi.hoisted(() => ({ consulta: vi.fn() }));
 vi.mock('../../services/sesionCompartida', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -117,6 +140,7 @@ describe('AppleSignInButton (ADR-016)', () => {
   });
 
   afterEach(() => {
+    navegaciones.length = 0;
     conUserAgent(uaOriginal);
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -372,12 +396,45 @@ describe('AppleSignInButton (ADR-016)', () => {
     await waitFor(() => expect(onEnCurso).toHaveBeenLastCalledWith(false));
   });
 
-  it('A14b por la web no avisa de intento en marcha', async () => {
+  it('A14b por la web, el intento se avisa mientras se prepara la ida', async () => {
+    let lista;
+    ida.construye.mockReturnValue(
+      new Promise((r) => {
+        lista = r;
+      }),
+    );
     const onEnCurso = vi.fn();
     pintar({ onEnCurso });
     fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
+    await waitFor(() => expect(onEnCurso).toHaveBeenLastCalledWith(true));
+    lista('#apple');
     await waitFor(() => expect(globalThis.location.hash).toBe('#apple'));
-    expect(onEnCurso).not.toHaveBeenCalledWith(true);
+    expect(onEnCurso).toHaveBeenLastCalledWith(true);
+  });
+
+  it('A14c al volver atrás con la página guardada, deja de estar en marcha', async () => {
+    const onEnCurso = vi.fn();
+    pintar({ onEnCurso });
+    const boton = screen.getByRole('button', { name: 'apple.signIn' });
+    fireEvent.click(boton);
+    await waitFor(() => expect(globalThis.location.hash).toBe('#apple'));
+    expect(boton).toBeDisabled();
+
+    // Un pageshow corriente (no de la caché) no cambia nada
+    act(() => {
+      globalThis.dispatchEvent(
+        Object.assign(new window.Event('pageshow'), { persisted: false }),
+      );
+    });
+    expect(boton).toBeDisabled();
+
+    act(() => {
+      globalThis.dispatchEvent(
+        Object.assign(new window.Event('pageshow'), { persisted: true }),
+      );
+    });
+    expect(boton).toBeEnabled();
+    expect(onEnCurso).toHaveBeenLastCalledWith(false);
   });
 
   const conHoja = () =>
@@ -422,6 +479,10 @@ describe('AppleSignInButton (ADR-016)', () => {
     await waitFor(() =>
       expect(sesionCompartida.consulta).toHaveBeenCalledWith({ forzar: true }),
     );
+    // Ni navega ni avisa: ya está en otra pantalla
+    expect(navegaciones).toEqual([]);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.info).not.toHaveBeenCalled();
   });
 
   it('A15b si después empezó otro intento, el resultado del viejo se descarta', async () => {
@@ -447,7 +508,12 @@ describe('AppleSignInButton (ADR-016)', () => {
 
     expect(auth.setUser).not.toHaveBeenCalled();
     expect(auth.updateCsrfToken).not.toHaveBeenCalled();
-    expect(sesionCompartida.consulta).not.toHaveBeenCalled();
+    expect(navegaciones).toEqual([]);
+    expect(toast.success).not.toHaveBeenCalled();
+    // Pero entró: la API puso sus cookies, y la sesión compartida se relee
+    await waitFor(() =>
+      expect(sesionCompartida.consulta).toHaveBeenCalledWith({ forzar: true }),
+    );
   });
 
   it('A16 en la app de iOS con el plugin no hace falta el Services ID', () => {

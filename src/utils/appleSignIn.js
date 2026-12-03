@@ -217,10 +217,16 @@ export async function entraConAppleNativo() {
     throw new Error('EntrarConApple returned no authorization code');
   }
   // Como mucho 100 caracteres, lo que acepta la API (si no, 422 y sin entrar)
-  const nombre = (valor) =>
-    typeof valor === 'string' && valor.trim()
-      ? valor.trim().slice(0, MAXIMO_DEL_NOMBRE)
-      : undefined;
+  // Por caracteres (puntos de código, como cuenta la API) y no por unidades de
+  // UTF-16: un emoji en el límite no se parte por la mitad
+  const nombre = (valor) => {
+    if (typeof valor !== 'string') return undefined;
+    const cortado = Array.from(valor.trim())
+      .slice(0, MAXIMO_DEL_NOMBRE)
+      .join('')
+      .trim();
+    return cortado || undefined;
+  };
   return {
     authorizationCode: respuesta.authorizationCode,
     nonce,

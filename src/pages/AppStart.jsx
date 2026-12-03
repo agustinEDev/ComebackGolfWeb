@@ -36,6 +36,10 @@ const AppStart = () => {
   // Un intento con Apple en marcha (la hoja nativa de iOS): mientras, ni Google
   // ni las otras formas de entrar
   const [appleEnCurso, setAppleEnCurso] = useState(false);
+  // Y que se vea: como un botón desactivado
+  const pareceDesactivado = appleEnCurso
+    ? ' opacity-50 cursor-not-allowed pointer-events-none'
+    : '';
   const mientrasApple = appleEnCurso
     ? {
         'aria-disabled': true,
@@ -129,12 +133,16 @@ const AppStart = () => {
           <div className="grid gap-3">
             <Link
               to="/register"
-              className={ENLACE_PRINCIPAL}
+              className={`${ENLACE_PRINCIPAL}${pareceDesactivado}`}
               {...mientrasApple}
             >
               {t('appStart.createAccount')}
             </Link>
-            <Link to="/login" className={ENLACE_SECUNDARIO} {...mientrasApple}>
+            <Link
+              to="/login"
+              className={`${ENLACE_SECUNDARIO}${pareceDesactivado}`}
+              {...mientrasApple}
+            >
               {t('appStart.signInWithEmail')}
             </Link>
             {/* Apple encima de Google, del mismo tamaño (ADR-016): negro o

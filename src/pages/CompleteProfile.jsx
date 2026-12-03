@@ -14,7 +14,10 @@ import {
 import customToast from '../utils/toast';
 import CountryAutocomplete from '../components/ui/CountryAutocomplete';
 import AceptacionDeTerminos from '../components/auth/AceptacionDeTerminos';
-import { anotaLaSesion } from '../services/sesionCompartida';
+import {
+  anotaLaSesion,
+  corrigeElNombreEnLaSesion,
+} from '../services/sesionCompartida';
 import { debeAceptarLosTerminos } from '../domain/services/aceptacionDeTerminos';
 import CampoDeHandicap from '../components/ui/CampoDeHandicap';
 import { olvidaLaMarcaDeTerminos } from '../utils/terminosPendientes';
@@ -135,14 +138,16 @@ const CompleteProfile = () => {
    * Ya guardado el nombre, la sesión compartida lo sabe aunque recargarla falle:
    * si no, la guardia de la cuenta sin nombre devolvería aquí con la sesión vieja.
    */
-  const apuntaElNombre = ({ firstName, lastName }) => {
+  const apuntaElNombre = (guardado, delServidor) => {
     if (!faltaElNombre || !user) return;
-    anotaLaSesion({
-      ...user,
-      first_name: firstName,
-      last_name: lastName,
-      display_name: user.alias || `${firstName} ${lastName}`,
-    });
+    // Lo que devolvió el servidor, si es su registro (el DTO): es la sesión
+    // confirmada. Si no (la entidad, u otra cosa), solo el nombre en memoria,
+    // sin copia del dispositivo ni marcas ni un `display_name` inventado
+    if (delServidor && Object.hasOwn(delServidor, 'first_name')) {
+      anotaLaSesion(delServidor);
+      return;
+    }
+    corrigeElNombreEnLaSesion(guardado);
   };
 
   /** Recarga la sesión; si falla, lo guardado ya está y se sigue igual. */
@@ -228,8 +233,11 @@ const CompleteProfile = () => {
 
       // Update profile if there are changes
       if (Object.keys(updateData).length > 0) {
-        await updateUserProfileUseCase.execute(user.id, updateData);
-        apuntaElNombre(updateData);
+        const delServidor = await updateUserProfileUseCase.execute(
+          user.id,
+          updateData,
+        );
+        apuntaElNombre(updateData, delServidor);
       }
 
       // Update handicap if provided
@@ -269,8 +277,11 @@ const CompleteProfile = () => {
     if (faltaElNombre) {
       try {
         const nombre = nombreQueGuardar();
-        await updateUserProfileUseCase.execute(user.id, nombre);
-        apuntaElNombre(nombre);
+        const delServidor = await updateUserProfileUseCase.execute(
+          user.id,
+          nombre,
+        );
+        apuntaElNombre(nombre, delServidor);
       } catch (error) {
         registraElFallo(
           'CompleteProfile.error-saving-name',
@@ -552,9 +563,15 @@ const CompleteProfile = () => {
                 >
                   {t('acceptTermsPage.logout')}
                 </button>
+                {/* Mientras se guarda, no: se iría a mitad del guardado */}
                 <Link
                   to="/delete-account"
-                  className="block w-full py-2 text-center text-sm text-tinta-suave underline underline-offset-4"
+                  aria-disabled={isSaving || undefined}
+                  tabIndex={isSaving ? -1 : undefined}
+                  onClick={(e) => {
+                    if (isSaving) e.preventDefault();
+                  }}
+                  className={`block w-full py-2 text-center text-sm text-tinta-suave underline underline-offset-4 ${isSaving ? 'opacity-50 pointer-events-none cursor-not-allowed' : ''}`}
                 >
                   {t('google.completeProfile.deleteAccount')}
                 </Link>

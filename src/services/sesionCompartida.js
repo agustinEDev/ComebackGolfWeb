@@ -577,6 +577,22 @@ export const anotaLaSesion = (usuarioDelBackend) => {
 };
 
 /**
+ * El nombre recién guardado, solo en la sesión en memoria (ADR-016): si
+ * recargarla falla, la guardia de la cuenta sin nombre no devuelve a pedirlo.
+ * No es una confirmación del servidor: ni se escribe la copia del dispositivo,
+ * ni se tocan las marcas (dispositivo revocado, aviso de cierre), ni se inventa
+ * el `display_name`. La próxima consulta trae lo de verdad.
+ *
+ * @param {{firstName: string, lastName: string}} nombre
+ */
+export const corrigeElNombreEnLaSesion = ({ firstName, lastName }) => {
+  if (!instantanea.user) return;
+  anota({
+    user: { ...instantanea.user, first_name: firstName, last_name: lastName },
+  });
+};
+
+/**
  * La sesión se acabó: al salir, porque el servidor la dio por caducada o porque
  * otra pestaña lo dijo.
  * Sin esto, lo que quedara guardado aquí sobreviviría al cierre de sesión.

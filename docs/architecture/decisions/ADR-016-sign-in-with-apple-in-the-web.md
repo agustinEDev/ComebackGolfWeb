@@ -35,9 +35,12 @@ return marked `.app` that lands in the browser gets the same «back to the app»
 `/auth/apple/native` (or `/native/link`). The plugin rejects a closed sheet with code `cancelado` (or
 Apple's `1001`): nothing is shown. Names are cut to 100 characters. The plugin is enough: the sheet uses
 the bundle id, so `VITE_APPLE_SERVICES_ID` is not needed there. Without the plugin there is **no Apple
-button** in the iOS app. While the sheet is open the screen's other ways in (email form, Google) are
-disabled; a result is dropped only if a newer Apple attempt started, and one that arrives after leaving the
-screen is still applied (the API already set the cookies) and the shared session is re-read.
+button** in the iOS app. While an attempt runs (the sheet, or on the web while the trip is prepared and,
+in the Android app, while Apple's tab is on top) the screen's other ways in (email form, Google) are
+disabled; a back-forward cache return (`pageshow` persisted) frees them. A response that arrives after
+leaving the screen only sets the session (user, CSRF) and re-reads the shared one: no navigation, no
+toast. One superseded by a newer attempt sets nothing, but a successful one still re-reads the shared
+session (the API set the cookies).
 
 **After signing in.** Like Google, plus `name_missing`: the account has no name (Apple only gives it the
 first time, and not always), so `CompleteProfile` asks for first and last name, required, with the rules of

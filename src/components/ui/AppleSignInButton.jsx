@@ -34,10 +34,11 @@ export const TAMANO_DEL_BOTON_DE_PROVEEDOR =
  * oscuro (HIG), con el logo propio, sin cargar nada de fuera. Va ENCIMA del de
  * Google en todas las pantallas que lo tienen.
  *
- * No se pinta sin `VITE_APPLE_SERVICES_ID`, ni en la app de iOS sin su plugin
- * nativo: allí el WebView no puede ir a appleid.apple.com.
+ * Fuera de iOS no se pinta sin `VITE_APPLE_SERVICES_ID`. En la app de iOS
+ * basta su plugin nativo (la hoja va con el bundle id), y sin él no se pinta:
+ * allí el WebView no puede ir a appleid.apple.com.
  *
- * @param {{label?: string, disabled?: boolean}} props
+ * @param {{label?: string, disabled?: boolean, onEnCurso?: (enCurso: boolean) => void}} props
  */
 const AppleSignInButton = ({ label, disabled = false, onEnCurso }) => {
   const modo = comoEntrarConApple();
@@ -56,9 +57,9 @@ const AppleSignInButton = ({ label, disabled = false, onEnCurso }) => {
 
 /**
  * El intento de entrar con Apple más reciente, de cualquier botón (el de
- * entrar, el de registrarse, el de la portada): lo que conteste uno anterior
- * no abre sesión ni navega. Desmontar el botón no lo deja viejo: su sesión ya
- * la abrió la API.
+ * entrar, el de registrarse, el de la portada). Lo que conteste uno anterior no
+ * navega ni avisa; si entró, la API ya puso sus cookies, así que solo se vuelve
+ * a leer la sesión compartida. Desmontar el botón no deja viejo su intento.
  */
 let ultimoIntento = 0;
 
@@ -73,8 +74,9 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
   const trasEntrar = useTrasEntrarConApple();
   // Una sola ida a la vez: otra pisaría el state y el nonce de la primera
   const [yendo, setYendo] = useState(false);
-  // Si el botón sigue en pantalla: si no, la sesión que abrió su intento se
-  // aplica igual (la API ya puso las cookies) y se vuelve a confirmar
+  // Si el botón sigue en pantalla. Si no, la sesión que abrió su intento se
+  // pone (usuario y CSRF: la API ya puso las cookies) y se vuelve a leer, pero
+  // sin navegar ni avisar: la persona ya está en otra pantalla
   const montado = useRef(true);
   useEffect(() => {
     montado.current = true;
@@ -82,17 +84,29 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
       montado.current = false;
     };
   }, []);
-  // Solo la hoja nativa deja la página quieta mientras dura: por la web la
-  // página se va, y al volver atrás (bfcache) el formulario no puede quedarse
-  // bloqueado
+  // El intento se avisa mientras dura, también por la web: mientras se prepara
+  // la ida (el SHA-256 es asíncrono) y, en la app de Android, mientras Apple
+  // está en la pestaña de encima y la página sigue aquí
   const avisaDelIntento = useEffectEvent((enCurso) => onEnCurso?.(enCurso));
   useEffect(() => {
-    avisaDelIntento(modo === 'nativo' && yendo);
-  }, [yendo, modo]);
+    avisaDelIntento(yendo);
+  }, [yendo]);
 
   // Dentro de la app de Android salir a Apple no descarga la página: si se
   // vuelve sin haber entrado, el botón sirve otra vez (ADR-014)
   useVueltaSinEntrar(yendo && modo === 'web', () => setYendo(false));
+
+  // Y en el navegador, al volver atrás con la página guardada (bfcache): la
+  // página vuelve tal cual se fue, con el intento «en marcha». Sin esto el
+  // formulario se quedaba bloqueado
+  useEffect(() => {
+    if (!yendo || modo !== 'web') return undefined;
+    const alVolver = (evento) => {
+      if (evento.persisted) setYendo(false);
+    };
+    globalThis.addEventListener('pageshow', alVolver);
+    return () => globalThis.removeEventListener('pageshow', alVolver);
+  }, [yendo, modo]);
 
   const vaPorLaWeb = async () => {
     const url = await construyeLaIdaAApple('login', getApiBaseUrl());
@@ -124,11 +138,19 @@ const BotonDeApple = ({ modo, label, disabled, onEnCurso }) => {
       // Diferido: la composición no entra en el trozo de las pantallas de acceso
       const { appleLoginUseCase } = await import('../../composition');
       const resultado = await appleLoginUseCase.execute(credencial);
-      trasEntrar(resultado, vuelta, { esVigente: vigente });
-      // Sin el botón (se salió de la pantalla con la petición en vuelo) no hay
-      // quien navegue: la sesión ya está puesta, y la compartida se confirma
-      if (vigente() && !montado.current)
+      if (!vigente()) {
+        // Otro intento empezó después: este no navega ni avisa, pero entró y la
+        // API puso sus cookies; que la interfaz lo sepa
         consultaLaSesion({ forzar: true }).catch(() => {});
+        return;
+      }
+      if (!montado.current) {
+        // Se salió de la pantalla con la petición en vuelo: solo la sesión
+        trasEntrar(resultado, vuelta, { soloLaSesion: true });
+        consultaLaSesion({ forzar: true }).catch(() => {});
+        return;
+      }
+      trasEntrar(resultado, vuelta);
     } catch (error) {
       if (!vigente()) return;
       setYendo(false);
