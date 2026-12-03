@@ -33,13 +33,18 @@ return marked `.app` that lands in the browser gets the same «back to the app»
 **iOS app.** If `Capacitor.Plugins.EntrarConApple` exists, the button calls
 `entra({nonce: SHA-256(raw)})` and posts `{authorization_code, nonce: raw, given_name?, family_name?}` to
 `/auth/apple/native` (or `/native/link`). The plugin rejects a closed sheet with code `cancelado` (or
-Apple's `1001`): nothing is shown. Without the plugin there is **no Apple button** in the iOS app.
+Apple's `1001`): nothing is shown. Names are cut to 100 characters. The plugin is enough: the sheet uses
+the bundle id, so `VITE_APPLE_SERVICES_ID` is not needed there. Without the plugin there is **no Apple
+button** in the iOS app. While the sheet is open the screen's other ways in (email form, Google) are
+disabled; a result is dropped only if a newer Apple attempt started, and one that arrives after leaving the
+screen is still applied (the API already set the cookies) and the shared session is re-read.
 
 **After signing in.** Like Google, plus `name_missing`: the account has no name (Apple only gives it the
 first time, and not always), so `CompleteProfile` asks for first and last name, required, with the rules of
 the registration form, and continues to the page the user was going to. `ProtectedRoute` sends any
-session without a name back there (like pending Terms), so back or a typed URL cannot skip it. The `User`
-entity accepts empty names for that reason.
+session without a name back there (like pending Terms), so back or a typed URL cannot skip it. The screen
+pre-fills whatever name the account has and offers a way out: sign out, or delete the account (the public
+`/delete-account`). The `User` entity accepts empty names for that reason.
 
 **Profile.** A «Cuentas vinculadas» row for Apple, above Google, shown when Apple is available here or
 already linked. Link and unlink reuse Google's password window (`ContrasenaParaGoogleModal`, now with a
@@ -71,5 +76,8 @@ sign in with email.
 - Locally Apple cannot be tried end to end: it only returns to registered https addresses.
 - The Android app must claim `/auth/apple/app-callback` (App Link) and open Apple in a Custom Tab; the iOS
   app must ship `EntrarConApple` with the contract above.
+- Apple's Private Email Relay (registered 2 Dec 2026): `comebackgolf.com`, `send.comebackgolf.com`,
+  `noreply@` and `hola@`. Brevo's own sending domains are not registered, so its fallback emails may not
+  reach `@privaterelay.appleid.com` addresses.
 - Privacy and Cookies policies updated (3 Dec 2026). The Terms do not name sign-in methods and were not
   changed.

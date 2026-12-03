@@ -23,9 +23,13 @@ import { MemoryRouter, Routes, Route } from 'react-router';
  *   A12  la página de la que venía, en la web            | se guarda DESPUÉS de preparar la ida;
  *                                                        | si prepararla falla, no se guarda
  *   A13  la página de la que venía, en iOS               | se sigue a ella tras entrar, como en la web
- *   A14  avisa de que hay un intento en marcha           | onEnCurso(true) al pulsar; (false) al cancelar
- *   A15  el intento ya no es el vigente (el botón se     | su resultado no abre sesión ni navega
- *        desmontó mientras la API contestaba)            |
+ *   A14  avisa de que hay un intento en marcha (iOS)     | onEnCurso(true) al pulsar; (false) al cancelar
+ *   A14b por la web no lo avisa                          | nunca onEnCurso(true): la página se va, y al
+ *                                                        | volver atrás nada se queda bloqueado
+ *   A15  el botón se desmontó con la API contestando     | la sesión se aplica igual (cookies ya puestas)
+ *                                                        | y la compartida se vuelve a confirmar
+ *   A15b otro intento empezó después (otro botón)        | el resultado del viejo se descarta
+ *   A16  app de iOS con el plugin y sin Services ID      | el botón sale (la hoja va con el bundle id)
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave }),
@@ -53,6 +57,11 @@ const auth = vi.hoisted(() => ({ setUser: vi.fn(), updateCsrfToken: vi.fn() }));
 vi.mock('../../hooks/useAuthContext', () => ({ useAuthContext: () => auth }));
 vi.mock('../../composition', () => ({
   appleLoginUseCase: { execute: vi.fn() },
+}));
+const sesionCompartida = vi.hoisted(() => ({ consulta: vi.fn() }));
+vi.mock('../../services/sesionCompartida', async (importOriginal) => ({
+  ...(await importOriginal()),
+  consultaLaSesion: sesionCompartida.consulta,
 }));
 vi.mock('../../composition/http', () => ({
   getApiBaseUrl: () => 'https://api.comebackgolf.com',
@@ -363,8 +372,15 @@ describe('AppleSignInButton (ADR-016)', () => {
     await waitFor(() => expect(onEnCurso).toHaveBeenLastCalledWith(false));
   });
 
-  it('A15 el resultado de un intento que ya no es el vigente se descarta', async () => {
-    conUserAgent(IOS);
+  it('A14b por la web no avisa de intento en marcha', async () => {
+    const onEnCurso = vi.fn();
+    pintar({ onEnCurso });
+    fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
+    await waitFor(() => expect(globalThis.location.hash).toBe('#apple'));
+    expect(onEnCurso).not.toHaveBeenCalledWith(true);
+  });
+
+  const conHoja = () =>
     vi.stubGlobal('Capacitor', {
       Plugins: {
         EntrarConApple: {
@@ -372,27 +388,75 @@ describe('AppleSignInButton (ADR-016)', () => {
         },
       },
     });
+  const sesionDeAna = {
+    user: { id: 'u1', firstName: 'Ana' },
+    csrfToken: 'c',
+    isNewUser: false,
+    nameMissing: false,
+  };
+  const pendiente = () => {
     let contesta;
-    appleLoginUseCase.execute.mockReturnValue(
-      new Promise((r) => {
-        contesta = r;
-      }),
-    );
+    const promesa = new Promise((r) => {
+      contesta = r;
+    });
+    return { promesa, contesta: (v) => contesta(v) };
+  };
+
+  it('A15 desmontado con la API contestando: la sesión se aplica y se confirma', async () => {
+    conUserAgent(IOS);
+    conHoja();
+    sesionCompartida.consulta.mockResolvedValue(undefined);
+    const api = pendiente();
+    appleLoginUseCase.execute.mockReturnValue(api.promesa);
     const { unmount } = pintar();
     fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
     await waitFor(() => expect(appleLoginUseCase.execute).toHaveBeenCalled());
 
     unmount();
-    contesta({
-      user: { id: 'u1', firstName: 'Ana' },
-      csrfToken: 'c',
-      isNewUser: false,
-      nameMissing: false,
+    api.contesta(sesionDeAna);
+
+    await waitFor(() =>
+      expect(auth.setUser).toHaveBeenCalledWith(sesionDeAna.user),
+    );
+    expect(auth.updateCsrfToken).toHaveBeenCalledWith('c');
+    await waitFor(() =>
+      expect(sesionCompartida.consulta).toHaveBeenCalledWith({ forzar: true }),
+    );
+  });
+
+  it('A15b si después empezó otro intento, el resultado del viejo se descarta', async () => {
+    conUserAgent(IOS);
+    conHoja();
+    const viejo = pendiente();
+    appleLoginUseCase.execute.mockReturnValueOnce(viejo.promesa);
+    const primero = pintar();
+    fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
+    await waitFor(() => expect(appleLoginUseCase.execute).toHaveBeenCalled());
+    primero.unmount();
+
+    // Otro botón (otra pantalla), otro intento, que se queda en la hoja
+    const hoja = pendiente();
+    vi.stubGlobal('Capacitor', {
+      Plugins: { EntrarConApple: { entra: () => hoja.promesa } },
     });
+    pintar();
+    fireEvent.click(screen.getByRole('button', { name: 'apple.signIn' }));
+
+    viejo.contesta(sesionDeAna);
     await new Promise((r) => setTimeout(r, 0));
 
     expect(auth.setUser).not.toHaveBeenCalled();
     expect(auth.updateCsrfToken).not.toHaveBeenCalled();
-    expect(toast.success).not.toHaveBeenCalled();
+    expect(sesionCompartida.consulta).not.toHaveBeenCalled();
+  });
+
+  it('A16 en la app de iOS con el plugin no hace falta el Services ID', () => {
+    vi.stubEnv('VITE_APPLE_SERVICES_ID', '');
+    conUserAgent(IOS);
+    conHoja();
+    pintar();
+    expect(
+      screen.getByRole('button', { name: 'apple.signIn' }),
+    ).toBeInTheDocument();
   });
 });

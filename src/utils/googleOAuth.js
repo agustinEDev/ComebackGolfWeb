@@ -1,6 +1,7 @@
 /* global crypto, TextEncoder */
 import {
   MARCA_DE_LA_APP,
+  NONCE_DE_LA_APP,
   enBase64Url,
   generaElNonceDelState,
   guardaElSecreto,
@@ -32,7 +33,6 @@ export const VUELTA_DE_LA_APP = '/auth/google/app-callback';
  */
 const vueltaDeLaApp = (redirectUri) =>
   `${new globalThis.URL(redirectUri).origin}${VUELTA_DE_LA_APP}`;
-const NONCE_DE_LA_APP = /^[a-f0-9]{32}\.app$/;
 
 // La página a la que volver tras entrar con Google (BE #753): sin esto, el
 // enlace de confirmar el cambio de correo abierto sin sesión se perdía, porque la vuelta

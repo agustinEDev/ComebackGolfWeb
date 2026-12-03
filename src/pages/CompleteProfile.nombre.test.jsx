@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
+import { esRutaPublica } from '../utils/rutasPublicas';
 
 /**
  * Apple solo da el nombre la primera vez, y a veces ni eso (ADR-016): sin él, al
@@ -18,6 +19,13 @@ import { MemoryRouter, Routes, Route } from 'react-router';
  *   N8  falta el nombre y la sesión aún no llega    | guardar y omitir desactivados; no se sale
  *   N9  la explicación                              | la de Apple solo si viene de Apple
  *   N10 con la página de la que venía (`from`)      | al guardar, se sigue allí
+ *   N11 falta el nombre: una salida                 | «Cerrar sesión» (de verdad) y el enlace a
+ *                                                   | eliminar la cuenta (/delete-account, pública:
+ *                                                   | la guardia no la toca)
+ *   N12 con nombre (otra cosa pendiente)            | sin esas salidas
+ *   N13 Apple dio solo el nombre                    | el campo viene relleno y se conserva al guardar
+ *   N14 recargar la sesión falla tras guardar       | se sigue igual, sin error, con la sesión
+ *                                                   | compartida ya con el nombre (la guardia no rebota)
  */
 const actualizarPerfil = vi.fn();
 const refetch = vi.fn();
@@ -25,7 +33,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave, i18n: { language: 'es' } }),
 }));
 vi.mock('../utils/toast', () => ({
-  default: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+  default: { error: toastError, success: vi.fn(), info: vi.fn() },
 }));
 const sesion = vi.hoisted(() => ({ user: null }));
 vi.mock('../hooks/useAuth', () => ({
@@ -34,7 +42,11 @@ vi.mock('../hooks/useAuth', () => ({
 vi.mock('../components/ui/CountryAutocomplete', () => ({
   default: () => null,
 }));
-vi.mock('../services/sesionCompartida', () => ({ anotaLaSesion: vi.fn() }));
+const anotaLaSesion = vi.hoisted(() => vi.fn());
+vi.mock('../services/sesionCompartida', () => ({ anotaLaSesion }));
+const salir = vi.hoisted(() => vi.fn());
+vi.mock('../hooks/useLogout', () => ({ useLogout: () => ({ logout: salir }) }));
+const toastError = vi.hoisted(() => vi.fn());
 vi.mock('../composition', () => ({
   updateUserProfileUseCase: { execute: (...a) => actualizarPerfil(...a) },
   acceptTermsUseCase: { execute: vi.fn() },
@@ -222,5 +234,104 @@ describe('CompleteProfile · el nombre que no dio Apple (ADR-016)', () => {
     escribe('lastName', 'Pérez');
     guardar();
     expect(await screen.findByText('competición')).toBeInTheDocument();
+  });
+
+  it('N11 sin nombre hay salida: cerrar sesión o eliminar la cuenta', () => {
+    abrir({ faltaElNombre: true });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'acceptTermsPage.logout' }),
+    );
+    expect(salir).toHaveBeenCalledOnce();
+    const eliminar = screen.getByRole('link', {
+      name: 'google.completeProfile.deleteAccount',
+    });
+    expect(eliminar).toHaveAttribute('href', '/delete-account');
+    // Pública: ni la guardia del nombre ni la de los Términos la cierran
+    expect(esRutaPublica('/delete-account')).toBe(true);
+  });
+
+  it('N12 con nombre, sin esas salidas', () => {
+    sesion.user = {
+      id: 'u-1',
+      terms_accepted: false,
+      first_name: 'Ana',
+      last_name: 'Pérez',
+    };
+    abrir();
+    expect(
+      screen.queryByRole('button', { name: 'acceptTermsPage.logout' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', {
+        name: 'google.completeProfile.deleteAccount',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('N13 Apple dio solo el nombre: viene relleno y se conserva', async () => {
+    sesion.user = {
+      id: 'u-1',
+      terms_accepted: true,
+      first_name: 'Ana',
+      last_name: '',
+    };
+    abrir({ faltaElNombre: true });
+    expect(screen.getByLabelText('register.firstNameLabel')).toHaveValue('Ana');
+    expect(screen.getByLabelText('register.lastNameLabel')).toHaveValue('');
+    escribe('lastName', 'Pérez');
+    guardar();
+    expect(await screen.findByText('panel')).toBeInTheDocument();
+    expect(actualizarPerfil).toHaveBeenCalledWith('u-1', {
+      firstName: 'Ana',
+      lastName: 'Pérez',
+    });
+  });
+
+  it('N14 si recargar la sesión falla tras guardar, se sigue con el nombre ya apuntado', async () => {
+    sesion.user = {
+      id: 'u-1',
+      terms_accepted: true,
+      first_name: '',
+      last_name: '',
+      alias: null,
+    };
+    refetch.mockRejectedValue(new Error('red'));
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    abrir({ faltaElNombre: true });
+    escribe('firstName', 'Ana');
+    escribe('lastName', 'Pérez');
+    guardar();
+    expect(await screen.findByText('panel')).toBeInTheDocument();
+    expect(toastError).not.toHaveBeenCalled();
+    expect(anotaLaSesion).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'u-1',
+        first_name: 'Ana',
+        last_name: 'Pérez',
+        display_name: 'Ana Pérez',
+      }),
+    );
+    aviso.mockRestore();
+  });
+
+  it('N14b igual al omitir', async () => {
+    sesion.user = {
+      id: 'u-1',
+      terms_accepted: true,
+      first_name: '',
+      last_name: '',
+    };
+    refetch.mockRejectedValue(new Error('red'));
+    const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    abrir({ faltaElNombre: true });
+    escribe('firstName', 'Ana');
+    escribe('lastName', 'Pérez');
+    omitir();
+    expect(await screen.findByText('panel')).toBeInTheDocument();
+    expect(toastError).not.toHaveBeenCalled();
+    expect(anotaLaSesion).toHaveBeenCalledWith(
+      expect.objectContaining({ first_name: 'Ana', last_name: 'Pérez' }),
+    );
+    aviso.mockRestore();
   });
 });

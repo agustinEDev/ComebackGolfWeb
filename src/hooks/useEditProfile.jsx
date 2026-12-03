@@ -682,8 +682,9 @@ export const useEditProfile = () => {
 
   /** Desvincula Apple tras el «sí»; sin ventana de contraseña, un fallo va a un toast. */
   const confirmaDesvincularApple = async () => {
-    setIsConfirmUnlinkAppleOpen(false);
+    // La ventana sigue abierta mientras desvincula: enseña que está en ello
     const fallo = await desvincula('apple');
+    setIsConfirmUnlinkAppleOpen(false);
     if (fallo) customToast.error(t(fallo));
   };
 

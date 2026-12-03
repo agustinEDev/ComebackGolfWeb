@@ -16,6 +16,7 @@
  *   P9   desvincular sin contraseña, con Google          | sin contraseña: pide confirmar (sí/no);
  *                                                        | con el sí, desvincula
  *   P9b  ... y se cancela                                | no desvincula
+ *   P9d  ... mientras desvincula                         | la ventana sigue abierta y «desvinculando»
  *   P9c  ... y la API pide la marca (reauthExpired)      | su texto en un toast (no hay ventana)
  *   P10  desvincular sin contraseña ni Google            | no se puede (ni llama)
  *   P11  la API: APPLE_ONLY_SIGN_IN_METHOD               | su texto en un toast
@@ -261,6 +262,31 @@ describe('useEditProfile · Apple', () => {
     expect(result.current.isConfirmUnlinkAppleOpen).toBe(false);
     expect(result.current.isGooglePasswordOpen).toBe(false);
     expect(composition.reauthenticateUseCase.execute).not.toHaveBeenCalled();
+  });
+
+  it('P9d la ventana de confirmar sigue abierta, «desvinculando», hasta que acaba', async () => {
+    let acaba;
+    composition.unlinkAppleAccountUseCase.execute.mockReturnValue(
+      new Promise((r) => {
+        acaba = r;
+      }),
+    );
+    const result = await monta(
+      cuenta({ has_password: false, auth_providers: ['apple', 'google'] }),
+    );
+    act(() => result.current.handleUnlinkApple());
+    let enCurso;
+    act(() => {
+      enCurso = result.current.confirmaDesvincularApple();
+    });
+    expect(result.current.isConfirmUnlinkAppleOpen).toBe(true);
+    expect(result.current.isUnlinkingApple).toBe(true);
+    await act(async () => {
+      acaba({ provider: 'apple' });
+      await enCurso;
+    });
+    expect(result.current.isConfirmUnlinkAppleOpen).toBe(false);
+    expect(result.current.isUnlinkingApple).toBe(false);
   });
 
   it('P9b se cancela la confirmación: no desvincula', async () => {
