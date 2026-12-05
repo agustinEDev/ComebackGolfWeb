@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  act,
+  cleanup,
+} from '@testing-library/react';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k) => k }),
@@ -26,7 +32,9 @@ const almacen = () => {
 const conAvisos = (extra = {}) => {
   avisos = {
     disponible: true,
+    cuenta: 'u-1',
     permiso: 'sin_preguntar',
+    eleccion: null,
     activados: false,
     ocupado: false,
     activa: vi.fn().mockResolvedValue('activados'),
@@ -49,10 +57,25 @@ describe('TarjetaDeAvisos (casos 5, 6 y 11)', () => {
     expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
   });
 
-  it.each([['concedido'], ['denegado'], [null]])(
+  it.each([['denegado'], [null]])(
     'con el permiso %s no se pinta',
     (permiso) => {
       conAvisos({ permiso });
+      render(<TarjetaDeAvisos />);
+      expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
+    },
+  );
+
+  it('A: con el permiso ya concedido pero sin que esta cuenta haya elegido, sí sale', () => {
+    conAvisos({ permiso: 'concedido' });
+    render(<TarjetaDeAvisos />);
+    expect(screen.getByText('avisos.pregunta')).toBeInTheDocument();
+  });
+
+  it.each([['activados'], ['apagados']])(
+    'la cuenta que ya eligió (%s) no la ve',
+    (eleccion) => {
+      conAvisos({ permiso: 'concedido', eleccion });
       render(<TarjetaDeAvisos />);
       expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
     },
@@ -65,13 +88,17 @@ describe('TarjetaDeAvisos (casos 5, 6 y 11)', () => {
     expect(screen.getByText('avisos.ahoraNo')).toBeInTheDocument();
   });
 
-  it('«Ahora no» la esconde, también al volver a entrar', () => {
+  it('«Ahora no» la esconde a esta cuenta, también al volver a entrar; otra cuenta la ve', () => {
     const { unmount } = render(<TarjetaDeAvisos />);
     fireEvent.click(screen.getByText('avisos.ahoraNo'));
     expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
     unmount();
     render(<TarjetaDeAvisos />);
     expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
+    cleanup();
+    conAvisos({ cuenta: 'u-2' });
+    render(<TarjetaDeAvisos />);
+    expect(screen.getByTestId('tarjeta-de-avisos')).toBeInTheDocument();
   });
 
   it('Activar concedido: avisa y se va', async () => {
@@ -81,7 +108,7 @@ describe('TarjetaDeAvisos (casos 5, 6 y 11)', () => {
     });
     expect(avisos.activa).toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith('avisos.activados');
-    conAvisos({ permiso: 'concedido', activados: true });
+    conAvisos({ permiso: 'concedido', eleccion: 'activados', activados: true });
     rerender(<TarjetaDeAvisos />);
     expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
   });

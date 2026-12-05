@@ -31,19 +31,28 @@ with a session the server confirmed (never the offline copy) and an API that ret
 **Push**, only inside the store app with the plugin (feature detection); in the browser and the PWA
 nothing renders and nothing is requested:
 
-- A card in Activity asks («Activar» / «Ahora no»; «Ahora no» hides it 30 days on the device), only
-  while the system has no answer. Never on opening the app.
-- A switch in Perfil: on means the permission is granted and the token stored. Off sends
-  `DELETE /users/me/push-token` and is remembered per account on the device
-  (`comebackgolf-avisos-apagados:<user id>`), so the app does not resend that account's token. Another
-  account on the same phone has its own setting, and signing out does not erase it. With the
-  permission denied it says so and opens the phone settings.
-- With the permission granted (and not switched off by this account on this device) the token is sent
-  again on every app open with a session: tokens rotate and the API deletes it on sign-out.
+Each account opts in on each device (owner, 5 Dec 2026). The device keeps, per account, a choice
+(`comebackgolf-avisos:<user id>`: `activados` or `apagados`) and the «Ahora no» date
+(`comebackgolf-avisos-ahora-no:<user id>`); signing out erases neither, and another account on the
+same phone has its own.
+
+- A card in Activity asks («Activar» / «Ahora no», which hides it 30 days for that account) an
+  account that has not chosen on this device, unless the system permission is denied. With the
+  permission already granted (by another account) activating is one tap, without the system prompt.
+  Never on opening the app.
+- A switch in Perfil is on only when it is true: permission granted, this account chose `activados`
+  and its token was stored successfully in this load. Off sends `DELETE /users/me/push-token` and
+  records `apagados`. With the permission denied it says so and opens the phone settings.
+- On app open the token is sent again only for an account whose choice is `activados` (tokens rotate
+  and the API deletes it on sign-out). The choice is checked before and after that PUT; if the
+  account switched off meanwhile, the token just stored is deleted. Only an explicit «Activar»
+  records `activados`.
 - The icon number is `GET /users/me/badge`, set on opening and returning to the app, when Activity is
-  marked as seen and on navigation (at most every 15 s). Every sign-out sets it to 0.
+  marked as seen and on navigation (at most every 15 s). A request in flight from before Activity was
+  seen does not count: another one follows it. Every sign-out sets it to 0.
 - A tapped notification navigates only to a route of this web: one leading `/`, no `//`, `\`,
-  scheme or control characters, a router match, and not a sign-in or single-use page
+  scheme or control characters, a router match, and not a sign-in or single-use page (checked
+  case-insensitively and percent-decoded, like the router); it navigates to the normalised path
   (`utils/rutaDeUnAviso`).
 
 **The plugin contract** (ComebackGolfApp; camelCase Spanish names, like `EntrarConApple.entra` and
@@ -65,6 +74,11 @@ plugin is an absent plugin).
 - The web does not ask for the permission until the app ships the plugin (iOS 1.1, Android 1.2).
 - On Android 12 and older the system grants the permission without asking, so the token is sent on
   opening the app: the switch in Perfil is how to turn them off.
-- The «off» choice belongs to each account on each device: it survives signing out, and is not
-  shared with other accounts on that phone nor with the same account on other phones.
-- The privacy policy says what is kept (token, language, zone) and why.
+- The choice belongs to each account on each device: it survives signing out, and is not shared with
+  other accounts on that phone nor with the same account on other phones.
+- The token and zone rules the API enforces live once in the domain (`domain/services/tokenDeAvisos`,
+  `zonaQueSePuedeMandar`).
+- **Release order:** the API with ADR-063 and ADR-064 (now in develop) reaches production first,
+  then this web, then the app versions with the plugin.
+- The privacy policy says what is kept (token, language, zone) and why; the cookie policy lists what
+  the device keeps.

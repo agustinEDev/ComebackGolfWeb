@@ -14,8 +14,9 @@ import { esRutaDesconocida } from './rutasDeLaAplicacion';
 const MAXIMO = 512;
 
 // Las de entrar, volver de un proveedor o gastar un enlace del correo
+// Sin distinguir mayúsculas, como el router
 const NO_SE_LLEGA_POR_UN_AVISO =
-  /^\/(auth|reset-password|verify-email|confirm-email-change|delete-account|accept-terms)(\/|$)/;
+  /^\/(auth|reset-password|verify-email|confirm-email-change|delete-account|accept-terms)(\/|$)/i;
 
 // Un origen que no puede ser ninguno de verdad: con él se ve si la ruta, leída
 // como dirección, se sale de la web
@@ -23,7 +24,7 @@ const ORIGEN = 'https://aviso.invalid';
 
 /**
  * @param {unknown} ruta
- * @returns {string|null} la ruta tal cual, o null si no se sigue
+ * @returns {string|null} la ruta normalizada, o null si no se sigue
  */
 export const rutaInternaDelAviso = (ruta) => {
   if (typeof ruta !== 'string' || ruta.length === 0 || ruta.length > MAXIMO)
@@ -40,7 +41,15 @@ export const rutaInternaDelAviso = (ruta) => {
     return null;
   }
   if (url.origin !== ORIGEN) return null;
-  if (NO_SE_LLEGA_POR_UN_AVISO.test(url.pathname)) return null;
+  // Lo que el router verá: con los %xx decodificados. Uno mal formado no se sigue
+  let camino;
+  try {
+    camino = decodeURIComponent(url.pathname);
+  } catch {
+    return null;
+  }
+  if (NO_SE_LLEGA_POR_UN_AVISO.test(camino)) return null;
   if (esRutaDesconocida(url.pathname)) return null;
-  return ruta;
+  // La ruta ya normalizada (sin `..` ni `.`), no la que llegó
+  return `${url.pathname}${url.search}${url.hash}`;
 };

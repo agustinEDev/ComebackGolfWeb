@@ -11,23 +11,36 @@ import customToast from '../../utils/toast';
 /**
  * La pregunta de los avisos, en Actividad (web ADR-018). Nunca al abrir la
  * app: aquí, cuando uno mira lo que pasa, y con «Ahora no», que la esconde 30
- * días en este móvil. Solo dentro de la app con el plugin, y solo si el sistema
- * aún no tiene respuesta: con el permiso concedido o denegado no sale.
+ * días a esta cuenta en este móvil. Solo dentro de la app con el plugin, y
+ * solo a la cuenta que aún no ha elegido aquí. Con el permiso denegado en el
+ * sistema no sale; con él ya concedido (por otra cuenta) sí: activar es un
+ * toque, sin la pregunta del sistema (5 dic 2026).
  *
  * Si al pulsar «Activar» el sistema lo deniega, la tarjeta se queda diciendo
  * que se activan en Ajustes, con el botón que los abre.
  */
 const TarjetaDeAvisos = () => {
   const { t } = useTranslation('feed');
-  const { disponible, permiso, ocupado, activa, abreAjustes } =
-    useAvisosDelMovil();
-  const [aplazada, setAplazada] = useState(() => laTarjetaEstaAplazada());
+  const {
+    disponible,
+    cuenta,
+    permiso,
+    eleccion,
+    ocupado,
+    activa,
+    abreAjustes,
+  } = useAvisosDelMovil();
+  const [aplazadaPara, setAplazadaPara] = useState(null);
+  const aplazada = aplazadaPara === cuenta || laTarjetaEstaAplazada(cuenta);
   // Lo que pasó al pulsar «Activar» en esta visita
   const [respuesta, setRespuesta] = useState(null);
 
   if (!disponible || aplazada) return null;
   const denegadaAhora = respuesta === 'denegado';
-  if (!denegadaAhora && permiso !== 'sin_preguntar') return null;
+  const sinElegir =
+    eleccion === null &&
+    (permiso === 'sin_preguntar' || permiso === 'concedido');
+  if (!denegadaAhora && !sinElegir) return null;
 
   const alActivar = async () => {
     const resultado = await activa();
@@ -37,8 +50,8 @@ const TarjetaDeAvisos = () => {
   };
 
   const alAplazar = () => {
-    aplazaLaTarjeta();
-    setAplazada(true);
+    aplazaLaTarjeta(cuenta);
+    setAplazadaPara(cuenta);
   };
 
   return (

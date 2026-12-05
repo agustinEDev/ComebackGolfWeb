@@ -1,4 +1,9 @@
 import { esLaAppDeLasTiendas } from './standalone';
+import {
+  entornoQueVale,
+  esPlataformaDeAvisos,
+  esTokenDeAvisos,
+} from '../domain/services/tokenDeAvisos';
 
 /**
  * El puente con el plugin nativo `AvisosDelMovil` de ComebackGolfApp (web
@@ -14,10 +19,6 @@ import { esLaAppDeLasTiendas } from './standalone';
 /** @typedef {'concedido'|'denegado'|'sin_preguntar'} PermisoDeAvisos */
 
 const PERMISOS = new Set(['concedido', 'denegado', 'sin_preguntar']);
-const PLATAFORMAS = new Set(['IOS', 'ANDROID']);
-const ENTORNOS = new Set(['production', 'sandbox']);
-/** El largo máximo del token que acepta la API. */
-export const MAXIMO_DEL_TOKEN = 1024;
 /** El número del icono que da la API: de 0 a 99. */
 const TOPE_DEL_NUMERO = 99;
 
@@ -63,17 +64,13 @@ export const pidePermiso = async () => {
   try {
     const r = await plugin.pide();
     const permiso = permisoValido(r?.permiso);
-    const plataforma = PLATAFORMAS.has(r?.plataforma) ? r.plataforma : null;
+    const plataforma = esPlataformaDeAvisos(r?.plataforma)
+      ? r.plataforma
+      : null;
     const token =
-      permiso === 'concedido' &&
-      typeof r?.token === 'string' &&
-      r.token.length > 0 &&
-      r.token.length <= MAXIMO_DEL_TOKEN
-        ? r.token
-        : null;
+      permiso === 'concedido' && esTokenDeAvisos(r?.token) ? r.token : null;
     // El entorno de APNs solo es de iOS
-    const entorno =
-      plataforma === 'IOS' && ENTORNOS.has(r?.entorno) ? r.entorno : null;
+    const entorno = entornoQueVale(plataforma, r?.entorno);
     return { permiso, token, plataforma, entorno };
   } catch {
     return nada;

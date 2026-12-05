@@ -45,17 +45,23 @@ export const decideElIdioma = ({ idiomaDeLaCuenta, idiomaDeLaInterfaz }) => {
 };
 
 /**
+ * Una zona que se puede mandar a la API: texto de 1 a 64 caracteres, tal cual
+ * (si la API no la conoce, la ignora o responde 422).
+ * @param {unknown} zona
+ * @returns {string|null}
+ */
+export const zonaQueSePuedeMandar = (zona) =>
+  typeof zona === 'string' && zona !== '' && zona.length <= MAXIMO_DE_LA_ZONA
+    ? zona
+    : null;
+
+/**
  * La zona del dispositivo, solo si es distinta de la guardada (tal cual: la
  * API distingue mayúsculas). Sin una zona que se pueda mandar, nada.
  * @param {{zonaDeLaCuenta: unknown, zonaDelDispositivo: unknown}} p
  * @returns {string|null}
  */
 export const zonaQueGuardar = ({ zonaDeLaCuenta, zonaDelDispositivo }) => {
-  if (
-    typeof zonaDelDispositivo !== 'string' ||
-    zonaDelDispositivo === '' ||
-    zonaDelDispositivo.length > MAXIMO_DE_LA_ZONA
-  )
-    return null;
-  return zonaDelDispositivo === zonaDeLaCuenta ? null : zonaDelDispositivo;
+  const zona = zonaQueSePuedeMandar(zonaDelDispositivo);
+  return zona === null || zona === zonaDeLaCuenta ? null : zona;
 };

@@ -10,8 +10,11 @@ import customToast from '../../utils/toast';
  * Los avisos de este móvil, en Perfil → Ajustes (web ADR-018). Solo dentro de
  * la app con el plugin: fuera no se pinta ni el grupo.
  *
- * Encendido es el permiso concedido y el token guardado (no apagados aquí).
- * Apagarlo quita el token en la API. Con el permiso denegado en el sistema, el
+ * Encendido es lo que es verdad: el permiso concedido Y el token de esta
+ * cuenta guardado bien en este móvil en esta carga. Una cuenta que nunca los
+ * activó aquí lo ve apagado aunque el sistema tenga el permiso (otra cuenta lo
+ * concedió): encenderlo es un toque. Apagarlo quita el token en la API y se
+ * recuerda para esta cuenta en este móvil. Con el permiso denegado en el sistema, el
  * interruptor sale apagado, lo dice, y tocarlo abre los ajustes del móvil: la
  * web no puede volver a preguntar.
  */

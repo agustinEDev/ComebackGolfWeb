@@ -21,26 +21,31 @@ import {
 export const MINIMO_ENTRE_NAVEGACIONES_MS = 15_000;
 
 let enVuelo = null;
+let generacionEnVuelo = -1;
 
 /**
- * Pide el número y lo pone en el icono. Una petición a la vez; si mientras
- * tanto se cierra la sesión (o se pone a cero Actividad), su número ya no vale.
+ * Pide el número y lo pone en el icono. Si mientras tanto se cierra la sesión
+ * (o se pone a cero Actividad), su número ya no vale. Dentro de la misma
+ * generación, una petición a la vez; si la generación cambió con una en vuelo
+ * (Actividad dada por vista), se pide otra al acabar aquella: la vieja ya no
+ * dice el número de ahora (revisión, 5 dic 2026).
  * @returns {Promise<void>}
  */
 export const refrescaElNumeroDelIcono = () => {
   if (!hayAvisosDelMovil()) return Promise.resolve();
-  if (enVuelo) return enVuelo;
   const generacion = generacionDeLasNovedades();
-  const promesa = getAppBadgeUseCase
-    .execute()
-    .then((n) => {
+  if (enVuelo && generacionEnVuelo === generacion) return enVuelo;
+  const pide = () =>
+    getAppBadgeUseCase.execute().then((n) => {
       if (generacion === generacionDeLasNovedades()) ponElNumeroEnElIcono(n);
-    })
+    });
+  const promesa = (enVuelo ? enVuelo.then(pide) : pide())
     .catch(() => {})
     .finally(() => {
       if (enVuelo === promesa) enVuelo = null;
     });
   enVuelo = promesa;
+  generacionEnVuelo = generacion;
   return promesa;
 };
 
@@ -80,4 +85,5 @@ export const useNumeroDelIcono = () => {
 /** Solo para las pruebas: esto vive en el módulo. */
 export const reiniciaElNumeroDelIcono = () => {
   enVuelo = null;
+  generacionEnVuelo = -1;
 };

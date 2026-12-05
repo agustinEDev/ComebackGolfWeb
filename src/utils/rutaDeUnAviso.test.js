@@ -48,4 +48,27 @@ describe('rutaInternaDelAviso (caso 10 de la tabla)', () => {
   ])('ni las de entrar o de un solo uso: %s', (ruta) => {
     expect(rutaInternaDelAviso(ruta)).toBeNull();
   });
+
+  // Hallazgo 3 de la revisión (5 dic 2026): el router no distingue mayúsculas
+  // y decodifica los %xx, así que la lista de lo prohibido tampoco
+  it.each([
+    ['/AUTH/google/callback?code=x'],
+    ['/Reset-Password/abc'],
+    ['/%61uth/google/callback'],
+    ['/%41UTH/apple/callback'],
+    ['/verify%2Demail?token=x'],
+    ['/feed/../auth/google/callback'],
+    ['/%E0%A4%A'],
+  ])('ni escritas de otra forma: %s', (ruta) => {
+    expect(rutaInternaDelAviso(ruta)).toBeNull();
+  });
+
+  it.each([
+    ['/feed/../friends', '/friends'],
+    ['/competitions/a%20b', '/competitions/a%20b'],
+    ['/competitions/8f0c?tab=1#arriba', '/competitions/8f0c?tab=1#arriba'],
+    ['/Feed', '/Feed'],
+  ])('devuelve la ruta ya normalizada: %s -> %s', (ruta, sale) => {
+    expect(rutaInternaDelAviso(ruta)).toBe(sale);
+  });
 });

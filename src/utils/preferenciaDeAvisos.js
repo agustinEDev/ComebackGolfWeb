@@ -1,69 +1,62 @@
+import {
+  aplazaPorCuenta,
+  claveDeLaCuenta,
+  sigueAplazado,
+} from './aplazamientoPorCuenta';
+
 /**
- * Lo que este móvil recuerda de los avisos (web ADR-018). No se borra al
- * cerrar sesión.
+ * Lo que este móvil recuerda de los avisos, POR CUENTA (web ADR-018; Agustín,
+ * 5 dic 2026). Otra cuenta en el mismo móvil tiene lo suyo, y cerrar sesión no
+ * lo borra.
  *
- * - «Ahora no» en la tarjeta de Actividad: la esconde 30 días en este móvil.
- * - El interruptor apagado en el perfil, POR CUENTA en cada móvil (Agustín,
- *   5 dic 2026): al abrir la app ya no se vuelve a mandar el token de esa
- *   cuenta, aunque el permiso del sistema siga concedido. Otra cuenta que entre
- *   en el mismo móvil tiene lo suyo.
+ * - «Ahora no» en la tarjeta de Actividad: la esconde 30 días.
+ * - La elección: 'activados' (pulsó Activar y el token se guardó) o
+ *   'apagados' (los apagó en el perfil). Sin elección, la cuenta no ha dicho
+ *   nada en este móvil: el token no se manda solo al abrir, aunque el sistema
+ *   ya tenga el permiso concedido por otra cuenta.
  */
 
 /** Cuánto esconde «Ahora no» la tarjeta. */
 export const DIAS_DE_AHORA_NO = 30;
-const MS_DE_AHORA_NO = DIAS_DE_AHORA_NO * 24 * 60 * 60 * 1000;
 
-const CLAVE_AHORA_NO = 'comebackgolf-avisos-ahora-no';
-const PREFIJO_APAGADOS = 'comebackgolf-avisos-apagados:';
+const PREFIJO_AHORA_NO = 'comebackgolf-avisos-ahora-no:';
+const PREFIJO_ELECCION = 'comebackgolf-avisos:';
+const ELECCIONES = new Set(['activados', 'apagados']);
 
-/** La clave de una cuenta, o null sin cuenta: entonces no se guarda nada. */
-const claveDeApagados = (cuenta) =>
-  typeof cuenta === 'string' && cuenta !== ''
-    ? `${PREFIJO_APAGADOS}${cuenta}`
-    : null;
+/** «Ahora no»: se apunta cuándo, para esa cuenta. */
+export const aplazaLaTarjeta = (cuenta, ahora = Date.now()) =>
+  aplazaPorCuenta(PREFIJO_AHORA_NO, cuenta, ahora);
 
-const lee = (clave) => {
+export const laTarjetaEstaAplazada = (cuenta, ahora = Date.now()) =>
+  sigueAplazado(PREFIJO_AHORA_NO, cuenta, DIAS_DE_AHORA_NO, ahora);
+
+/**
+ * @param {string|null|undefined} cuenta
+ * @returns {'activados'|'apagados'|null}
+ */
+export const eleccionDeAvisos = (cuenta) => {
+  const clave = claveDeLaCuenta(PREFIJO_ELECCION, cuenta);
+  if (!clave) return null;
   try {
-    return globalThis.localStorage.getItem(clave);
+    const valor = globalThis.localStorage.getItem(clave);
+    return ELECCIONES.has(valor)
+      ? /** @type {'activados'|'apagados'} */ (valor)
+      : null;
   } catch {
     return null;
   }
 };
 
-const escribe = (clave, valor) => {
+/**
+ * @param {string|null|undefined} cuenta
+ * @param {'activados'|'apagados'} eleccion
+ */
+export const apuntaLaEleccion = (cuenta, eleccion) => {
+  const clave = claveDeLaCuenta(PREFIJO_ELECCION, cuenta);
+  if (!clave || !ELECCIONES.has(eleccion)) return;
   try {
-    if (valor === null) globalThis.localStorage.removeItem(clave);
-    else globalThis.localStorage.setItem(clave, valor);
+    globalThis.localStorage.setItem(clave, eleccion);
   } catch {
-    // Sin almacenamiento (ventana privada): la tarjeta volverá a salir
+    // Sin almacenamiento: no se recordará
   }
-};
-
-/** «Ahora no»: se apunta cuándo. */
-export const aplazaLaTarjeta = (ahora = Date.now()) =>
-  escribe(CLAVE_AHORA_NO, String(ahora));
-
-/**
- * Si sigue escondida. Una fecha que no se lee, o en el futuro (el reloj del
- * móvil cambió), no la esconde: mejor preguntar otra vez que no hacerlo nunca.
- */
-export const laTarjetaEstaAplazada = (ahora = Date.now()) => {
-  const cuando = Number(lee(CLAVE_AHORA_NO));
-  if (!Number.isFinite(cuando) || cuando <= 0 || cuando > ahora) return false;
-  return ahora - cuando < MS_DE_AHORA_NO;
-};
-
-/**
- * @param {boolean} apagados
- * @param {string|null|undefined} cuenta el id de la cuenta
- */
-export const apuntaQueLosApago = (apagados, cuenta) => {
-  const clave = claveDeApagados(cuenta);
-  if (clave) escribe(clave, apagados ? '1' : null);
-};
-
-/** @param {string|null|undefined} cuenta el id de la cuenta */
-export const losApagoAqui = (cuenta) => {
-  const clave = claveDeApagados(cuenta);
-  return clave !== null && lee(clave) === '1';
 };

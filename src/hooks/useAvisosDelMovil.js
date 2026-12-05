@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useNavigate } from 'react-router';
 import {
   deletePushTokenUseCase,
@@ -11,7 +17,10 @@ import {
   hayAvisosDelMovil,
   pidePermiso,
 } from '../utils/avisosDelMovil';
-import { apuntaQueLosApago, losApagoAqui } from '../utils/preferenciaDeAvisos';
+import {
+  apuntaLaEleccion,
+  eleccionDeAvisos,
+} from '../utils/preferenciaDeAvisos';
 import { rutaInternaDelAviso } from '../utils/rutaDeUnAviso';
 import { useAuth } from './useAuth';
 
@@ -19,15 +28,38 @@ import { useAuth } from './useAuth';
  * Los avisos del móvil en la web (web ADR-018; API ADR-063). Todo esto solo
  * hace algo dentro de la app de las tiendas con el plugin `AvisosDelMovil`:
  * fuera, ni pide nada ni pinta nada.
+ *
+ * Cada cuenta elige en cada móvil (Agustín, 5 dic 2026): el token solo se
+ * vuelve a mandar al abrir para la cuenta que pulsó «Activar» aquí, y solo un
+ * «Activar» explícito cambia lo que eligió.
  */
+
+// Cómo fue guardar el token de cada cuenta en esta carga: 'enCurso', 'ok' o
+// 'fallo'. El interruptor solo sale encendido con 'ok': lo que es verdad
+const registros = new Map();
+const oyentes = new Set();
+let version = 0;
+const avisa = () => {
+  version += 1;
+  oyentes.forEach((oyente) => oyente());
+};
+const ponRegistro = (cuenta, estado) => {
+  if (estado === null) registros.delete(cuenta);
+  else registros.set(cuenta, estado);
+  avisa();
+};
+const suscribe = (oyente) => {
+  oyentes.add(oyente);
+  return () => oyentes.delete(oyente);
+};
+const leeLaVersion = () => version;
 
 /**
  * Pide el permiso (o lo da por sabido) y, concedido, guarda el token del
- * dispositivo de la sesión.
- * @param {string|null} cuenta de quién es el «apagados» que se quita
+ * dispositivo de la sesión. No apunta ninguna elección.
  * @returns {Promise<'activados'|'denegado'|'fallo'>}
  */
-const activaLosAvisos = async (cuenta) => {
+const guardaElToken = async () => {
   const r = await pidePermiso();
   if (r.permiso === 'denegado') return 'denegado';
   if (r.permiso !== 'concedido' || !r.token || !r.plataforma) return 'fallo';
@@ -40,29 +72,63 @@ const activaLosAvisos = async (cuenta) => {
   } catch {
     return 'fallo';
   }
-  apuntaQueLosApago(false, cuenta);
   return 'activados';
+};
+
+/**
+ * «Activar», pulsado por la cuenta: el único camino que apunta «activados».
+ * @param {string|null} cuenta
+ */
+const activaLosAvisos = async (cuenta) => {
+  ponRegistro(cuenta, 'enCurso');
+  const resultado = await guardaElToken();
+  if (resultado === 'activados') {
+    apuntaLaEleccion(cuenta, 'activados');
+    ponRegistro(cuenta, 'ok');
+  } else {
+    ponRegistro(cuenta, resultado === 'fallo' ? 'fallo' : null);
+  }
+  return resultado;
+};
+
+/**
+ * Al abrir la app: solo si esta cuenta los activó aquí y el permiso sigue
+ * concedido. Se comprueba la elección justo antes y justo después del PUT: si
+ * los apagó mientras tanto, se quita el token que acaba de guardarse. Este
+ * camino nunca cambia la elección.
+ * @param {string} cuenta
+ */
+const reenviaElTokenAlAbrir = async (cuenta) => {
+  if (eleccionDeAvisos(cuenta) !== 'activados') return;
+  if ((await estadoDelPermiso()) !== 'concedido') return;
+  if (eleccionDeAvisos(cuenta) !== 'activados') return;
+  ponRegistro(cuenta, 'enCurso');
+  const resultado = await guardaElToken();
+  if (eleccionDeAvisos(cuenta) !== 'activados') {
+    if (resultado === 'activados')
+      await deletePushTokenUseCase.execute().catch(() => {});
+    ponRegistro(cuenta, null);
+    return;
+  }
+  ponRegistro(cuenta, resultado === 'activados' ? 'ok' : 'fallo');
 };
 
 /**
  * Lo que necesitan la tarjeta de Actividad y el interruptor del perfil.
  * `permiso` es null mientras no se sabe (y siempre fuera de la app).
+ * `activados`: el permiso concedido Y el token de esta cuenta guardado bien en
+ * esta carga. `eleccion`: lo que esta cuenta eligió en este móvil, o null.
  */
 export const useAvisosDelMovil = () => {
-  // El «apagados» es de la cuenta en este móvil (5 dic 2026)
   const cuenta = useAuth().user?.id ?? null;
   const [disponible] = useState(hayAvisosDelMovil);
   const [permiso, setPermiso] = useState(null);
-  const [apagadosDe, setApagadosDe] = useState(() => ({
-    cuenta,
-    apagados: losApagoAqui(cuenta),
-  }));
-  // Otra cuenta con el hook montado: se lee lo suyo al pintar
-  if (apagadosDe.cuenta !== cuenta)
-    setApagadosDe({ cuenta, apagados: losApagoAqui(cuenta) });
-  const apagados = apagadosDe.apagados;
   const [ocupado, setOcupado] = useState(false);
   const montado = useRef(true);
+  // Se vuelve a pintar cuando cambia un registro o una elección
+  useSyncExternalStore(suscribe, leeLaVersion, leeLaVersion);
+  const eleccion = eleccionDeAvisos(cuenta);
+  const registro = cuenta ? (registros.get(cuenta) ?? null) : null;
 
   useEffect(() => {
     montado.current = true;
@@ -88,12 +154,8 @@ export const useAvisosDelMovil = () => {
     try {
       const resultado = await activaLosAvisos(cuenta);
       if (montado.current) {
-        if (resultado === 'activados') {
-          setPermiso('concedido');
-          setApagadosDe({ cuenta, apagados: false });
-        } else if (resultado === 'denegado') {
-          setPermiso('denegado');
-        }
+        if (resultado === 'activados') setPermiso('concedido');
+        else if (resultado === 'denegado') setPermiso('denegado');
       }
       return resultado;
     } finally {
@@ -105,8 +167,8 @@ export const useAvisosDelMovil = () => {
     setOcupado(true);
     try {
       await deletePushTokenUseCase.execute();
-      apuntaQueLosApago(true, cuenta);
-      if (montado.current) setApagadosDe({ cuenta, apagados: true });
+      apuntaLaEleccion(cuenta, 'apagados');
+      ponRegistro(cuenta, null);
       return true;
     } catch {
       return false;
@@ -117,9 +179,13 @@ export const useAvisosDelMovil = () => {
 
   return {
     disponible,
+    cuenta,
     permiso,
-    activados: permiso === 'concedido' && !apagados,
-    ocupado,
+    eleccion,
+    activados:
+      permiso === 'concedido' && eleccion === 'activados' && registro === 'ok',
+    // Guardando el token (al abrir o al activar): el interruptor espera
+    ocupado: ocupado || registro === 'enCurso',
     activa,
     desactiva,
     abreAjustes: abreLosAjustesDelMovil,
@@ -127,23 +193,15 @@ export const useAvisosDelMovil = () => {
 };
 
 /**
- * Al abrir la app con sesión: si el permiso ya está concedido y esta cuenta no
- * los apagó en este móvil, se vuelve a mandar el token (puede cambiar, y al
- * cerrar sesión la API lo quita). Una vez por montaje y cuenta; nunca pregunta
- * al usuario. Sin cuenta no se sabe lo que eligió: no se manda.
+ * Al abrir la app con sesión, una vez por montaje y cuenta: vuelve a mandar el
+ * token de la cuenta que los activó en este móvil (puede cambiar, y al cerrar
+ * sesión la API lo quita). Nunca pregunta al usuario.
  */
 export const useTokenAlAbrir = () => {
   const cuenta = useAuth().user?.id ?? null;
   useEffect(() => {
-    if (!cuenta || !hayAvisosDelMovil() || losApagoAqui(cuenta)) return;
-    let cancelado = false;
-    estadoDelPermiso().then((p) => {
-      if (!cancelado && p === 'concedido' && !losApagoAqui(cuenta))
-        activaLosAvisos(cuenta).catch(() => {});
-    });
-    return () => {
-      cancelado = true;
-    };
+    if (!cuenta || !hayAvisosDelMovil()) return;
+    reenviaElTokenAlAbrir(cuenta).catch(() => {});
   }, [cuenta]);
 };
 
@@ -161,4 +219,10 @@ export const useToquesEnLosAvisos = () => {
       }),
     [navigate],
   );
+};
+
+/** Solo para las pruebas: esto vive en el módulo. */
+export const reiniciaLosRegistrosDeAvisos = () => {
+  registros.clear();
+  avisa();
 };

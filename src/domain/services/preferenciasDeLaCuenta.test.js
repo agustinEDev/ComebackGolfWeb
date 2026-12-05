@@ -3,6 +3,7 @@ import {
   normalizaIdioma,
   decideElIdioma,
   zonaQueGuardar,
+  zonaQueSePuedeMandar,
 } from './preferenciasDeLaCuenta';
 
 describe('normalizaIdioma', () => {
@@ -99,4 +100,14 @@ describe('zonaQueGuardar (caso 3 de la tabla)', () => {
       ).toBeNull();
     },
   );
+});
+
+describe('zonaQueSePuedeMandar', () => {
+  it('un texto de 1 a 64, tal cual', () => {
+    expect(zonaQueSePuedeMandar('Europe/Madrid')).toBe('Europe/Madrid');
+    expect(zonaQueSePuedeMandar('x'.repeat(64))).toBe('x'.repeat(64));
+  });
+  it.each([[''], ['x'.repeat(65)], [null], [3]])('%s no', (zona) => {
+    expect(zonaQueSePuedeMandar(zona)).toBeNull();
+  });
 });

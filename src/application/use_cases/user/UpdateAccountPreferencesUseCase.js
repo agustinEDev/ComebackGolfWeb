@@ -1,6 +1,6 @@
 import {
-  MAXIMO_DE_LA_ZONA,
   normalizaIdioma,
+  zonaQueSePuedeMandar,
 } from '../../../domain/services/preferenciasDeLaCuenta';
 
 /**
@@ -25,12 +25,7 @@ class UpdateAccountPreferencesUseCase {
    */
   async execute({ language, timeZone } = {}) {
     const idioma = normalizaIdioma(language);
-    const zona =
-      typeof timeZone === 'string' &&
-      timeZone !== '' &&
-      timeZone.length <= MAXIMO_DE_LA_ZONA
-        ? timeZone
-        : null;
+    const zona = zonaQueSePuedeMandar(timeZone);
     if (!idioma && !zona) return null;
     return this.userRepository.updatePreferences({
       ...(idioma ? { language: idioma } : {}),

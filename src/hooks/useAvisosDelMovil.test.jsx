@@ -9,14 +9,19 @@ vi.mock('../composition', () => ({
   deletePushTokenUseCase: { execute: (...a) => quitar(...a) },
 }));
 
-// La cuenta de la sesión: el «apagados» es suyo en cada móvil
+// La cuenta de la sesión: lo elegido es suyo en cada móvil
 let sesion = { user: { id: 'u-1' } };
 vi.mock('./useAuth', () => ({ useAuth: () => sesion }));
 
-const { useAvisosDelMovil, useTokenAlAbrir, useToquesEnLosAvisos } =
-  await import('./useAvisosDelMovil');
+const {
+  useAvisosDelMovil,
+  useTokenAlAbrir,
+  useToquesEnLosAvisos,
+  reiniciaLosRegistrosDeAvisos,
+} = await import('./useAvisosDelMovil');
 
 const UA_DE_LA_APP = 'Mozilla/5.0 (iPhone) AppleWebKit ComebackGolfApp/1.1';
+const CLAVE = (cuenta) => `comebackgolf-avisos:${cuenta}`;
 
 const almacen = () => {
   const datos = new Map();
@@ -54,13 +59,22 @@ const conLaApp = (permiso = 'sin_preguntar') => {
 
 const espera = () => act(async () => {});
 
-describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
+const preparaCadaPrueba = () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', almacen());
     registrar.mockReset().mockResolvedValue(undefined);
     quitar.mockReset().mockResolvedValue(undefined);
+    reiniciaLosRegistrosDeAvisos();
+    sesion = { user: { id: 'u-1' } };
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    sesion = { user: { id: 'u-1' } };
+    vi.unstubAllGlobals();
+  });
+};
+
+describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
+  preparaCadaPrueba();
 
   it('fuera de la app: no disponible y no pregunta nada', async () => {
     const { result } = renderHook(() => useAvisosDelMovil());
@@ -70,11 +84,11 @@ describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
     expect(result.current.activados).toBe(false);
   });
 
-  it('activar concedido: guarda el token con su plataforma y entorno', async () => {
+  it('activar: guarda el token y apunta «activados» para esta cuenta', async () => {
     conLaApp();
     const { result } = renderHook(() => useAvisosDelMovil());
     await espera();
-    expect(result.current.permiso).toBe('sin_preguntar');
+    expect(result.current.eleccion).toBeNull();
     let r;
     await act(async () => {
       r = await result.current.activa();
@@ -86,9 +100,10 @@ describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
       apnsEnvironment: 'production',
     });
     expect(result.current.activados).toBe(true);
+    expect(globalThis.localStorage.getItem(CLAVE('u-1'))).toBe('activados');
   });
 
-  it('activar denegado: no guarda nada y lo dice', async () => {
+  it('activar denegado: no guarda ni apunta nada', async () => {
     conLaApp();
     plugin.pide.mockResolvedValueOnce({
       permiso: 'denegado',
@@ -103,10 +118,11 @@ describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
     expect(r).toBe('denegado');
     expect(registrar).not.toHaveBeenCalled();
     expect(result.current.permiso).toBe('denegado');
+    expect(globalThis.localStorage.getItem(CLAVE('u-1'))).toBeNull();
   });
 
-  it('si la API falla al guardar, es un fallo y no se dan por activados', async () => {
-    conLaApp();
+  it('hallazgo 4: si la API falla al guardar, el interruptor no sale encendido', async () => {
+    conLaApp('concedido');
     registrar.mockRejectedValueOnce(new Error('404'));
     const { result } = renderHook(() => useAvisosDelMovil());
     await espera();
@@ -116,28 +132,54 @@ describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
     });
     expect(r).toBe('fallo');
     expect(result.current.activados).toBe(false);
+    expect(globalThis.localStorage.getItem(CLAVE('u-1'))).toBeNull();
   });
 
-  it('apagar quita el token y lo recuerda en el móvil', async () => {
+  it('hallazgo 4: «activados» guardado de otra carga no basta; hace falta el token guardado bien en esta', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    const { result } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    expect(result.current.activados).toBe(false);
+  });
+
+  it('A: con el permiso ya concedido (por otra cuenta), esta lo ve apagado y lo activa sin la pregunta del sistema', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-9'), 'activados');
+    const { result } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    expect(result.current.activados).toBe(false);
+    expect(result.current.eleccion).toBeNull();
+    await act(async () => {
+      await result.current.activa();
+    });
+    expect(plugin.pide).toHaveBeenCalledTimes(1);
+    expect(result.current.activados).toBe(true);
+  });
+
+  it('apagar quita el token y lo apunta para esta cuenta', async () => {
     conLaApp('concedido');
     const { result } = renderHook(() => useAvisosDelMovil());
     await espera();
-    expect(result.current.activados).toBe(true);
+    await act(async () => {
+      await result.current.activa();
+    });
     await act(async () => {
       await result.current.desactiva();
     });
     expect(quitar).toHaveBeenCalled();
     expect(result.current.activados).toBe(false);
-    expect(
-      globalThis.localStorage.getItem('comebackgolf-avisos-apagados:u-1'),
-    ).toBe('1');
+    expect(globalThis.localStorage.getItem(CLAVE('u-1'))).toBe('apagados');
   });
 
   it('si quitarlo falla, sigue encendido', async () => {
     conLaApp('concedido');
-    quitar.mockRejectedValueOnce(new Error('red'));
     const { result } = renderHook(() => useAvisosDelMovil());
     await espera();
+    await act(async () => {
+      await result.current.activa();
+    });
+    quitar.mockRejectedValueOnce(new Error('red'));
     let r;
     await act(async () => {
       r = await result.current.desactiva();
@@ -145,96 +187,139 @@ describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
     expect(r).toBe(false);
     expect(result.current.activados).toBe(true);
   });
-});
 
-describe('el interruptor es de cada cuenta en cada móvil (5 dic 2026)', () => {
-  beforeEach(() => {
-    vi.stubGlobal('localStorage', almacen());
-    quitar.mockReset().mockResolvedValue(undefined);
-    sesion = { user: { id: 'u-1' } };
-  });
-  afterEach(() => {
-    sesion = { user: { id: 'u-1' } };
-    vi.unstubAllGlobals();
-  });
-
-  it('apagado por una cuenta, la otra lo ve encendido; y al volver la primera, apagado', async () => {
+  it('cada cuenta en el mismo móvil ve lo suyo, también con el hook montado', async () => {
     conLaApp('concedido');
     const { result, rerender } = renderHook(() => useAvisosDelMovil());
     await espera();
     await act(async () => {
-      await result.current.desactiva();
+      await result.current.activa();
     });
-    expect(result.current.activados).toBe(false);
-    // Entra otra cuenta en el mismo móvil, con el hook montado
+    expect(result.current.activados).toBe(true);
     sesion = { user: { id: 'u-2' } };
     rerender();
-    expect(result.current.activados).toBe(true);
-    // Vuelve la primera: lo suyo sigue (cerrar sesión no lo borra)
+    expect(result.current.activados).toBe(false);
+    expect(result.current.eleccion).toBeNull();
     sesion = { user: { id: 'u-1' } };
     rerender();
-    expect(result.current.activados).toBe(false);
+    expect(result.current.activados).toBe(true);
   });
 });
 
-describe('useTokenAlAbrir', () => {
+describe('useTokenAlAbrir (A y hallazgo 2)', () => {
+  preparaCadaPrueba();
   const Prueba = () => {
     useTokenAlAbrir();
     return null;
   };
-  beforeEach(() => {
-    vi.stubGlobal('localStorage', almacen());
-    registrar.mockReset().mockResolvedValue(undefined);
-  });
-  afterEach(() => vi.unstubAllGlobals());
 
-  it('con el permiso concedido vuelve a mandar el token, sin preguntar', async () => {
+  it('la cuenta que los activó en este móvil: se vuelve a mandar, sin preguntar', async () => {
     conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
     render(<Prueba />);
     await espera();
     expect(registrar).toHaveBeenCalledTimes(1);
   });
 
-  it('sin preguntar todavía, no pide nada (eso es la tarjeta)', async () => {
-    conLaApp('sin_preguntar');
+  it('A: una cuenta que nunca los activó aquí no lo manda, aunque el permiso esté concedido', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-9'), 'activados');
     render(<Prueba />);
     await espera();
+    expect(registrar).not.toHaveBeenCalled();
     expect(plugin.pide).not.toHaveBeenCalled();
-    expect(registrar).not.toHaveBeenCalled();
+    // Ni se pregunta al plugin: esta cuenta no ha elegido nada aquí
+    expect(plugin.estado).not.toHaveBeenCalled();
   });
 
-  it('apagados por esta cuenta en este móvil, no se manda', async () => {
+  it('apagados por esta cuenta, no se manda', async () => {
     conLaApp('concedido');
-    globalThis.localStorage.setItem('comebackgolf-avisos-apagados:u-1', '1');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'apagados');
     render(<Prueba />);
     await espera();
     expect(registrar).not.toHaveBeenCalled();
   });
 
-  it('los apagó OTRA cuenta en este móvil: a esta sí se le manda', async () => {
-    conLaApp('concedido');
-    globalThis.localStorage.setItem('comebackgolf-avisos-apagados:u-9', '1');
+  it('con el permiso ya no concedido, no se manda', async () => {
+    conLaApp('denegado');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
     render(<Prueba />);
     await espera();
-    expect(registrar).toHaveBeenCalledTimes(1);
+    expect(registrar).not.toHaveBeenCalled();
   });
 
-  it('sin cuenta no se manda (no se sabe lo que eligió)', async () => {
+  it('sin cuenta, nada', async () => {
     conLaApp('concedido');
     sesion = { user: null };
-    try {
-      render(<Prueba />);
-      await espera();
-      expect(registrar).not.toHaveBeenCalled();
-    } finally {
-      sesion = { user: { id: 'u-1' } };
-    }
-  });
-
-  it('fuera de la app no hace nada', async () => {
     render(<Prueba />);
     await espera();
     expect(registrar).not.toHaveBeenCalled();
+  });
+
+  it('fuera de la app, nada', async () => {
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    render(<Prueba />);
+    await espera();
+    expect(registrar).not.toHaveBeenCalled();
+  });
+
+  it('hallazgo 2: los apaga mientras se guarda el token al abrir: se quita el que acaba de guardarse, y sigue apagado', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    let suelta;
+    registrar.mockReturnValueOnce(new Promise((r) => (suelta = r)));
+    render(<Prueba />);
+    await espera();
+    expect(registrar).toHaveBeenCalledTimes(1);
+    // Apaga en el perfil mientras tanto
+    const { result } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    await act(async () => {
+      await result.current.desactiva();
+    });
+    expect(quitar).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      suelta();
+    });
+    expect(quitar).toHaveBeenCalledTimes(2);
+    expect(globalThis.localStorage.getItem(CLAVE('u-1'))).toBe('apagados');
+    expect(result.current.activados).toBe(false);
+  });
+
+  it('hallazgo 2: apagados justo antes del PUT (tras mirar el permiso), no se manda', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    let sueltaEstado;
+    plugin.estado.mockReturnValueOnce(new Promise((r) => (sueltaEstado = r)));
+    render(<Prueba />);
+    await espera();
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'apagados');
+    await act(async () => {
+      sueltaEstado({ permiso: 'concedido' });
+    });
+    expect(registrar).not.toHaveBeenCalled();
+  });
+
+  it('hallazgo 2: si el PUT al abrir falla, no cambia lo elegido y el interruptor no sale encendido', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    registrar.mockRejectedValueOnce(new Error('red'));
+    render(<Prueba />);
+    await espera();
+    const { result } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    expect(globalThis.localStorage.getItem(CLAVE('u-1'))).toBe('activados');
+    expect(result.current.activados).toBe(false);
+  });
+
+  it('hallazgo 4: tras guardarlo bien al abrir, el interruptor sale encendido', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    render(<Prueba />);
+    await espera();
+    const { result } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    expect(result.current.activados).toBe(true);
   });
 });
 

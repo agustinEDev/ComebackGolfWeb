@@ -193,4 +193,50 @@ describe('usePreferenciasDeLaCuenta (casos 1, 2 y 3)', () => {
     );
     expect(guardar).not.toHaveBeenCalled();
   });
+
+  // Hallazgo 7 de la revisión (5 dic 2026). Decisión de Agustín: al entrar
+  // manda el idioma de la cuenta
+  it('cambiar el idioma con la sesión sin confirmar no se guarda; al confirmarse, manda el de la cuenta', async () => {
+    sesion = { sinConfirmar: true, user: { id: 'u-1' } };
+    const { rerender } = render(<Prueba />);
+    await espera();
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    expect(guardar).not.toHaveBeenCalled();
+    conUsuario({ language: 'es', time_zone: ZONA });
+    rerender(<Prueba />);
+    await espera();
+    expect(i18n.resolvedLanguage).toBe('es');
+    expect(guardar).not.toHaveBeenCalled();
+  });
+
+  it('cambiado sin confirmar y la cuenta sin idioma: al confirmarse se guarda el que se ve', async () => {
+    sesion = { sinConfirmar: true, user: { id: 'u-1' } };
+    const { rerender } = render(<Prueba />);
+    await espera();
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    conUsuario({ language: null, time_zone: ZONA });
+    rerender(<Prueba />);
+    await espera();
+    expect(guardar).toHaveBeenCalledTimes(1);
+    expect(guardar).toHaveBeenCalledWith({ language: 'en' });
+  });
+
+  it('un cambio que falla y otro al mismo idioma: el segundo se vuelve a mandar', async () => {
+    conUsuario({ language: 'es', time_zone: ZONA });
+    render(<Prueba />);
+    await espera();
+    guardar.mockRejectedValueOnce(new Error('red'));
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    expect(guardar).toHaveBeenCalledTimes(2);
+    expect(guardar).toHaveBeenLastCalledWith({ language: 'en' });
+  });
 });

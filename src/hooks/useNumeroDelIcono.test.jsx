@@ -12,7 +12,8 @@ const {
   refrescaElNumeroDelIcono,
   reiniciaElNumeroDelIcono,
 } = await import('./useNumeroDelIcono');
-const { olvidaLasNovedades } = await import('../services/novedadesDeActividad');
+const { olvidaLasNovedades, ponLasNovedadesACero } =
+  await import('../services/novedadesDeActividad');
 
 const UA_DE_LA_APP = 'Mozilla/5.0 (iPhone) AppleWebKit ComebackGolfApp/1.1';
 let plugin;
@@ -125,5 +126,36 @@ describe('el número del icono (casos 8 y 9)', () => {
     numero.mockRejectedValueOnce(new Error('red'));
     await refrescaElNumeroDelIcono();
     expect(plugin.ponNumero).not.toHaveBeenCalled();
+  });
+
+  it('hallazgo 1: Actividad se da por vista con una petición en vuelo: al acabar sale otra y gana el número nuevo', async () => {
+    conLaApp();
+    let sueltaLaVieja;
+    numero
+      .mockReturnValueOnce(new Promise((r) => (sueltaLaVieja = r)))
+      .mockResolvedValueOnce(2);
+    const vieja = refrescaElNumeroDelIcono();
+    ponLasNovedadesACero();
+    const nueva = refrescaElNumeroDelIcono();
+    // No se junta con la de antes: es de otra generación
+    expect(nueva).not.toBe(vieja);
+    // Y sale DESPUÉS de la vieja, no a la vez
+    await Promise.resolve();
+    expect(numero).toHaveBeenCalledTimes(1);
+    sueltaLaVieja(7);
+    await vieja;
+    await nueva;
+    expect(numero).toHaveBeenCalledTimes(2);
+    expect(plugin.ponNumero).not.toHaveBeenCalledWith({ numero: 7 });
+    expect(plugin.ponNumero).toHaveBeenLastCalledWith({ numero: 2 });
+  });
+
+  it('hallazgo 1: dentro de la misma generación se sigue juntando en una', async () => {
+    conLaApp();
+    const a = refrescaElNumeroDelIcono();
+    const b = refrescaElNumeroDelIcono();
+    expect(a).toBe(b);
+    await a;
+    expect(numero).toHaveBeenCalledTimes(1);
   });
 });

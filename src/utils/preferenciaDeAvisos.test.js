@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   aplazaLaTarjeta,
   laTarjetaEstaAplazada,
-  apuntaQueLosApago,
-  losApagoAqui,
+  apuntaLaEleccion,
+  eleccionDeAvisos,
   DIAS_DE_AHORA_NO,
 } from './preferenciaDeAvisos';
 
@@ -19,7 +19,7 @@ const almacen = () => {
   };
 };
 
-describe('«Ahora no» de la tarjeta de los avisos (caso 5)', () => {
+describe('«Ahora no» de la tarjeta de los avisos (caso 5), por cuenta', () => {
   beforeEach(() => vi.stubGlobal('localStorage', almacen()));
   afterEach(() => vi.unstubAllGlobals());
 
@@ -27,84 +27,64 @@ describe('«Ahora no» de la tarjeta de los avisos (caso 5)', () => {
     expect(DIAS_DE_AHORA_NO).toBe(30);
   });
 
-  it('sin pulsarlo no está aplazada', () => {
-    expect(laTarjetaEstaAplazada(AHORA)).toBe(false);
-  });
-
-  it('aplazada justo hasta los 30 días, ni uno más', () => {
-    aplazaLaTarjeta(AHORA);
-    expect(laTarjetaEstaAplazada(AHORA)).toBe(true);
-    expect(laTarjetaEstaAplazada(AHORA + 30 * DIA - 1)).toBe(true);
-    expect(laTarjetaEstaAplazada(AHORA + 30 * DIA)).toBe(false);
-    expect(laTarjetaEstaAplazada(AHORA + 31 * DIA)).toBe(false);
-  });
-
-  it('una fecha guardada en el futuro (reloj cambiado) no la esconde para siempre', () => {
-    aplazaLaTarjeta(AHORA + 400 * DIA);
-    expect(laTarjetaEstaAplazada(AHORA)).toBe(false);
-  });
-
-  it('lo guardado que no es una fecha no aplaza nada', () => {
-    globalThis.localStorage.setItem('comebackgolf-avisos-ahora-no', 'hola');
-    expect(laTarjetaEstaAplazada(AHORA)).toBe(false);
-  });
-
-  it('sin almacenamiento (ventana privada) no revienta: se enseña', () => {
-    vi.stubGlobal('localStorage', {
-      getItem: () => {
-        throw new Error('bloqueado');
-      },
-      setItem: () => {
-        throw new Error('bloqueado');
-      },
-      removeItem: () => {
-        throw new Error('bloqueado');
-      },
-    });
-    expect(() => aplazaLaTarjeta(AHORA)).not.toThrow();
-    expect(laTarjetaEstaAplazada(AHORA)).toBe(false);
-    expect(() => apuntaQueLosApago(true, 'u-1')).not.toThrow();
-    expect(losApagoAqui('u-1')).toBe(false);
+  it('aplazada justo hasta los 30 días, para esa cuenta', () => {
+    expect(laTarjetaEstaAplazada('u-1', AHORA)).toBe(false);
+    aplazaLaTarjeta('u-1', AHORA);
+    expect(laTarjetaEstaAplazada('u-1', AHORA + 30 * DIA - 1)).toBe(true);
+    expect(laTarjetaEstaAplazada('u-1', AHORA + 30 * DIA)).toBe(false);
+    expect(laTarjetaEstaAplazada('u-2', AHORA)).toBe(false);
+    expect(
+      globalThis.localStorage.getItem('comebackgolf-avisos-ahora-no:u-1'),
+    ).toBe(String(AHORA));
   });
 });
 
-describe('los avisos apagados: por cuenta y por móvil (caso 7)', () => {
+describe('la elección de cada cuenta en este móvil (A, 5 dic 2026)', () => {
   beforeEach(() => vi.stubGlobal('localStorage', almacen()));
   afterEach(() => vi.unstubAllGlobals());
 
-  it('se apunta y se quita, para esa cuenta', () => {
-    expect(losApagoAqui('u-1')).toBe(false);
-    apuntaQueLosApago(true, 'u-1');
-    expect(losApagoAqui('u-1')).toBe(true);
-    apuntaQueLosApago(false, 'u-1');
-    expect(losApagoAqui('u-1')).toBe(false);
+  it('sin elección, null', () => {
+    expect(eleccionDeAvisos('u-1')).toBeNull();
   });
 
-  it('otra cuenta en el mismo móvil tiene lo suyo', () => {
-    apuntaQueLosApago(true, 'u-1');
-    expect(losApagoAqui('u-2')).toBe(false);
-    apuntaQueLosApago(true, 'u-2');
-    apuntaQueLosApago(false, 'u-1');
-    expect(losApagoAqui('u-2')).toBe(true);
-    expect(losApagoAqui('u-1')).toBe(false);
+  it('activados o apagados, con la cuenta en la clave', () => {
+    apuntaLaEleccion('u-1', 'activados');
+    expect(eleccionDeAvisos('u-1')).toBe('activados');
+    expect(globalThis.localStorage.getItem('comebackgolf-avisos:u-1')).toBe(
+      'activados',
+    );
+    apuntaLaEleccion('u-1', 'apagados');
+    expect(eleccionDeAvisos('u-1')).toBe('apagados');
   });
 
-  it('la clave lleva la cuenta', () => {
-    apuntaQueLosApago(true, 'u-1');
-    expect(
-      globalThis.localStorage.getItem('comebackgolf-avisos-apagados:u-1'),
-    ).toBe('1');
-    expect(
-      globalThis.localStorage.getItem('comebackgolf-avisos-apagados'),
-    ).toBeNull();
+  it('otra cuenta del mismo móvil tiene lo suyo', () => {
+    apuntaLaEleccion('u-1', 'apagados');
+    expect(eleccionDeAvisos('u-2')).toBeNull();
   });
 
-  it('sin cuenta no se apunta ni se lee nada', () => {
-    apuntaQueLosApago(true, null);
-    apuntaQueLosApago(true, undefined);
-    apuntaQueLosApago(true, '');
-    expect(losApagoAqui(null)).toBe(false);
-    expect(losApagoAqui('')).toBe(false);
+  it('sin cuenta, o con un valor que no es una elección, no se guarda', () => {
+    apuntaLaEleccion(null, 'activados');
+    apuntaLaEleccion('', 'activados');
+    apuntaLaEleccion('u-1', 'quizas');
     expect(globalThis.localStorage.setItem).not.toHaveBeenCalled();
+    expect(eleccionDeAvisos(null)).toBeNull();
+  });
+
+  it('lo guardado que no es una elección se lee como ninguna', () => {
+    globalThis.localStorage.setItem('comebackgolf-avisos:u-1', 'x');
+    expect(eleccionDeAvisos('u-1')).toBeNull();
+  });
+
+  it('sin almacenamiento no revienta', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('x');
+      },
+      setItem: () => {
+        throw new Error('x');
+      },
+    });
+    expect(() => apuntaLaEleccion('u-1', 'activados')).not.toThrow();
+    expect(eleccionDeAvisos('u-1')).toBeNull();
   });
 });

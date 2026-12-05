@@ -3,9 +3,11 @@
  * quitar el token del dispositivo de la sesión, y el número del icono.
  */
 
-const PLATAFORMAS = new Set(['IOS', 'ANDROID']);
-const ENTORNOS = new Set(['production', 'sandbox']);
-const MAXIMO_DEL_TOKEN = 1024;
+import {
+  entornoQueVale,
+  esPlataformaDeAvisos,
+  esTokenDeAvisos,
+} from '../../../domain/services/tokenDeAvisos';
 
 /** @typedef {import('../../../domain/repositories/IUserRepository').default} IUserRepository */
 
@@ -25,18 +27,11 @@ export class RegisterPushTokenUseCase {
    * @returns {Promise<void>}
    */
   async execute({ platform, token, apnsEnvironment = null } = {}) {
-    if (!PLATAFORMAS.has(platform)) throw new Error('Invalid push platform');
-    if (
-      typeof token !== 'string' ||
-      token.length === 0 ||
-      token.length > MAXIMO_DEL_TOKEN
-    )
-      throw new Error('Invalid push token');
+    if (!esPlataformaDeAvisos(platform))
+      throw new Error('Invalid push platform');
+    if (!esTokenDeAvisos(token)) throw new Error('Invalid push token');
     // El entorno de APNs solo es de iOS; uno desconocido no se manda
-    const entorno =
-      platform === 'IOS' && ENTORNOS.has(apnsEnvironment)
-        ? apnsEnvironment
-        : null;
+    const entorno = entornoQueVale(platform, apnsEnvironment);
     await this.userRepository.registerPushToken({
       platform: /** @type {'IOS'|'ANDROID'} */ (platform),
       token,
