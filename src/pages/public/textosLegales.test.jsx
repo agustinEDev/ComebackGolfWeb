@@ -270,7 +270,7 @@ describe('Política de Privacidad', () => {
       es,
       '5 de diciembre de 2026',
       '2 de diciembre de 2026',
-      '3 de diciembre de 2026',
+      '5 de diciembre de 2026',
       '1 de diciembre de 2026',
     ],
     [
@@ -278,7 +278,7 @@ describe('Política de Privacidad', () => {
       en,
       '5 December 2026',
       '2 December 2026',
-      '3 December 2026',
+      '5 December 2026',
       '1 December 2026',
     ],
   ])(
@@ -1117,11 +1117,32 @@ describe('revisión de la release', () => {
   );
 
   it.each([
-    ['es', es, 'Última actualización: 3 de diciembre de 2026'],
-    ['en', en, 'Last updated: 3 December 2026'],
+    ['es', es, 'Última actualización: 5 de diciembre de 2026'],
+    ['en', en, 'Last updated: 5 December 2026'],
   ])('Cookies (%s): fecha de la última actualización', (_i, textos, fecha) => {
     expect(textos.cookies.lastUpdated).toBe(fecha);
   });
+
+  // ADR-018 (5 dic 2026): lo que la app guarda de los avisos del móvil, con
+  // los plazos del código: «Ahora no» 30 días, y el apagado de cada cuenta
+  // hasta que se cambie, sin borrarse al cerrar sesión
+  it.each([
+    [
+      'es',
+      es,
+      /Avisos del móvil[^\n]*«Ahora no»[^\n]*30 días[^\n]*para cada cuenta hasta que lo cambies[^\n]*No se borran al cerrar sesión/,
+    ],
+    [
+      'en',
+      en,
+      /Phone notifications[^\n]*«Not now»[^\n]*30 days[^\n]*for each account until you change it[^\n]*not deleted when you sign out/,
+    ],
+  ])(
+    'Cookies (%s): las claves de los avisos del móvil',
+    (_i, textos, patron) => {
+      expect(textos.cookies.section1.content).toMatch(patron);
+    },
+  );
 
   // FS-03 (16 nov 2026): lo guardado sin cobertura caduca, y las dos políticas
   // dicen cuándo, con los mismos plazos que el código (48 h y 7 días)
