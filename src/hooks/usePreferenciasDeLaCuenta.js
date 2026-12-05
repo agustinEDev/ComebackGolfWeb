@@ -34,6 +34,45 @@ const guarda = (preferencias) =>
   updateAccountPreferencesUseCase.execute(preferencias);
 
 /**
+ * Lleva a la cuenta lo que falta (CodeRabbit #10): el idioma deseado si no es
+ * el que tiene, y la zona pendiente. Una petición a la vez, en orden: una
+ * vieja que falla no deshace una nueva que fue bien, y al acabar se mira si
+ * entretanto se eligió otro. Lo que falla no se reintenta solo (la zona,
+ * nunca); el siguiente cambio de idioma lo vuelve a mandar.
+ * @param {string} cuenta
+ */
+const sincroniza = (cuenta) => {
+  const conocidas = preferenciasConocidas();
+  if (conocidas?.cuenta !== cuenta || conocidas.enVuelo) return;
+  const idioma =
+    conocidas.deseado && conocidas.deseado !== conocidas.idioma
+      ? conocidas.deseado
+      : null;
+  const zona = conocidas.zonaPorMandar ?? null;
+  if (!idioma && !zona) return;
+  corrigePreferencias(cuenta, { enVuelo: true, zonaPorMandar: null });
+  guarda({
+    ...(idioma ? { language: idioma } : {}),
+    ...(zona ? { timeZone: zona } : {}),
+  }).then(
+    () => {
+      // Lo mandado es lo que la cuenta tiene ahora (la API lo devuelve igual)
+      corrigePreferencias(cuenta, {
+        enVuelo: false,
+        ...(idioma ? { idioma } : {}),
+      });
+      // Si entretanto se eligió otro, va ahora, en orden
+      sincroniza(cuenta);
+    },
+    () => {
+      corrigePreferencias(cuenta, { enVuelo: false });
+      // Si entretanto se eligió otro idioma, ese sí se manda
+      if (preferenciasConocidas()?.deseado !== idioma) sincroniza(cuenta);
+    },
+  );
+};
+
+/**
  * El idioma y la zona de la cuenta (API ADR-064, web ADR-018), con la sesión
  * ya confirmada por el servidor. Lo monta `CuentaEnSegundoPlano`, que monta
  * `MontajeDeLaCuenta` mientras hay sesión, también en las páginas públicas:
@@ -70,26 +109,19 @@ export const usePreferenciasDeLaCuenta = () => {
       zonaDeLaCuenta,
       zonaDelDispositivo: zonaDelDispositivo(),
     });
-    // Lo que la cuenta tendrá: se apunta antes de mandarlo, así el cambio de
-    // idioma de la regla no se guarda de vuelta y nada se manda dos veces
+    // `idioma` es lo que la cuenta tiene guardado (lo confirmado); `deseado`,
+    // lo que se quiere que tenga. La zona se manda una sola vez por carga
     conocePreferencias({
       cuenta,
-      idioma:
-        idioma.guardaEnLaCuenta ??
-        idioma.ponEnLaInterfaz ??
-        normalizaIdioma(idiomaDeLaCuenta),
+      idioma: normalizaIdioma(idiomaDeLaCuenta),
+      deseado: idioma.guardaEnLaCuenta,
       zona: zona ?? zonaDeLaCuenta ?? null,
+      zonaPorMandar: zona,
+      enVuelo: false,
     });
 
     if (idioma.ponEnLaInterfaz) i18n.changeLanguage(idioma.ponEnLaInterfaz);
-    if (idioma.guardaEnLaCuenta || zona) {
-      guarda({
-        ...(idioma.guardaEnLaCuenta
-          ? { language: idioma.guardaEnLaCuenta }
-          : {}),
-        ...(zona ? { timeZone: zona } : {}),
-      }).catch(() => {});
-    }
+    sincroniza(cuenta);
   }, [listo, cuenta, idiomaDeLaCuenta, zonaDeLaCuenta, i18n]);
 
   useEffect(() => {
@@ -97,25 +129,15 @@ export const usePreferenciasDeLaCuenta = () => {
     // Se guarda el idioma en que se queda tras 1 s sin cambios: ir y volver
     // con el selector no son varias peticiones (B3, revisión de seguridad)
     let espera = null;
-    const guardaElIdioma = (idioma) => {
-      const conocidas = preferenciasConocidas();
-      if (conocidas?.cuenta !== cuenta) return;
-      const antes = conocidas.idioma;
-      if (idioma === antes) return;
-      corrigePreferencias(cuenta, { idioma });
-      guarda({ language: idioma }).catch(() => {
-        // No quedó guardado: el siguiente cambio a este idioma lo vuelve a probar
-        if (preferenciasConocidas()?.idioma === idioma)
-          corrigePreferencias(cuenta, { idioma: antes });
-      });
-    };
     const alCambiarElIdioma = (lng) => {
       const idioma = normalizaIdioma(lng);
       if (!idioma) return;
       if (espera !== null) clearTimeout(espera);
       espera = setTimeout(() => {
         espera = null;
-        guardaElIdioma(idioma);
+        if (preferenciasConocidas()?.cuenta !== cuenta) return;
+        corrigePreferencias(cuenta, { deseado: idioma });
+        sincroniza(cuenta);
       }, ESPERA_DEL_IDIOMA_MS);
     };
     i18n.on('languageChanged', alCambiarElIdioma);

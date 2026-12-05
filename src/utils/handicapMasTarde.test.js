@@ -4,6 +4,7 @@ import {
   aplazaLaFilaDelHandicap,
   laFilaDelHandicapEstaAplazada,
   olvidaElMasTardeDelHandicap,
+  masTardeVigente,
 } from './handicapMasTarde';
 import { huellaDeLaCuenta } from './aplazamientoPorCuenta';
 
@@ -40,5 +41,12 @@ describe('«Más tarde» en la fila del hándicap (B)', () => {
     aplazaLaFilaDelHandicap('u-1', AHORA);
     olvidaElMasTardeDelHandicap('u-1');
     expect(laFilaDelHandicapEstaAplazada('u-1', AHORA)).toBe(false);
+  });
+
+  it('#12: lo pulsado vale 7 días, ni uno más (y nada en el futuro)', () => {
+    expect(masTardeVigente(AHORA, AHORA + 7 * DIA - 1)).toBe(true);
+    expect(masTardeVigente(AHORA, AHORA + 7 * DIA)).toBe(false);
+    expect(masTardeVigente(AHORA + DIA, AHORA)).toBe(false);
+    expect(masTardeVigente(null, AHORA)).toBe(false);
   });
 });

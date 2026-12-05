@@ -508,6 +508,46 @@ describe('Dashboard · refresco del hándicap al entrar (FE #677)', () => {
       expect(await pendiente()).toBe('true');
     });
 
+    it('#12: vuelve a los 7 días sin volver a montar el panel', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-05T10:00:00Z'));
+      sesion.user.handicap = null;
+      const { rerender } = render(<Dashboard />);
+      fireEvent.click(await screen.findByText('mas tarde'));
+      expect(await pendiente()).toBe('false');
+      vi.setSystemTime(new Date(Date.parse('2026-12-05T10:00:00Z') + 7 * DIA));
+      rerender(<Dashboard />);
+      expect(await pendiente()).toBe('true');
+    });
+
+    it('#12: sin almacenamiento también vuelve a los 7 días', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-05T10:00:00Z'));
+      sesion.user.handicap = null;
+      const setItem = vi
+        .spyOn(localStorage, 'setItem')
+        .mockImplementation(() => {
+          throw new Error('lleno');
+        });
+      try {
+        const { rerender } = render(<Dashboard />);
+        fireEvent.click(await screen.findByText('mas tarde'));
+        expect(await pendiente()).toBe('false');
+        vi.setSystemTime(
+          new Date(Date.parse('2026-12-05T10:00:00Z') + 7 * DIA - 1),
+        );
+        rerender(<Dashboard />);
+        expect(await pendiente()).toBe('false');
+        vi.setSystemTime(
+          new Date(Date.parse('2026-12-05T10:00:00Z') + 7 * DIA),
+        );
+        rerender(<Dashboard />);
+        expect(await pendiente()).toBe('true');
+      } finally {
+        setItem.mockRestore();
+      }
+    });
+
     it('es de esa cuenta: otra en el mismo móvil la sigue viendo', async () => {
       sesion.user.handicap = null;
       const { unmount } = render(<Dashboard />);

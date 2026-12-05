@@ -41,6 +41,19 @@ vi.mock('./CuentaEnSegundoPlano', async () => {
   return { default: CuentaDePrueba };
 });
 vi.mock('../../utils/registraElFallo', () => ({ registraElFallo: vi.fn() }));
+// La descarga del trozo: las primeras `fallos.n` fallan (sin red), como
+// `lazyWithRetry` tras sus dos intentos
+const fallos = vi.hoisted(() => ({ n: 0, cargas: 0 }));
+vi.mock('../../utils/lazyWithRetry', () => ({
+  cargarConReintento: (carga) => {
+    fallos.cargas += 1;
+    if (fallos.n > 0) {
+      fallos.n -= 1;
+      return Promise.reject(new Error('sin red'));
+    }
+    return carga();
+  },
+}));
 
 const { default: MontajeDeLaCuenta } = await import('./MontajeDeLaCuenta');
 
@@ -62,6 +75,8 @@ const monta = (ruta = '/dashboard') =>
 
 describe('MontajeDeLaCuenta (revisión 1, 5 y 6)', () => {
   beforeEach(() => {
+    fallos.n = 0;
+    fallos.cargas = 0;
     montajes.n = 0;
     montajes.falla = false;
     consulta.mockClear();
@@ -161,6 +176,36 @@ describe('MontajeDeLaCuenta (revisión 1, 5 y 6)', () => {
     await act(async () => {
       globalThis.dispatchEvent(new globalThis.Event('online'));
     });
+    expect(montajes.n).toBe(1);
+  });
+
+  it('#5: la descarga falla sin red; al volver la red se descarga de nuevo y se monta', async () => {
+    const consola = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      fallos.n = 1;
+      sesion.pon({ user: { id: 'u-1' } });
+      monta();
+      await act(async () => {});
+      expect(screen.queryByTestId('en-segundo-plano')).toBeNull();
+      expect(screen.getByText('pantalla')).toBeInTheDocument();
+      await act(async () => {
+        globalThis.dispatchEvent(new globalThis.Event('online'));
+      });
+      expect(await screen.findByTestId('en-segundo-plano')).toBeInTheDocument();
+      expect(fallos.cargas).toBe(2);
+    } finally {
+      consola.mockRestore();
+    }
+  });
+
+  it('#5: lo que ya cargó no se vuelve a descargar al volver la red', async () => {
+    sesion.pon({ user: { id: 'u-1' } });
+    monta();
+    await screen.findByTestId('en-segundo-plano');
+    await act(async () => {
+      globalThis.dispatchEvent(new globalThis.Event('online'));
+    });
+    expect(fallos.cargas).toBe(1);
     expect(montajes.n).toBe(1);
   });
 });

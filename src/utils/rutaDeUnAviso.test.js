@@ -95,4 +95,12 @@ describe('rutaInternaDelAviso (caso 10 de la tabla)', () => {
   it('B2: un punto dentro de un segmento sí vale (no es «.» ni «..»)', () => {
     expect(rutaInternaDelAviso('/competitions/a.b')).toBe('/competitions/a.b');
   });
+
+  // CodeRabbit #13: tampoco a la página de entrar, escrita como sea
+  it.each([['/login'], ['/LOGIN'], ['/login?x=1'], ['/%6Cogin'], ['/%6cOGIN']])(
+    'ni a entrar: %s',
+    (ruta) => {
+      expect(rutaInternaDelAviso(ruta)).toBeNull();
+    },
+  );
 });

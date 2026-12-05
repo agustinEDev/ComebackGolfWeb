@@ -13,10 +13,11 @@ import { esRutaDesconocida } from './rutasDeLaAplicacion';
 /** Lo más largo que se acepta: las rutas de la API son mucho más cortas. */
 const MAXIMO = 512;
 
-// Las de entrar, volver de un proveedor o gastar un enlace del correo
+// Las de entrar (también /login), volver de un proveedor o gastar un enlace
+// del correo
 // Sin distinguir mayúsculas, como el router
 const NO_SE_LLEGA_POR_UN_AVISO =
-  /^\/(auth|reset-password|verify-email|confirm-email-change|delete-account|accept-terms)(\/|$)/i;
+  /^\/(auth|login|reset-password|verify-email|confirm-email-change|delete-account|accept-terms)(\/|$)/i;
 
 // Un origen que no puede ser ninguno de verdad: con él se ve si la ruta, leída
 // como dirección, se sale de la web

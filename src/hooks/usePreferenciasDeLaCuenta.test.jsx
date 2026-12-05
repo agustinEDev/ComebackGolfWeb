@@ -284,4 +284,71 @@ describe('usePreferenciasDeLaCuenta (casos 1, 2 y 3)', () => {
       zona: null,
     });
   });
+
+  // CodeRabbit #10: una petición a la vez, en orden, contra lo confirmado
+  it('#10: con un guardado en vuelo, el siguiente espera y sale después, con el último elegido', async () => {
+    conUsuario({ language: 'es', time_zone: ZONA });
+    render(<Prueba />);
+    await espera();
+    let sueltaEn;
+    guardar.mockReturnValueOnce(new Promise((r) => (sueltaEn = r)));
+    await cambia('en');
+    expect(guardar).toHaveBeenCalledTimes(1);
+    await cambia('es');
+    await cambia('en');
+    // Nada sale a la vez: espera a la anterior
+    expect(guardar).toHaveBeenCalledTimes(1);
+    await cambia('es');
+    await act(async () => {
+      sueltaEn({ language: 'en', timeZone: ZONA });
+    });
+    expect(guardar).toHaveBeenCalledTimes(2);
+    expect(guardar).toHaveBeenLastCalledWith({ language: 'es' });
+  });
+
+  it('#10: una vieja que falla no deshace la elección nueva', async () => {
+    conUsuario({ language: 'es', time_zone: ZONA });
+    render(<Prueba />);
+    await espera();
+    let fallaEn;
+    guardar.mockReturnValueOnce(
+      new Promise((_, rechaza) => (fallaEn = rechaza)),
+    );
+    await cambia('en');
+    await cambia('es');
+    await act(async () => {
+      fallaEn(new Error('red'));
+    });
+    // La cuenta sigue en «es», que es lo último elegido: nada más que mandar
+    expect(guardar).toHaveBeenCalledTimes(1);
+    // Y elegir «en» otra vez se vuelve a mandar
+    await cambia('en');
+    expect(guardar).toHaveBeenCalledTimes(2);
+    expect(guardar).toHaveBeenLastCalledWith({ language: 'en' });
+  });
+
+  it('#10: falla «en» y se elige «es» mientras: al fallar, sale «es» si la cuenta no lo tiene', async () => {
+    conUsuario({ language: null, time_zone: ZONA });
+    i18n.resolvedLanguage = 'en';
+    let falla;
+    guardar.mockReturnValueOnce(new Promise((_, rechaza) => (falla = rechaza)));
+    render(<Prueba />);
+    await espera();
+    // El primer guardado (el de entrar, «en») está en vuelo
+    expect(guardar).toHaveBeenCalledWith({ language: 'en' });
+    await cambia('es');
+    await act(async () => {
+      falla(new Error('red'));
+    });
+    expect(guardar).toHaveBeenCalledTimes(2);
+    expect(guardar).toHaveBeenLastCalledWith({ language: 'es' });
+  });
+
+  it('#10: la cuenta tiene «en» y se elige «es»: se guarda', async () => {
+    conUsuario({ language: 'en', time_zone: ZONA });
+    render(<Prueba />);
+    await espera();
+    await cambia('es');
+    expect(guardar).toHaveBeenCalledWith({ language: 'es' });
+  });
 });

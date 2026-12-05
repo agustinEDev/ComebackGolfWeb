@@ -73,6 +73,7 @@ import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import {
   aplazaLaFilaDelHandicap,
   laFilaDelHandicapEstaAplazada,
+  masTardeVigente,
 } from '../utils/handicapMasTarde';
 import { registraElFallo } from '../utils/registraElFallo';
 
@@ -95,6 +96,10 @@ const Dashboard = () => {
   const [mostrarAlias, setMostrarAlias] = useState(false);
   const { animateEntry } = useEntryMotion();
   const [competitions, setCompetitions] = useState([]);
+  // De qué cuenta confirmó la lista una carga buena: hasta entonces, una lista
+  // vacía en «Requiere tu atención» es «aún no ha llegado» (CodeRabbit #2)
+  const [competicionesConfirmadasPara, setCompeticionesConfirmadasPara] =
+    useState(null);
   const [isLoadingCompetitions, setIsLoadingCompetitions] = useState(true);
   // Si las competiciones fallaron, «no hay ninguna» no es verdad y los próximos
   // partidos no pueden calcularse con esa lista vacía (FE #615)
@@ -255,17 +260,20 @@ const Dashboard = () => {
     !sinConfirmar &&
     (user.handicap === null || user.handicap === undefined);
   // «Más tarde» (B, 5 dic 2026): la fila se esconde 7 días a esta cuenta en
-  // este móvil, también la del recordatorio del modal. Se lee al pintar: así
-  // vale para la cuenta que se ve, y vuelve sola pasado el plazo
-  const [aplazadaPara, setAplazadaPara] = useState(null);
+  // este móvil, también la del recordatorio del modal. Se mira el plazo al
+  // pintar: vuelve sola a los 7 días aunque el panel no se monte de nuevo, y
+  // sin almacenamiento lo recordado aquí tampoco dura más (CodeRabbit #12)
+  const [aplazadaEn, setAplazadaEn] = useState(null);
   const cuentaId = user?.id ?? null;
   const filaDelHandicapAplazada =
     Boolean(cuentaId) &&
-    (aplazadaPara === cuentaId || laFilaDelHandicapEstaAplazada(cuentaId));
+    ((aplazadaEn?.cuenta === cuentaId && masTardeVigente(aplazadaEn.desde)) ||
+      laFilaDelHandicapEstaAplazada(cuentaId));
   const handicapLater = useCallback(() => {
     if (!cuentaId) return;
-    aplazaLaFilaDelHandicap(cuentaId);
-    setAplazadaPara(cuentaId);
+    const desde = Date.now();
+    aplazaLaFilaDelHandicap(cuentaId, desde);
+    setAplazadaEn({ cuenta: cuentaId, desde });
   }, [cuentaId]);
 
   const handleHandicapSaved = useCallback(async () => {
@@ -329,6 +337,7 @@ const Dashboard = () => {
           const lista = Array.isArray(competitionsData) ? competitionsData : [];
           setCompetitions(lista);
           setCompetitionsError(null);
+          setCompeticionesConfirmadasPara(user.id);
           recuerdaElPanel(user.id, { competiciones: lista });
         }
       } catch (error) {
@@ -853,6 +862,9 @@ const Dashboard = () => {
             <PendingActionsCard
               user={user}
               competitions={competitions}
+              competitionsLoaded={
+                Boolean(user?.id) && competicionesConfirmadasPara === user.id
+              }
               handicapPending={
                 (handicapPending || cuentaSinHandicap) &&
                 !filaDelHandicapAplazada

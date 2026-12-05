@@ -22,3 +22,14 @@ export const laFilaDelHandicapEstaAplazada = (cuenta, ahora = Date.now()) =>
 /** Al eliminar la cuenta (B5). */
 export const olvidaElMasTardeDelHandicap = (cuenta) =>
   borraPorCuenta(PREFIJO, cuenta);
+
+/**
+ * Si un «Más tarde» pulsado en `desde` sigue valiendo ahora: lo recordado en
+ * esta carga (sin almacenamiento) tampoco dura más de 7 días (CodeRabbit #12).
+ * @param {number|null|undefined} desde
+ * @param {number} [ahora]
+ */
+export const masTardeVigente = (desde, ahora = Date.now()) =>
+  Number.isFinite(desde) &&
+  desde <= ahora &&
+  ahora - desde < DIAS_DE_MAS_TARDE_DEL_HANDICAP * 24 * 60 * 60 * 1000;

@@ -63,6 +63,9 @@ const PendingActionsCard = ({
   onHandicapAction,
   onHandicapLater = null,
   handicapPending = false,
+  // Si la lista de competiciones ya la confirmó una carga buena (CodeRabbit
+  // #2): entonces una lista vacía es «ninguna», no «aún no ha llegado»
+  competitionsLoaded = false,
   upcomingMatches = 0,
 }) => {
   const navigate = useNavigate();
@@ -168,7 +171,15 @@ const PendingActionsCard = ({
   // competiciones eso pedía todo dos veces. Lo que se pide es en vivo igualmente.
   // Se ajusta al pintar, no en un efecto (el patrón de la documentación de React)
   const claveDeLaLista = JSON.stringify(
-    (competitions ?? []).map((c) => [c?.id, c?.name, c?.status]),
+    // Con de quién es: si llega lo mismo pero con dueño (lo recordado no lo
+    // traía), se sustituye (CodeRabbit #3)
+    (competitions ?? []).map((c) => [
+      c?.id,
+      c?.name,
+      c?.status,
+      c?.creatorId ?? null,
+      c?.isCreator ?? null,
+    ]),
   );
   const [lista, setLista] = useState({
     clave: claveDeLaLista,
@@ -269,8 +280,12 @@ const PendingActionsCard = ({
         // el panel se pinta antes de tenerlas: sin esta condicion se ponian a
         // cero en cada vuelta, la fila del creador parpadeaba y el 0 se
         // guardaba. También para quien crea sin ser administrador (revisión,
-        // 5 dic 2026): con la lista vacía no se sabe nada, no hay que aplicar
-        if (results[1].status === 'fulfilled' && competiciones.length > 0) {
+        // 5 dic 2026): con la lista vacía no se sabe nada, salvo que una carga
+        // buena la haya confirmado: entonces se borra lo recordado
+        if (
+          results[1].status === 'fulfilled' &&
+          (competiciones.length > 0 || competitionsLoaded)
+        ) {
           aplicado.pendingEnrollments = results[1].value;
           setPendingEnrollments(aplicado.pendingEnrollments);
         }
@@ -321,7 +336,15 @@ const PendingActionsCard = ({
     return () => {
       cancelado = true;
     };
-  }, [user, competiciones, isCreator, organiza, veSolicitudes, conSolicitudes]);
+  }, [
+    user,
+    competiciones,
+    isCreator,
+    organiza,
+    veSolicitudes,
+    conSolicitudes,
+    competitionsLoaded,
+  ]);
 
   // El día y la franja, con el idioma de la aplicación. `Intl` revienta con un
   // RangeError si la fecha no se puede leer, y esto vive dentro de la tarjeta

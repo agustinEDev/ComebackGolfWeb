@@ -369,6 +369,64 @@ describe('PendingActionsCard', () => {
     expect(loQueSeEnseñoAntes(baseUser.id).pendingEnrollments).toHaveLength(1);
   });
 
+  it('#2: cuando una carga buena confirma que no hay competiciones, lo recordado se va', async () => {
+    const { recuerdaLasAccionesPendientes, loQueSeEnseñoAntes } =
+      await import('../../services/accionesPendientes');
+    recuerdaLasAccionesPendientes(
+      {
+        pendingInvitations: 0,
+        pendingEnrollments: [{ competitionId: 'c-mia', name: 'Mía', count: 2 }],
+        pendingFriendRequests: 0,
+        activeQuickMatches: [],
+        sobresPendientes: [],
+        sesionesSinPartidos: [],
+        plazasAsignadas: [],
+      },
+      baseUser.id,
+    );
+    render(
+      <MemoryRouter>
+        <PendingActionsCard
+          user={baseUser}
+          competitions={[]}
+          competitionsLoaded
+        />
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId('pending-enrollments-action'),
+      ).not.toBeInTheDocument(),
+    );
+    expect(loQueSeEnseñoAntes(baseUser.id).pendingEnrollments).toEqual([]);
+  });
+
+  it('#3: la misma lista que llega con de quién es cada una sustituye a la recordada sin ello', async () => {
+    mockListEnrollments.mockResolvedValue([{ id: 'e-1', status: 'REQUESTED' }]);
+    const sinDueno = [{ id: 'c-mia', name: 'Mía', status: 'ACTIVE' }];
+    const conDueno = [
+      { id: 'c-mia', name: 'Mía', status: 'ACTIVE', creatorId: 'user-1' },
+    ];
+    const { rerender } = render(
+      <MemoryRouter>
+        <PendingActionsCard user={baseUser} competitions={sinDueno} />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(mockListMyInvitations).toHaveBeenCalled());
+    expect(mockListEnrollments).not.toHaveBeenCalled();
+    rerender(
+      <MemoryRouter>
+        <PendingActionsCard user={baseUser} competitions={conDueno} />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByTestId('pending-enrollments-action'),
+    ).toBeInTheDocument();
+    expect(mockListEnrollments).toHaveBeenCalledWith('c-mia', {
+      status: 'REQUESTED',
+    });
+  });
+
   it('should navigate to competition detail when clicking enrollment action', async () => {
     const competitions = [
       { id: 'comp-1', name: 'Summer Cup', status: 'ACTIVE' },
