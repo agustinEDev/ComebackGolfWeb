@@ -66,20 +66,17 @@ describe('TarjetaDeAvisos (casos 5, 6 y 11)', () => {
     },
   );
 
-  it('A: con el permiso ya concedido pero sin que esta cuenta haya elegido, sí sale', () => {
+  it('encendidos por defecto: con el permiso ya concedido, no pregunta', () => {
     conAvisos({ permiso: 'concedido' });
     render(<TarjetaDeAvisos />);
-    expect(screen.getByText('avisos.pregunta')).toBeInTheDocument();
+    expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
   });
 
-  it.each([['activados'], ['apagados']])(
-    'la cuenta que ya eligió (%s) no la ve',
-    (eleccion) => {
-      conAvisos({ permiso: 'concedido', eleccion });
-      render(<TarjetaDeAvisos />);
-      expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
-    },
-  );
+  it('la cuenta que los apagó en el perfil no la ve, aunque el sistema no haya respondido', () => {
+    conAvisos({ permiso: 'sin_preguntar', eleccion: 'apagados' });
+    render(<TarjetaDeAvisos />);
+    expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
+  });
 
   it('sin preguntar: la pregunta con Activar y Ahora no', () => {
     render(<TarjetaDeAvisos />);
@@ -136,7 +133,7 @@ describe('TarjetaDeAvisos (casos 5, 6 y 11)', () => {
     expect(screen.getByText('avisos.pregunta')).toBeInTheDocument();
   });
 
-  it('revisión 2: denegado y vuelve de Ajustes con el permiso concedido: la pregunta vuelve y activa', async () => {
+  it('revisión 2: denegado y vuelve de Ajustes con el permiso concedido: la tarjeta se va (encendidos por defecto)', async () => {
     avisos.activa.mockResolvedValue('denegado');
     const { rerender } = render(<TarjetaDeAvisos />);
     await act(async () => {
@@ -145,14 +142,23 @@ describe('TarjetaDeAvisos (casos 5, 6 y 11)', () => {
     conAvisos({ permiso: 'denegado' });
     rerender(<TarjetaDeAvisos />);
     expect(screen.getByText('avisos.denegados')).toBeInTheDocument();
-    // Lo permite en Ajustes y vuelve: el hook relee el permiso
     conAvisos({ permiso: 'concedido' });
     rerender(<TarjetaDeAvisos />);
-    expect(screen.getByText('avisos.pregunta')).toBeInTheDocument();
+    expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
+  });
+
+  it('#4: lo denegado lo ve la cuenta que pulsó Activar, no otra que entre después', async () => {
+    avisos.activa.mockResolvedValue('denegado');
+    const { rerender } = render(<TarjetaDeAvisos />);
     await act(async () => {
       fireEvent.click(screen.getByText('avisos.activar'));
     });
-    expect(avisos.activa).toHaveBeenCalledTimes(1);
+    conAvisos({ permiso: 'denegado' });
+    rerender(<TarjetaDeAvisos />);
+    expect(screen.getByText('avisos.denegados')).toBeInTheDocument();
+    conAvisos({ permiso: 'denegado', cuenta: 'u-2' });
+    rerender(<TarjetaDeAvisos />);
+    expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
   });
 
   it('revisión 2: sin haber pulsado Activar aquí, con el permiso denegado no sale', () => {

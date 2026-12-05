@@ -11,11 +11,17 @@ import {
  * lo borra.
  *
  * - «Ahora no» en la tarjeta de Actividad: la esconde 30 días.
- * - La elección: 'activados' (pulsó Activar y el token se guardó) o
- *   'apagados' (los apagó en el perfil). Sin elección, la cuenta no ha dicho
- *   nada en este móvil: el token no se manda solo al abrir, aunque el sistema
- *   ya tenga el permiso concedido por otra cuenta.
+ * - La elección: sin elección (encendidos por defecto, Agustín 5 dic 2026),
+ *   'activados' (pulsó Activar) o 'apagados' (los apagó en el perfil). Solo
+ *   'apagados' los apaga para esa cuenta en este móvil.
+ *
+ * La elección también se guarda en memoria para esta carga: si el
+ * almacenamiento falla, lo elegido sigue valiendo hasta recargar (CodeRabbit
+ * #7). Se borra al eliminar la cuenta.
  */
+
+/** @type {Map<string, 'activados'|'apagados'>} */
+const enMemoria = new Map();
 
 /** Cuánto esconde «Ahora no» la tarjeta. */
 export const DIAS_DE_AHORA_NO = 30;
@@ -38,6 +44,7 @@ export const laTarjetaEstaAplazada = (cuenta, ahora = Date.now()) =>
 export const eleccionDeAvisos = (cuenta) => {
   const clave = claveDeLaCuenta(PREFIJO_ELECCION, cuenta);
   if (!clave) return null;
+  if (enMemoria.has(clave)) return enMemoria.get(clave) ?? null;
   try {
     const valor = globalThis.localStorage.getItem(clave);
     return ELECCIONES.has(valor)
@@ -49,21 +56,36 @@ export const eleccionDeAvisos = (cuenta) => {
 };
 
 /**
+ * Lo guarda en memoria y, si se puede, en el móvil.
  * @param {string|null|undefined} cuenta
  * @param {'activados'|'apagados'} eleccion
  */
 export const apuntaLaEleccion = (cuenta, eleccion) => {
   const clave = claveDeLaCuenta(PREFIJO_ELECCION, cuenta);
   if (!clave || !ELECCIONES.has(eleccion)) return;
+  enMemoria.set(clave, eleccion);
   try {
     globalThis.localStorage.setItem(clave, eleccion);
   } catch {
-    // Sin almacenamiento: no se recordará
+    // Sin almacenamiento: vale para esta carga, por la memoria
   }
 };
 
+/**
+ * Si los avisos de esta cuenta están encendidos en este móvil por lo que
+ * eligió: todo menos 'apagados' (encendidos por defecto).
+ * @param {string|null|undefined} cuenta
+ */
+export const avisosEncendidosPara = (cuenta) =>
+  Boolean(cuenta) && eleccionDeAvisos(cuenta) !== 'apagados';
+
+/** Solo para las pruebas: la memoria vive en el módulo. */
+export const olvidaLaMemoriaDeLasElecciones = () => enMemoria.clear();
+
 /** Al eliminar la cuenta: su elección y su «Ahora no» (B5). */
 export const olvidaLosAvisosDeLaCuenta = (cuenta) => {
+  const clave = claveDeLaCuenta(PREFIJO_ELECCION, cuenta);
+  if (clave) enMemoria.delete(clave);
   borraPorCuenta(PREFIJO_ELECCION, cuenta);
   borraPorCuenta(PREFIJO_AHORA_NO, cuenta);
 };

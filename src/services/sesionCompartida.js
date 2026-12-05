@@ -442,6 +442,9 @@ const pideAlBackend = async (miGeneracion) => {
 /** Lo que se sabe ahora mismo, sin tocar la red. */
 export const loQueHaySobreLaSesion = () => instantanea;
 
+/** El id de la cuenta de la sesión ahora mismo, sin tocar la red, o null. */
+export const cuentaDeLaSesion = () => instantanea.user?.id ?? null;
+
 /** Si ya hay una consulta (o su reintento) en camino: quien quiera preguntar
  *  por otro lado espera a su respuesta en vez de abrir otra petición. */
 export const hayUnaConsultaEnVuelo = () =>

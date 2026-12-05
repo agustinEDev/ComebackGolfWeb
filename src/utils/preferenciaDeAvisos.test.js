@@ -6,6 +6,8 @@ import {
   eleccionDeAvisos,
   DIAS_DE_AHORA_NO,
   olvidaLosAvisosDeLaCuenta,
+  avisosEncendidosPara,
+  olvidaLaMemoriaDeLasElecciones,
 } from './preferenciaDeAvisos';
 import { huellaDeLaCuenta } from './aplazamientoPorCuenta';
 
@@ -44,7 +46,10 @@ describe('«Ahora no» de la tarjeta de los avisos (caso 5), por cuenta', () => 
 });
 
 describe('la elección de cada cuenta en este móvil (A, 5 dic 2026)', () => {
-  beforeEach(() => vi.stubGlobal('localStorage', almacen()));
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', almacen());
+    olvidaLaMemoriaDeLasElecciones();
+  });
   afterEach(() => vi.unstubAllGlobals());
 
   it('sin elección, null', () => {
@@ -77,6 +82,7 @@ describe('la elección de cada cuenta en este móvil (A, 5 dic 2026)', () => {
   });
 
   it('lo guardado que no es una elección se lee como ninguna', () => {
+    olvidaLaMemoriaDeLasElecciones();
     globalThis.localStorage.setItem(
       `comebackgolf-avisos:${huellaDeLaCuenta('u-1')}`,
       'x',
@@ -84,7 +90,7 @@ describe('la elección de cada cuenta en este móvil (A, 5 dic 2026)', () => {
     expect(eleccionDeAvisos('u-1')).toBeNull();
   });
 
-  it('sin almacenamiento no revienta', () => {
+  it('#7: sin almacenamiento no revienta y lo elegido vale en esta carga', () => {
     vi.stubGlobal('localStorage', {
       getItem: () => {
         throw new Error('x');
@@ -92,9 +98,25 @@ describe('la elección de cada cuenta en este móvil (A, 5 dic 2026)', () => {
       setItem: () => {
         throw new Error('x');
       },
+      removeItem: () => {
+        throw new Error('x');
+      },
     });
-    expect(() => apuntaLaEleccion('u-1', 'activados')).not.toThrow();
+    expect(() => apuntaLaEleccion('u-1', 'apagados')).not.toThrow();
+    expect(eleccionDeAvisos('u-1')).toBe('apagados');
+    expect(eleccionDeAvisos('u-2')).toBeNull();
+    // Y eliminar la cuenta lo olvida también de la memoria
+    olvidaLosAvisosDeLaCuenta('u-1');
     expect(eleccionDeAvisos('u-1')).toBeNull();
+  });
+
+  it('encendidos por defecto: todo menos «apagados»', () => {
+    expect(avisosEncendidosPara('u-1')).toBe(true);
+    apuntaLaEleccion('u-1', 'apagados');
+    expect(avisosEncendidosPara('u-1')).toBe(false);
+    apuntaLaEleccion('u-1', 'activados');
+    expect(avisosEncendidosPara('u-1')).toBe(true);
+    expect(avisosEncendidosPara(null)).toBe(false);
   });
 
   it('B5: al eliminar la cuenta se borra lo suyo (elección y «Ahora no»), no lo de otra', () => {

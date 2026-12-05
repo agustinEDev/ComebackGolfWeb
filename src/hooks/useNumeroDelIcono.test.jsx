@@ -6,6 +6,11 @@ const numero = vi.fn();
 vi.mock('../composition', () => ({
   getAppBadgeUseCase: { execute: (...a) => numero(...a) },
 }));
+// Quién tiene la sesión: el número es de su cuenta
+const sesion = vi.hoisted(() => ({ cuenta: 'u-1' }));
+vi.mock('../services/sesionCompartida', () => ({
+  cuentaDeLaSesion: () => sesion.cuenta,
+}));
 
 const {
   useNumeroDelIcono,
@@ -14,12 +19,14 @@ const {
 } = await import('./useNumeroDelIcono');
 const { olvidaLasNovedades, ponLasNovedadesACero } =
   await import('../services/novedadesDeActividad');
+const { apuntaLaEleccion, olvidaLaMemoriaDeLasElecciones } =
+  await import('../utils/preferenciaDeAvisos');
 
 const UA_DE_LA_APP = 'Mozilla/5.0 (iPhone) AppleWebKit ComebackGolfApp/1.1';
 let plugin;
-const conLaApp = () => {
+const conLaApp = (permiso = 'concedido') => {
   plugin = {
-    estado: vi.fn(),
+    estado: vi.fn().mockResolvedValue({ permiso }),
     pide: vi.fn(),
     ponNumero: vi.fn(),
   };
@@ -50,6 +57,14 @@ const espera = () => act(async () => {});
 describe('el número del icono (casos 8 y 9)', () => {
   beforeEach(() => {
     reiniciaElNumeroDelIcono();
+    olvidaLaMemoriaDeLasElecciones();
+    sesion.cuenta = 'u-1';
+    const datos = new Map();
+    vi.stubGlobal('localStorage', {
+      getItem: (k) => (datos.has(k) ? datos.get(k) : null),
+      setItem: (k, v) => datos.set(k, String(v)),
+      removeItem: (k) => datos.delete(k),
+    });
     numero.mockReset().mockResolvedValue(6);
   });
   afterEach(() => {
@@ -158,12 +173,15 @@ describe('el número del icono (casos 8 y 9)', () => {
       .mockReturnValueOnce(new Promise((r) => (sueltaLaVieja = r)))
       .mockResolvedValueOnce(2);
     const vieja = refrescaElNumeroDelIcono();
+    // La vieja ya está pidiendo el número
+    for (let i = 0; i < 5; i += 1) await Promise.resolve();
+    expect(numero).toHaveBeenCalledTimes(1);
     ponLasNovedadesACero();
     const nueva = refrescaElNumeroDelIcono();
     // No se junta con la de antes: es de otra generación
     expect(nueva).not.toBe(vieja);
     // Y sale DESPUÉS de la vieja, no a la vez
-    await Promise.resolve();
+    for (let i = 0; i < 5; i += 1) await Promise.resolve();
     expect(numero).toHaveBeenCalledTimes(1);
     sueltaLaVieja(7);
     await vieja;
@@ -180,5 +198,61 @@ describe('el número del icono (casos 8 y 9)', () => {
     expect(a).toBe(b);
     await a;
     expect(numero).toHaveBeenCalledTimes(1);
+  });
+
+  // #1 (Agustín, 5 dic 2026): el número solo para una cuenta con los avisos
+  // encendidos en este móvil (por defecto, con el permiso concedido)
+  it('#1: con los avisos apagados por esta cuenta, ni se pide ni se pinta', async () => {
+    conLaApp();
+    apuntaLaEleccion('u-1', 'apagados');
+    await refrescaElNumeroDelIcono();
+    expect(numero).not.toHaveBeenCalled();
+    expect(plugin.ponNumero).not.toHaveBeenCalled();
+    // Ni se pregunta al plugin
+    expect(plugin.estado).not.toHaveBeenCalled();
+  });
+
+  it('#1: sin el permiso del sistema concedido, tampoco', async () => {
+    conLaApp('sin_preguntar');
+    await refrescaElNumeroDelIcono();
+    expect(numero).not.toHaveBeenCalled();
+  });
+
+  it('#1: por defecto (sin elección) y con permiso, sí', async () => {
+    conLaApp();
+    await refrescaElNumeroDelIcono();
+    expect(plugin.ponNumero).toHaveBeenCalledWith({ numero: 6 });
+  });
+
+  it('#1: apagados con una petición en vuelo: su número ya no se pinta', async () => {
+    conLaApp();
+    let suelta;
+    numero.mockReturnValueOnce(new Promise((r) => (suelta = r)));
+    const enCurso = refrescaElNumeroDelIcono();
+    await Promise.resolve();
+    await Promise.resolve();
+    apuntaLaEleccion('u-1', 'apagados');
+    suelta(5);
+    await enCurso;
+    expect(plugin.ponNumero).not.toHaveBeenCalledWith({ numero: 5 });
+  });
+
+  it('#9: cambia la cuenta con la de A en vuelo: la de A no pinta y se pide la de B', async () => {
+    conLaApp();
+    let sueltaA;
+    numero
+      .mockReturnValueOnce(new Promise((r) => (sueltaA = r)))
+      .mockResolvedValueOnce(3);
+    const deA = refrescaElNumeroDelIcono();
+    await Promise.resolve();
+    await Promise.resolve();
+    sesion.cuenta = 'u-2';
+    const deB = refrescaElNumeroDelIcono();
+    expect(deB).not.toBe(deA);
+    sueltaA(8);
+    await deA;
+    await deB;
+    expect(plugin.ponNumero).not.toHaveBeenCalledWith({ numero: 8 });
+    expect(plugin.ponNumero).toHaveBeenLastCalledWith({ numero: 3 });
   });
 });

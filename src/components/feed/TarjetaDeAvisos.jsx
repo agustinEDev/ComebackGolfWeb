@@ -11,13 +11,15 @@ import customToast from '../../utils/toast';
 /**
  * La pregunta de los avisos, en Actividad (web ADR-018). Nunca al abrir la
  * app: aquí, cuando uno mira lo que pasa, y con «Ahora no», que la esconde 30
- * días a esta cuenta en este móvil. Solo dentro de la app con el plugin, y
- * solo a la cuenta que aún no ha elegido aquí. Con el permiso denegado en el
- * sistema no sale; con él ya concedido (por otra cuenta) sí: activar es un
- * toque, sin la pregunta del sistema (5 dic 2026).
+ * días a esta cuenta en este móvil. Solo dentro de la app con el plugin.
+ *
+ * Los avisos están encendidos por defecto en cuanto el sistema los permite
+ * (Agustín, 5 dic 2026): la tarjeta solo pregunta mientras el sistema no tiene
+ * respuesta, y no a la cuenta que los apagó en el perfil.
  *
  * Si al pulsar «Activar» el sistema lo deniega, la tarjeta se queda diciendo
- * que se activan en Ajustes, con el botón que los abre.
+ * que se activan en Ajustes, con el botón que los abre; solo para la cuenta
+ * que lo pulsó (CodeRabbit #4).
  */
 const TarjetaDeAvisos = () => {
   const { t } = useTranslation('feed');
@@ -32,20 +34,17 @@ const TarjetaDeAvisos = () => {
   } = useAvisosDelMovil();
   const [aplazadaPara, setAplazadaPara] = useState(null);
   const aplazada = aplazadaPara === cuenta || laTarjetaEstaAplazada(cuenta);
-  // Si se pulsó «Activar» en esta visita. Lo que dice el sistema lo dice
+  // Qué cuenta pulsó «Activar» en esta visita. Lo que dice el sistema lo dice
   // `permiso` (que el hook relee al volver a la app): si se permite en Ajustes
-  // y se vuelve, la pregunta vuelve y activa (revisión, 5 dic 2026)
-  const [pulsado, setPulsado] = useState(false);
+  // y se vuelve, la tarjeta se va (encendidos por defecto)
+  const [pulsadoPor, setPulsadoPor] = useState(null);
 
-  if (!disponible || aplazada) return null;
-  const denegadaAhora = pulsado && permiso === 'denegado' && eleccion === null;
-  const sinElegir =
-    eleccion === null &&
-    (permiso === 'sin_preguntar' || permiso === 'concedido');
-  if (!denegadaAhora && !sinElegir) return null;
+  if (!disponible || aplazada || eleccion === 'apagados') return null;
+  const denegadaAhora = pulsadoPor === cuenta && permiso === 'denegado';
+  if (!denegadaAhora && permiso !== 'sin_preguntar') return null;
 
   const alActivar = async () => {
-    setPulsado(true);
+    setPulsadoPor(cuenta);
     const resultado = await activa();
     if (resultado === 'activados') customToast.success(t('avisos.activados'));
     else if (resultado === 'fallo') customToast.error(t('avisos.fallo'));

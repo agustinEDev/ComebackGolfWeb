@@ -1123,6 +1123,27 @@ describe('revisión de la release', () => {
     expect(textos.cookies.lastUpdated).toBe(fecha);
   });
 
+  // CodeRabbit #11 y decisión de Agustín (5 dic 2026): los avisos van
+  // encendidos por defecto, y el token solo se borra al cerrar sesión si el
+  // cierre llega al servidor
+  it.each([
+    [
+      'es',
+      es,
+      /activados por defecto/,
+      /sin conexión, pueden seguir llegando avisos/,
+    ],
+    ['en', en, /on by default/, /offline, notifications may still/],
+  ])(
+    'Privacidad y Cookies (%s): encendidos por defecto y el cierre sin conexión',
+    (_i, textos, porDefecto, sinConexion) => {
+      expect(textos.privacy.section2.content).toMatch(porDefecto);
+      expect(textos.privacy.section9.content).toMatch(sinConexion);
+      expect(textos.cookies.section1.content).toMatch(porDefecto);
+      expect(textos.cookies.section1.content).toMatch(sinConexion);
+    },
+  );
+
   // ADR-018 (5 dic 2026): lo que la app guarda de los avisos del móvil y del
   // «Más tarde» del hándicap, por cuenta en cada móvil y con los plazos del
   // código (30 y 7 días), sin borrarse al cerrar sesión

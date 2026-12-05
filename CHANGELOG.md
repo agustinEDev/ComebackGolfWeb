@@ -13,13 +13,14 @@ inside a store app that ships the `AvisosDelMovil` plugin.
 
 ### Added
 
-- **Notifications inside the store apps.** A card in Activity asks «¿Te avisamos de invitaciones,
-  horarios y resultados?» (Activar / Ahora no; «Ahora no» hides it 30 days on that phone); if the phone
-  refuses, it points to Settings. A switch in Perfil turns them on or off on this phone, and opens the
-  phone settings when the system has them blocked. Each account chooses on each phone: another account
-  signing in on the same phone sees them off and turns them on with one tap. Tapping a notification opens its screen (only
-  screens of this web). The app icon shows what is waiting for you, refreshed while the app is open,
-  and is cleared on signing out. Nothing of this appears in the browser or the installed web app.
+- **Notifications inside the store apps, on by default once the phone allows them.** While the phone
+  has not been asked, a card in Activity asks «¿Te avisamos de invitaciones, horarios y resultados?»
+  (Activar / Ahora no; «Ahora no» hides it 30 days for that account); if the phone refuses, it points
+  to Settings. A switch in Perfil turns them off (or back on) for that account on this phone, and
+  opens the phone settings when the system has them blocked. Tapping a notification opens its screen
+  (only screens of this web). The app icon shows what is waiting for an account with notifications
+  on, refreshed while the app is open, and is cleared when they are switched off or on signing out.
+  Nothing of this appears in the browser or the installed web app.
 - **The account remembers its language and time zone**, so notifications arrive in your language and
   not at night: on signing in the app switches to the account's language (or saves yours if it has
   none), changing the language saves it, the device's time zone is saved when it changes, and new
