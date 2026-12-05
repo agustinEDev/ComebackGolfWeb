@@ -16,6 +16,7 @@ import { olvidaElRefrescoDeHandicap } from '../services/refrescoDeHandicapApunte
 import { olvidaLasNovedades } from '../services/novedadesDeActividad';
 import { olvidaLosMarcadores } from '../services/marcadoresVistos';
 import { olvidaLasPreferencias } from '../services/preferenciasConocidas';
+import { olvidaLosRegistrosDeAvisos } from '../services/registrosDeAvisos';
 import { olvidaLaCopiaParaArrancarSinCobertura } from '../services/sesionCompartida';
 import { olvidaLaAnotacionEnCurso } from '../utils/anotacionEnCurso';
 
@@ -39,3 +40,6 @@ alCerrarLaSesion(olvidaLosMarcadores);
 // El idioma y la zona que esta carga sabía de la cuenta: quien entre después,
 // aunque sea la misma, vuelve a pasar por las reglas (web ADR-018)
 alCerrarLaSesion(olvidaLasPreferencias);
+// Si el token de avisos se guardó bien en esta carga: la API lo quita al cerrar
+// sesión, así que al volver a entrar no puede salir encendido (web ADR-018)
+alCerrarLaSesion(olvidaLosRegistrosDeAvisos);

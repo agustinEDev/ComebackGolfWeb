@@ -13,12 +13,11 @@ vi.mock('../composition', () => ({
 let sesion = { user: { id: 'u-1' } };
 vi.mock('./useAuth', () => ({ useAuth: () => sesion }));
 
-const {
-  useAvisosDelMovil,
-  useTokenAlAbrir,
-  useToquesEnLosAvisos,
-  reiniciaLosRegistrosDeAvisos,
-} = await import('./useAvisosDelMovil');
+const { useAvisosDelMovil, useTokenAlAbrir, useToquesEnLosAvisos } =
+  await import('./useAvisosDelMovil');
+
+const { olvidaLosRegistrosDeAvisos } =
+  await import('../services/registrosDeAvisos');
 
 const UA_DE_LA_APP = 'Mozilla/5.0 (iPhone) AppleWebKit ComebackGolfApp/1.1';
 const CLAVE = (cuenta) => `comebackgolf-avisos:${cuenta}`;
@@ -64,7 +63,7 @@ const preparaCadaPrueba = () => {
     vi.stubGlobal('localStorage', almacen());
     registrar.mockReset().mockResolvedValue(undefined);
     quitar.mockReset().mockResolvedValue(undefined);
-    reiniciaLosRegistrosDeAvisos();
+    olvidaLosRegistrosDeAvisos();
     sesion = { user: { id: 'u-1' } };
   });
   afterEach(() => {
@@ -188,6 +187,20 @@ describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
     expect(result.current.activados).toBe(true);
   });
 
+  it('revisión 7: cerrar sesión olvida el «guardado bien»: al volver a entrar no sale encendido hasta guardarlo otra vez', async () => {
+    conLaApp('concedido');
+    const { result } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    await act(async () => {
+      await result.current.activa();
+    });
+    expect(result.current.activados).toBe(true);
+    act(() => olvidaLosRegistrosDeAvisos());
+    expect(result.current.activados).toBe(false);
+    // Lo elegido en este móvil sigue: no lo borra cerrar sesión
+    expect(result.current.eleccion).toBe('activados');
+  });
+
   it('cada cuenta en el mismo móvil ve lo suyo, también con el hook montado', async () => {
     conLaApp('concedido');
     const { result, rerender } = renderHook(() => useAvisosDelMovil());
@@ -246,6 +259,19 @@ describe('useTokenAlAbrir (A y hallazgo 2)', () => {
     render(<Prueba />);
     await espera();
     expect(registrar).not.toHaveBeenCalled();
+  });
+
+  it('revisión 3: con la sesión sin confirmar (abierta sin red) no se manda; al confirmarse, sí', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    sesion = { user: { id: 'u-1' }, sinConfirmar: true };
+    const { rerender } = render(<Prueba />);
+    await espera();
+    expect(registrar).not.toHaveBeenCalled();
+    sesion = { user: { id: 'u-1' }, sinConfirmar: false };
+    rerender(<Prueba />);
+    await espera();
+    expect(registrar).toHaveBeenCalledTimes(1);
   });
 
   it('sin cuenta, nada', async () => {

@@ -32,19 +32,21 @@ const TarjetaDeAvisos = () => {
   } = useAvisosDelMovil();
   const [aplazadaPara, setAplazadaPara] = useState(null);
   const aplazada = aplazadaPara === cuenta || laTarjetaEstaAplazada(cuenta);
-  // Lo que pasó al pulsar «Activar» en esta visita
-  const [respuesta, setRespuesta] = useState(null);
+  // Si se pulsó «Activar» en esta visita. Lo que dice el sistema lo dice
+  // `permiso` (que el hook relee al volver a la app): si se permite en Ajustes
+  // y se vuelve, la pregunta vuelve y activa (revisión, 5 dic 2026)
+  const [pulsado, setPulsado] = useState(false);
 
   if (!disponible || aplazada) return null;
-  const denegadaAhora = respuesta === 'denegado';
+  const denegadaAhora = pulsado && permiso === 'denegado' && eleccion === null;
   const sinElegir =
     eleccion === null &&
     (permiso === 'sin_preguntar' || permiso === 'concedido');
   if (!denegadaAhora && !sinElegir) return null;
 
   const alActivar = async () => {
+    setPulsado(true);
     const resultado = await activa();
-    setRespuesta(resultado);
     if (resultado === 'activados') customToast.success(t('avisos.activados'));
     else if (resultado === 'fallo') customToast.error(t('avisos.fallo'));
   };

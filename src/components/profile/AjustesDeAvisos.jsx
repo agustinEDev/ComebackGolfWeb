@@ -1,5 +1,4 @@
 import { Bell } from 'lucide-react';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BOLA_ENCENDIDA, CARRIL_ENCENDIDO } from '../ui/clasesDeComportamiento';
 import { SettingsGroup, SettingsControlRow } from './SettingsList';
@@ -29,10 +28,10 @@ const AjustesDeAvisos = () => {
     desactiva,
     abreAjustes,
   } = useAvisosDelMovil();
-  const [recienDenegado, setRecienDenegado] = useState(false);
-
   if (!disponible || permiso === null) return null;
-  const denegado = permiso === 'denegado' || recienDenegado;
+  // Lo que dice el sistema, que el hook relee al volver a la app: si se permite
+  // en Ajustes y se vuelve, el interruptor ya activa (revisión, 5 dic 2026)
+  const denegado = permiso === 'denegado';
 
   const alTocar = async () => {
     if (ocupado) return;
@@ -44,9 +43,8 @@ const AjustesDeAvisos = () => {
       abreAjustes();
       return;
     }
-    const resultado = await activa();
-    if (resultado === 'denegado') setRecienDenegado(true);
-    else if (resultado === 'fallo') customToast.error(t('avisos.fallo'));
+    // Denegado: `activa` deja el permiso en «denegado» y desde ahí se dice
+    if ((await activa()) === 'fallo') customToast.error(t('avisos.fallo'));
   };
 
   return (

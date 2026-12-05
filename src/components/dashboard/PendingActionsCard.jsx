@@ -267,11 +267,10 @@ const PendingActionsCard = ({
         }
         // Las inscripciones se sacan de las competiciones, y al volver a Inicio
         // el panel se pinta antes de tenerlas: sin esta condicion se ponian a
-        // cero en cada vuelta y la fila del creador parpadeaba
-        if (
-          results[1].status === 'fulfilled' &&
-          (competiciones.length > 0 || !isCreator)
-        ) {
+        // cero en cada vuelta, la fila del creador parpadeaba y el 0 se
+        // guardaba. También para quien crea sin ser administrador (revisión,
+        // 5 dic 2026): con la lista vacía no se sabe nada, no hay que aplicar
+        if (results[1].status === 'fulfilled' && competiciones.length > 0) {
           aplicado.pendingEnrollments = results[1].value;
           setPendingEnrollments(aplicado.pendingEnrollments);
         }

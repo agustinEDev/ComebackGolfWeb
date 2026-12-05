@@ -335,6 +335,40 @@ describe('PendingActionsCard', () => {
     expect(screen.queryByTestId('handicap-later-action')).toBeNull();
   });
 
+  // Revisión 4 (5 dic 2026): al volver a Inicio la tarjeta se pinta antes de
+  // tener las competiciones. Para un creador sin rol eso era «0 solicitudes»:
+  // la fila desaparecía un momento y el 0 se guardaba en la memoria del panel
+  it('revisión 4: el creador sin rol no ve un 0 de solicitudes mientras llegan sus competiciones, ni se guarda', async () => {
+    const { recuerdaLasAccionesPendientes, loQueSeEnseñoAntes } =
+      await import('../../services/accionesPendientes');
+    recuerdaLasAccionesPendientes(
+      {
+        pendingInvitations: 0,
+        pendingEnrollments: [{ competitionId: 'c-mia', name: 'Mía', count: 2 }],
+        pendingFriendRequests: 0,
+        activeQuickMatches: [],
+        sobresPendientes: [],
+        sesionesSinPartidos: [],
+        plazasAsignadas: [],
+      },
+      baseUser.id,
+    );
+
+    renderCard(baseUser, []);
+
+    expect(
+      screen.getByTestId('pending-enrollments-action'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(mockListMyInvitations).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(loQueSeEnseñoAntes(baseUser.id)?.pendingInvitations).toBe(0),
+    );
+    expect(
+      screen.getByTestId('pending-enrollments-action'),
+    ).toBeInTheDocument();
+    expect(loQueSeEnseñoAntes(baseUser.id).pendingEnrollments).toHaveLength(1);
+  });
+
   it('should navigate to competition detail when clicking enrollment action', async () => {
     const competitions = [
       { id: 'comp-1', name: 'Summer Cup', status: 'ACTIVE' },

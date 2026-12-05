@@ -22,6 +22,12 @@ import {
   eleccionDeAvisos,
 } from '../utils/preferenciaDeAvisos';
 import { rutaInternaDelAviso } from '../utils/rutaDeUnAviso';
+import {
+  ponRegistroDeAvisos,
+  registroDeAvisos,
+  suscribeALosRegistrosDeAvisos,
+  versionDeLosRegistrosDeAvisos,
+} from '../services/registrosDeAvisos';
 import { useAuth } from './useAuth';
 
 /**
@@ -34,25 +40,9 @@ import { useAuth } from './useAuth';
  * «Activar» explícito cambia lo que eligió.
  */
 
-// Cómo fue guardar el token de cada cuenta en esta carga: 'enCurso', 'ok' o
-// 'fallo'. El interruptor solo sale encendido con 'ok': lo que es verdad
-const registros = new Map();
-const oyentes = new Set();
-let version = 0;
-const avisa = () => {
-  version += 1;
-  oyentes.forEach((oyente) => oyente());
-};
-const ponRegistro = (cuenta, estado) => {
-  if (estado === null) registros.delete(cuenta);
-  else registros.set(cuenta, estado);
-  avisa();
-};
-const suscribe = (oyente) => {
-  oyentes.add(oyente);
-  return () => oyentes.delete(oyente);
-};
-const leeLaVersion = () => version;
+// Cómo fue guardar el token de cada cuenta en esta carga (services/
+// registrosDeAvisos, que olvida cualquier cierre de sesión)
+const ponRegistro = ponRegistroDeAvisos;
 
 /**
  * Pide el permiso (o lo da por sabido) y, concedido, guarda el token del
@@ -126,9 +116,13 @@ export const useAvisosDelMovil = () => {
   const [ocupado, setOcupado] = useState(false);
   const montado = useRef(true);
   // Se vuelve a pintar cuando cambia un registro o una elección
-  useSyncExternalStore(suscribe, leeLaVersion, leeLaVersion);
+  useSyncExternalStore(
+    suscribeALosRegistrosDeAvisos,
+    versionDeLosRegistrosDeAvisos,
+    versionDeLosRegistrosDeAvisos,
+  );
   const eleccion = eleccionDeAvisos(cuenta);
-  const registro = cuenta ? (registros.get(cuenta) ?? null) : null;
+  const registro = registroDeAvisos(cuenta);
 
   useEffect(() => {
     montado.current = true;
@@ -198,11 +192,15 @@ export const useAvisosDelMovil = () => {
  * sesión la API lo quita). Nunca pregunta al usuario.
  */
 export const useTokenAlAbrir = () => {
-  const cuenta = useAuth().user?.id ?? null;
+  const { user, sinConfirmar } = useAuth();
+  const cuenta = user?.id ?? null;
+  // Con la sesión sin confirmar (la app abierta sin red) no se manda: se manda
+  // cuando el servidor la confirma
+  const confirmada = !sinConfirmar;
   useEffect(() => {
-    if (!cuenta || !hayAvisosDelMovil()) return;
+    if (!cuenta || !confirmada || !hayAvisosDelMovil()) return;
     reenviaElTokenAlAbrir(cuenta).catch(() => {});
-  }, [cuenta]);
+  }, [cuenta, confirmada]);
 };
 
 /**
@@ -219,10 +217,4 @@ export const useToquesEnLosAvisos = () => {
       }),
     [navigate],
   );
-};
-
-/** Solo para las pruebas: esto vive en el módulo. */
-export const reiniciaLosRegistrosDeAvisos = () => {
-  registros.clear();
-  avisa();
 };

@@ -42,6 +42,9 @@ vi.mock('../services/marcadoresVistos', () => ({
 vi.mock('../services/preferenciasConocidas', () => ({
   olvidaLasPreferencias: vi.fn(() => orden.push('preferencias')),
 }));
+vi.mock('../services/registrosDeAvisos', () => ({
+  olvidaLosRegistrosDeAvisos: vi.fn(() => orden.push('registrosDeAvisos')),
+}));
 vi.mock('../utils/toast', () => ({
   default: {
     error: vi.fn(),
@@ -101,6 +104,7 @@ describe('limpiezaAlCerrarLaSesion', () => {
       'anotacionEnCurso',
       'marcadores',
       'preferencias',
+      'registrosDeAvisos',
     ]);
   });
 
@@ -120,6 +124,7 @@ describe('limpiezaAlCerrarLaSesion', () => {
       'anotacionEnCurso',
       'marcadores',
       'preferencias',
+      'registrosDeAvisos',
     ]);
   });
 });

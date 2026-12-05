@@ -135,4 +135,29 @@ describe('TarjetaDeAvisos (casos 5, 6 y 11)', () => {
     expect(toast.error).toHaveBeenCalledWith('avisos.fallo');
     expect(screen.getByText('avisos.pregunta')).toBeInTheDocument();
   });
+
+  it('revisión 2: denegado y vuelve de Ajustes con el permiso concedido: la pregunta vuelve y activa', async () => {
+    avisos.activa.mockResolvedValue('denegado');
+    const { rerender } = render(<TarjetaDeAvisos />);
+    await act(async () => {
+      fireEvent.click(screen.getByText('avisos.activar'));
+    });
+    conAvisos({ permiso: 'denegado' });
+    rerender(<TarjetaDeAvisos />);
+    expect(screen.getByText('avisos.denegados')).toBeInTheDocument();
+    // Lo permite en Ajustes y vuelve: el hook relee el permiso
+    conAvisos({ permiso: 'concedido' });
+    rerender(<TarjetaDeAvisos />);
+    expect(screen.getByText('avisos.pregunta')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByText('avisos.activar'));
+    });
+    expect(avisos.activa).toHaveBeenCalledTimes(1);
+  });
+
+  it('revisión 2: sin haber pulsado Activar aquí, con el permiso denegado no sale', () => {
+    conAvisos({ permiso: 'denegado' });
+    render(<TarjetaDeAvisos />);
+    expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
+  });
 });

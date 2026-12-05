@@ -73,12 +73,27 @@ describe('AjustesDeAvisos (casos 7 y 11)', () => {
     expect(avisos.activa).not.toHaveBeenCalled();
   });
 
-  it('denegado al pedirlo: desde ahí lo dice', async () => {
+  it('denegado al pedirlo: el hook pasa el permiso a denegado y desde ahí lo dice', async () => {
     conAvisos({ permiso: 'sin_preguntar', activados: false });
     avisos.activa.mockResolvedValue('denegado');
-    render(<AjustesDeAvisos />);
+    const { rerender } = render(<AjustesDeAvisos />);
     await act(async () => fireEvent.click(interruptor()));
+    conAvisos({ permiso: 'denegado', activados: false });
+    rerender(<AjustesDeAvisos />);
     expect(screen.getByText('avisos.denegados')).toBeInTheDocument();
+  });
+
+  it('revisión 2: lo permite en Ajustes y vuelve: el interruptor ya activa, no vuelve a abrir Ajustes', async () => {
+    conAvisos({ permiso: 'sin_preguntar', activados: false });
+    avisos.activa.mockResolvedValueOnce('denegado');
+    const { rerender } = render(<AjustesDeAvisos />);
+    await act(async () => fireEvent.click(interruptor()));
+    conAvisos({ permiso: 'concedido', activados: false });
+    rerender(<AjustesDeAvisos />);
+    expect(screen.queryByText('avisos.denegados')).toBeNull();
+    await act(async () => fireEvent.click(interruptor()));
+    expect(avisos.activa).toHaveBeenCalledTimes(1);
+    expect(avisos.abreAjustes).not.toHaveBeenCalled();
   });
 
   it('si activar falla, lo dice', async () => {

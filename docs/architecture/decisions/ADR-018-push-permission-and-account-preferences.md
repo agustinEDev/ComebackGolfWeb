@@ -76,6 +76,10 @@ plugin is an absent plugin).
   opening the app: the switch in Perfil is how to turn them off.
 - The choice belongs to each account on each device: it survives signing out, and is not shared with
   other accounts on that phone nor with the same account on other phones.
+- What runs in the background (language and zone, icon number, token on open) mounts on the shared
+  session, not on the route (`MontajeDeLaCuenta`): a language change on a public page reaches the
+  account and navigating does not repeat requests. It loads lazily inside an error boundary, so a
+  failure never takes the app down; with the session not yet confirmed it does not re-send the token.
 - The token and zone rules the API enforces live once in the domain (`domain/services/tokenDeAvisos`,
   `zonaQueSePuedeMandar`).
 - **Release order:** the API with ADR-063 and ADR-064 (now in develop) reaches production first,
