@@ -179,8 +179,27 @@ const PendingActionsCard = ({
   const competiciones = lista.competiciones;
 
   // Quien organiza algo (BE #361): el rol, o tener alguna competición. La
-  // lista que recibe esta tarjeta ya son las que ha CREADO (`findByCreator`)
+  // lista que recibe esta tarjeta son las suyas: creadas O en las que juega
+  // (`findByCreator` pide `my_competitions`)
   const organiza = Boolean(isCreator || competiciones.length > 0);
+
+  // De qué competiciones se piden las solicitudes (caso 12, Kind 5 dic 2026):
+  // las que ha CREADO, sea o no administrador. Antes solo con el rol, y quien
+  // creaba un torneo sin serlo no veía nunca a quién aprobar, aunque el número
+  // del icono sí las contaba (una por competición). El administrador sigue
+  // viendo las de toda su lista, como hasta ahora
+  const conSolicitudes = useMemo(
+    () =>
+      isCreator
+        ? competiciones
+        : competiciones.filter(
+            (c) =>
+              c?.isCreator === true ||
+              (Boolean(c?.creatorId) && c.creatorId === user?.id),
+          ),
+    [isCreator, competiciones, user?.id],
+  );
+  const veSolicitudes = conSolicitudes.length > 0;
 
   useEffect(() => {
     if (!user) return;
@@ -206,8 +225,8 @@ const PendingActionsCard = ({
               status: InvitationStatus.PENDING,
             }),
           ),
-          isCreator
-            ? pedir(() => loadPendingEnrollments(competiciones))
+          veSolicitudes
+            ? pedir(() => loadPendingEnrollments(conSolicitudes))
             : Promise.resolve([]),
           pedir(() =>
             listPendingFriendRequestsUseCase.execute(user.id, 'received'),
@@ -302,7 +321,7 @@ const PendingActionsCard = ({
     return () => {
       cancelado = true;
     };
-  }, [user, competiciones, isCreator, organiza]);
+  }, [user, competiciones, isCreator, organiza, veSolicitudes, conSolicitudes]);
 
   // El día y la franja, con el idioma de la aplicación. `Intl` revienta con un
   // RangeError si la fecha no se puede leer, y esto vive dentro de la tarjeta

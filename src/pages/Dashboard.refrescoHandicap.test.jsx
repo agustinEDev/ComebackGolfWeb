@@ -429,4 +429,42 @@ describe('Dashboard · refresco del hándicap al entrar (FE #677)', () => {
       '12.4',
     );
   });
+
+  // Caso 13 (Kind, 5 dic 2026): «Pon tu hándicap» sale siempre que la cuenta no
+  // tiene hándicap, en cualquier dispositivo, como lo cuenta el número del icono.
+  // Antes dependía del recordatorio guardado en ESE móvil
+  describe('caso 13: la cuenta sin hándicap', () => {
+    const conHandicap = sesion.user.handicap;
+    afterEach(() => {
+      sesion.user.handicap = conHandicap;
+      delete sesion.sinConfirmar;
+    });
+
+    it('sin recordatorio en este móvil, la fila sale igual', async () => {
+      sesion.user.handicap = null;
+      render(<Dashboard />);
+      expect(await screen.findByTestId('recordatorio')).toHaveAttribute(
+        'data-pendiente',
+        'true',
+      );
+    });
+
+    it('con hándicap y sin recordatorio, no sale', async () => {
+      render(<Dashboard />);
+      expect(await screen.findByTestId('recordatorio')).toHaveAttribute(
+        'data-pendiente',
+        'false',
+      );
+    });
+
+    it('con la sesión sin confirmar (la copia sin red no trae el hándicap), no se afirma', async () => {
+      sesion.user.handicap = undefined;
+      sesion.sinConfirmar = true;
+      render(<Dashboard />);
+      expect(await screen.findByTestId('recordatorio')).toHaveAttribute(
+        'data-pendiente',
+        'false',
+      );
+    });
+  });
 });

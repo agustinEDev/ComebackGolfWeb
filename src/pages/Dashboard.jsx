@@ -242,6 +242,15 @@ const Dashboard = () => {
     };
   }, [user, sinConfirmar]);
 
+  // La cuenta sin hándicap (caso 13, Kind 5 dic 2026): la fila sale en
+  // cualquier dispositivo, como lo cuenta el número del icono, y no solo donde
+  // quedó el recordatorio. Con la sesión sin confirmar no se sabe: la copia del
+  // dispositivo no trae el hándicap
+  const cuentaSinHandicap =
+    Boolean(user) &&
+    !sinConfirmar &&
+    (user.handicap === null || user.handicap === undefined);
+
   const handleHandicapSaved = useCallback(async () => {
     setShowHandicapModal(false);
     setHandicapPending(false);
@@ -827,7 +836,7 @@ const Dashboard = () => {
             <PendingActionsCard
               user={user}
               competitions={competitions}
-              handicapPending={handicapPending}
+              handicapPending={handicapPending || cuentaSinHandicap}
               onHandicapAction={abreSiHayRed(() => {
                 // Desde el recordatorio no hay resultado de refresco a mano: el
                 // modal tiene que saber si ya hay un hándicap guardado (FE #677)

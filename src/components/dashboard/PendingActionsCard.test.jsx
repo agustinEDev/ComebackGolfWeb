@@ -279,6 +279,30 @@ describe('PendingActionsCard', () => {
     expect(mockListEnrollments).not.toHaveBeenCalled();
   });
 
+  // Caso 12 (Kind, 5 dic 2026): quien CREA una competición ve sus solicitudes
+  // aunque no sea administrador; solo las suyas, no las de otras en que juega.
+  // La API las cuenta una por competición en el número del icono
+  it('caso 12: el creador sin rol ve las solicitudes de las competiciones que ha creado, y solo esas', async () => {
+    const competitions = [
+      { id: 'c-mia', name: 'Mía', status: 'ACTIVE', creatorId: 'user-1' },
+      { id: 'c-otra', name: 'Otra', status: 'ACTIVE', creatorId: 'user-9' },
+      { id: 'c-marca', name: 'Marca', status: 'ACTIVE', isCreator: true },
+    ];
+    mockListEnrollments.mockResolvedValue([{ id: 'e-1', status: 'REQUESTED' }]);
+
+    renderCard(baseUser, competitions);
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId('pending-enrollments-action')).toHaveLength(
+        2,
+      );
+    });
+    expect(mockListEnrollments.mock.calls.map((c) => c[0]).sort()).toEqual([
+      'c-marca',
+      'c-mia',
+    ]);
+  });
+
   it('should navigate to competition detail when clicking enrollment action', async () => {
     const competitions = [
       { id: 'comp-1', name: 'Summer Cup', status: 'ACTIVE' },
