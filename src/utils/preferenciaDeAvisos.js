@@ -1,10 +1,12 @@
 /**
- * Lo que este móvil recuerda de los avisos (web ADR-018). Es del dispositivo,
- * no de la cuenta: como el idioma elegido, no se borra al cerrar sesión.
+ * Lo que este móvil recuerda de los avisos (web ADR-018). No se borra al
+ * cerrar sesión.
  *
- * - «Ahora no» en la tarjeta de Actividad: la esconde 30 días.
- * - El interruptor apagado en el perfil: al abrir la app ya no se vuelve a
- *   mandar el token, aunque el permiso del sistema siga concedido.
+ * - «Ahora no» en la tarjeta de Actividad: la esconde 30 días en este móvil.
+ * - El interruptor apagado en el perfil, POR CUENTA en cada móvil (Agustín,
+ *   5 dic 2026): al abrir la app ya no se vuelve a mandar el token de esa
+ *   cuenta, aunque el permiso del sistema siga concedido. Otra cuenta que entre
+ *   en el mismo móvil tiene lo suyo.
  */
 
 /** Cuánto esconde «Ahora no» la tarjeta. */
@@ -12,7 +14,13 @@ export const DIAS_DE_AHORA_NO = 30;
 const MS_DE_AHORA_NO = DIAS_DE_AHORA_NO * 24 * 60 * 60 * 1000;
 
 const CLAVE_AHORA_NO = 'comebackgolf-avisos-ahora-no';
-const CLAVE_APAGADOS = 'comebackgolf-avisos-apagados';
+const PREFIJO_APAGADOS = 'comebackgolf-avisos-apagados:';
+
+/** La clave de una cuenta, o null sin cuenta: entonces no se guarda nada. */
+const claveDeApagados = (cuenta) =>
+  typeof cuenta === 'string' && cuenta !== ''
+    ? `${PREFIJO_APAGADOS}${cuenta}`
+    : null;
 
 const lee = (clave) => {
   try {
@@ -45,8 +53,17 @@ export const laTarjetaEstaAplazada = (ahora = Date.now()) => {
   return ahora - cuando < MS_DE_AHORA_NO;
 };
 
-/** @param {boolean} apagados */
-export const apuntaQueLosApago = (apagados) =>
-  escribe(CLAVE_APAGADOS, apagados ? '1' : null);
+/**
+ * @param {boolean} apagados
+ * @param {string|null|undefined} cuenta el id de la cuenta
+ */
+export const apuntaQueLosApago = (apagados, cuenta) => {
+  const clave = claveDeApagados(cuenta);
+  if (clave) escribe(clave, apagados ? '1' : null);
+};
 
-export const losApagoAqui = () => lee(CLAVE_APAGADOS) === '1';
+/** @param {string|null|undefined} cuenta el id de la cuenta */
+export const losApagoAqui = (cuenta) => {
+  const clave = claveDeApagados(cuenta);
+  return clave !== null && lee(clave) === '1';
+};

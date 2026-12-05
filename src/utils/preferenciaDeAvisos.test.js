@@ -63,20 +63,48 @@ describe('«Ahora no» de la tarjeta de los avisos (caso 5)', () => {
     });
     expect(() => aplazaLaTarjeta(AHORA)).not.toThrow();
     expect(laTarjetaEstaAplazada(AHORA)).toBe(false);
-    expect(() => apuntaQueLosApago(true)).not.toThrow();
-    expect(losApagoAqui()).toBe(false);
+    expect(() => apuntaQueLosApago(true, 'u-1')).not.toThrow();
+    expect(losApagoAqui('u-1')).toBe(false);
   });
 });
 
-describe('los avisos apagados en este móvil (caso 7)', () => {
+describe('los avisos apagados: por cuenta y por móvil (caso 7)', () => {
   beforeEach(() => vi.stubGlobal('localStorage', almacen()));
   afterEach(() => vi.unstubAllGlobals());
 
-  it('se apunta y se quita', () => {
-    expect(losApagoAqui()).toBe(false);
-    apuntaQueLosApago(true);
-    expect(losApagoAqui()).toBe(true);
-    apuntaQueLosApago(false);
-    expect(losApagoAqui()).toBe(false);
+  it('se apunta y se quita, para esa cuenta', () => {
+    expect(losApagoAqui('u-1')).toBe(false);
+    apuntaQueLosApago(true, 'u-1');
+    expect(losApagoAqui('u-1')).toBe(true);
+    apuntaQueLosApago(false, 'u-1');
+    expect(losApagoAqui('u-1')).toBe(false);
+  });
+
+  it('otra cuenta en el mismo móvil tiene lo suyo', () => {
+    apuntaQueLosApago(true, 'u-1');
+    expect(losApagoAqui('u-2')).toBe(false);
+    apuntaQueLosApago(true, 'u-2');
+    apuntaQueLosApago(false, 'u-1');
+    expect(losApagoAqui('u-2')).toBe(true);
+    expect(losApagoAqui('u-1')).toBe(false);
+  });
+
+  it('la clave lleva la cuenta', () => {
+    apuntaQueLosApago(true, 'u-1');
+    expect(
+      globalThis.localStorage.getItem('comebackgolf-avisos-apagados:u-1'),
+    ).toBe('1');
+    expect(
+      globalThis.localStorage.getItem('comebackgolf-avisos-apagados'),
+    ).toBeNull();
+  });
+
+  it('sin cuenta no se apunta ni se lee nada', () => {
+    apuntaQueLosApago(true, null);
+    apuntaQueLosApago(true, undefined);
+    apuntaQueLosApago(true, '');
+    expect(losApagoAqui(null)).toBe(false);
+    expect(losApagoAqui('')).toBe(false);
+    expect(globalThis.localStorage.setItem).not.toHaveBeenCalled();
   });
 });

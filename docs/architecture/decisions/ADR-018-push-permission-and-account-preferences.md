@@ -34,10 +34,12 @@ nothing renders and nothing is requested:
 - A card in Activity asks («Activar» / «Ahora no»; «Ahora no» hides it 30 days on the device), only
   while the system has no answer. Never on opening the app.
 - A switch in Perfil: on means the permission is granted and the token stored. Off sends
-  `DELETE /users/me/push-token` and is remembered on the device, so the app does not resend it. With
-  the permission denied it says so and opens the phone settings.
-- With the permission granted (and not switched off here) the token is sent again on every app open
-  with a session: tokens rotate and the API deletes it on sign-out.
+  `DELETE /users/me/push-token` and is remembered per account on the device
+  (`comebackgolf-avisos-apagados:<user id>`), so the app does not resend that account's token. Another
+  account on the same phone has its own setting, and signing out does not erase it. With the
+  permission denied it says so and opens the phone settings.
+- With the permission granted (and not switched off by this account on this device) the token is sent
+  again on every app open with a session: tokens rotate and the API deletes it on sign-out.
 - The icon number is `GET /users/me/badge`, set on opening and returning to the app, when Activity is
   marked as seen and on navigation (at most every 15 s). Every sign-out sets it to 0.
 - A tapped notification navigates only to a route of this web: one leading `/`, no `//`, `\`,
@@ -63,5 +65,6 @@ plugin is an absent plugin).
 - The web does not ask for the permission until the app ships the plugin (iOS 1.1, Android 1.2).
 - On Android 12 and older the system grants the permission without asking, so the token is sent on
   opening the app: the switch in Perfil is how to turn them off.
-- The «off» choice belongs to the device, not to the account (like the UI language).
+- The «off» choice belongs to each account on each device: it survives signing out, and is not
+  shared with other accounts on that phone nor with the same account on other phones.
 - The privacy policy says what is kept (token, language, zone) and why.

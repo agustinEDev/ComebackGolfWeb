@@ -9,6 +9,10 @@ vi.mock('../composition', () => ({
   deletePushTokenUseCase: { execute: (...a) => quitar(...a) },
 }));
 
+// La cuenta de la sesión: el «apagados» es suyo en cada móvil
+let sesion = { user: { id: 'u-1' } };
+vi.mock('./useAuth', () => ({ useAuth: () => sesion }));
+
 const { useAvisosDelMovil, useTokenAlAbrir, useToquesEnLosAvisos } =
   await import('./useAvisosDelMovil');
 
@@ -125,7 +129,7 @@ describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
     expect(quitar).toHaveBeenCalled();
     expect(result.current.activados).toBe(false);
     expect(
-      globalThis.localStorage.getItem('comebackgolf-avisos-apagados'),
+      globalThis.localStorage.getItem('comebackgolf-avisos-apagados:u-1'),
     ).toBe('1');
   });
 
@@ -140,6 +144,36 @@ describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
     });
     expect(r).toBe(false);
     expect(result.current.activados).toBe(true);
+  });
+});
+
+describe('el interruptor es de cada cuenta en cada móvil (5 dic 2026)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', almacen());
+    quitar.mockReset().mockResolvedValue(undefined);
+    sesion = { user: { id: 'u-1' } };
+  });
+  afterEach(() => {
+    sesion = { user: { id: 'u-1' } };
+    vi.unstubAllGlobals();
+  });
+
+  it('apagado por una cuenta, la otra lo ve encendido; y al volver la primera, apagado', async () => {
+    conLaApp('concedido');
+    const { result, rerender } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    await act(async () => {
+      await result.current.desactiva();
+    });
+    expect(result.current.activados).toBe(false);
+    // Entra otra cuenta en el mismo móvil, con el hook montado
+    sesion = { user: { id: 'u-2' } };
+    rerender();
+    expect(result.current.activados).toBe(true);
+    // Vuelve la primera: lo suyo sigue (cerrar sesión no lo borra)
+    sesion = { user: { id: 'u-1' } };
+    rerender();
+    expect(result.current.activados).toBe(false);
   });
 });
 
@@ -169,12 +203,32 @@ describe('useTokenAlAbrir', () => {
     expect(registrar).not.toHaveBeenCalled();
   });
 
-  it('apagados en este móvil, no se manda', async () => {
+  it('apagados por esta cuenta en este móvil, no se manda', async () => {
     conLaApp('concedido');
-    globalThis.localStorage.setItem('comebackgolf-avisos-apagados', '1');
+    globalThis.localStorage.setItem('comebackgolf-avisos-apagados:u-1', '1');
     render(<Prueba />);
     await espera();
     expect(registrar).not.toHaveBeenCalled();
+  });
+
+  it('los apagó OTRA cuenta en este móvil: a esta sí se le manda', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem('comebackgolf-avisos-apagados:u-9', '1');
+    render(<Prueba />);
+    await espera();
+    expect(registrar).toHaveBeenCalledTimes(1);
+  });
+
+  it('sin cuenta no se manda (no se sabe lo que eligió)', async () => {
+    conLaApp('concedido');
+    sesion = { user: null };
+    try {
+      render(<Prueba />);
+      await espera();
+      expect(registrar).not.toHaveBeenCalled();
+    } finally {
+      sesion = { user: { id: 'u-1' } };
+    }
   });
 
   it('fuera de la app no hace nada', async () => {

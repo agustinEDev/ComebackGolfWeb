@@ -13,6 +13,7 @@ import {
 } from '../utils/avisosDelMovil';
 import { apuntaQueLosApago, losApagoAqui } from '../utils/preferenciaDeAvisos';
 import { rutaInternaDelAviso } from '../utils/rutaDeUnAviso';
+import { useAuth } from './useAuth';
 
 /**
  * Los avisos del móvil en la web (web ADR-018; API ADR-063). Todo esto solo
@@ -23,9 +24,10 @@ import { rutaInternaDelAviso } from '../utils/rutaDeUnAviso';
 /**
  * Pide el permiso (o lo da por sabido) y, concedido, guarda el token del
  * dispositivo de la sesión.
+ * @param {string|null} cuenta de quién es el «apagados» que se quita
  * @returns {Promise<'activados'|'denegado'|'fallo'>}
  */
-const activaLosAvisos = async () => {
+const activaLosAvisos = async (cuenta) => {
   const r = await pidePermiso();
   if (r.permiso === 'denegado') return 'denegado';
   if (r.permiso !== 'concedido' || !r.token || !r.plataforma) return 'fallo';
@@ -38,7 +40,7 @@ const activaLosAvisos = async () => {
   } catch {
     return 'fallo';
   }
-  apuntaQueLosApago(false);
+  apuntaQueLosApago(false, cuenta);
   return 'activados';
 };
 
@@ -47,9 +49,18 @@ const activaLosAvisos = async () => {
  * `permiso` es null mientras no se sabe (y siempre fuera de la app).
  */
 export const useAvisosDelMovil = () => {
+  // El «apagados» es de la cuenta en este móvil (5 dic 2026)
+  const cuenta = useAuth().user?.id ?? null;
   const [disponible] = useState(hayAvisosDelMovil);
   const [permiso, setPermiso] = useState(null);
-  const [apagados, setApagados] = useState(losApagoAqui);
+  const [apagadosDe, setApagadosDe] = useState(() => ({
+    cuenta,
+    apagados: losApagoAqui(cuenta),
+  }));
+  // Otra cuenta con el hook montado: se lee lo suyo al pintar
+  if (apagadosDe.cuenta !== cuenta)
+    setApagadosDe({ cuenta, apagados: losApagoAqui(cuenta) });
+  const apagados = apagadosDe.apagados;
   const [ocupado, setOcupado] = useState(false);
   const montado = useRef(true);
 
@@ -75,11 +86,11 @@ export const useAvisosDelMovil = () => {
   const activa = useCallback(async () => {
     setOcupado(true);
     try {
-      const resultado = await activaLosAvisos();
+      const resultado = await activaLosAvisos(cuenta);
       if (montado.current) {
         if (resultado === 'activados') {
           setPermiso('concedido');
-          setApagados(false);
+          setApagadosDe({ cuenta, apagados: false });
         } else if (resultado === 'denegado') {
           setPermiso('denegado');
         }
@@ -88,21 +99,21 @@ export const useAvisosDelMovil = () => {
     } finally {
       if (montado.current) setOcupado(false);
     }
-  }, []);
+  }, [cuenta]);
 
   const desactiva = useCallback(async () => {
     setOcupado(true);
     try {
       await deletePushTokenUseCase.execute();
-      apuntaQueLosApago(true);
-      if (montado.current) setApagados(true);
+      apuntaQueLosApago(true, cuenta);
+      if (montado.current) setApagadosDe({ cuenta, apagados: true });
       return true;
     } catch {
       return false;
     } finally {
       if (montado.current) setOcupado(false);
     }
-  }, []);
+  }, [cuenta]);
 
   return {
     disponible,
@@ -116,22 +127,24 @@ export const useAvisosDelMovil = () => {
 };
 
 /**
- * Al abrir la app con sesión: si el permiso ya está concedido y no se apagaron
- * en este móvil, se vuelve a mandar el token (puede cambiar, y al cerrar
- * sesión la API lo quita). Una vez por montaje; nunca pregunta al usuario.
+ * Al abrir la app con sesión: si el permiso ya está concedido y esta cuenta no
+ * los apagó en este móvil, se vuelve a mandar el token (puede cambiar, y al
+ * cerrar sesión la API lo quita). Una vez por montaje y cuenta; nunca pregunta
+ * al usuario. Sin cuenta no se sabe lo que eligió: no se manda.
  */
 export const useTokenAlAbrir = () => {
+  const cuenta = useAuth().user?.id ?? null;
   useEffect(() => {
-    if (!hayAvisosDelMovil() || losApagoAqui()) return;
+    if (!cuenta || !hayAvisosDelMovil() || losApagoAqui(cuenta)) return;
     let cancelado = false;
     estadoDelPermiso().then((p) => {
-      if (!cancelado && p === 'concedido' && !losApagoAqui())
-        activaLosAvisos().catch(() => {});
+      if (!cancelado && p === 'concedido' && !losApagoAqui(cuenta))
+        activaLosAvisos(cuenta).catch(() => {});
     });
     return () => {
       cancelado = true;
     };
-  }, []);
+  }, [cuenta]);
 };
 
 /**
