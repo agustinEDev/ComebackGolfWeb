@@ -39,6 +39,9 @@ vi.mock('../services/sesionCompartida', async (original) => ({
 vi.mock('../services/marcadoresVistos', () => ({
   olvidaLosMarcadores: vi.fn(() => orden.push('marcadores')),
 }));
+vi.mock('../services/preferenciasConocidas', () => ({
+  olvidaLasPreferencias: vi.fn(() => orden.push('preferencias')),
+}));
 vi.mock('../utils/toast', () => ({
   default: {
     error: vi.fn(),
@@ -97,6 +100,7 @@ describe('limpiezaAlCerrarLaSesion', () => {
       'sesionConocida',
       'anotacionEnCurso',
       'marcadores',
+      'preferencias',
     ]);
   });
 
@@ -115,6 +119,7 @@ describe('limpiezaAlCerrarLaSesion', () => {
       'sesionConocida',
       'anotacionEnCurso',
       'marcadores',
+      'preferencias',
     ]);
   });
 });

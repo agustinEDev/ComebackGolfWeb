@@ -1,0 +1,111 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (k) => k }),
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('../../utils/toast', () => ({ default: toast }));
+
+let avisos;
+vi.mock('../../hooks/useAvisosDelMovil', () => ({
+  useAvisosDelMovil: () => avisos,
+}));
+
+const { default: TarjetaDeAvisos } = await import('./TarjetaDeAvisos');
+
+const almacen = () => {
+  const datos = new Map();
+  return {
+    getItem: (k) => (datos.has(k) ? datos.get(k) : null),
+    setItem: (k, v) => datos.set(k, String(v)),
+    removeItem: (k) => datos.delete(k),
+  };
+};
+
+const conAvisos = (extra = {}) => {
+  avisos = {
+    disponible: true,
+    permiso: 'sin_preguntar',
+    activados: false,
+    ocupado: false,
+    activa: vi.fn().mockResolvedValue('activados'),
+    desactiva: vi.fn(),
+    abreAjustes: vi.fn(),
+    ...extra,
+  };
+};
+
+describe('TarjetaDeAvisos (casos 5, 6 y 11)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', almacen());
+    conAvisos();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('fuera de la app no se pinta', () => {
+    conAvisos({ disponible: false, permiso: null });
+    render(<TarjetaDeAvisos />);
+    expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
+  });
+
+  it.each([['concedido'], ['denegado'], [null]])(
+    'con el permiso %s no se pinta',
+    (permiso) => {
+      conAvisos({ permiso });
+      render(<TarjetaDeAvisos />);
+      expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
+    },
+  );
+
+  it('sin preguntar: la pregunta con Activar y Ahora no', () => {
+    render(<TarjetaDeAvisos />);
+    expect(screen.getByText('avisos.pregunta')).toBeInTheDocument();
+    expect(screen.getByText('avisos.activar')).toBeInTheDocument();
+    expect(screen.getByText('avisos.ahoraNo')).toBeInTheDocument();
+  });
+
+  it('«Ahora no» la esconde, también al volver a entrar', () => {
+    const { unmount } = render(<TarjetaDeAvisos />);
+    fireEvent.click(screen.getByText('avisos.ahoraNo'));
+    expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
+    unmount();
+    render(<TarjetaDeAvisos />);
+    expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
+  });
+
+  it('Activar concedido: avisa y se va', async () => {
+    const { rerender } = render(<TarjetaDeAvisos />);
+    await act(async () => {
+      fireEvent.click(screen.getByText('avisos.activar'));
+    });
+    expect(avisos.activa).toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith('avisos.activados');
+    conAvisos({ permiso: 'concedido', activados: true });
+    rerender(<TarjetaDeAvisos />);
+    expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
+  });
+
+  it('Activar denegado: se queda diciendo Ajustes, con el botón que los abre', async () => {
+    avisos.activa.mockResolvedValue('denegado');
+    const { rerender } = render(<TarjetaDeAvisos />);
+    await act(async () => {
+      fireEvent.click(screen.getByText('avisos.activar'));
+    });
+    conAvisos({ permiso: 'denegado' });
+    rerender(<TarjetaDeAvisos />);
+    expect(screen.getByText('avisos.denegados')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('avisos.abrirAjustes'));
+    expect(avisos.abreAjustes).toHaveBeenCalled();
+  });
+
+  it('si falla, lo dice y la pregunta sigue', async () => {
+    avisos.activa.mockResolvedValue('fallo');
+    render(<TarjetaDeAvisos />);
+    await act(async () => {
+      fireEvent.click(screen.getByText('avisos.activar'));
+    });
+    expect(toast.error).toHaveBeenCalledWith('avisos.fallo');
+    expect(screen.getByText('avisos.pregunta')).toBeInTheDocument();
+  });
+});

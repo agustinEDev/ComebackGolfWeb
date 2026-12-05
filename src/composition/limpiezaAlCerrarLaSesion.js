@@ -15,6 +15,7 @@ import { olvidaLoDeEstaCuenta } from '../services/loUltimoConocido';
 import { olvidaElRefrescoDeHandicap } from '../services/refrescoDeHandicapApuntes';
 import { olvidaLasNovedades } from '../services/novedadesDeActividad';
 import { olvidaLosMarcadores } from '../services/marcadoresVistos';
+import { olvidaLasPreferencias } from '../services/preferenciasConocidas';
 import { olvidaLaCopiaParaArrancarSinCobertura } from '../services/sesionCompartida';
 import { olvidaLaAnotacionEnCurso } from '../utils/anotacionEnCurso';
 
@@ -35,3 +36,6 @@ alCerrarLaSesion(olvidaLaAnotacionEnCurso);
 // El marcador por equipos que Inicio recuerda de cada competición: es de la
 // cuenta que lo vio (revisión de seguridad, 24 nov 2026)
 alCerrarLaSesion(olvidaLosMarcadores);
+// El idioma y la zona que esta carga sabía de la cuenta: quien entre después,
+// aunque sea la misma, vuelve a pasar por las reglas (web ADR-018)
+alCerrarLaSesion(olvidaLasPreferencias);

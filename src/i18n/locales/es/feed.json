@@ -176,5 +176,14 @@
     "nowFriends": "Ahora sois amigos",
     "acceptLabel": "Aceptar la solicitud de {{name}}",
     "rejectLabel": "Rechazar la solicitud de {{name}}"
+  },
+  "avisos": {
+    "pregunta": "¿Te avisamos de invitaciones, horarios y resultados?",
+    "activar": "Activar",
+    "ahoraNo": "Ahora no",
+    "denegados": "Puedes activarlos en Ajustes",
+    "abrirAjustes": "Abrir Ajustes",
+    "activados": "Avisos activados",
+    "fallo": "No se han podido activar los avisos. Inténtalo más tarde."
   }
 }

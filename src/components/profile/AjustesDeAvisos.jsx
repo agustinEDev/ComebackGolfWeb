@@ -1,0 +1,81 @@
+import { Bell } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { BOLA_ENCENDIDA, CARRIL_ENCENDIDO } from '../ui/clasesDeComportamiento';
+import { SettingsGroup, SettingsControlRow } from './SettingsList';
+import { useAvisosDelMovil } from '../../hooks/useAvisosDelMovil';
+import customToast from '../../utils/toast';
+
+/**
+ * Los avisos de este móvil, en Perfil → Ajustes (web ADR-018). Solo dentro de
+ * la app con el plugin: fuera no se pinta ni el grupo.
+ *
+ * Encendido es el permiso concedido y el token guardado (no apagados aquí).
+ * Apagarlo quita el token en la API. Con el permiso denegado en el sistema, el
+ * interruptor sale apagado, lo dice, y tocarlo abre los ajustes del móvil: la
+ * web no puede volver a preguntar.
+ */
+const AjustesDeAvisos = () => {
+  const { t } = useTranslation('profile');
+  const {
+    disponible,
+    permiso,
+    activados,
+    ocupado,
+    activa,
+    desactiva,
+    abreAjustes,
+  } = useAvisosDelMovil();
+  const [recienDenegado, setRecienDenegado] = useState(false);
+
+  if (!disponible || permiso === null) return null;
+  const denegado = permiso === 'denegado' || recienDenegado;
+
+  const alTocar = async () => {
+    if (ocupado) return;
+    if (activados) {
+      if (!(await desactiva())) customToast.error(t('avisos.falloAlApagar'));
+      return;
+    }
+    if (denegado) {
+      abreAjustes();
+      return;
+    }
+    const resultado = await activa();
+    if (resultado === 'denegado') setRecienDenegado(true);
+    else if (resultado === 'fallo') customToast.error(t('avisos.fallo'));
+  };
+
+  return (
+    <SettingsGroup title={t('sections.notifications')}>
+      <SettingsControlRow
+        icon={Bell}
+        label={t('avisos.label')}
+        description={
+          denegado && !activados ? t('avisos.denegados') : t('avisos.hint')
+        }
+      >
+        <button
+          type="button"
+          role="switch"
+          aria-checked={activados}
+          aria-label={t('avisos.label')}
+          disabled={ocupado}
+          onClick={alTocar}
+          data-testid="interruptor-de-avisos"
+          className={`relative w-11 h-6 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+            activados ? CARRIL_ENCENDIDO : 'bg-borde'
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full transition-transform ${
+              activados ? `translate-x-5 ${BOLA_ENCENDIDA}` : 'bg-fondo'
+            }`}
+          />
+        </button>
+      </SettingsControlRow>
+    </SettingsGroup>
+  );
+};
+
+export default AjustesDeAvisos;

@@ -176,5 +176,14 @@
     "nowFriends": "You're now friends",
     "acceptLabel": "Accept {{name}}'s request",
     "rejectLabel": "Reject {{name}}'s request"
+  },
+  "avisos": {
+    "pregunta": "Shall we notify you about invitations, tee times and results?",
+    "activar": "Turn on",
+    "ahoraNo": "Not now",
+    "denegados": "You can turn them on in Settings",
+    "abrirAjustes": "Open Settings",
+    "activados": "Notifications turned on",
+    "fallo": "Notifications could not be turned on. Please try again later."
   }
 }

@@ -27,6 +27,7 @@ import LazyLoadErrorBoundary from './components/errors/LazyLoadErrorBoundary';
 import { getUserData } from './hooks/useAuth';
 import { useVaciadoDeLaCola } from './hooks/useVaciadoDeLaCola';
 import { useEnvioDeMuestras } from './hooks/useEnvioDeMuestras';
+import { useToquesEnLosAvisos } from './hooks/useAvisosDelMovil';
 import { useTerminosPendientes } from './hooks/useTerminosPendientes';
 import { useRevalidacionDeLaSesion } from './hooks/useRevalidacionDeLaSesion';
 import { setUserContext } from './utils/sentryHelpers';
@@ -176,6 +177,12 @@ const DeleteAccount = lazyWithRetry(
 // Error pages
 const Unauthorized = lazyWithRetry(() => import('./pages/public/Unauthorized'));
 const NotFound = lazyWithRetry(() => import('./pages/public/NotFound'));
+// Lo que corre por detrás con sesión (ADR-018): no hace falta para pintar, así
+// que no pesa en el arranque. Estático sumaba ~18 KB gzip al arranque (Rolldown
+// juntaba el cliente de Sentry en su trozo)
+const CuentaEnSegundoPlano = lazyWithRetry(
+  () => import('./components/layout/CuentaEnSegundoPlano'),
+);
 
 /**
  * La carcasa de la aplicación: lo que cuelga de todas las pantallas (sesión,
@@ -252,6 +259,9 @@ function AppContent() {
   useVaciadoDeLaCola({ activo: conApi, userId: usuarioActualId });
   // Las muestras de hoyo que se quedaron en la cola (BE #532, marcado por par)
   useEnvioDeMuestras({ activo: conApi, userId: usuarioActualId });
+  // Tocar un aviso del móvil lleva a su pantalla, si es de esta web (ADR-018).
+  // También sin sesión: la ruta protegida lleva a entrar y vuelve
+  useToquesEnLosAvisos();
 
   // Navegación inferior: solo móvil, solo con sesión y fuera del scoring
   const showBottomNav =
@@ -389,6 +399,16 @@ function AppContent() {
         {/* Los Términos pendientes, en las rutas públicas: en las privadas
             lleva a aceptarlos el guardia (hotfix 2.50.1) */}
         <AvisoTerminosPendientes />
+        {/* El idioma y la zona de la cuenta, el número del icono y el token
+            de los avisos (ADR-018): solo con sesión, que en las páginas
+            públicas no se pregunta por ella */}
+        {/* Su propia espera, vacía: no pinta nada, y la de fuera es la
+            pantalla de carga entera */}
+        {conApi && (
+          <Suspense fallback={null}>
+            <CuentaEnSegundoPlano />
+          </Suspense>
+        )}
         <Canonica ruta={location.pathname} />
         {/* Dentro de la espera a proposito: fuera se pintaba ENCIMA de ella,
             apareciendo antes que la pantalla a la que acompaña. Ni en la portada
