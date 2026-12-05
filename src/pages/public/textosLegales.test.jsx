@@ -262,12 +262,13 @@ describe('Política de Privacidad', () => {
   // registrarse y al entrar. Y el mismo día Privacidad y Términos: la cuenta se
   // elimina desde la aplicación y a un jugador se le denuncia desde su perfil. Y el 2 dic 2026,
   // Privacidad y Términos: eliminar la cuenta la anonimiza, salvo con algo en juego.
-  // Y el 3 dic 2026, Privacidad y Cookies: entrar con Apple (ADR-016)
+  // Y el 3 dic 2026, Privacidad y Cookies: entrar con Apple (ADR-016). Y el 5 dic
+  // 2026, Privacidad: los avisos del móvil, el idioma y la zona horaria (ADR-018)
   it.each([
     [
       'es',
       es,
-      '3 de diciembre de 2026',
+      '5 de diciembre de 2026',
       '2 de diciembre de 2026',
       '3 de diciembre de 2026',
       '1 de diciembre de 2026',
@@ -275,7 +276,7 @@ describe('Política de Privacidad', () => {
     [
       'en',
       en,
-      '3 December 2026',
+      '5 December 2026',
       '2 December 2026',
       '3 December 2026',
       '1 December 2026',

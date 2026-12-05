@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Push permission, the icon number and the account's language and time zone (ADR-018). **Needs API with
+ADR-063 and ADR-064** (push-token, badge, preferences, `language` at sign-up); the push part shows only
+inside a store app that ships the `AvisosDelMovil` plugin.
+
+### Added
+
+- **Notifications inside the store apps.** A card in Activity asks «¿Te avisamos de invitaciones,
+  horarios y resultados?» (Activar / Ahora no; «Ahora no» hides it 30 days on that phone); if the phone
+  refuses, it points to Settings. A switch in Perfil turns them on or off on this phone, and opens the
+  phone settings when the system has them blocked. Tapping a notification opens its screen (only
+  screens of this web). The app icon shows what is waiting for you, refreshed while the app is open,
+  and is cleared on signing out. Nothing of this appears in the browser or the installed web app.
+- **The account remembers its language and time zone**, so notifications arrive in your language and
+  not at night: on signing in the app switches to the account's language (or saves yours if it has
+  none), changing the language saves it, the device's time zone is saved when it changes, and new
+  accounts start with the language of the web.
+- The privacy policy explains the notification identifier, the language and the time zone.
+
+### Fixed
+
+- **An organizer who is not an administrator never saw the enrollment requests of their own
+  tournaments** in «Requiere tu atención».
+- **«Pon tu hándicap» depended on a reminder saved on one phone**: now it shows whenever the account
+  has no handicap, on any device.
+- **A Medal quick match showed «8 pts» in «Últimas partidas»** and its own result (net to par) nowhere:
+  now the net result is the big figure and the Stableford points go next to the format.
+
 ## [2.100.1] - 2026-12-03
 
 ### Fixed
