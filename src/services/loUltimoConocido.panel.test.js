@@ -99,6 +99,17 @@ describe('loUltimoConocido, el panel', () => {
     expect(elUltimoPanel(null)).toBeNull();
   });
 
+  it('#3: guarda de quién es cada competición (creatorId, isCreator)', () => {
+    recuerdaElPanel('u-1', {
+      competiciones: [
+        competicion(1, { creatorId: 'u-1', isCreator: true, location: 'x' }),
+      ],
+    });
+    expect(elUltimoPanel('u-1').competiciones).toEqual([
+      competicion(1, { creatorId: 'u-1', isCreator: true }),
+    ]);
+  });
+
   it('G3: las partes se juntan si son de la misma cuenta', () => {
     recuerdaElPanel('u-1', { competiciones: [competicion(1)] });
     recuerdaElPanel('u-1', { ultimasPartidas: [partida(1)] });

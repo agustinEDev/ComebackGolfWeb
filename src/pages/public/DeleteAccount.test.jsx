@@ -57,6 +57,11 @@ vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => mockSesion,
 }));
 
+const olvidaLoDeLaCuenta = vi.hoisted(() => vi.fn());
+vi.mock('../../utils/loDeLaCuentaEnEsteMovil', () => ({
+  olvidaLoDeLaCuentaEnEsteMovil: (...a) => olvidaLoDeLaCuenta(...a),
+}));
+
 vi.mock('../../components/layout/Header', () => ({
   default: () => <header data-testid="cabecera-publica" />,
 }));
@@ -258,6 +263,24 @@ describe('Eliminar mi cuenta · con contraseña', () => {
     );
 
     expect(globalThis.location.href).toBe('/start');
+  });
+
+  it('B5: eliminada, se borra lo que este móvil guardaba de esa cuenta (avisos, «Más tarde»)', async () => {
+    olvidaLoDeLaCuenta.mockClear();
+    mockEliminar.mockResolvedValue('deleted');
+    pinta();
+    escribeLaContrasena('Secreta1!');
+    await pulsaEliminar();
+    expect(olvidaLoDeLaCuenta).toHaveBeenCalledWith(mockSesion.user.id);
+  });
+
+  it('B5: si no se elimina, no se borra nada', async () => {
+    olvidaLoDeLaCuenta.mockClear();
+    mockEliminar.mockRejectedValue(new Error('red'));
+    pinta();
+    escribeLaContrasena('Secreta1!');
+    await pulsaEliminar();
+    expect(olvidaLoDeLaCuenta).not.toHaveBeenCalled();
   });
 
   it('P2b: el resultado sigue a la vista cuando la sesión desaparece', async () => {

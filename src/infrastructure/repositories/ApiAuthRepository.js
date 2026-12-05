@@ -1,5 +1,6 @@
 import IAuthRepository from '../../domain/repositories/IAuthRepository.js';
 import User from '../../domain/entities/User.js';
+import { normalizaIdioma } from '../../domain/services/preferenciasDeLaCuenta.js';
 import apiRequest, {
   apuntaElCierrePendiente,
   mandaElCierrePendiente,
@@ -27,6 +28,34 @@ const cuerpoNativoDeApple = ({
 });
 
 class ApiAuthRepository extends IAuthRepository {
+  /** @type {() => unknown} */
+  #idiomaDeLaInterfaz;
+
+  /**
+   * @param {{idiomaDeLaInterfaz?: () => unknown}} [deps] El idioma en que se ve
+   *   la web: va con el alta (API ADR-064) para que la cuenta nazca con él. Lo
+   *   da la composition root (la infraestructura no conoce i18next)
+   */
+  constructor({ idiomaDeLaInterfaz = () => null } = {}) {
+    super();
+    this.#idiomaDeLaInterfaz = idiomaDeLaInterfaz;
+  }
+
+  /**
+   * El cuerpo de un alta con el idioma de la web, si es uno de la cuenta. La
+   * API lo guarda solo si la petición crea la cuenta; entrar en una que ya
+   * existe no lo toca. Un fallo al leerlo no puede costar el alta.
+   */
+  #conIdioma(cuerpo) {
+    let idioma;
+    try {
+      idioma = normalizaIdioma(this.#idiomaDeLaInterfaz());
+    } catch {
+      idioma = null;
+    }
+    return idioma ? { ...cuerpo, language: idioma } : cuerpo;
+  }
+
   /**
    * @override
    */
@@ -88,7 +117,7 @@ class ApiAuthRepository extends IAuthRepository {
 
     const data = await apiRequest('/api/v1/auth/register', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify(this.#conIdioma(payload)),
     });
 
     return new User(data);
@@ -194,12 +223,14 @@ class ApiAuthRepository extends IAuthRepository {
     // Con el verifier de PKCE: sin él, un código robado se podría canjear (fase 3)
     const data = await apiRequest('/api/v1/auth/google', {
       method: 'POST',
-      body: JSON.stringify({
-        authorization_code: authorizationCode,
-        code_verifier: codeVerifier,
-        // Solo cuando es verdad: sin el campo, el canje es el de siempre
-        ...(desdeLaApp === true ? { from_app: true } : {}),
-      }),
+      body: JSON.stringify(
+        this.#conIdioma({
+          authorization_code: authorizationCode,
+          code_verifier: codeVerifier,
+          // Solo cuando es verdad: sin el campo, el canje es el de siempre
+          ...(desdeLaApp === true ? { from_app: true } : {}),
+        }),
+      ),
     });
 
     return {
@@ -289,7 +320,7 @@ class ApiAuthRepository extends IAuthRepository {
   async appleLogin(ticket, nonce) {
     const data = await apiRequest('/api/v1/auth/apple', {
       method: 'POST',
-      body: JSON.stringify({ ticket, nonce }),
+      body: JSON.stringify(this.#conIdioma({ ticket, nonce })),
     });
     return this.#sesionDeApple(data);
   }
@@ -307,13 +338,15 @@ class ApiAuthRepository extends IAuthRepository {
     const data = await apiRequest('/api/v1/auth/apple/native', {
       method: 'POST',
       body: JSON.stringify(
-        cuerpoNativoDeApple({
-          authorizationCode,
-          nonce,
-          identityToken,
-          givenName,
-          familyName,
-        }),
+        this.#conIdioma(
+          cuerpoNativoDeApple({
+            authorizationCode,
+            nonce,
+            identityToken,
+            givenName,
+            familyName,
+          }),
+        ),
       ),
     });
     return this.#sesionDeApple(data);

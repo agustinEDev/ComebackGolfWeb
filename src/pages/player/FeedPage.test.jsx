@@ -72,6 +72,15 @@ vi.mock('../../hooks/useNovedadesDeActividad', async () => {
   };
 });
 
+// El número del icono de la app (ADR-018, hallazgo 1 de la revisión)
+const refrescaIcono = vi.hoisted(() => vi.fn());
+vi.mock('../../hooks/useNumeroDelIcono', () => ({
+  refrescaElNumeroDelIcono: () => refrescaIcono(),
+}));
+vi.mock('../../components/feed/TarjetaDeAvisos', () => ({
+  default: () => null,
+}));
+
 const toastError = vi.fn();
 vi.mock('../../utils/toast', () => ({
   default: { error: (...a) => toastError(...a), success: vi.fn() },
@@ -271,6 +280,31 @@ describe('FeedPage', () => {
 
     await waitFor(() => expect(aCero).toHaveBeenCalledTimes(1));
     expect(markSeen).toHaveBeenCalledTimes(1);
+  });
+
+  it('ADR-018: tras darse por visto, pide el número del icono de la app, después de ponerlo a cero', async () => {
+    refrescaIcono.mockClear();
+    const orden = [];
+    aCero.mockImplementation(() => orden.push('cero'));
+    refrescaIcono.mockImplementation(() => orden.push('icono'));
+    try {
+      renderFeed();
+      await waitFor(() => expect(refrescaIcono).toHaveBeenCalledTimes(1));
+      expect(orden).toEqual(['cero', 'icono']);
+    } finally {
+      aCero.mockReset();
+      refrescaIcono.mockReset();
+    }
+  });
+
+  it('ADR-018: si darse por visto falla, no se pide el número del icono', async () => {
+    refrescaIcono.mockClear();
+    markSeen.mockRejectedValue(new Error('network'));
+    renderFeed();
+    await screen.findByTestId('activity-event-e1');
+    await waitFor(() => expect(markSeen).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(refrescaIcono).not.toHaveBeenCalled();
   });
 
   it('keeps the number when marking as seen fails, and still shows the feed (case 4)', async () => {

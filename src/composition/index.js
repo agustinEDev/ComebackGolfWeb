@@ -1,6 +1,7 @@
 // La respuesta de la interfaz al transporte, registrada antes que los repositorios
 // que lo usan (infrastructure/http/interfazDelTransporte)
 import './interfazDelTransporte';
+import i18next from 'i18next';
 import { puedeDarUnPartido } from './proximosPorSaber';
 import ApiUserRepository from '../infrastructure/repositories/ApiUserRepository';
 // User Use Cases
@@ -9,6 +10,12 @@ import AcceptTermsUseCase from '../application/use_cases/user/AcceptTermsUseCase
 import RequestAccountDeletionCodeUseCase from '../application/use_cases/user/RequestAccountDeletionCodeUseCase';
 import DeleteOwnAccountUseCase from '../application/use_cases/user/DeleteOwnAccountUseCase';
 import ReportPlayerUseCase from '../application/use_cases/user/ReportPlayerUseCase';
+import UpdateAccountPreferencesUseCase from '../application/use_cases/user/UpdateAccountPreferencesUseCase';
+import {
+  DeletePushTokenUseCase,
+  GetAppBadgeUseCase,
+  RegisterPushTokenUseCase,
+} from '../application/use_cases/user/PushNotificationUseCases';
 import CancelEmailChangeUseCase from '../application/use_cases/user/CancelEmailChangeUseCase';
 import ConfirmEmailChangeUseCase from '../application/use_cases/user/ConfirmEmailChangeUseCase';
 import UpdateUserSecurityUseCase from '../application/use_cases/user/UpdateUserSecurityUseCase';
@@ -265,7 +272,10 @@ import SubmitQuickMatchProxyHoleScoreUseCase from '../application/use_cases/quic
 // Con httpOnly cookies ya no necesitamos authTokenProvider
 const apiUserRepository = new ApiUserRepository();
 const apiHandicapRepository = new ApiHandicapRepository();
-const apiAuthRepository = new ApiAuthRepository();
+// El alta lleva el idioma en que se ve la web (API ADR-064, web ADR-018)
+const apiAuthRepository = new ApiAuthRepository({
+  idiomaDeLaInterfaz: () => i18next.resolvedLanguage || i18next.language,
+});
 const apiCompetitionRepository = new ApiCompetitionRepository();
 const apiEnrollmentRepository = new ApiEnrollmentRepository();
 const apiDeviceRepository = new ApiDeviceRepository();
@@ -296,6 +306,19 @@ const deleteOwnAccountUseCase = new DeleteOwnAccountUseCase({
   userRepository: apiUserRepository,
 });
 const reportPlayerUseCase = new ReportPlayerUseCase({
+  userRepository: apiUserRepository,
+});
+// El idioma y la zona de la cuenta, y los avisos del móvil (web ADR-018)
+const updateAccountPreferencesUseCase = new UpdateAccountPreferencesUseCase({
+  userRepository: apiUserRepository,
+});
+const registerPushTokenUseCase = new RegisterPushTokenUseCase({
+  userRepository: apiUserRepository,
+});
+const deletePushTokenUseCase = new DeletePushTokenUseCase({
+  userRepository: apiUserRepository,
+});
+const getAppBadgeUseCase = new GetAppBadgeUseCase({
   userRepository: apiUserRepository,
 });
 const confirmEmailChangeUseCase = new ConfirmEmailChangeUseCase({
@@ -992,6 +1015,10 @@ const deleteAdminUserUseCase = new DeleteAdminUserUseCase({
 // Exportar los casos de uso y otros servicios que la capa de presentación necesite
 export {
   updateUserProfileUseCase,
+  updateAccountPreferencesUseCase,
+  registerPushTokenUseCase,
+  deletePushTokenUseCase,
+  getAppBadgeUseCase,
   acceptTermsUseCase,
   requestAccountDeletionCodeUseCase,
   deleteOwnAccountUseCase,

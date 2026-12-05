@@ -2,6 +2,7 @@ import User from '../../domain/entities/User.js';
 import IUserRepository from '../../domain/repositories/IUserRepository.js';
 import apiRequest, { segmento } from '../http/api.js';
 import { AccountDeletionResult } from '../../domain/value_objects/AccountDeletionResult.js';
+import { MAXIMO_DEL_NUMERO_DEL_ICONO } from '../../domain/services/tokenDeAvisos.js';
 
 class ApiUserRepository extends IUserRepository {
   constructor() {
@@ -214,6 +215,64 @@ class ApiUserRepository extends IUserRepository {
         countryCode: null,
       };
     });
+  }
+  /**
+   * @override
+   * PATCH /api/v1/users/me/preferences (ADR-064): solo lo que se manda.
+   * @param {{language?: string, timeZone?: string}} [preferencias]
+   */
+  async updatePreferences({ language, timeZone } = {}) {
+    const body = {
+      ...(language ? { language } : {}),
+      ...(timeZone ? { time_zone: timeZone } : {}),
+    };
+    const data = await apiRequest('/api/v1/users/me/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+    return {
+      language: data?.language ?? null,
+      timeZone: data?.time_zone ?? null,
+    };
+  }
+
+  /**
+   * @override
+   * PUT /api/v1/users/me/push-token (ADR-063). El dispositivo es el de la
+   * sesión: no va en el cuerpo. El entorno de APNs, solo en iOS.
+   */
+  async registerPushToken({ platform, token, apnsEnvironment = null }) {
+    await apiRequest('/api/v1/users/me/push-token', {
+      method: 'PUT',
+      body: JSON.stringify({
+        platform,
+        token,
+        ...(platform === 'IOS' && apnsEnvironment
+          ? { apns_environment: apnsEnvironment }
+          : {}),
+      }),
+    });
+  }
+
+  /**
+   * @override
+   * DELETE /api/v1/users/me/push-token (ADR-063).
+   */
+  async deletePushToken() {
+    await apiRequest('/api/v1/users/me/push-token', { method: 'DELETE' });
+  }
+
+  /**
+   * @override
+   * GET /api/v1/users/me/badge (ADR-063): `{count}` de 0 a 99.
+   */
+  async getBadge() {
+    const data = await apiRequest('/api/v1/users/me/badge');
+    const n = data?.count;
+    if (!Number.isInteger(n) || n < 0) {
+      throw new Error('Unexpected badge response');
+    }
+    return Math.min(n, MAXIMO_DEL_NUMERO_DEL_ICONO);
   }
 }
 

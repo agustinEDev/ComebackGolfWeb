@@ -279,6 +279,154 @@ describe('PendingActionsCard', () => {
     expect(mockListEnrollments).not.toHaveBeenCalled();
   });
 
+  // Caso 12 (Kind, 5 dic 2026): quien CREA una competición ve sus solicitudes
+  // aunque no sea administrador; solo las suyas, no las de otras en que juega.
+  // La API las cuenta una por competición en el número del icono
+  it('caso 12: el creador sin rol ve las solicitudes de las competiciones que ha creado, y solo esas', async () => {
+    const competitions = [
+      { id: 'c-mia', name: 'Mía', status: 'ACTIVE', creatorId: 'user-1' },
+      { id: 'c-otra', name: 'Otra', status: 'ACTIVE', creatorId: 'user-9' },
+      { id: 'c-marca', name: 'Marca', status: 'ACTIVE', isCreator: true },
+    ];
+    mockListEnrollments.mockResolvedValue([{ id: 'e-1', status: 'REQUESTED' }]);
+
+    renderCard(baseUser, competitions);
+
+    await waitFor(() => {
+      expect(screen.getAllByTestId('pending-enrollments-action')).toHaveLength(
+        2,
+      );
+    });
+    expect(mockListEnrollments.mock.calls.map((c) => c[0]).sort()).toEqual([
+      'c-marca',
+      'c-mia',
+    ]);
+  });
+
+  it('B: la fila del hándicap trae «Más tarde», que avisa a quien la pinta', async () => {
+    const masTarde = vi.fn();
+    const configurar = vi.fn();
+    render(
+      <MemoryRouter>
+        <PendingActionsCard
+          user={baseUser}
+          competitions={[]}
+          handicapPending
+          onHandicapAction={configurar}
+          onHandicapLater={masTarde}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByTestId('handicap-later-action'));
+    expect(masTarde).toHaveBeenCalledTimes(1);
+    expect(configurar).not.toHaveBeenCalled();
+    expect(screen.getByTestId('handicap-later-action')).toHaveTextContent(
+      'pendingActions.handicapLater',
+    );
+  });
+
+  it('B: sin quien lo atienda, no hay «Más tarde»', async () => {
+    render(
+      <MemoryRouter>
+        <PendingActionsCard user={baseUser} competitions={[]} handicapPending />
+      </MemoryRouter>,
+    );
+    await screen.findByTestId('handicap-pending-action');
+    expect(screen.queryByTestId('handicap-later-action')).toBeNull();
+  });
+
+  // Revisión 4 (5 dic 2026): al volver a Inicio la tarjeta se pinta antes de
+  // tener las competiciones. Para un creador sin rol eso era «0 solicitudes»:
+  // la fila desaparecía un momento y el 0 se guardaba en la memoria del panel
+  it('revisión 4: el creador sin rol no ve un 0 de solicitudes mientras llegan sus competiciones, ni se guarda', async () => {
+    const { recuerdaLasAccionesPendientes, loQueSeEnseñoAntes } =
+      await import('../../services/accionesPendientes');
+    recuerdaLasAccionesPendientes(
+      {
+        pendingInvitations: 0,
+        pendingEnrollments: [{ competitionId: 'c-mia', name: 'Mía', count: 2 }],
+        pendingFriendRequests: 0,
+        activeQuickMatches: [],
+        sobresPendientes: [],
+        sesionesSinPartidos: [],
+        plazasAsignadas: [],
+      },
+      baseUser.id,
+    );
+
+    renderCard(baseUser, []);
+
+    expect(
+      screen.getByTestId('pending-enrollments-action'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(mockListMyInvitations).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(loQueSeEnseñoAntes(baseUser.id)?.pendingInvitations).toBe(0),
+    );
+    expect(
+      screen.getByTestId('pending-enrollments-action'),
+    ).toBeInTheDocument();
+    expect(loQueSeEnseñoAntes(baseUser.id).pendingEnrollments).toHaveLength(1);
+  });
+
+  it('#2: cuando una carga buena confirma que no hay competiciones, lo recordado se va', async () => {
+    const { recuerdaLasAccionesPendientes, loQueSeEnseñoAntes } =
+      await import('../../services/accionesPendientes');
+    recuerdaLasAccionesPendientes(
+      {
+        pendingInvitations: 0,
+        pendingEnrollments: [{ competitionId: 'c-mia', name: 'Mía', count: 2 }],
+        pendingFriendRequests: 0,
+        activeQuickMatches: [],
+        sobresPendientes: [],
+        sesionesSinPartidos: [],
+        plazasAsignadas: [],
+      },
+      baseUser.id,
+    );
+    render(
+      <MemoryRouter>
+        <PendingActionsCard
+          user={baseUser}
+          competitions={[]}
+          competitionsLoaded
+        />
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId('pending-enrollments-action'),
+      ).not.toBeInTheDocument(),
+    );
+    expect(loQueSeEnseñoAntes(baseUser.id).pendingEnrollments).toEqual([]);
+  });
+
+  it('#3: la misma lista que llega con de quién es cada una sustituye a la recordada sin ello', async () => {
+    mockListEnrollments.mockResolvedValue([{ id: 'e-1', status: 'REQUESTED' }]);
+    const sinDueno = [{ id: 'c-mia', name: 'Mía', status: 'ACTIVE' }];
+    const conDueno = [
+      { id: 'c-mia', name: 'Mía', status: 'ACTIVE', creatorId: 'user-1' },
+    ];
+    const { rerender } = render(
+      <MemoryRouter>
+        <PendingActionsCard user={baseUser} competitions={sinDueno} />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(mockListMyInvitations).toHaveBeenCalled());
+    expect(mockListEnrollments).not.toHaveBeenCalled();
+    rerender(
+      <MemoryRouter>
+        <PendingActionsCard user={baseUser} competitions={conDueno} />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByTestId('pending-enrollments-action'),
+    ).toBeInTheDocument();
+    expect(mockListEnrollments).toHaveBeenCalledWith('c-mia', {
+      status: 'REQUESTED',
+    });
+  });
+
   it('should navigate to competition detail when clicking enrollment action', async () => {
     const competitions = [
       { id: 'comp-1', name: 'Summer Cup', status: 'ACTIVE' },

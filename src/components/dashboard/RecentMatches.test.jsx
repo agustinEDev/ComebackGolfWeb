@@ -531,4 +531,56 @@ describe('RecentMatches · la fecha de la partida rápida', () => {
     });
     expect(screen.getByText(esperado)).toBeInTheDocument();
   });
+
+  // Caso 14 (Kind, 5 dic 2026): una partida rápida de Medal enseñaba «8 pts»
+  // en grande y su propio resultado, el neto al par, no salía en ningún sitio.
+  // En un Medal manda su resultado; los puntos (la cifra que compara vueltas,
+  // 24 oct 2026) bajan a la línea del formato
+  describe('caso 14: una vuelta de Medal', () => {
+    const medal = RecentMatch.fromPersistence({
+      id: 'qm-medal-8',
+      scoringFormat: 'MEDAL',
+      matchName: 'Sábado',
+      golfCourseName: 'Miño',
+      score: '+4',
+      stablefordPoints: 8,
+    });
+
+    it('la columna de la derecha dice su neto al par, no los puntos', () => {
+      renderList({ matches: [medal] });
+      const fila = screen.getByTestId('recent-match-qm-medal-8');
+      const derecha = fila.lastElementChild;
+      expect(derecha).toHaveTextContent('+4');
+      expect(derecha).not.toHaveTextContent('recentMatches.points');
+    });
+
+    it('y los puntos siguen, en la línea del formato', () => {
+      renderList({ matches: [medal] });
+      const fila = screen.getByTestId('recent-match-qm-medal-8');
+      const lineas = [...fila.querySelectorAll('span.block')];
+      const delFormato = lineas.find((l) => l.textContent.includes('Medal'));
+      expect(delFormato).toHaveTextContent('recentMatches.points:8');
+      expect(delFormato).toHaveTextContent('Miño');
+    });
+
+    it('un Medal sin resultado (sin terminar) sigue enseñando los puntos', () => {
+      const sinNeto = RecentMatch.fromPersistence({
+        id: 'qm-medal-sin',
+        scoringFormat: 'MEDAL',
+        matchName: 'Domingo',
+        stablefordPoints: 12,
+      });
+      renderList({ matches: [sinNeto] });
+      expect(
+        screen.getByTestId('recent-match-qm-medal-sin').lastElementChild,
+      ).toHaveTextContent('recentMatches.points:12');
+    });
+
+    it('un Stableford sigue con sus puntos en grande', () => {
+      renderList({ matches: [stablefordRound] });
+      expect(
+        screen.getByTestId('recent-match-qm-1').lastElementChild,
+      ).toHaveTextContent('recentMatches.points:34');
+    });
+  });
 });

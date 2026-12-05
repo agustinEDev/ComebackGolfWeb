@@ -27,6 +27,7 @@ import {
 } from '../../utils/erroresDeBorrarYDenunciar';
 import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 import { inicioSinSesion } from '../../utils/standalone';
+import { olvidaLoDeLaCuentaEnEsteMovil } from '../../utils/loDeLaCuentaEnEsteMovil';
 
 /** Lo que se espera antes de poder pedir otro código. */
 export const ESPERA_PARA_REENVIAR_S = 60;
@@ -62,6 +63,8 @@ const DeleteAccount = () => {
   const alEliminar = async (r) => {
     // Primero lo que se ve: limpiar la sesión cambia la cabecera, no el resultado
     setResultado(r);
+    // Lo que el móvil guardaba de esta cuenta y sobrevive a cerrar sesión (B5)
+    olvidaLoDeLaCuentaEnEsteMovil(user?.id);
     await logout({ skipBackendCall: true, quedarseEnLaPagina: true });
   };
 

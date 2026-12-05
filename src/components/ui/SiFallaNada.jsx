@@ -19,6 +19,8 @@ class SiFallaNada extends Component {
 
   componentDidCatch(error) {
     registraElFallo('SiFallaNada', 'Accesorio que no se pudo pintar:', error);
+    // Quien lo usa puede querer volver a probar (con otra `key`)
+    this.props.alFallar?.(error);
   }
 
   render() {
