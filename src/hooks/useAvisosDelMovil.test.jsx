@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, act, renderHook } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 
 const registrar = vi.fn();
 const quitar = vi.fn();
@@ -12,15 +11,22 @@ vi.mock('../composition', () => ({
 // La cuenta de la sesión: lo elegido es suyo en cada móvil
 let sesion = { user: { id: 'u-1' } };
 vi.mock('./useAuth', () => ({ useAuth: () => sesion }));
+// La sesión compartida dice lo mismo que `useAuth`: quién está ahora
+vi.mock('../services/sesionCompartida', () => ({
+  loQueHaySobreLaSesion: () => sesion,
+}));
 
-const { useAvisosDelMovil, useTokenAlAbrir, useToquesEnLosAvisos } =
+const { useAvisosDelMovil, useTokenAlAbrir } =
   await import('./useAvisosDelMovil');
 
+const { huellaDeLaCuenta } = await import('../utils/aplazamientoPorCuenta');
 const { olvidaLosRegistrosDeAvisos } =
   await import('../services/registrosDeAvisos');
 
+const TOKEN_IOS =
+  'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1';
 const UA_DE_LA_APP = 'Mozilla/5.0 (iPhone) AppleWebKit ComebackGolfApp/1.1';
-const CLAVE = (cuenta) => `comebackgolf-avisos:${cuenta}`;
+const CLAVE = (cuenta) => `comebackgolf-avisos:${huellaDeLaCuenta(cuenta)}`;
 
 const almacen = () => {
   const datos = new Map();
@@ -32,22 +38,18 @@ const almacen = () => {
 };
 
 let plugin;
-let tocado;
 const conLaApp = (permiso = 'sin_preguntar') => {
   plugin = {
     estado: vi.fn().mockResolvedValue({ permiso }),
     pide: vi.fn().mockResolvedValue({
       permiso: 'concedido',
-      token: 'tok',
+      token: TOKEN_IOS,
       plataforma: 'IOS',
       entorno: 'production',
     }),
     ponNumero: vi.fn(),
     abreAjustes: vi.fn(),
-    addListener: vi.fn((nombre, cb) => {
-      tocado = cb;
-      return Promise.resolve({ remove: vi.fn() });
-    }),
+    addListener: vi.fn(() => Promise.resolve({ remove: vi.fn() })),
   };
   vi.stubGlobal('navigator', {
     ...globalThis.navigator,
@@ -95,7 +97,7 @@ describe('useAvisosDelMovil (casos 6, 7 y 11)', () => {
     expect(r).toBe('activados');
     expect(registrar).toHaveBeenCalledWith({
       platform: 'IOS',
-      token: 'tok',
+      token: TOKEN_IOS,
       apnsEnvironment: 'production',
     });
     expect(result.current.activados).toBe(true);
@@ -312,6 +314,72 @@ describe('useTokenAlAbrir (A y hallazgo 2)', () => {
     expect(result.current.activados).toBe(false);
   });
 
+  it('M2: A sale y entra B antes del PUT: no se manda nada (ni a nombre de B)', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    let sueltaEstado;
+    plugin.estado.mockReturnValueOnce(new Promise((r) => (sueltaEstado = r)));
+    const { rerender } = render(<Prueba />);
+    await espera();
+    sesion = { user: { id: 'u-2' } };
+    rerender(<Prueba />);
+    await act(async () => {
+      sueltaEstado({ permiso: 'concedido' });
+    });
+    expect(registrar).not.toHaveBeenCalled();
+  });
+
+  it('M2: desmontado antes del PUT (misma cuenta): ese intento ya no manda nada', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    let sueltaEstado;
+    plugin.estado.mockReturnValueOnce(new Promise((r) => (sueltaEstado = r)));
+    const { unmount } = render(<Prueba />);
+    await espera();
+    unmount();
+    await act(async () => {
+      sueltaEstado({ permiso: 'concedido' });
+    });
+    expect(registrar).not.toHaveBeenCalled();
+  });
+
+  it('M2: entra B con el PUT de A en vuelo: al acabar se quita, y B no sale encendido', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    let suelta;
+    registrar.mockReturnValueOnce(new Promise((r) => (suelta = r)));
+    const { rerender } = render(<Prueba />);
+    await espera();
+    expect(registrar).toHaveBeenCalledTimes(1);
+    sesion = { user: { id: 'u-2' } };
+    rerender(<Prueba />);
+    await act(async () => {
+      suelta();
+    });
+    expect(quitar).toHaveBeenCalledTimes(1);
+    const { result } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    expect(result.current.activados).toBe(false);
+    // B no había elegido nada: no se le manda el suyo
+    expect(registrar).toHaveBeenCalledTimes(1);
+  });
+
+  it('M2: desmontado y vuelto a montar con la misma cuenta (StrictMode): el primero no quita el token del segundo', async () => {
+    conLaApp('concedido');
+    globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
+    let suelta;
+    registrar.mockReturnValueOnce(new Promise((r) => (suelta = r)));
+    const { unmount } = render(<Prueba />);
+    await espera();
+    unmount();
+    render(<Prueba />);
+    await act(async () => {
+      suelta();
+    });
+    await espera();
+    expect(quitar).not.toHaveBeenCalled();
+  });
+
   it('hallazgo 2: apagados justo antes del PUT (tras mirar el permiso), no se manda', async () => {
     conLaApp('concedido');
     globalThis.localStorage.setItem(CLAVE('u-1'), 'activados');
@@ -346,32 +414,5 @@ describe('useTokenAlAbrir (A y hallazgo 2)', () => {
     const { result } = renderHook(() => useAvisosDelMovil());
     await espera();
     expect(result.current.activados).toBe(true);
-  });
-});
-
-describe('useToquesEnLosAvisos (caso 10)', () => {
-  const Donde = () => <span data-testid="ruta">{useLocation().pathname}</span>;
-  const Prueba = () => {
-    useToquesEnLosAvisos();
-    return <Donde />;
-  };
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('a una ruta de la web navega; a otra cosa, no', async () => {
-    conLaApp();
-    const { getByTestId } = render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <Routes>
-          <Route path="*" element={<Prueba />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    await espera();
-    act(() => tocado({ ruta: 'https://evil.example/feed' }));
-    expect(getByTestId('ruta').textContent).toBe('/dashboard');
-    act(() => tocado({ ruta: '//evil.example' }));
-    expect(getByTestId('ruta').textContent).toBe('/dashboard');
-    act(() => tocado({ ruta: '/player/invitations' }));
-    expect(getByTestId('ruta').textContent).toBe('/player/invitations');
   });
 });

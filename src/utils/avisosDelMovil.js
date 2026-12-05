@@ -1,5 +1,6 @@
 import { esLaAppDeLasTiendas } from './standalone';
 import {
+  MAXIMO_DEL_NUMERO_DEL_ICONO,
   entornoQueVale,
   esPlataformaDeAvisos,
   esTokenDeAvisos,
@@ -19,8 +20,6 @@ import {
 /** @typedef {'concedido'|'denegado'|'sin_preguntar'} PermisoDeAvisos */
 
 const PERMISOS = new Set(['concedido', 'denegado', 'sin_preguntar']);
-/** El número del icono que da la API: de 0 a 99. */
-const TOPE_DEL_NUMERO = 99;
 
 /** El plugin, o null si no está (o no es la app de las tiendas). */
 export const pluginDeAvisos = () => {
@@ -68,7 +67,9 @@ export const pidePermiso = async () => {
       ? r.plataforma
       : null;
     const token =
-      permiso === 'concedido' && esTokenDeAvisos(r?.token) ? r.token : null;
+      permiso === 'concedido' && esTokenDeAvisos(r?.token, plataforma)
+        ? r.token
+        : null;
     // El entorno de APNs solo es de iOS
     const entorno = entornoQueVale(plataforma, r?.entorno);
     return { permiso, token, plataforma, entorno };
@@ -96,7 +97,7 @@ export const ponElNumeroEnElIcono = (n) => {
   const plugin = pluginDeAvisos();
   if (typeof plugin?.ponNumero !== 'function') return;
   const numero = Number.isFinite(n)
-    ? Math.min(TOPE_DEL_NUMERO, Math.max(0, Math.trunc(n)))
+    ? Math.min(MAXIMO_DEL_NUMERO_DEL_ICONO, Math.max(0, Math.trunc(n)))
     : 0;
   sinEsperar(() => plugin.ponNumero({ numero }));
 };

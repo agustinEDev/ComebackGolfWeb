@@ -1,5 +1,6 @@
 import {
   aplazaPorCuenta,
+  borraPorCuenta,
   claveDeLaCuenta,
   sigueAplazado,
 } from './aplazamientoPorCuenta';
@@ -59,4 +60,10 @@ export const apuntaLaEleccion = (cuenta, eleccion) => {
   } catch {
     // Sin almacenamiento: no se recordará
   }
+};
+
+/** Al eliminar la cuenta: su elección y su «Ahora no» (B5). */
+export const olvidaLosAvisosDeLaCuenta = (cuenta) => {
+  borraPorCuenta(PREFIJO_ELECCION, cuenta);
+  borraPorCuenta(PREFIJO_AHORA_NO, cuenta);
 };

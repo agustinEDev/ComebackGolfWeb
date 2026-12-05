@@ -27,7 +27,7 @@ import LazyLoadErrorBoundary from './components/errors/LazyLoadErrorBoundary';
 import { getUserData } from './hooks/useAuth';
 import { useVaciadoDeLaCola } from './hooks/useVaciadoDeLaCola';
 import { useEnvioDeMuestras } from './hooks/useEnvioDeMuestras';
-import { useToquesEnLosAvisos } from './hooks/useAvisosDelMovil';
+import { useToquesEnLosAvisos } from './hooks/useToquesEnLosAvisos';
 import MontajeDeLaCuenta from './components/layout/MontajeDeLaCuenta';
 import { useTerminosPendientes } from './hooks/useTerminosPendientes';
 import { useRevalidacionDeLaSesion } from './hooks/useRevalidacionDeLaSesion';

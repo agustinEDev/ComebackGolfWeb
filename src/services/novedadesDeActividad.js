@@ -9,8 +9,6 @@
  * Quien lo pide y lo vigila es `hooks/useNovedadesDeActividad`.
  */
 
-import { ponElNumeroEnElIcono } from '../utils/avisosDelMovil';
-
 let valor = 0;
 // Sube cada vez que el número se pone a cero a mano (visto, o sesión cerrada):
 // un recuento que ya iba de camino trae el número de antes y no debe ganar
@@ -64,10 +62,6 @@ export const ponLasNovedadesACero = () => {
  */
 export const olvidaLasNovedades = () => {
   ponLasNovedadesACero();
-  // Y el icono de la app de las tiendas, que lleva el número de la API (web
-  // ADR-018): sin sesión no hay nada que contar en este móvil. La API ya quitó
-  // el token, así que ningún aviso lo volverá a poner
-  ponElNumeroEnElIcono(0);
 };
 
 /** Solo para las pruebas: esto vive en el módulo y sobrevive de una a otra. */

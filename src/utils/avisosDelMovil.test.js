@@ -8,6 +8,8 @@ import {
   escuchaLosToques,
 } from './avisosDelMovil';
 
+const TOKEN_IOS =
+  'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1';
 const UA_DE_LA_APP =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 ComebackGolfApp/1.1';
 const UA_DEL_NAVEGADOR =
@@ -22,7 +24,7 @@ const plugin = (extra = {}) => ({
   estado: vi.fn().mockResolvedValue({ permiso: 'sin_preguntar' }),
   pide: vi.fn().mockResolvedValue({
     permiso: 'concedido',
-    token: 'abc',
+    token: TOKEN_IOS,
     plataforma: 'IOS',
     entorno: 'sandbox',
   }),
@@ -88,7 +90,7 @@ describe('avisosDelMovil (casos 6, 8, 9, 11)', () => {
     it('pide: concedido con su token, plataforma y entorno', async () => {
       expect(await pidePermiso()).toEqual({
         permiso: 'concedido',
-        token: 'abc',
+        token: TOKEN_IOS,
         plataforma: 'IOS',
         entorno: 'sandbox',
       });
@@ -97,7 +99,7 @@ describe('avisosDelMovil (casos 6, 8, 9, 11)', () => {
     it('denegado no trae token aunque lo mande', async () => {
       p.pide.mockResolvedValueOnce({
         permiso: 'denegado',
-        token: 'abc',
+        token: TOKEN_IOS,
         plataforma: 'ANDROID',
       });
       expect(await pidePermiso()).toEqual({
@@ -119,6 +121,16 @@ describe('avisosDelMovil (casos 6, 8, 9, 11)', () => {
         token: null,
         entorno: null,
       });
+    });
+
+    it('B1: un token de iOS que no es hexadecimal de 64 a 200 no vale', async () => {
+      p.pide.mockResolvedValueOnce({
+        permiso: 'concedido',
+        token: 'zz'.repeat(32),
+        plataforma: 'IOS',
+        entorno: 'production',
+      });
+      expect((await pidePermiso()).token).toBeNull();
     });
 
     it('un fallo del plugin es «no se sabe»', async () => {

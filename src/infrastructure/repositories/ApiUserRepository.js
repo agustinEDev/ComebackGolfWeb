@@ -2,6 +2,7 @@ import User from '../../domain/entities/User.js';
 import IUserRepository from '../../domain/repositories/IUserRepository.js';
 import apiRequest, { segmento } from '../http/api.js';
 import { AccountDeletionResult } from '../../domain/value_objects/AccountDeletionResult.js';
+import { MAXIMO_DEL_NUMERO_DEL_ICONO } from '../../domain/services/tokenDeAvisos.js';
 
 class ApiUserRepository extends IUserRepository {
   constructor() {
@@ -271,7 +272,7 @@ class ApiUserRepository extends IUserRepository {
     if (!Number.isInteger(n) || n < 0) {
       throw new Error('Unexpected badge response');
     }
-    return Math.min(n, 99);
+    return Math.min(n, MAXIMO_DEL_NUMERO_DEL_ICONO);
   }
 }
 

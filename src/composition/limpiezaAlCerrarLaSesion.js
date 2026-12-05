@@ -17,6 +17,7 @@ import { olvidaLasNovedades } from '../services/novedadesDeActividad';
 import { olvidaLosMarcadores } from '../services/marcadoresVistos';
 import { olvidaLasPreferencias } from '../services/preferenciasConocidas';
 import { olvidaLosRegistrosDeAvisos } from '../services/registrosDeAvisos';
+import { ponElNumeroEnElIcono } from '../utils/avisosDelMovil';
 import { olvidaLaCopiaParaArrancarSinCobertura } from '../services/sesionCompartida';
 import { olvidaLaAnotacionEnCurso } from '../utils/anotacionEnCurso';
 
@@ -43,3 +44,8 @@ alCerrarLaSesion(olvidaLasPreferencias);
 // Si el token de avisos se guardó bien en esta carga: la API lo quita al cerrar
 // sesión, así que al volver a entrar no puede salir encendido (web ADR-018)
 alCerrarLaSesion(olvidaLosRegistrosDeAvisos);
+// El icono de la app de las tiendas, que lleva el número de la API (web
+// ADR-018): sin sesión no hay nada que contar en este móvil. La API ya quitó el
+// token, así que ningún aviso lo volverá a poner. Aquí y no en las novedades:
+// los servicios no conocen el puente con la app
+alCerrarLaSesion(() => ponElNumeroEnElIcono(0));

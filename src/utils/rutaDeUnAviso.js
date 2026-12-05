@@ -34,6 +34,12 @@ export const rutaInternaDelAviso = (ruta) => {
   // manera (`/\host` es otro origen)
   // eslint-disable-next-line no-control-regex
   if (/[\\\u0000-\u001f\u007f]/.test(ruta)) return null;
+  // Barras y puntos escondidos con %xx: el router los decodificaría (B2)
+  if (/%(2f|5c|2e)/i.test(ruta)) return null;
+  // Ni «.» ni «..» como segmento: se rechazan, no se normalizan (lo que llega
+  // así no es una ruta que mande la API)
+  const camino = ruta.split(/[?#]/)[0];
+  if (camino.split('/').some((t) => t === '.' || t === '..')) return null;
   let url;
   try {
     url = new globalThis.URL(ruta, ORIGEN);
@@ -42,13 +48,15 @@ export const rutaInternaDelAviso = (ruta) => {
   }
   if (url.origin !== ORIGEN) return null;
   // Lo que el router verá: con los %xx decodificados. Uno mal formado no se sigue
-  let camino;
+  let decodificado;
   try {
-    camino = decodeURIComponent(url.pathname);
+    decodificado = decodeURIComponent(url.pathname);
   } catch {
     return null;
   }
-  if (NO_SE_LLEGA_POR_UN_AVISO.test(camino)) return null;
+  // `//` en el camino: el router lo acepta (`/feed//` es Actividad)
+  if (decodificado.includes('//')) return null;
+  if (NO_SE_LLEGA_POR_UN_AVISO.test(decodificado)) return null;
   if (esRutaDesconocida(url.pathname)) return null;
   // La ruta ya normalizada (sin `..` ni `.`), no la que llegó
   return `${url.pathname}${url.search}${url.hash}`;

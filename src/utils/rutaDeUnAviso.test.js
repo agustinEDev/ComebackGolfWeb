@@ -64,11 +64,35 @@ describe('rutaInternaDelAviso (caso 10 de la tabla)', () => {
   });
 
   it.each([
-    ['/feed/../friends', '/friends'],
     ['/competitions/a%20b', '/competitions/a%20b'],
     ['/competitions/8f0c?tab=1#arriba', '/competitions/8f0c?tab=1#arriba'],
     ['/Feed', '/Feed'],
   ])('devuelve la ruta ya normalizada: %s -> %s', (ruta, sale) => {
     expect(rutaInternaDelAviso(ruta)).toBe(sale);
+  });
+
+  // B2 (revisión de seguridad, 5 dic 2026): nada de barras ni puntos
+  // escondidos con %xx, ni segmentos «.» o «..», ni barras invertidas
+  it.each([
+    ['/competitions/a%2Fb'],
+    ['/competitions/a%2fb'],
+    ['/competitions/a%5Cb'],
+    ['/competitions/a%5cb'],
+    ['/competitions/%2E%2E'],
+    ['/competitions/%2e'],
+    ['/feed/../friends'],
+    ['/feed/./x'],
+    ['/competitions/..'],
+    ['/competitions/.'],
+    ['/competitions//x'],
+    // El router los acepta: solo la regla de las dos barras los para
+    ['/feed//'],
+    ['/player//invitations'],
+  ])('B2: %s no se sigue', (ruta) => {
+    expect(rutaInternaDelAviso(ruta)).toBeNull();
+  });
+
+  it('B2: un punto dentro de un segmento sí vale (no es «.» ni «..»)', () => {
+    expect(rutaInternaDelAviso('/competitions/a.b')).toBe('/competitions/a.b');
   });
 });

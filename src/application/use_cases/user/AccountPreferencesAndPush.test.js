@@ -54,6 +54,9 @@ describe('UpdateAccountPreferencesUseCase', () => {
   });
 });
 
+const TOKEN_IOS =
+  'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1';
+
 describe('RegisterPushTokenUseCase', () => {
   let repo;
   let caso;
@@ -65,12 +68,12 @@ describe('RegisterPushTokenUseCase', () => {
   it('iOS con su entorno', async () => {
     await caso.execute({
       platform: 'IOS',
-      token: 't',
+      token: TOKEN_IOS,
       apnsEnvironment: 'sandbox',
     });
     expect(repo.registerPushToken).toHaveBeenCalledWith({
       platform: 'IOS',
-      token: 't',
+      token: TOKEN_IOS,
       apnsEnvironment: 'sandbox',
     });
   });
@@ -93,6 +96,9 @@ describe('RegisterPushTokenUseCase', () => {
     [{ platform: 'IOS', token: '' }],
     [{ platform: 'IOS', token: 'x'.repeat(1025) }],
     [{ platform: 'IOS', token: 5 }],
+    // B1: un token de iOS que no es hexadecimal de 64 a 200
+    [{ platform: 'IOS', token: 'tok' }],
+    [{ platform: 'ANDROID', token: 'con espacio' }],
   ])('rechaza lo que la API no acepta: %o', async (datos) => {
     await expect(caso.execute(datos)).rejects.toThrow();
     expect(repo.registerPushToken).not.toHaveBeenCalled();

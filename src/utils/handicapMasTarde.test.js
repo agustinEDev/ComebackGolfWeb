@@ -3,7 +3,9 @@ import {
   DIAS_DE_MAS_TARDE_DEL_HANDICAP,
   aplazaLaFilaDelHandicap,
   laFilaDelHandicapEstaAplazada,
+  olvidaElMasTardeDelHandicap,
 } from './handicapMasTarde';
+import { huellaDeLaCuenta } from './aplazamientoPorCuenta';
 
 const DIA = 24 * 60 * 60 * 1000;
 const AHORA = Date.UTC(2026, 11, 5, 12);
@@ -14,6 +16,7 @@ describe('«Más tarde» en la fila del hándicap (B)', () => {
     vi.stubGlobal('localStorage', {
       getItem: (k) => (datos.has(k) ? datos.get(k) : null),
       setItem: (k, v) => datos.set(k, String(v)),
+      removeItem: (k) => datos.delete(k),
     });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -27,7 +30,15 @@ describe('«Más tarde» en la fila del hándicap (B)', () => {
     expect(laFilaDelHandicapEstaAplazada('u-1', AHORA + 7 * DIA)).toBe(false);
     expect(laFilaDelHandicapEstaAplazada('u-2', AHORA)).toBe(false);
     expect(
-      globalThis.localStorage.getItem('comebackgolf-handicap-mas-tarde:u-1'),
+      globalThis.localStorage.getItem(
+        `comebackgolf-handicap-mas-tarde:${huellaDeLaCuenta('u-1')}`,
+      ),
     ).toBe(String(AHORA));
+  });
+
+  it('B5: al eliminar la cuenta se borra', () => {
+    aplazaLaFilaDelHandicap('u-1', AHORA);
+    olvidaElMasTardeDelHandicap('u-1');
+    expect(laFilaDelHandicapEstaAplazada('u-1', AHORA)).toBe(false);
   });
 });

@@ -25,7 +25,7 @@ const i18n = {
 };
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n }) }));
 
-const { usePreferenciasDeLaCuenta, zonaDelDispositivo } =
+const { usePreferenciasDeLaCuenta, zonaDelDispositivo, ESPERA_DEL_IDIOMA_MS } =
   await import('./usePreferenciasDeLaCuenta');
 const { olvidaLasPreferencias } =
   await import('../services/preferenciasConocidas');
@@ -46,8 +46,16 @@ const conUsuario = (extra) => {
 
 const espera = () => act(async () => {});
 
+// El selector, como lo usa la persona: cambia y pasa el segundo de espera
+const cambia = (lng) =>
+  act(async () => {
+    await i18n.changeLanguage(lng);
+    vi.advanceTimersByTime(ESPERA_DEL_IDIOMA_MS);
+  });
+
 describe('usePreferenciasDeLaCuenta (casos 1, 2 y 3)', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     olvidaLasPreferencias();
     guardar.mockReset();
     guardar.mockResolvedValue({ language: 'es', timeZone: ZONA });
@@ -57,6 +65,7 @@ describe('usePreferenciasDeLaCuenta (casos 1, 2 y 3)', () => {
     oyentes.clear();
   });
   afterEach(() => {
+    vi.useRealTimers();
     sesion = { user: null, sinConfirmar: false };
   });
 
@@ -124,14 +133,10 @@ describe('usePreferenciasDeLaCuenta (casos 1, 2 y 3)', () => {
     conUsuario({ language: 'es', time_zone: ZONA });
     render(<Prueba />);
     await espera();
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
+    await cambia('en');
     expect(guardar).toHaveBeenCalledWith({ language: 'en' });
     guardar.mockClear();
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
+    await cambia('en');
     expect(guardar).not.toHaveBeenCalled();
   });
 
@@ -140,19 +145,13 @@ describe('usePreferenciasDeLaCuenta (casos 1, 2 y 3)', () => {
     render(<Prueba />);
     await espera();
     guardar.mockRejectedValueOnce(new Error('red'));
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
+    await cambia('en');
     expect(i18n.resolvedLanguage).toBe('en');
     // Vuelve a «es», que es lo que la cuenta tiene: nada que guardar
-    await act(async () => {
-      await i18n.changeLanguage('es');
-    });
+    await cambia('es');
     expect(guardar).toHaveBeenCalledTimes(1);
     // Y otra vez a «en»: se vuelve a intentar
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
+    await cambia('en');
     expect(guardar).toHaveBeenCalledTimes(2);
   });
 
@@ -178,9 +177,7 @@ describe('usePreferenciasDeLaCuenta (casos 1, 2 y 3)', () => {
     render(<Prueba />);
     await espera();
     expect(guardar).not.toHaveBeenCalled();
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
+    await cambia('en');
     expect(guardar).not.toHaveBeenCalled();
   });
 
@@ -200,9 +197,7 @@ describe('usePreferenciasDeLaCuenta (casos 1, 2 y 3)', () => {
     sesion = { sinConfirmar: true, user: { id: 'u-1' } };
     const { rerender } = render(<Prueba />);
     await espera();
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
+    await cambia('en');
     expect(guardar).not.toHaveBeenCalled();
     conUsuario({ language: 'es', time_zone: ZONA });
     rerender(<Prueba />);
@@ -215,9 +210,7 @@ describe('usePreferenciasDeLaCuenta (casos 1, 2 y 3)', () => {
     sesion = { sinConfirmar: true, user: { id: 'u-1' } };
     const { rerender } = render(<Prueba />);
     await espera();
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
+    await cambia('en');
     conUsuario({ language: null, time_zone: ZONA });
     rerender(<Prueba />);
     await espera();
@@ -230,13 +223,65 @@ describe('usePreferenciasDeLaCuenta (casos 1, 2 y 3)', () => {
     render(<Prueba />);
     await espera();
     guardar.mockRejectedValueOnce(new Error('red'));
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
-    await act(async () => {
-      await i18n.changeLanguage('en');
-    });
+    await cambia('en');
+    await cambia('en');
     expect(guardar).toHaveBeenCalledTimes(2);
     expect(guardar).toHaveBeenLastCalledWith({ language: 'en' });
+  });
+
+  // B3 (revisión de seguridad): el selector se guarda tras 1 s sin cambios
+  it('B3: ir y volver de idioma en menos de 1 s no manda nada', async () => {
+    conUsuario({ language: 'es', time_zone: ZONA });
+    render(<Prueba />);
+    await espera();
+    await act(async () => {
+      await i18n.changeLanguage('en');
+      vi.advanceTimersByTime(300);
+      await i18n.changeLanguage('es');
+      vi.advanceTimersByTime(ESPERA_DEL_IDIOMA_MS);
+    });
+    expect(guardar).not.toHaveBeenCalled();
+  });
+
+  it('B3: varios cambios seguidos: uno solo, con el último', async () => {
+    conUsuario({ language: 'es', time_zone: ZONA });
+    render(<Prueba />);
+    await espera();
+    await act(async () => {
+      await i18n.changeLanguage('en');
+      vi.advanceTimersByTime(500);
+      await i18n.changeLanguage('es');
+      vi.advanceTimersByTime(500);
+      await i18n.changeLanguage('en');
+      vi.advanceTimersByTime(ESPERA_DEL_IDIOMA_MS - 1);
+    });
+    expect(guardar).not.toHaveBeenCalled();
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(guardar).toHaveBeenCalledTimes(1);
+    expect(guardar).toHaveBeenCalledWith({ language: 'en' });
+  });
+
+  it('B4: la sesión con otros nombres de campo no se lee a mano en el hook (selector único)', async () => {
+    const { preferenciasDelUsuario } =
+      await import('../services/preferenciasConocidas');
+    expect(
+      preferenciasDelUsuario({ language: 'en', time_zone: 'Asia/Tokyo' }),
+    ).toEqual({
+      conLosCampos: true,
+      idioma: 'en',
+      zona: 'Asia/Tokyo',
+    });
+    expect(preferenciasDelUsuario({ id: 'u-1' })).toEqual({
+      conLosCampos: false,
+      idioma: null,
+      zona: null,
+    });
+    expect(preferenciasDelUsuario(null)).toEqual({
+      conLosCampos: false,
+      idioma: null,
+      zona: null,
+    });
   });
 });

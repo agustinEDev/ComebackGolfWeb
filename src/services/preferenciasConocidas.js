@@ -9,6 +9,24 @@
  * después, aunque sea la misma cuenta, vuelve a pasar por las reglas.
  */
 
+/**
+ * El idioma y la zona del usuario de la sesión, que guarda lo que dice el
+ * backend (`language`, `time_zone`; API ADR-064). Un solo sitio que conoce
+ * esos nombres. `conLosCampos` es false con una API anterior a los campos o
+ * con la copia del dispositivo (que no los trae).
+ * @param {unknown} usuario
+ * @returns {{conLosCampos: boolean, idioma: unknown, zona: unknown}}
+ */
+export const preferenciasDelUsuario = (usuario) => {
+  const conLosCampos =
+    usuario !== null && typeof usuario === 'object' && 'language' in usuario;
+  return {
+    conLosCampos,
+    idioma: conLosCampos ? (usuario.language ?? null) : null,
+    zona: conLosCampos ? (usuario.time_zone ?? null) : null,
+  };
+};
+
 /** @type {{cuenta: string, idioma: string|null, zona: string|null}|null} */
 let conocidas = null;
 

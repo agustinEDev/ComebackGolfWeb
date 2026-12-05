@@ -71,18 +71,42 @@ describe('el número del icono (casos 8 y 9)', () => {
     expect(plugin.ponNumero).toHaveBeenCalledWith({ numero: 6 });
   });
 
-  it('al volver a la app se vuelve a pedir', async () => {
-    conLaApp();
-    monta();
-    await espera();
-    Object.defineProperty(globalThis.document, 'visibilityState', {
-      configurable: true,
-      get: () => 'visible',
-    });
-    await act(async () => {
+  const vuelveALaApp = () =>
+    act(async () => {
+      Object.defineProperty(globalThis.document, 'visibilityState', {
+        configurable: true,
+        get: () => 'visible',
+      });
       globalThis.document.dispatchEvent(
         new globalThis.Event('visibilitychange'),
       );
+    });
+
+  it('M1: al volver a la app se vuelve a pedir, como mucho cada 10 s', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-05T10:00:00Z'));
+    conLaApp();
+    monta();
+    await espera();
+    expect(numero).toHaveBeenCalledTimes(1);
+    // Salir y volver enseguida (o el iPhone que lo dispara varias veces): nada
+    await vuelveALaApp();
+    vi.setSystemTime(new Date('2026-12-05T10:00:09Z'));
+    await vuelveALaApp();
+    expect(numero).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(new Date('2026-12-05T10:00:10Z'));
+    await vuelveALaApp();
+    expect(numero).toHaveBeenCalledTimes(2);
+  });
+
+  it('M1: lo que pide Actividad al darse por vista no espera', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-05T10:00:00Z'));
+    conLaApp();
+    monta();
+    await espera();
+    await act(async () => {
+      await refrescaElNumeroDelIcono();
     });
     expect(numero).toHaveBeenCalledTimes(2);
   });
@@ -109,13 +133,12 @@ describe('el número del icono (casos 8 y 9)', () => {
     expect(numero).toHaveBeenCalledTimes(1);
   });
 
-  it('cerrar sesión pone el icono a 0, y un número que llega tarde no lo pisa', async () => {
+  it('cerrar sesión: un número que llega tarde no lo pisa (el 0 lo pone la limpieza)', async () => {
     conLaApp();
     let suelta;
     numero.mockReturnValueOnce(new Promise((r) => (suelta = r)));
     const enCurso = refrescaElNumeroDelIcono();
     olvidaLasNovedades();
-    expect(plugin.ponNumero).toHaveBeenCalledWith({ numero: 0 });
     suelta(9);
     await enCurso;
     expect(plugin.ponNumero).not.toHaveBeenCalledWith({ numero: 9 });

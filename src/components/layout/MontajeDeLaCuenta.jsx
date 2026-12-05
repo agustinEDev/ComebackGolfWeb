@@ -16,9 +16,9 @@ const CuentaEnSegundoPlano = lazyWithRetry(
 // Si hay alguien con sesión y puede usar la API (Términos aceptados). Se lee
 // lo que ya sabe la sesión compartida, sin preguntar: en las páginas públicas
 // no se pregunta por la sesión
-const conCuentaUsable = () => {
+const cuentaUsable = () => {
   const { user } = loQueHaySobreLaSesion();
-  return Boolean(user) && !debeAceptarLosTerminos(user);
+  return user && !debeAceptarLosTerminos(user) ? (user.id ?? '') : null;
 };
 
 /**
@@ -30,10 +30,12 @@ const conCuentaUsable = () => {
  * nada y la aplicación sigue.
  */
 const MontajeDeLaCuenta = () => {
-  const activo = useSyncExternalStore(suscribeALaSesion, conCuentaUsable);
-  if (!activo) return null;
+  const cuenta = useSyncExternalStore(suscribeALaSesion, cuentaUsable);
+  if (cuenta === null) return null;
+  // Una cuenta nueva empieza de cero aunque la anterior fallara, y lo que
+  // falló sin cobertura se vuelve a probar al volver la red (B6)
   return (
-    <SiFallaNada>
+    <SiFallaNada key={cuenta} reintentaConRed>
       <Suspense fallback={null}>
         <CuentaEnSegundoPlano />
       </Suspense>

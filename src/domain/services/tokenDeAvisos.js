@@ -13,11 +13,31 @@ export const MAXIMO_DEL_TOKEN_DE_AVISOS = 1024;
 export const esPlataformaDeAvisos = (plataforma) =>
   PLATAFORMAS_DE_AVISOS.includes(plataforma);
 
-/** @returns {boolean} */
-export const esTokenDeAvisos = (token) =>
-  typeof token === 'string' &&
-  token.length > 0 &&
-  token.length <= MAXIMO_DEL_TOKEN_DE_AVISOS;
+/** El número más alto del icono de la app, el que da la API. */
+export const MAXIMO_DEL_NUMERO_DEL_ICONO = 99;
+
+// Como el PushToken de la API: el alfabeto de APNs y FCM (sin espacios ni
+// saltos de línea), y en iOS solo hexadecimal de 64 a 200
+const ALFABETO_DEL_TOKEN = /^[A-Za-z0-9:_.-]+$/;
+const TOKEN_DE_APNS = /^[0-9A-Fa-f]{64,200}$/;
+
+/**
+ * Si la API aceptará este token para esa plataforma.
+ * @param {unknown} token
+ * @param {unknown} plataforma
+ * @returns {boolean}
+ */
+export const esTokenDeAvisos = (token, plataforma) => {
+  if (!esPlataformaDeAvisos(plataforma)) return false;
+  if (
+    typeof token !== 'string' ||
+    token.length === 0 ||
+    token.length > MAXIMO_DEL_TOKEN_DE_AVISOS ||
+    !ALFABETO_DEL_TOKEN.test(token)
+  )
+    return false;
+  return plataforma !== 'IOS' || TOKEN_DE_APNS.test(token);
+};
 
 /**
  * El entorno de APNs, que solo es de iOS; otro valor, o en Android, null.

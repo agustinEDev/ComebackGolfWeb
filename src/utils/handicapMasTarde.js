@@ -1,4 +1,8 @@
-import { aplazaPorCuenta, sigueAplazado } from './aplazamientoPorCuenta';
+import {
+  aplazaPorCuenta,
+  borraPorCuenta,
+  sigueAplazado,
+} from './aplazamientoPorCuenta';
 
 /**
  * «Más tarde» en la fila «Configura tu hándicap» de Inicio (Agustín, 5 dic
@@ -14,3 +18,7 @@ export const aplazaLaFilaDelHandicap = (cuenta, ahora = Date.now()) =>
 
 export const laFilaDelHandicapEstaAplazada = (cuenta, ahora = Date.now()) =>
   sigueAplazado(PREFIJO, cuenta, DIAS_DE_MAS_TARDE_DEL_HANDICAP, ahora);
+
+/** Al eliminar la cuenta (B5). */
+export const olvidaElMasTardeDelHandicap = (cuenta) =>
+  borraPorCuenta(PREFIJO, cuenta);

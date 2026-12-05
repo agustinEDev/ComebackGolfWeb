@@ -19,6 +19,8 @@ import {
 
 /** Lo mínimo entre dos peticiones por navegar: la API admite 60 por minuto. */
 export const MINIMO_ENTRE_NAVEGACIONES_MS = 15_000;
+/** Lo mínimo entre dos peticiones al volver a la app (revisión, 5 dic 2026). */
+export const MINIMO_AL_VOLVER_MS = 10_000;
 
 let enVuelo = null;
 let generacionEnVuelo = -1;
@@ -65,6 +67,8 @@ export const useNumeroDelIcono = () => {
     refrescaElNumeroDelIcono();
     const alVolver = () => {
       if (globalThis.document.visibilityState !== 'visible') return;
+      // Volver y salir varias veces seguidas no son varias peticiones (M1)
+      if (Date.now() - ultima.current < MINIMO_AL_VOLVER_MS) return;
       ultima.current = Date.now();
       refrescaElNumeroDelIcono();
     };

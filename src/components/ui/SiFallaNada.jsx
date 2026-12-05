@@ -11,10 +11,24 @@ class SiFallaNada extends Component {
   constructor(props) {
     super(props);
     this.state = { fallo: false };
+    this.alVolverLaRed = () => {
+      if (this.state.fallo) this.setState({ fallo: false });
+    };
   }
 
   static getDerivedStateFromError() {
     return { fallo: true };
+  }
+
+  // Con `reintentaConRed`, lo que falló (un trozo que no bajó sin cobertura)
+  // se vuelve a probar al volver la red
+  componentDidMount() {
+    if (this.props.reintentaConRed)
+      globalThis.addEventListener('online', this.alVolverLaRed);
+  }
+
+  componentWillUnmount() {
+    globalThis.removeEventListener('online', this.alVolverLaRed);
   }
 
   componentDidCatch(error) {

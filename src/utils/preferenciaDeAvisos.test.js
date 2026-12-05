@@ -5,7 +5,9 @@ import {
   apuntaLaEleccion,
   eleccionDeAvisos,
   DIAS_DE_AHORA_NO,
+  olvidaLosAvisosDeLaCuenta,
 } from './preferenciaDeAvisos';
+import { huellaDeLaCuenta } from './aplazamientoPorCuenta';
 
 const DIA = 24 * 60 * 60 * 1000;
 const AHORA = Date.UTC(2026, 11, 5, 12);
@@ -34,7 +36,9 @@ describe('«Ahora no» de la tarjeta de los avisos (caso 5), por cuenta', () => 
     expect(laTarjetaEstaAplazada('u-1', AHORA + 30 * DIA)).toBe(false);
     expect(laTarjetaEstaAplazada('u-2', AHORA)).toBe(false);
     expect(
-      globalThis.localStorage.getItem('comebackgolf-avisos-ahora-no:u-1'),
+      globalThis.localStorage.getItem(
+        `comebackgolf-avisos-ahora-no:${huellaDeLaCuenta('u-1')}`,
+      ),
     ).toBe(String(AHORA));
   });
 });
@@ -50,9 +54,11 @@ describe('la elección de cada cuenta en este móvil (A, 5 dic 2026)', () => {
   it('activados o apagados, con la cuenta en la clave', () => {
     apuntaLaEleccion('u-1', 'activados');
     expect(eleccionDeAvisos('u-1')).toBe('activados');
-    expect(globalThis.localStorage.getItem('comebackgolf-avisos:u-1')).toBe(
-      'activados',
-    );
+    expect(
+      globalThis.localStorage.getItem(
+        `comebackgolf-avisos:${huellaDeLaCuenta('u-1')}`,
+      ),
+    ).toBe('activados');
     apuntaLaEleccion('u-1', 'apagados');
     expect(eleccionDeAvisos('u-1')).toBe('apagados');
   });
@@ -71,7 +77,10 @@ describe('la elección de cada cuenta en este móvil (A, 5 dic 2026)', () => {
   });
 
   it('lo guardado que no es una elección se lee como ninguna', () => {
-    globalThis.localStorage.setItem('comebackgolf-avisos:u-1', 'x');
+    globalThis.localStorage.setItem(
+      `comebackgolf-avisos:${huellaDeLaCuenta('u-1')}`,
+      'x',
+    );
     expect(eleccionDeAvisos('u-1')).toBeNull();
   });
 
@@ -86,5 +95,15 @@ describe('la elección de cada cuenta en este móvil (A, 5 dic 2026)', () => {
     });
     expect(() => apuntaLaEleccion('u-1', 'activados')).not.toThrow();
     expect(eleccionDeAvisos('u-1')).toBeNull();
+  });
+
+  it('B5: al eliminar la cuenta se borra lo suyo (elección y «Ahora no»), no lo de otra', () => {
+    apuntaLaEleccion('u-1', 'apagados');
+    aplazaLaTarjeta('u-1', AHORA);
+    apuntaLaEleccion('u-2', 'activados');
+    olvidaLosAvisosDeLaCuenta('u-1');
+    expect(eleccionDeAvisos('u-1')).toBeNull();
+    expect(laTarjetaEstaAplazada('u-1', AHORA)).toBe(false);
+    expect(eleccionDeAvisos('u-2')).toBe('activados');
   });
 });

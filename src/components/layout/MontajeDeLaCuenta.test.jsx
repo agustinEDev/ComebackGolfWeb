@@ -120,4 +120,47 @@ describe('MontajeDeLaCuenta (revisión 1, 5 y 6)', () => {
       consola.mockRestore();
     }
   });
+
+  it('B6: si falló, vuelve a probar al volver la red', async () => {
+    const consola = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      montajes.falla = true;
+      sesion.pon({ user: { id: 'u-1' } });
+      monta();
+      await act(async () => {});
+      expect(screen.queryByTestId('en-segundo-plano')).toBeNull();
+      montajes.falla = false;
+      await act(async () => {
+        globalThis.dispatchEvent(new globalThis.Event('online'));
+      });
+      expect(await screen.findByTestId('en-segundo-plano')).toBeInTheDocument();
+    } finally {
+      consola.mockRestore();
+    }
+  });
+
+  it('B6: si falló, otra cuenta empieza de cero', async () => {
+    const consola = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      montajes.falla = true;
+      sesion.pon({ user: { id: 'u-1' } });
+      monta();
+      await act(async () => {});
+      montajes.falla = false;
+      act(() => sesion.pon({ user: { id: 'u-2' } }));
+      expect(await screen.findByTestId('en-segundo-plano')).toBeInTheDocument();
+    } finally {
+      consola.mockRestore();
+    }
+  });
+
+  it('B6: volver la red sin haber fallado no lo vuelve a montar', async () => {
+    sesion.pon({ user: { id: 'u-1' } });
+    monta();
+    await screen.findByTestId('en-segundo-plano');
+    await act(async () => {
+      globalThis.dispatchEvent(new globalThis.Event('online'));
+    });
+    expect(montajes.n).toBe(1);
+  });
 });

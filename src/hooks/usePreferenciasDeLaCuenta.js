@@ -11,7 +11,11 @@ import {
   conocePreferencias,
   corrigePreferencias,
   preferenciasConocidas,
+  preferenciasDelUsuario,
 } from '../services/preferenciasConocidas';
+
+/** Lo que se espera sin más cambios antes de guardar el idioma elegido (B3). */
+export const ESPERA_DEL_IDIOMA_MS = 1_000;
 
 /**
  * La zona horaria del dispositivo, o null si el navegador no la da.
@@ -31,16 +35,16 @@ const guarda = (preferencias) =>
 
 /**
  * El idioma y la zona de la cuenta (API ADR-064, web ADR-018), con la sesión
- * ya confirmada por el servidor. Lo monta uno solo, en `App.jsx`, mientras
- * hay sesión:
+ * ya confirmada por el servidor. Lo monta `CuentaEnSegundoPlano`, que monta
+ * `MontajeDeLaCuenta` mientras hay sesión, también en las páginas públicas:
  *
  * 1. Al entrar o al recuperar la sesión, una vez por cuenta y por carga: si la
  *    cuenta tiene idioma y no es el de la interfaz, la interfaz pasa al suyo;
  *    si no tiene, se le guarda el de la interfaz. La zona del dispositivo se
  *    guarda solo si es distinta, en la misma petición. Lo mandado ya no se
  *    vuelve a mandar en esta carga, falle o no (un 422 no se reintenta).
- * 2. Cambiar el idioma con sesión (el selector) lo guarda en la cuenta. Si
- *    falla, la interfaz se queda cambiada, sin aviso.
+ * 2. Cambiar el idioma con sesión (el selector) lo guarda en la cuenta, tras
+ *    1 s sin más cambios. Si falla, la interfaz se queda cambiada, sin aviso.
  *
  * Con la sesión sin confirmar (la copia del dispositivo, sin red) no se decide
  * nada: esa copia no trae ni el idioma ni la zona. Una API anterior a los
@@ -50,10 +54,10 @@ export const usePreferenciasDeLaCuenta = () => {
   const { user, sinConfirmar } = useAuth();
   const { i18n } = useTranslation();
   const cuenta = user?.id ?? null;
-  const conLosCampos = Boolean(user) && 'language' in user;
-  const listo = Boolean(cuenta) && !sinConfirmar && conLosCampos;
-  const idiomaDeLaCuenta = listo ? user.language : null;
-  const zonaDeLaCuenta = listo ? user.time_zone : null;
+  const delUsuario = preferenciasDelUsuario(user);
+  const listo = Boolean(cuenta) && !sinConfirmar && delUsuario.conLosCampos;
+  const idiomaDeLaCuenta = listo ? delUsuario.idioma : null;
+  const zonaDeLaCuenta = listo ? delUsuario.zona : null;
 
   useEffect(() => {
     if (!listo || preferenciasConocidas()?.cuenta === cuenta) return;
@@ -90,10 +94,12 @@ export const usePreferenciasDeLaCuenta = () => {
 
   useEffect(() => {
     if (!listo) return undefined;
-    const alCambiarElIdioma = (lng) => {
-      const idioma = normalizaIdioma(lng);
+    // Se guarda el idioma en que se queda tras 1 s sin cambios: ir y volver
+    // con el selector no son varias peticiones (B3, revisión de seguridad)
+    let espera = null;
+    const guardaElIdioma = (idioma) => {
       const conocidas = preferenciasConocidas();
-      if (!idioma || conocidas?.cuenta !== cuenta) return;
+      if (conocidas?.cuenta !== cuenta) return;
       const antes = conocidas.idioma;
       if (idioma === antes) return;
       corrigePreferencias(cuenta, { idioma });
@@ -103,7 +109,19 @@ export const usePreferenciasDeLaCuenta = () => {
           corrigePreferencias(cuenta, { idioma: antes });
       });
     };
+    const alCambiarElIdioma = (lng) => {
+      const idioma = normalizaIdioma(lng);
+      if (!idioma) return;
+      if (espera !== null) clearTimeout(espera);
+      espera = setTimeout(() => {
+        espera = null;
+        guardaElIdioma(idioma);
+      }, ESPERA_DEL_IDIOMA_MS);
+    };
     i18n.on('languageChanged', alCambiarElIdioma);
-    return () => i18n.off('languageChanged', alCambiarElIdioma);
+    return () => {
+      if (espera !== null) clearTimeout(espera);
+      i18n.off('languageChanged', alCambiarElIdioma);
+    };
   }, [listo, cuenta, i18n]);
 };

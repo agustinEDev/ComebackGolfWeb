@@ -5,14 +5,12 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { useNavigate } from 'react-router';
 import {
   deletePushTokenUseCase,
   registerPushTokenUseCase,
 } from '../composition';
 import {
   abreLosAjustesDelMovil,
-  escuchaLosToques,
   estadoDelPermiso,
   hayAvisosDelMovil,
   pidePermiso,
@@ -21,7 +19,6 @@ import {
   apuntaLaEleccion,
   eleccionDeAvisos,
 } from '../utils/preferenciaDeAvisos';
-import { rutaInternaDelAviso } from '../utils/rutaDeUnAviso';
 import {
   ponRegistroDeAvisos,
   registroDeAvisos,
@@ -29,6 +26,7 @@ import {
   versionDeLosRegistrosDeAvisos,
 } from '../services/registrosDeAvisos';
 import { useAuth } from './useAuth';
+import { loQueHaySobreLaSesion } from '../services/sesionCompartida';
 
 /**
  * Los avisos del móvil en la web (web ADR-018; API ADR-063). Todo esto solo
@@ -39,10 +37,6 @@ import { useAuth } from './useAuth';
  * vuelve a mandar al abrir para la cuenta que pulsó «Activar» aquí, y solo un
  * «Activar» explícito cambia lo que eligió.
  */
-
-// Cómo fue guardar el token de cada cuenta en esta carga (services/
-// registrosDeAvisos, que olvida cualquier cierre de sesión)
-const ponRegistro = ponRegistroDeAvisos;
 
 /**
  * Pide el permiso (o lo da por sabido) y, concedido, guarda el token del
@@ -70,37 +64,55 @@ const guardaElToken = async () => {
  * @param {string|null} cuenta
  */
 const activaLosAvisos = async (cuenta) => {
-  ponRegistro(cuenta, 'enCurso');
+  ponRegistroDeAvisos(cuenta, 'enCurso');
   const resultado = await guardaElToken();
   if (resultado === 'activados') {
     apuntaLaEleccion(cuenta, 'activados');
-    ponRegistro(cuenta, 'ok');
+    ponRegistroDeAvisos(cuenta, 'ok');
   } else {
-    ponRegistro(cuenta, resultado === 'fallo' ? 'fallo' : null);
+    ponRegistroDeAvisos(cuenta, resultado === 'fallo' ? 'fallo' : null);
   }
   return resultado;
 };
+
+/** Quién tiene la sesión ahora mismo, sin preguntar al servidor. */
+const cuentaDeLaSesion = () => loQueHaySobreLaSesion().user?.id ?? null;
 
 /**
  * Al abrir la app: solo si esta cuenta los activó aquí y el permiso sigue
  * concedido. Se comprueba la elección justo antes y justo después del PUT: si
  * los apagó mientras tanto, se quita el token que acaba de guardarse. Este
  * camino nunca cambia la elección.
+ *
+ * Y es de esa cuenta (M2, revisión de seguridad): justo antes del PUT, la
+ * sesión tiene que seguir siendo suya y el efecto seguir vivo; si al acabar el
+ * PUT la sesión es de otra cuenta, el token se quita (el PUT pudo salir ya con
+ * la sesión de la otra). Que solo se haya desmontado no lo quita: volver a
+ * montarse con la misma cuenta lo habrá mandado otra vez.
  * @param {string} cuenta
+ * @param {() => boolean} cancelado
  */
-const reenviaElTokenAlAbrir = async (cuenta) => {
+const reenviaElTokenAlAbrir = async (cuenta, cancelado) => {
   if (eleccionDeAvisos(cuenta) !== 'activados') return;
   if ((await estadoDelPermiso()) !== 'concedido') return;
-  if (eleccionDeAvisos(cuenta) !== 'activados') return;
-  ponRegistro(cuenta, 'enCurso');
+  if (
+    cancelado() ||
+    cuentaDeLaSesion() !== cuenta ||
+    eleccionDeAvisos(cuenta) !== 'activados'
+  )
+    return;
+  ponRegistroDeAvisos(cuenta, 'enCurso');
   const resultado = await guardaElToken();
-  if (eleccionDeAvisos(cuenta) !== 'activados') {
+  if (
+    cuentaDeLaSesion() !== cuenta ||
+    eleccionDeAvisos(cuenta) !== 'activados'
+  ) {
     if (resultado === 'activados')
       await deletePushTokenUseCase.execute().catch(() => {});
-    ponRegistro(cuenta, null);
+    ponRegistroDeAvisos(cuenta, null);
     return;
   }
-  ponRegistro(cuenta, resultado === 'activados' ? 'ok' : 'fallo');
+  ponRegistroDeAvisos(cuenta, resultado === 'activados' ? 'ok' : 'fallo');
 };
 
 /**
@@ -162,7 +174,7 @@ export const useAvisosDelMovil = () => {
     try {
       await deletePushTokenUseCase.execute();
       apuntaLaEleccion(cuenta, 'apagados');
-      ponRegistro(cuenta, null);
+      ponRegistroDeAvisos(cuenta, null);
       return true;
     } catch {
       return false;
@@ -198,23 +210,11 @@ export const useTokenAlAbrir = () => {
   // cuando el servidor la confirma
   const confirmada = !sinConfirmar;
   useEffect(() => {
-    if (!cuenta || !confirmada || !hayAvisosDelMovil()) return;
-    reenviaElTokenAlAbrir(cuenta).catch(() => {});
+    if (!cuenta || !confirmada || !hayAvisosDelMovil()) return undefined;
+    let cancelado = false;
+    reenviaElTokenAlAbrir(cuenta, () => cancelado).catch(() => {});
+    return () => {
+      cancelado = true;
+    };
   }, [cuenta, confirmada]);
-};
-
-/**
- * Tocar un aviso lleva a su ruta, solo si es de esta web (`rutaDeUnAviso`).
- * Va sin sesión también: sin ella, la ruta protegida lleva a entrar y vuelve.
- */
-export const useToquesEnLosAvisos = () => {
-  const navigate = useNavigate();
-  useEffect(
-    () =>
-      escuchaLosToques((ruta) => {
-        const destino = rutaInternaDelAviso(ruta);
-        if (destino) navigate(destino);
-      }),
-    [navigate],
-  );
 };

@@ -29,7 +29,8 @@ export class RegisterPushTokenUseCase {
   async execute({ platform, token, apnsEnvironment = null } = {}) {
     if (!esPlataformaDeAvisos(platform))
       throw new Error('Invalid push platform');
-    if (!esTokenDeAvisos(token)) throw new Error('Invalid push token');
+    if (!esTokenDeAvisos(token, platform))
+      throw new Error('Invalid push token');
     // El entorno de APNs solo es de iOS; uno desconocido no se manda
     const entorno = entornoQueVale(platform, apnsEnvironment);
     await this.userRepository.registerPushToken({
