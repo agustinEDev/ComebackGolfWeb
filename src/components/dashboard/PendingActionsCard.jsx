@@ -61,6 +61,7 @@ const PendingActionsCard = ({
   user,
   competitions,
   onHandicapAction,
+  onHandicapLater = null,
   handicapPending = false,
   upcomingMatches = 0,
 }) => {
@@ -743,26 +744,40 @@ const PendingActionsCard = ({
           )}
 
           {handicapPending && (
-            <button
-              onClick={onHandicapAction}
-              className="flex items-center justify-between w-full p-3 bg-fondo border border-linea rounded-xl hover:border-tinta transition-colors group"
-              data-testid="handicap-pending-action"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-tarjeta rounded-lg">
-                  <TrendingUp className="w-4 h-4 text-tinta" />
+            // «Más tarde» al lado, no dentro: un botón dentro de otro no vale
+            // (B, 5 dic 2026: la esconde 7 días a esta cuenta en este móvil)
+            <div className="flex items-stretch gap-2">
+              <button
+                onClick={onHandicapAction}
+                className="flex min-w-0 flex-1 items-center justify-between p-3 bg-fondo border border-linea rounded-xl hover:border-tinta transition-colors group"
+                data-testid="handicap-pending-action"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-tarjeta rounded-lg">
+                    <TrendingUp className="w-4 h-4 text-tinta" />
+                  </div>
+                  <div className="text-left">
+                    <p className="text-sm font-semibold text-tinta">
+                      {t('pendingActions.handicap')}
+                    </p>
+                    <p className="text-xs text-tinta-suave">
+                      {t('pendingActions.handicapDesc')}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold text-tinta">
-                    {t('pendingActions.handicap')}
-                  </p>
-                  <p className="text-xs text-tinta-suave">
-                    {t('pendingActions.handicapDesc')}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-tinta-suave group-hover:text-tinta transition-colors" />
-            </button>
+                <ChevronRight className="w-4 h-4 text-tinta-suave group-hover:text-tinta transition-colors" />
+              </button>
+              {onHandicapLater && (
+                <button
+                  type="button"
+                  onClick={onHandicapLater}
+                  data-testid="handicap-later-action"
+                  className="shrink-0 rounded-xl border border-linea px-3 text-xs font-medium text-tinta-suave hover:border-tinta hover:text-tinta"
+                >
+                  {t('pendingActions.handicapLater')}
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

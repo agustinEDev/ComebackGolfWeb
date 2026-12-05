@@ -303,6 +303,38 @@ describe('PendingActionsCard', () => {
     ]);
   });
 
+  it('B: la fila del hándicap trae «Más tarde», que avisa a quien la pinta', async () => {
+    const masTarde = vi.fn();
+    const configurar = vi.fn();
+    render(
+      <MemoryRouter>
+        <PendingActionsCard
+          user={baseUser}
+          competitions={[]}
+          handicapPending
+          onHandicapAction={configurar}
+          onHandicapLater={masTarde}
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByTestId('handicap-later-action'));
+    expect(masTarde).toHaveBeenCalledTimes(1);
+    expect(configurar).not.toHaveBeenCalled();
+    expect(screen.getByTestId('handicap-later-action')).toHaveTextContent(
+      'pendingActions.handicapLater',
+    );
+  });
+
+  it('B: sin quien lo atienda, no hay «Más tarde»', async () => {
+    render(
+      <MemoryRouter>
+        <PendingActionsCard user={baseUser} competitions={[]} handicapPending />
+      </MemoryRouter>,
+    );
+    await screen.findByTestId('handicap-pending-action');
+    expect(screen.queryByTestId('handicap-later-action')).toBeNull();
+  });
+
   it('should navigate to competition detail when clicking enrollment action', async () => {
     const competitions = [
       { id: 'comp-1', name: 'Summer Cup', status: 'ACTIVE' },

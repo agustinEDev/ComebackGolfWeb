@@ -16,7 +16,8 @@ inside a store app that ships the `AvisosDelMovil` plugin.
 - **Notifications inside the store apps.** A card in Activity asks «¿Te avisamos de invitaciones,
   horarios y resultados?» (Activar / Ahora no; «Ahora no» hides it 30 days on that phone); if the phone
   refuses, it points to Settings. A switch in Perfil turns them on or off on this phone, and opens the
-  phone settings when the system has them blocked. Tapping a notification opens its screen (only
+  phone settings when the system has them blocked. Each account chooses on each phone: another account
+  signing in on the same phone sees them off and turns them on with one tap. Tapping a notification opens its screen (only
   screens of this web). The app icon shows what is waiting for you, refreshed while the app is open,
   and is cleared on signing out. Nothing of this appears in the browser or the installed web app.
 - **The account remembers its language and time zone**, so notifications arrive in your language and
@@ -30,7 +31,7 @@ inside a store app that ships the `AvisosDelMovil` plugin.
 - **An organizer who is not an administrator never saw the enrollment requests of their own
   tournaments** in «Requiere tu atención».
 - **«Pon tu hándicap» depended on a reminder saved on one phone**: now it shows whenever the account
-  has no handicap, on any device.
+  has no handicap, on any device. «Más tarde» hides it for 7 days for that account on that phone.
 - **A Medal quick match showed «8 pts» in «Últimas partidas»** and its own result (net to par) nowhere:
   now the net result is the big figure and the Stableford points go next to the format.
 

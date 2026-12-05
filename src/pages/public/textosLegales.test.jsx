@@ -1123,24 +1123,31 @@ describe('revisión de la release', () => {
     expect(textos.cookies.lastUpdated).toBe(fecha);
   });
 
-  // ADR-018 (5 dic 2026): lo que la app guarda de los avisos del móvil, con
-  // los plazos del código: «Ahora no» 30 días, y el apagado de cada cuenta
-  // hasta que se cambie, sin borrarse al cerrar sesión
+  // ADR-018 (5 dic 2026): lo que la app guarda de los avisos del móvil y del
+  // «Más tarde» del hándicap, por cuenta en cada móvil y con los plazos del
+  // código (30 y 7 días), sin borrarse al cerrar sesión
   it.each([
     [
       'es',
       es,
-      /Avisos del móvil[^\n]*«Ahora no»[^\n]*30 días[^\n]*para cada cuenta hasta que lo cambies[^\n]*No se borran al cerrar sesión/,
+      [
+        /Avisos del móvil[^\n]*para cada cuenta en este móvil[^\n]*«Ahora no»[^\n]*30 días[^\n]*activaste o los apagaste[^\n]*No se borran al cerrar sesión/,
+        /«Más tarde»[^\n]*hándicap[^\n]*para cada cuenta en este móvil[^\n]*7 días[^\n]*No se borra al cerrar sesión/,
+      ],
     ],
     [
       'en',
       en,
-      /Phone notifications[^\n]*«Not now»[^\n]*30 days[^\n]*for each account until you change it[^\n]*not deleted when you sign out/,
+      [
+        /Phone notifications[^\n]*for each account on this phone[^\n]*«Not now»[^\n]*30 days[^\n]*turned them on or off[^\n]*not deleted when you sign out/,
+        /«Later»[^\n]*handicap[^\n]*for each account on this phone[^\n]*7 days[^\n]*not deleted when you sign out/,
+      ],
     ],
   ])(
-    'Cookies (%s): las claves de los avisos del móvil',
-    (_i, textos, patron) => {
-      expect(textos.cookies.section1.content).toMatch(patron);
+    'Cookies (%s): lo que se guarda de los avisos y del hándicap',
+    (_i, textos, patrones) => {
+      for (const patron of patrones)
+        expect(textos.cookies.section1.content).toMatch(patron);
     },
   );
 

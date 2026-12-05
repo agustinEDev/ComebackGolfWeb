@@ -70,6 +70,10 @@ import {
   quitaRecordatorioDeHandicap,
 } from '../services/refrescoDeHandicapApuntes';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
+import {
+  aplazaLaFilaDelHandicap,
+  laFilaDelHandicapEstaAplazada,
+} from '../utils/handicapMasTarde';
 import { registraElFallo } from '../utils/registraElFallo';
 
 // El panel enseña un resumen, no el historial entero
@@ -250,6 +254,19 @@ const Dashboard = () => {
     Boolean(user) &&
     !sinConfirmar &&
     (user.handicap === null || user.handicap === undefined);
+  // «Más tarde» (B, 5 dic 2026): la fila se esconde 7 días a esta cuenta en
+  // este móvil, también la del recordatorio del modal. Se lee al pintar: así
+  // vale para la cuenta que se ve, y vuelve sola pasado el plazo
+  const [aplazadaPara, setAplazadaPara] = useState(null);
+  const cuentaId = user?.id ?? null;
+  const filaDelHandicapAplazada =
+    Boolean(cuentaId) &&
+    (aplazadaPara === cuentaId || laFilaDelHandicapEstaAplazada(cuentaId));
+  const handicapLater = useCallback(() => {
+    if (!cuentaId) return;
+    aplazaLaFilaDelHandicap(cuentaId);
+    setAplazadaPara(cuentaId);
+  }, [cuentaId]);
 
   const handleHandicapSaved = useCallback(async () => {
     setShowHandicapModal(false);
@@ -836,7 +853,11 @@ const Dashboard = () => {
             <PendingActionsCard
               user={user}
               competitions={competitions}
-              handicapPending={handicapPending || cuentaSinHandicap}
+              handicapPending={
+                (handicapPending || cuentaSinHandicap) &&
+                !filaDelHandicapAplazada
+              }
+              onHandicapLater={handicapLater}
               onHandicapAction={abreSiHayRed(() => {
                 // Desde el recordatorio no hay resultado de refresco a mano: el
                 // modal tiene que saber si ya hay un hándicap guardado (FE #677)

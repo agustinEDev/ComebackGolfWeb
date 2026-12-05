@@ -1,0 +1,16 @@
+import { aplazaPorCuenta, sigueAplazado } from './aplazamientoPorCuenta';
+
+/**
+ * «Más tarde» en la fila «Configura tu hándicap» de Inicio (Agustín, 5 dic
+ * 2026): la esconde 7 días a esa cuenta en ese móvil; después vuelve si sigue
+ * sin hándicap. El número del icono la sigue contando (lo calcula la API).
+ */
+
+export const DIAS_DE_MAS_TARDE_DEL_HANDICAP = 7;
+const PREFIJO = 'comebackgolf-handicap-mas-tarde:';
+
+export const aplazaLaFilaDelHandicap = (cuenta, ahora = Date.now()) =>
+  aplazaPorCuenta(PREFIJO, cuenta, ahora);
+
+export const laFilaDelHandicapEstaAplazada = (cuenta, ahora = Date.now()) =>
+  sigueAplazado(PREFIJO, cuenta, DIAS_DE_MAS_TARDE_DEL_HANDICAP, ahora);
