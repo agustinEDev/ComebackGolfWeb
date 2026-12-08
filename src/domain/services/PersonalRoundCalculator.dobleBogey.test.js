@@ -168,7 +168,7 @@ describe('«Tu vuelta» con tope de doble bogey neto (8 dic 2026)', () => {
     expect(lecturas(params)).toEqual(todas('+1'));
   });
 
-  it('D12: en la clasificación, la lectura del partido también lleva el tope', () => {
+  it('D12: en la clasificación de match play, con tope', () => {
     const params = {
       ...base,
       scoringFormat: null,
@@ -185,10 +185,9 @@ describe('«Tu vuelta» con tope de doble bogey neto (8 dic 2026)', () => {
       holeScores: [golpe(1, 9)],
     };
     const r = PersonalRoundCalculator.compute(params);
-    // Con su hándicap entero (1 golpe en el 1): +2 con tope. En el partido
-    // (0 golpes): también +2 con tope, y no +5
+    // Con su hándicap de juego (1 golpe en el 1): +2 con tope, y no +4
     expect(r.personalToPar).toBe('+2');
-    expect(r.matchToPar).toBeNull();
+    expect(r.fullHandicapToPar).toBeNull();
   });
 });
 

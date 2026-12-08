@@ -1,6 +1,7 @@
 import { PanelDePestana } from '../ui/Pestanas';
 import ClasificacionDeLaFranja from './ClasificacionDeLaFranja';
 import TarjetasDeLaPartida from './TarjetasDeLaPartida';
+import TuVueltaDeLaTarjeta from './TuVueltaDeLaTarjeta';
 
 /**
  * Las pestañas de consulta de la anotación de una partida de stroke play
@@ -30,6 +31,8 @@ const ConsultaDeLaPartida = ({
     </PanelDePestana>
 
     <PanelDePestana id="cards" className="rounded-xl py-2">
+      {/* «Tu vuelta» de esta ronda (8 dic 2026), encima de las tarjetas */}
+      <TuVueltaDeLaTarjeta scoringView={scoringView} userId={userId} />
       <TarjetasDeLaPartida
         scoringView={scoringView}
         userId={userId}

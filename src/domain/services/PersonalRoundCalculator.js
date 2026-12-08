@@ -10,9 +10,8 @@ import { MatchFormat } from '../value_objects/MatchFormat';
 import { PlayModeType } from '../value_objects/HandicapSettings';
 import { permiteLaRaya } from './permiteLaRaya';
 
-// La lectura personal de `compute` (la de la clasificación de la partida) se
-// mide con el hándicap de juego entero. «Tu vuelta» al anotar y en el historial
-// es la real de la partida, con su allowance (Agustín, 24 oct 2026).
+// La segunda cifra de la clasificación, «Con tu hándicap entero» (8 dic 2026).
+// «Tu vuelta» es siempre la real de la partida, con su allowance (24 oct 2026).
 const PERSONAL_ROUND_ALLOWANCE = 100;
 
 /**
@@ -166,31 +165,26 @@ const sideTotals = (
 };
 
 /**
- * La vuelta propia de un jugador en una partida rápida, en sus dos lecturas.
+ * «Tu vuelta»: cómo va o cómo jugó uno su vuelta, neto contra el par.
  *
- * Son dos números distintos y los dos son ciertos:
+ * El número es UNO en todas partes (Agustín, 24 oct y 8 dic 2026, opción B):
+ * su hándicap de juego en la partida —con el allowance del formato— repartido
+ * por los índices de su barra. Lo enseñan la anotación (`runningResult`), el
+ * historial (`vueltaDelHistorial`) y la clasificación (`compute`). La
+ * clasificación añade, solo cuando sale distinto, el mismo cálculo con su
+ * hándicap de juego ENTERO (100 %), que es el que se compara con cualquier
+ * otra vuelta suya.
  *
- * - **La vuelta personal**, con el hándicap de juego entero. Es cómo jugó, y se
- *   puede comparar con cualquier otra vuelta suya.
- * - **La del partido**, con el reparto que decidió el resultado: el allowance
- *   del formato en juego libre, o por diferencia en match play, donde el de
- *   hándicap más bajo no recibe ninguno.
+ * La lectura con el reparto del partido —por diferencia en match play, donde
+ * el de hándicap más bajo no recibe ninguno— ya no se enseña: la clasificación
+ * de arriba dice quién gana, y esa cifra no decía cómo jugó nadie.
  *
- * Antes cada pantalla elegía uno por su cuenta y sin decirlo, y la misma vuelta
- * salía `+4` en un sitio y `+3` en otro. `compute` calcula los dos, una sola
- * vez, y la clasificación los enseña juntos y etiquetados. El historial y la
- * anotación enseñan solo la real de la partida (`vueltaDelHistorial`,
- * `runningResult`; Agustín, 24 oct 2026).
+ * En Stableford y match play cada hoyo cuenta como mucho doble bogey neto
+ * (`opcionesDeLaVuelta`), en las dos cifras.
  *
- * La del partido sale de `participantStrokes` —el reparto que guardó el
- * backend— y no de recalcularlo: si se recalculara, editar la valoración de una
- * barra cambiaría el resultado de vueltas ya jugadas.
- *
- * Esa garantía NO alcanza a la personal, que sí se calcula aquí contra el
- * CR/SR que tenga la barra hoy: el backend no guarda ningún reparto al 100%,
- * así que no hay de dónde sacarla. Corregir la valoración de una barra cambia
- * la vuelta personal de partidas ya jugadas mientras la del partido se queda
- * quieta. Para cerrarlo hace falta que el backend mande también ese reparto.
+ * La del hándicap entero se calcula aquí contra el CR/SR que tenga la barra
+ * hoy: el backend no guarda ningún reparto al 100 %. Corregir la valoración de
+ * una barra la cambia en partidas ya jugadas.
  */
 class PersonalRoundCalculator {
   /**
@@ -206,13 +200,13 @@ class PersonalRoundCalculator {
    *   Stableford (o match play) cada hoyo cuenta como mucho doble bogey neto
    * @param {?number} [params.allowancePercentage] Allowance efectivo del partido
    * @param {string} [params.playMode] HANDICAP o SCRATCH
-   * @returns {?{personalToPar: ?string, matchToPar: ?string, totalStrokes: number}}
-   *   `matchToPar` es null cuando coincide con la personal: no hay nada que
-   *   aclarar y repetir el mismo número al lado solo es ruido. En foursomes las
-   *   DOS lecturas son null y solo quedan los golpes brutos del equipo, así que
-   *   quien lo pinte tiene que mirar `personalToPar` y no si el objeto es null.
-   *   `totalStrokes` son los golpes brutos: el historial los pinta debajo del
-   *   resultado, o como titular cuando no hay resultado que enseñar.
+   * @returns {?{personalToPar: ?string, fullHandicapToPar: ?string, totalStrokes: number}}
+   *   `personalToPar`, «Tu vuelta»: el mismo número que la anotación y el
+   *   historial. `fullHandicapToPar`, con el hándicap de juego entero, o null
+   *   si coincide: repetir el mismo número solo es ruido. En foursomes las DOS
+   *   son null y solo quedan los golpes brutos del equipo, así que quien lo
+   *   pinte tiene que mirar `personalToPar` y no si el objeto es null.
+   *   `totalStrokes` son los golpes brutos.
    */
   static compute(params) {
     const p = conDefectos(params);
@@ -223,12 +217,8 @@ class PersonalRoundCalculator {
     // En foursomes se juega a golpes alternos con una sola bola: lo anotado es
     // del equipo, así que no hay vuelta propia que enseñar y las dos lecturas
     // salen a null. Los golpes brutos sí son un hecho del equipo, y sin ellos
-    // la tarjeta del historial se quedaba entera en blanco.
-    //
-    // La regla vive AQUÍ y no en cada pantalla: estaba duplicada en el
-    // historial, que además se ahorraba la petición de detalle, y cualquier
-    // formato nuevo a golpes alternos habría que acordarse de añadirlo en los
-    // dos sitios.
+    // la tarjeta del historial se quedaba entera en blanco. La regla vive AQUÍ
+    // y no en cada pantalla.
     if (matchFormat === MatchFormat.FOURSOMES) {
       // Las salidas y el reparto del partido hacen falta para la raya: su par
       // es el de la barra del bando y vale su doble bogey neto
@@ -243,24 +233,17 @@ class PersonalRoundCalculator {
       if (!teamTotals.holesPlayed) return null;
       return {
         personalToPar: null,
-        matchToPar: null,
+        fullHandicapToPar: null,
         totalStrokes: teamTotals.totalStrokes,
       };
     }
 
-    // El par sale de la barra del jugador, no de `holes`, que es la tarjeta de
-    // la PRIMERA: en 25 de 800 campos el par cambia entre barras. Lo resuelve
-    // `computeParticipantTotals`, el mismo sitio del que come el ranking de la
-    // clasificacion y la tarjeta, para que las tres superficies no puedan dar
-    // numeros distintos en la misma pantalla —que es lo que este servicio
-    // existe para quitar—. Ver FE #417.
-    //
-    // Esa resolucion es todo o nada, igual que el backend: una tarjeta de barra
-    // incompleta se lleva por delante los hoyos que le faltan, y con ellos los
-    // golpes brutos que esta pagina pinta debajo del resultado. Se acepta a
-    // cambio de dar el mismo numero que el historial. Ver BE #215.
+    // El par sale de la barra del jugador (`computeParticipantTotals`), todo o
+    // nada como el backend (FE #417, BE #215)
+    const totals = totalesDeLaPartida(p);
+    if (!totals?.holesPlayed) return null;
 
-    const personalTotals = StablefordCalculator.computeParticipantTotals(
+    const fullTotals = StablefordCalculator.computeParticipantTotals(
       me,
       holes,
       holeScores,
@@ -275,28 +258,62 @@ class PersonalRoundCalculator {
       tees,
       opcionesDeLaVuelta(p),
     );
-    if (!personalTotals.holesPlayed) return null;
-
-    const matchTotals = StablefordCalculator.computeParticipantTotals(
-      me,
-      holes,
-      holeScores,
-      repartoDelPartido(p),
-      tees,
-      opcionesDeLaVuelta(p),
-    );
 
     const personalToPar = StablefordCalculator.formatToPar(
-      personalTotals.netStrokes - personalTotals.parPlayed,
+      totals.netStrokes - totals.parPlayed,
     );
-    const matchToPar = StablefordCalculator.formatToPar(
-      matchTotals.netStrokes - matchTotals.parPlayed,
+    const fullHandicapToPar = StablefordCalculator.formatToPar(
+      fullTotals.netStrokes - fullTotals.parPlayed,
     );
 
     return {
       personalToPar,
-      matchToPar: matchToPar === personalToPar ? null : matchToPar,
-      totalStrokes: personalTotals.totalStrokes,
+      fullHandicapToPar:
+        fullHandicapToPar === personalToPar ? null : fullHandicapToPar,
+      totalStrokes: totals.totalStrokes,
+    };
+  }
+
+  /**
+   * «Tu vuelta» en la tarjeta propia de un torneo (Agustín, 8 dic 2026): la de
+   * la ronda que se ve, con los golpes que recibe en ella ya resueltos por
+   * quien llama. El mismo cálculo que la partida rápida: con tope de doble
+   * bogey neto en Stableford y match play, sin él en Medal. Nunca el
+   * `to_par_net` de la API, que no lleva tope.
+   *
+   * @param {{
+   *   holes: Array<Object>,
+   *   holeScores: Array<{holeNumber: number, score: ?number}>,
+   *   strokesByHole: Object<number, number>,
+   *   scoringFormat?: ?string,
+   *   matchFormat?: ?string,
+   * }} params `holeScores`: solo los hoyos que anotó (null es la raya)
+   * @returns {?{toPar: number, toParLabel: string, holesPlayed: number}}
+   *   null en foursomes (una bola por bando) o sin hoyos anotados
+   */
+  static vueltaConSusGolpes({
+    holes = [],
+    holeScores = [],
+    strokesByHole = {},
+    scoringFormat = null,
+    matchFormat = null,
+  }) {
+    if (matchFormat === MatchFormat.FOURSOMES) return null;
+    const yo = { participantId: 'yo', handicap: 0 };
+    const totals = StablefordCalculator.computeParticipantTotals(
+      yo,
+      holes.filter((h) => Number.isFinite(h.par)),
+      holeScores.map((h) => ({ ...h, participantId: 'yo' })),
+      { yo: { strokesByHole } },
+      [],
+      opcionesDeLaVuelta({ scoringFormat, matchFormat }),
+    );
+    if (!totals.holesPlayed) return null;
+    const toPar = totals.netStrokes - totals.parPlayed;
+    return {
+      toPar,
+      toParLabel: StablefordCalculator.formatToPar(toPar),
+      holesPlayed: totals.holesPlayed,
     };
   }
 
@@ -344,8 +361,8 @@ class PersonalRoundCalculator {
    * partido al lado, que ya es esta. En foursomes, los golpes del bando.
    *
    * @param {Object} params Los de `compute`
-   * @returns {?{personalToPar: ?string, matchToPar: ?string, totalStrokes: number}}
-   *   `matchToPar` llega siempre null: aquí no se calcula, y en foursomes
+   * @returns {?{personalToPar: ?string, fullHandicapToPar: ?string, totalStrokes: number}}
+   *   `fullHandicapToPar` llega siempre null: aquí no se calcula, y en foursomes
    *   `compute` también lo deja en null
    */
   static vueltaDelHistorial(params) {
@@ -357,7 +374,7 @@ class PersonalRoundCalculator {
       personalToPar: StablefordCalculator.formatToPar(
         totals.netStrokes - totals.parPlayed,
       ),
-      matchToPar: null,
+      fullHandicapToPar: null,
       totalStrokes: totals.totalStrokes,
     };
   }

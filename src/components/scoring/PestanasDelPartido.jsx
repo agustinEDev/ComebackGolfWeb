@@ -4,6 +4,7 @@ import {
 } from '../ui/clasesDeComportamiento';
 import LeaderboardView from './LeaderboardView';
 import ScorecardTable from './ScorecardTable';
+import TuVueltaDeLaTarjeta from './TuVueltaDeLaTarjeta';
 import {
   GrupoDePestanas,
   ListaDePestanas,
@@ -51,6 +52,12 @@ const PestanasDelPartido = ({
       enfocable
       className="rounded-xl py-2 space-y-4"
     >
+      {/* «Tu vuelta» de esta ronda, con los golpes que se ven (8 dic 2026) */}
+      <TuVueltaDeLaTarjeta
+        scoringView={scoringView}
+        scores={scoresVisibles}
+        userId={currentUserId}
+      />
       <ScorecardTable
         holes={scoringView?.holes}
         scores={scoresVisibles}

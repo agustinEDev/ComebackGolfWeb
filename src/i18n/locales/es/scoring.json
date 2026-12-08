@@ -507,5 +507,9 @@
     "standings": "Ver clasificación",
     "groupTitle": "Partida {{number}}",
     "matchTitle": "Partido {{number}}"
+  },
+  "tuVuelta": {
+    "titulo": "Tu vuelta:",
+    "conHandicapEntero": "Con tu hándicap entero: {{value}}"
   }
 }

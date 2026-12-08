@@ -227,7 +227,6 @@
       "won_other": "{{name}} won",
       "unfinished": "Unfinished",
       "holesPlayed": "{{count}} hole(s) played",
-      "yourRound": "Your round:",
       "cancelledBadge": "C",
       "cancelledTooltip": "Match cancelled",
       "stale": "not updated"
@@ -293,9 +292,6 @@
       "standingStale": "The result is not up to date: there are strokes still to send, and the server computes it."
     },
     "tabsLabel": "Match view"
-  },
-  "personalRound": {
-    "inMatch": "({{value}} in the match)"
   },
   "shared": {
     "readOnly": "Read only",

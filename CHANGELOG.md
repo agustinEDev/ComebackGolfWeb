@@ -17,8 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   on that phone, together with the Activity card (one shared «Ahora no»). It waits on public, sign-in
   and single-use pages and in scoring, and never covers another dialog. It loads only when it shows.
 
+- **«Tu vuelta» on your own tournament card**, for the round being viewed: Ryder (match play, capped
+  at net double bogey per hole) and stroke play (Stableford capped, Medal uncapped), computed in the
+  web from your own strokes and your playing handicap, like quick matches. Not in foursomes.
+
 ### Changed
 
+- **Clearer «Tu vuelta» under the quick-match classification**: one big number, the same as beside
+  the score entry and in «Mis partidas rápidas» (your playing handicap with the match allowance), and
+  only when it differs a smaller «Con tu hándicap entero: +N». The match-play reading by difference
+  («(+1 en el partido)») is no longer shown.
 - The Activity card, the Perfil switch and the new screen read the system permission again when any
   of them changes it, so all three agree in the same load.
 - Cookie policy (8 Dec 2026): the 30-day «Ahora no» covers the card and the screen that offer
