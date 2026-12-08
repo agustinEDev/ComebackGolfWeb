@@ -41,12 +41,32 @@ export const DIAS_TRAS_UNA_PREGUNTA_SIN_RESPUESTA = 7;
 const PREFIJO_ELECCION = 'comebackgolf-avisos:';
 const ELECCIONES = new Set(['activados', 'apagados']);
 
-/** «Ahora no»: se apunta cuándo, para esa cuenta. */
-export const aplazaLaTarjeta = (cuenta, ahora = Date.now()) =>
-  aplazaPorCuenta(PREFIJO_AHORA_NO, cuenta, ahora);
+// El «Ahora no» de cada cuenta también en memoria para esta carga: si el
+// almacenamiento falla, la tarjeta y la pantalla al abrir no vuelven a salir
+// hasta recargar (CodeRabbit), como la elección
+/** @type {Map<string, number>} */
+const ahoraNoEnMemoria = new Map();
+const DIA_MS = 24 * 60 * 60 * 1000;
 
-export const laTarjetaEstaAplazada = (cuenta, ahora = Date.now()) =>
-  sigueAplazado(PREFIJO_AHORA_NO, cuenta, DIAS_DE_AHORA_NO, ahora);
+/** «Ahora no»: se apunta cuándo, para esa cuenta. */
+export const aplazaLaTarjeta = (cuenta, ahora = Date.now()) => {
+  const clave = claveDeLaCuenta(PREFIJO_AHORA_NO, cuenta);
+  if (clave) ahoraNoEnMemoria.set(clave, ahora);
+  aplazaPorCuenta(PREFIJO_AHORA_NO, cuenta, ahora);
+};
+
+export const laTarjetaEstaAplazada = (cuenta, ahora = Date.now()) => {
+  const cuando = ahoraNoEnMemoria.get(
+    claveDeLaCuenta(PREFIJO_AHORA_NO, cuenta) ?? '',
+  );
+  if (
+    cuando != null &&
+    cuando <= ahora &&
+    ahora - cuando < DIAS_DE_AHORA_NO * DIA_MS
+  )
+    return true;
+  return sigueAplazado(PREFIJO_AHORA_NO, cuenta, DIAS_DE_AHORA_NO, ahora);
+};
 
 /** «Continuar» sin respuesta del sistema: se apunta cuándo, para esa cuenta. */
 export const aplazaTrasUnaPreguntaSinRespuesta = (cuenta, ahora = Date.now()) =>
@@ -106,12 +126,17 @@ export const avisosEncendidosPara = (cuenta) =>
   Boolean(cuenta) && eleccionDeAvisos(cuenta) !== 'apagados';
 
 /** Solo para las pruebas: la memoria vive en el módulo. */
-export const olvidaLaMemoriaDeLasElecciones = () => enMemoria.clear();
+export const olvidaLaMemoriaDeLasElecciones = () => {
+  enMemoria.clear();
+  ahoraNoEnMemoria.clear();
+};
 
 /** Al eliminar la cuenta: su elección, su «Ahora no» y sus 7 días (B5). */
 export const olvidaLosAvisosDeLaCuenta = (cuenta) => {
   const clave = claveDeLaCuenta(PREFIJO_ELECCION, cuenta);
   if (clave) enMemoria.delete(clave);
+  const claveAhoraNo = claveDeLaCuenta(PREFIJO_AHORA_NO, cuenta);
+  if (claveAhoraNo) ahoraNoEnMemoria.delete(claveAhoraNo);
   borraPorCuenta(PREFIJO_ELECCION, cuenta);
   borraPorCuenta(PREFIJO_AHORA_NO, cuenta);
   borraPorCuenta(PREFIJO_SIN_RESPUESTA, cuenta);

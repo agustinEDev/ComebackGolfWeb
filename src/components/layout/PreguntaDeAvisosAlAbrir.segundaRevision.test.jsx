@@ -11,8 +11,10 @@ import { MemoryRouter } from 'react-router';
 // Segunda revisión (8 dic 2026): cierre sin aplazar si deja de hacer falta,
 // volver a preguntar tras desmontarse sin respuesta, comprobación al disparar,
 // los 7 días tras una pregunta sin respuesta y las migas de Sentry
+// Si los textos de `feed` ya llegaron (la configuración no suspende)
+const textos = vi.hoisted(() => ({ listos: true }));
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k) => k, ready: true }),
+  useTranslation: () => ({ t: (k) => k, ready: textos.listos }),
 }));
 vi.mock('../../utils/toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
@@ -84,6 +86,7 @@ describe('PreguntaDeAvisosAlAbrir · segunda revisión', () => {
     olvidaLasPreguntasDeEstaCarga();
     conAvisos();
     miga.mockReset();
+    textos.listos = true;
   });
   afterEach(() => {
     cleanup();
@@ -152,6 +155,42 @@ describe('PreguntaDeAvisosAlAbrir · segunda revisión', () => {
     document.body.appendChild(otro);
     await esperaASalir();
     expect(nuestro()).toBeNull();
+  });
+
+  // CodeRabbit: sin los textos, no empieza la espera (saldría vacía)
+  it('C31: espera a que lleguen los textos de feed', async () => {
+    textos.listos = false;
+    const { rerender } = render(arbol());
+    await esperaASalir();
+    expect(nuestro()).toBeNull();
+    textos.listos = true;
+    rerender(arbol());
+    // Llegan: empieza su espera, no sale de golpe
+    expect(nuestro()).toBeNull();
+    await esperaASalir();
+    expect(nuestro()).not.toBeNull();
+  });
+
+  // CodeRabbit: con un «Activar» en curso (la tarjeta), ni se abre ni pregunta
+  it('C32: con una activación en curso espera; al acabar, sale', async () => {
+    conAvisos({ ocupado: true });
+    const { rerender } = render(arbol());
+    await esperaASalir();
+    expect(nuestro()).toBeNull();
+    conAvisos({ ocupado: false });
+    rerender(arbol());
+    await esperaASalir();
+    expect(nuestro()).not.toBeNull();
+  });
+
+  it('C33: «Continuar» con una activación ya en curso no vuelve a preguntar', async () => {
+    const { rerender } = render(arbol());
+    await esperaASalir();
+    const activa = avisos.activa;
+    avisos = { ...avisos, ocupado: true };
+    rerender(arbol());
+    await continuar();
+    expect(activa).not.toHaveBeenCalled();
   });
 
   it('C27: «Continuar» sin respuesta del sistema: no vuelve hasta pasados 7 días', async () => {

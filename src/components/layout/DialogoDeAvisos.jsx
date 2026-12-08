@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Bell, Check, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import ModalShell from '../ui/ModalShell';
+import ModalShell, { CAJA_CENTRADA_SI_CABE } from '../ui/ModalShell';
 
 // Lo que avisa, en el orden de la decisión (Agustín, 8 dic 2026; el tercero,
 // la hora de salida y los resultados, cambiado el mismo día)
@@ -33,6 +33,10 @@ const DialogoDeAvisos = ({ alContinuar, alAplazar }) => {
       testId="dialogo-de-avisos"
       labelledBy={titulo}
       describedBy={texto}
+      // En una pantalla baja (apaisado) se desplaza y no pierde el título ni
+      // los botones; si cabe, centrada como siempre (CodeRabbit)
+      scrollableBackdrop
+      boxClassName={CAJA_CENTRADA_SI_CABE}
     >
       <div className="flex flex-col items-center text-center">
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-realce">

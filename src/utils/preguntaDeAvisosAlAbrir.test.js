@@ -91,6 +91,11 @@ describe('rutaDondeSePuedePreguntar', () => {
     ['/Player/Matches/m1/SCORING'],
     ['/unauthorized'],
     ['/ruta-que-no-existe'],
+    // CodeRabbit: en otras mayúsculas el router las abre igual
+    ['/START'],
+    ['/PRICING'],
+    ['/Profile/Devices'],
+    ['/competitions/abc/LEADERBOARD'],
   ])('%s: no', (ruta) => {
     expect(rutaDondeSePuedePreguntar(ruta)).toBe(false);
   });

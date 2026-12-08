@@ -25,8 +25,10 @@ const DE_ERROR = /^\/unauthorized\/?$/i;
  * @param {string} ruta
  */
 export const rutaDondeSePuedePreguntar = (ruta) =>
-  !esRutaPublica(ruta) &&
-  !sePuedeEstarConTerminosPendientes(ruta) &&
+  // Las listas compartidas distinguen mayúsculas y el router no: se les pasa en
+  // minúsculas (CodeRabbit). Lo demás ya mira sin distinguirlas
+  !esRutaPublica(ruta.toLowerCase()) &&
+  !sePuedeEstarConTerminosPendientes(ruta.toLowerCase()) &&
   !DE_ENTRAR_O_DE_UN_SOLO_USO.test(ruta) &&
   // La anotación: inmersiva, y se juega en el campo
   !esRutaDeLaAnotacion(ruta) &&

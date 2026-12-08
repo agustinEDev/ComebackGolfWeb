@@ -82,6 +82,15 @@ describe('DialogoDeAvisos: textos y accesibilidad', () => {
     );
   });
 
+  // CodeRabbit: en una pantalla baja (apaisado, 360×560) se desplaza el fondo
+  // y la caja queda arriba, sin perder el título ni los botones
+  it('se desplaza en pantallas bajas (fondo desplazable, caja centrada si cabe)', async () => {
+    await pinta('es');
+    const fondo = screen.getByRole('dialog');
+    expect(fondo.className).toMatch(/overflow-y-auto/);
+    expect(fondo.firstElementChild.className).toMatch(/my-auto/);
+  });
+
   it.each([['es'], ['en']])('axe no encuentra nada (%s)', async (lng) => {
     await pinta(lng);
     expect(await violacionesDeAccesibilidad()).toEqual([]);

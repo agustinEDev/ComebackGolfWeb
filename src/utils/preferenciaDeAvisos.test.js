@@ -168,3 +168,39 @@ describe('la pregunta sin respuesta: 7 días', () => {
     expect(laPreguntaSinRespuestaEstaAplazada('u-1', AHORA + 1)).toBe(false);
   });
 });
+
+// CodeRabbit: sin almacenamiento, el «Ahora no» vale igual en esta carga (como
+// la elección), para la tarjeta y la pantalla al abrir
+describe('«Ahora no» sin almacenamiento', () => {
+  beforeEach(() => {
+    olvidaLaMemoriaDeLasElecciones();
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('bloqueado');
+      },
+      setItem: () => {
+        throw new Error('bloqueado');
+      },
+      removeItem: () => {
+        throw new Error('bloqueado');
+      },
+    });
+  });
+  afterEach(() => {
+    olvidaLaMemoriaDeLasElecciones();
+    vi.unstubAllGlobals();
+  });
+
+  it('se recuerda en esta carga, solo para esa cuenta', () => {
+    aplazaLaTarjeta('u-1', AHORA);
+    expect(laTarjetaEstaAplazada('u-1', AHORA + 1)).toBe(true);
+    expect(laTarjetaEstaAplazada('u-1', AHORA + 30 * DIA)).toBe(false);
+    expect(laTarjetaEstaAplazada('u-2', AHORA + 1)).toBe(false);
+  });
+
+  it('se olvida al eliminar la cuenta', () => {
+    aplazaLaTarjeta('u-1', AHORA);
+    olvidaLosAvisosDeLaCuenta('u-1');
+    expect(laTarjetaEstaAplazada('u-1', AHORA + 1)).toBe(false);
+  });
+});

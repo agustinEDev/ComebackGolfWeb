@@ -56,11 +56,21 @@ export const olvidaLasPreguntasDeEstaCarga = () => yaPreguntadas.clear();
  * con todo a favor.
  */
 const PreguntaDeAvisosAlAbrir = () => {
-  const { t } = useTranslation('feed');
+  // `ready`: la configuración no suspende y `feed` se carga aparte; sin sus
+  // textos la pantalla saldría vacía (CodeRabbit)
+  const { t, ready } = useTranslation('feed');
   const { sinConfirmar } = useAuth();
   const { pathname } = useLocation();
-  const { disponible, cuenta, permiso, eleccion, aplazada, activa, aplaza } =
-    useAvisosDelMovil();
+  const {
+    disponible,
+    cuenta,
+    permiso,
+    eleccion,
+    aplazada,
+    ocupado,
+    activa,
+    aplaza,
+  } = useAvisosDelMovil();
   const [abiertaPara, setAbiertaPara] = useState(null);
   // El diálogo ya descargado, dentro de un objeto (un componente en el estado
   // se tomaría por una función que actualiza)
@@ -88,7 +98,9 @@ const PreguntaDeAvisosAlAbrir = () => {
   // ruta pasa a la anotación): se quita sin contestar ni aplazar. Ajustado
   // durante el pintado, como documenta React, y sin tocar nada de fuera
   if (abierta && !haceFalta) setAbiertaPara(null);
-  const candidata = haceFalta && !abierta;
+  // Con un «Activar» en curso (la tarjeta, el interruptor) no se abre: se
+  // espera a que acabe (CodeRabbit)
+  const candidata = haceFalta && !abierta && !ocupado;
 
   useEffect(() => {
     if (!candidata || dialogo) return undefined;
@@ -105,7 +117,7 @@ const PreguntaDeAvisosAlAbrir = () => {
     };
   }, [candidata, dialogo]);
 
-  const lista = candidata && dialogo !== null;
+  const lista = candidata && dialogo !== null && ready;
   useEffect(() => {
     if (!lista) return undefined;
     let plazo = null;
@@ -159,6 +171,8 @@ const PreguntaDeAvisosAlAbrir = () => {
   // arranque
   const alContinuar = async () => {
     if (!responde()) return;
+    // Ya hay una activación en curso: esa contesta; aquí no se pregunta otra vez
+    if (ocupado) return;
     const resultado = await activa();
     anotaUnaMiga(MIGA, 'continuar', { resultado });
     if (resultado === 'activados') customToast.success(t('avisos.activados'));
