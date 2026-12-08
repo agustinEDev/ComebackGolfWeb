@@ -2,16 +2,13 @@ import { useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAvisosDelMovil } from '../../hooks/useAvisosDelMovil';
-import {
-  aplazaLaTarjeta,
-  laTarjetaEstaAplazada,
-} from '../../utils/preferenciaDeAvisos';
 import customToast from '../../utils/toast';
 
 /**
- * La pregunta de los avisos, en Actividad (web ADR-018). Nunca al abrir la
- * app: aquí, cuando uno mira lo que pasa, y con «Ahora no», que la esconde 30
- * días a esta cuenta en este móvil. Solo dentro de la app con el plugin.
+ * La pregunta de los avisos, en Actividad (web ADR-018), con «Ahora no», que
+ * la esconde 30 días a esta cuenta en este móvil. Solo dentro de la app con el
+ * plugin. Ese «Ahora no» es el mismo que el de la pantalla que pregunta al
+ * abrir la app (ADR-019): uno esconde los dos.
  *
  * Los avisos están encendidos por defecto en cuanto el sistema los permite
  * (Agustín, 5 dic 2026): la tarjeta solo pregunta mientras el sistema no tiene
@@ -31,9 +28,13 @@ const TarjetaDeAvisos = () => {
     ocupado,
     activa,
     abreAjustes,
+    aplazada: aplazadaEnElMovil,
+    aplaza,
   } = useAvisosDelMovil();
+  // El «Ahora no» del hook, el mismo de la pantalla al abrir: la avisa (revisión
+  // del 8 dic 2026). Y en esta visita, aunque no se pueda guardar
   const [aplazadaPara, setAplazadaPara] = useState(null);
-  const aplazada = aplazadaPara === cuenta || laTarjetaEstaAplazada(cuenta);
+  const aplazada = aplazadaPara === cuenta || aplazadaEnElMovil;
   // Qué cuenta pulsó «Activar» en esta visita. Lo que dice el sistema lo dice
   // `permiso` (que el hook relee al volver a la app): si se permite en Ajustes
   // y se vuelve, la tarjeta se va (encendidos por defecto)
@@ -51,7 +52,7 @@ const TarjetaDeAvisos = () => {
   };
 
   const alAplazar = () => {
-    aplazaLaTarjeta(cuenta);
+    aplaza();
     setAplazadaPara(cuenta);
   };
 

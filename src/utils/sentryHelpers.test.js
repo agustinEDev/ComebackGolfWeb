@@ -13,10 +13,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  *   U4  al fijarlo, la consola                 | ni correo ni nombre
  *   U5  clearUserContext                       | setUser(null)
  */
-const sentry = vi.hoisted(() => ({ setUser: vi.fn() }));
-vi.mock('@sentry/react', () => ({ setUser: sentry.setUser }));
+const sentry = vi.hoisted(() => ({ setUser: vi.fn(), addBreadcrumb: vi.fn() }));
+vi.mock('@sentry/react', () => ({
+  setUser: sentry.setUser,
+  addBreadcrumb: sentry.addBreadcrumb,
+}));
 
-const { setUserContext, clearUserContext } = await import('./sentryHelpers');
+const { setUserContext, clearUserContext, anotaUnaMiga } =
+  await import('./sentryHelpers');
 
 const USUARIO = {
   id: 'u-1',
@@ -72,5 +76,29 @@ describe('sentryHelpers · al limpiar el usuario', () => {
     clearUserContext();
     expect(log).not.toHaveBeenCalled();
     log.mockRestore();
+  });
+});
+
+// Segunda revisión (8 dic 2026): migas de un flujo, sin datos de la cuenta
+describe('anotaUnaMiga', () => {
+  beforeEach(() => sentry.addBreadcrumb.mockReset());
+
+  it('M1: categoría, mensaje y nivel info', () => {
+    anotaUnaMiga('avisos.alAbrir', 'mostrada');
+    expect(sentry.addBreadcrumb).toHaveBeenCalledWith({
+      category: 'avisos.alAbrir',
+      message: 'mostrada',
+      level: 'info',
+    });
+  });
+
+  it('M2: con datos, van en data', () => {
+    anotaUnaMiga('avisos.alAbrir', 'continuar', { resultado: 'denegado' });
+    expect(sentry.addBreadcrumb).toHaveBeenCalledWith({
+      category: 'avisos.alAbrir',
+      message: 'continuar',
+      level: 'info',
+      data: { resultado: 'denegado' },
+    });
   });
 });

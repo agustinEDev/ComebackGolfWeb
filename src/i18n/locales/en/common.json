@@ -227,5 +227,9 @@
       "player": "player",
       "unknown": "taking part"
     }
+  },
+  "tuVuelta": {
+    "titulo": "Your round:",
+    "conHandicapEntero": "With your full handicap: {{value}}"
   }
 }

@@ -53,6 +53,7 @@ import { useVolverArriba } from './hooks/useVolverArriba';
 import { useRecargaAlVolverDeLaCache } from './hooks/useRecargaAlVolverDeLaCache';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { esElDominioAntiguo } from './utils/mudanza';
+import { esRutaDeLaAnotacion } from './utils/rutasDeLaAplicacion';
 import SiFallaNada from './components/ui/SiFallaNada';
 import Canonica from './components/ui/Canonica';
 import BarraDeCarga from './components/layout/BarraDeCarga';
@@ -229,7 +230,7 @@ function AppContent() {
 
   // La anotación en vivo es inmersiva: la navegación inferior le robaría
   // el espacio vertical que necesita el flujo hoyo a hoyo (FE #306)
-  const isScoringRoute = /\/scoring$/.test(location.pathname);
+  const isScoringRoute = esRutaDeLaAnotacion(location.pathname);
   // Completar el perfil es un paso de entrada, como el login: sin la barra
   // inferior, que además tapaba «Omitir por ahora» (26 nov 2026)
   const esPasoDeEntrada = /^\/auth\/complete-profile\/?$/i.test(

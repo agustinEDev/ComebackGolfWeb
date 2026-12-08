@@ -35,7 +35,9 @@ describe('PersonalRoundCalculator', () => {
      * más bajo no le toca ninguno y su vuelta saldría a bruto. Con su hándicap
      * de juego entero sí cuentan: son dos números distintos y los dos ciertos.
      */
-    it('da la vuelta personal y la del partido cuando el reparto difiere', () => {
+    // 8 dic 2026 (opción B): la lectura por diferencia del match play ya no
+    // se enseña; el grande es su hándicap de juego en la partida
+    it('en match play el grande es su hándicap de juego, no el reparto por diferencia', () => {
       const result = compute({
         participantStrokes: [
           { participantId: 'p-1', playingHandicap: 2, strokesByHole: {} },
@@ -48,35 +50,11 @@ describe('PersonalRoundCalculator', () => {
       });
 
       expect(result.personalToPar).toBe('-3');
-      expect(result.matchToPar).toBe('-1');
+      expect(result.fullHandicapToPar).toBeNull();
+      expect(result).not.toHaveProperty('matchToPar');
     });
 
-    it('deja la del partido en null cuando coincide con la personal', () => {
-      const result = compute({
-        participantStrokes: [
-          {
-            participantId: 'p-1',
-            playingHandicap: 2,
-            strokesByHole: { 1: 1, 2: 1 },
-          },
-          {
-            participantId: 'p-2',
-            playingHandicap: 12,
-            strokesByHole: { 1: 1, 2: 1 },
-          },
-        ],
-      });
-
-      expect(result.personalToPar).toBe('-3');
-      expect(result.matchToPar).toBeNull();
-    });
-
-    /**
-     * El allowance del backend en juego libre es el 95% (FREE_PLAY_ALLOWANCE),
-     * no el 100%: sin la segunda lectura, el historial y la clasificación
-     * daban dos resultados para la misma vuelta sin decir por qué.
-     */
-    it('usa el reparto que mandó el backend para la del partido, no lo recalcula', () => {
+    it('con el allowance del backend, el grande es el de la partida y aparte el del hándicap entero', () => {
       const result = compute({
         matchFormat: null,
         allowancePercentage: 95,
@@ -85,8 +63,9 @@ describe('PersonalRoundCalculator', () => {
         ],
       });
 
-      // Con los golpes del backend: netos 3 y 2 sobre par jugado 7
-      expect(result.matchToPar).toBe('-2');
+      // Con 1 de juego: netos 3 y 2 sobre 7. Con su hándicap entero (2): -3
+      expect(result.personalToPar).toBe('-2');
+      expect(result.fullHandicapToPar).toBe('-3');
     });
 
     it('devuelve también los golpes brutos, que el historial pinta debajo', () => {
@@ -152,7 +131,7 @@ describe('PersonalRoundCalculator', () => {
       const result = compute({ matchFormat: 'FOURSOMES' });
 
       expect(result.personalToPar).toBeNull();
-      expect(result.matchToPar).toBeNull();
+      expect(result.fullHandicapToPar).toBeNull();
       expect(result.totalStrokes).toBe(6);
     });
 
@@ -175,7 +154,7 @@ describe('PersonalRoundCalculator', () => {
 
       // 6 golpes sobre un par jugado de 7, sin descontar nada
       expect(result.personalToPar).toBe('-1');
-      expect(result.matchToPar).toBeNull();
+      expect(result.fullHandicapToPar).toBeNull();
     });
   });
 });
@@ -285,7 +264,7 @@ describe('PersonalRoundCalculator · los golpes del bando en foursomes', () => {
     ]);
 
     expect(result.personalToPar).toBeNull();
-    expect(result.matchToPar).toBeNull();
+    expect(result.fullHandicapToPar).toBeNull();
     expect(result.totalStrokes).toBe(5);
   });
 
@@ -705,7 +684,7 @@ describe('PersonalRoundCalculator.vueltaDelHistorial', () => {
   });
 
   it('V3: sin la cifra del partido al lado: ya es la del partido', () => {
-    expect(historial({ allowancePercentage: 50 }).matchToPar).toBeNull();
+    expect(historial({ allowancePercentage: 50 }).fullHandicapToPar).toBeNull();
   });
 
   it('V3: en match play, su hándicap de juego, no la diferencia con el rival', () => {
@@ -732,7 +711,7 @@ describe('PersonalRoundCalculator.vueltaDelHistorial', () => {
     const result = historial({ matchFormat: 'FOURSOMES' });
 
     expect(result.personalToPar).toBeNull();
-    expect(result.matchToPar).toBeNull();
+    expect(result.fullHandicapToPar).toBeNull();
     expect(result.totalStrokes).toBe(6);
   });
 

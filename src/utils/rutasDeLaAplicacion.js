@@ -73,3 +73,20 @@ const RUTAS = RUTAS_DE_LA_APLICACION.map((path) => ({ path }));
 
 /** Si la dirección no lleva a ninguna pantalla: la que pinta la comodín. */
 export const esRutaDesconocida = (ruta) => matchRoutes(RUTAS, ruta) === null;
+
+// Las pantallas de anotar: inmersivas, sin barra inferior ni nada encima
+const RUTAS_DE_LA_ANOTACION = [
+  '/player/matches/:matchId/scoring',
+  '/player/groups/:groupId/scoring',
+  '/quick-matches/:quickMatchId/scoring',
+].map((path) => ({ path }));
+
+/**
+ * Si la dirección es una pantalla de anotar, como la empareja el router (sin
+ * distinguir mayúsculas, con o sin barra final). Una sola regla para la barra
+ * inferior (`App`) y la pregunta de los avisos al abrir (revisión del 8 dic
+ * 2026: con `/\/scoring$/` la anotación con barra final pintaba la barra).
+ * @param {string} ruta
+ */
+export const esRutaDeLaAnotacion = (ruta) =>
+  matchRoutes(RUTAS_DE_LA_ANOTACION, ruta) !== null;

@@ -26,10 +26,13 @@ const { useAvisosDelMovil, useTokenAlAbrir } =
   await import('./useAvisosDelMovil');
 
 const { huellaDeLaCuenta } = await import('../utils/aplazamientoPorCuenta');
-const { olvidaLosRegistrosDeAvisos } =
+const { olvidaLosRegistrosDeAvisos, ponRegistroDeAvisos } =
   await import('../services/registrosDeAvisos');
-const { olvidaLaMemoriaDeLasElecciones } =
-  await import('../utils/preferenciaDeAvisos');
+const {
+  olvidaLaMemoriaDeLasElecciones,
+  aplazaLaTarjeta,
+  laTarjetaEstaAplazada,
+} = await import('../utils/preferenciaDeAvisos');
 
 const TOKEN_IOS =
   'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1';
@@ -102,6 +105,8 @@ describe('useAvisosDelMovil: encendidos por defecto (Agustín, 5 dic 2026)', () 
     conLaApp();
     const { result } = renderHook(() => useAvisosDelMovil());
     await espera();
+    // Contestada la pregunta, el sistema ya lo sabe (el permiso se relee)
+    plugin.estado.mockResolvedValue({ permiso: 'concedido' });
     let r;
     await act(async () => {
       r = await result.current.activa();
@@ -125,6 +130,7 @@ describe('useAvisosDelMovil: encendidos por defecto (Agustín, 5 dic 2026)', () 
     });
     const { result } = renderHook(() => useAvisosDelMovil());
     await espera();
+    plugin.estado.mockResolvedValue({ permiso: 'denegado' });
     let r;
     await act(async () => {
       r = await result.current.activa();
@@ -261,6 +267,116 @@ describe('useAvisosDelMovil: encendidos por defecto (Agustín, 5 dic 2026)', () 
     sesion = { user: { id: 'u-1' } };
     rerender();
     expect(result.current.activados).toBe(true);
+  });
+});
+
+describe('useAvisosDelMovil: la pantalla al abrir y la tarjeta dicen lo mismo (ADR-019)', () => {
+  preparaCadaPrueba();
+
+  it('H1: «Continuar» en un sitio (la pantalla) cambia el permiso en el otro (la tarjeta)', async () => {
+    conLaApp('sin_preguntar');
+    const pantalla = renderHook(() => useAvisosDelMovil());
+    const tarjeta = renderHook(() => useAvisosDelMovil());
+    await espera();
+    expect(tarjeta.result.current.permiso).toBe('sin_preguntar');
+    // Tras contestar, el sistema ya lo sabe
+    plugin.estado.mockResolvedValue({ permiso: 'concedido' });
+    await act(async () => {
+      await pantalla.result.current.activa();
+    });
+    await espera();
+    expect(tarjeta.result.current.permiso).toBe('concedido');
+  });
+
+  it('H1: denegado en la pantalla: la tarjeta también lo sabe', async () => {
+    conLaApp('sin_preguntar');
+    plugin.pide.mockResolvedValueOnce({
+      permiso: 'denegado',
+      plataforma: 'IOS',
+    });
+    const pantalla = renderHook(() => useAvisosDelMovil());
+    const tarjeta = renderHook(() => useAvisosDelMovil());
+    await espera();
+    plugin.estado.mockResolvedValue({ permiso: 'denegado' });
+    await act(async () => {
+      await pantalla.result.current.activa();
+    });
+    await espera();
+    expect(tarjeta.result.current.permiso).toBe('denegado');
+  });
+
+  // Revisión del 8 dic 2026: una lectura vieja del permiso que llega tarde no
+  // pisa la respuesta que ya dio «Activar»
+  it('H1b: solo vale la última lectura del permiso', async () => {
+    conLaApp('sin_preguntar');
+    const { result } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    // Una lectura que se queda colgada (contestará «sin_preguntar» tarde)
+    let sueltaLaVieja;
+    plugin.estado.mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          sueltaLaVieja = () => r({ permiso: 'sin_preguntar' });
+        }),
+    );
+    act(() => ponRegistroDeAvisos('otra-cuenta', null));
+    // Ahora el sistema dice concedido y «Activar» lo confirma
+    plugin.estado.mockResolvedValue({ permiso: 'concedido' });
+    await act(async () => {
+      await result.current.activa();
+    });
+    await espera();
+    expect(result.current.permiso).toBe('concedido');
+    await act(async () => sueltaLaVieja());
+    await espera();
+    expect(result.current.permiso).toBe('concedido');
+  });
+
+  // Segunda revisión: lo que contestó «Activar» manda sobre cualquier lectura
+  // aún en vuelo, también la más nueva
+  it('H1c: una lectura en vuelo al acabar «Activar» no pisa su respuesta', async () => {
+    conLaApp('sin_preguntar');
+    const { result } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    // Desde aquí, cada lectura se queda colgada y contesta tarde «sin_preguntar»
+    const sueltas = [];
+    plugin.estado.mockImplementation(
+      () =>
+        new Promise((r) => {
+          sueltas.push(() => r({ permiso: 'sin_preguntar' }));
+        }),
+    );
+    await act(async () => {
+      await result.current.activa();
+    });
+    expect(result.current.permiso).toBe('concedido');
+    expect(sueltas.length).toBeGreaterThan(0);
+    await act(async () => sueltas.forEach((s) => s()));
+    await espera();
+    expect(result.current.permiso).toBe('concedido');
+  });
+
+  it('H2: «Ahora no» de la pantalla es el MISMO aplazamiento de 30 días que el de la tarjeta, y lo ven todos', async () => {
+    conLaApp('sin_preguntar');
+    const pantalla = renderHook(() => useAvisosDelMovil());
+    const tarjeta = renderHook(() => useAvisosDelMovil());
+    await espera();
+    expect(tarjeta.result.current.aplazada).toBe(false);
+    act(() => pantalla.result.current.aplaza());
+    expect(laTarjetaEstaAplazada('u-1')).toBe(true);
+    expect(tarjeta.result.current.aplazada).toBe(true);
+    expect(pantalla.result.current.aplazada).toBe(true);
+  });
+
+  it('H3: el «Ahora no» de la tarjeta (de antes) también aplaza la pantalla; solo a esa cuenta', async () => {
+    conLaApp('sin_preguntar');
+    aplazaLaTarjeta('u-1');
+    const { result, rerender } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    expect(result.current.aplazada).toBe(true);
+    sesion = { user: { id: 'u-2' } };
+    rerender();
+    expect(result.current.aplazada).toBe(false);
   });
 });
 
