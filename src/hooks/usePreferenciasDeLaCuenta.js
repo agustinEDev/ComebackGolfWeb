@@ -89,13 +89,8 @@ const sincroniza = (cuenta) => {
  * nada: esa copia no trae ni el idioma ni la zona. Una API anterior a los
  * campos tampoco recibe nada.
  *
- * Usa la instancia de i18next, que es siempre la misma, y no el `i18n` de
- * `useTranslation`: en react-i18next 18 ese es otro objeto tras cada cambio de
- * idioma, y en las dependencias rehacía los efectos justo después del cambio;
- * la limpieza cancelaba la espera y el idioma elegido no se guardaba nunca.
- * Los efectos dependen solo de la cuenta (su id) y de si está lista: un objeto
- * `user` nuevo de la misma cuenta no cancela lo pendiente; cerrar sesión o
- * desmontar, sí.
+ * Usa la instancia fija de i18next, no el `i18n` de `useTranslation` (otro
+ * objeto tras cada cambio de idioma): en las dependencias cancelaba la espera.
  */
 export const usePreferenciasDeLaCuenta = () => {
   const { user, sinConfirmar } = useAuth();

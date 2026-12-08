@@ -23,17 +23,13 @@ inside a store app that ships the `AvisosDelMovil` plugin.
   Nothing of this appears in the browser or the installed web app.
 - **The account remembers its language and time zone**, so notifications arrive in your language and
   not at night: on signing in the app switches to the account's language (or saves yours if it has
-  none), changing the language saves it, the device's time zone is saved when it changes, and new
+  none), changing the language while signed in saves it (it waits on the i18next instance, not on
+  the per-render `i18n` of react-i18next 18), the device's time zone is saved when it changes, and new
   accounts start with the language of the web.
 - The privacy policy explains the notification identifier, the language and the time zone.
 
 ### Fixed
 
-- **Changing the language while signed in never saved it in the account** (the account language above,
-  not yet released): the interface changed but the account kept the old language. With react-i18next
-  18 every language change gave the hook a new `i18n` object, which restarted its effect and cancelled
-  the one-second wait before saving. Now it waits on the i18next instance itself; signing out or
-  leaving still cancels a pending change.
 - **An organizer who is not an administrator never saw the enrollment requests of their own
   tournaments** in «Requiere tu atención».
 - **«Pon tu hándicap» depended on a reminder saved on one phone**: now it shows whenever the account

@@ -31,7 +31,9 @@ vi.mock('i18next', () => ({ default: i18n }));
 
 // Como react-i18next 18: `useTranslation` vuelve a pintar al cambiar el idioma
 // y devuelve un `i18n` NUEVO (un Proxy) cada vez que cambia. Con uno fijo, el
-// fallo del selector (el efecto se rehacía y cancelaba la espera) no se veía
+// fallo del selector (el efecto se rehacía y cancelaba la espera) no se veía.
+// El hook ya no usa `useTranslation`: este mock queda de trampa por si vuelve
+// con `i18n` en las dependencias.
 let envoltorio = null;
 const suscribe = (aviso) => {
   avisosDeReact.add(aviso);
