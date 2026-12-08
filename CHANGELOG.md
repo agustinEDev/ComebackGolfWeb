@@ -23,8 +23,7 @@ inside a store app that ships the `AvisosDelMovil` plugin.
   Nothing of this appears in the browser or the installed web app.
 - **The account remembers its language and time zone**, so notifications arrive in your language and
   not at night: on signing in the app switches to the account's language (or saves yours if it has
-  none), changing the language while signed in saves it (it waits on the i18next instance, not on
-  the per-render `i18n` of react-i18next 18), the device's time zone is saved when it changes, and new
+  none), changing the language while signed in saves it, the device's time zone is saved when it changes, and new
   accounts start with the language of the web.
 - The privacy policy explains the notification identifier, the language and the time zone.
 

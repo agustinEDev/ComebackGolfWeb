@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useSyncExternalStore } from 'react';
 import { render, act } from '@testing-library/react';
+import fuenteDelHook from './usePreferenciasDeLaCuenta.js?raw';
 
 const guardar = vi.fn();
 vi.mock('../composition', () => ({
@@ -32,8 +33,8 @@ vi.mock('i18next', () => ({ default: i18n }));
 // Como react-i18next 18: `useTranslation` vuelve a pintar al cambiar el idioma
 // y devuelve un `i18n` NUEVO (un Proxy) cada vez que cambia. Con uno fijo, el
 // fallo del selector (el efecto se rehacía y cancelaba la espera) no se veía.
-// El hook ya no usa `useTranslation`: este mock queda de trampa por si vuelve
-// con `i18n` en las dependencias.
+// El hook ya no usa `useTranslation` (lo vigila el último test): este mock
+// queda de trampa por si vuelve con `i18n` en las dependencias.
 let envoltorio = null;
 const suscribe = (aviso) => {
   avisosDeReact.add(aviso);
@@ -517,5 +518,14 @@ describe('usePreferenciasDeLaCuenta: el selector con el i18n que cambia (P1–P8
     expect(i18n.changeLanguage).toHaveBeenCalledTimes(1);
     expect(i18n.changeLanguage).toHaveBeenCalledWith('en');
     expect(guardar).not.toHaveBeenCalled();
+  });
+});
+
+describe('usePreferenciasDeLaCuenta: la instancia fija de i18next', () => {
+  // El `i18n` (y el `t`) de `useTranslation` cambian con el idioma; en las
+  // dependencias de un efecto cancelaban la espera antes de guardar
+  it('no importa react-i18next (ni su useTranslation)', () => {
+    expect(fuenteDelHook).not.toMatch(/from 'react-i18next'/);
+    expect(fuenteDelHook).toMatch(/import i18n from 'i18next';/);
   });
 });
