@@ -184,6 +184,17 @@
     "denegados": "You can turn them on in Settings",
     "abrirAjustes": "Open Settings",
     "activados": "Notifications turned on",
-    "fallo": "Notifications could not be turned on. Please try again later."
+    "fallo": "Notifications could not be turned on. Please try again later.",
+    "alAbrir": {
+      "titulo": "Don't miss a thing",
+      "intro": "We'll let you know when:",
+      "torneos": "you're invited to a tournament or your entry is accepted",
+      "amigos": "someone wants to be your friend",
+      "anotacion": "scoring opens for your match",
+      "pendiente": "something needs your answer",
+      "noche": "Never at night: we won't disturb you between 11 pm and 8 am. You can turn them off anytime in your profile.",
+      "continuar": "Continue",
+      "ahoraNo": "Not now"
+    }
   }
 }

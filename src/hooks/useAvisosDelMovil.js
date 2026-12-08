@@ -17,12 +17,15 @@ import {
   ponElNumeroEnElIcono,
 } from '../utils/avisosDelMovil';
 import {
+  aplazaLaTarjeta,
   apuntaLaEleccion,
   avisosEncendidosPara,
   eleccionDeAvisos,
+  laTarjetaEstaAplazada,
 } from '../utils/preferenciaDeAvisos';
 import { refrescaElNumeroDelIcono } from './useNumeroDelIcono';
 import {
+  avisaDeUnCambioEnLosAvisos,
   ponRegistroDeAvisos,
   registroDeAvisos,
   suscribeALosRegistrosDeAvisos,
@@ -38,8 +41,9 @@ import { cuentaDeLaSesion } from '../services/sesionCompartida';
  *
  * Encendidos por defecto (Agustín, 5 dic 2026): con el permiso del sistema
  * concedido, cada cuenta los tiene encendidos en este móvil salvo que los
- * apague en el perfil ('apagados'). La pregunta del sistema solo sale desde la
- * tarjeta de Actividad o el interruptor, nunca al abrir la app.
+ * apague en el perfil ('apagados'). La pregunta del sistema sale solo cuando
+ * el usuario pulsa: «Activar» en la tarjeta de Actividad, el interruptor o
+ * «Continuar» en la pantalla que la explica al abrir la app (ADR-019).
  */
 
 // Cada intento de guardar el token lleva su número: el último es el dueño del
@@ -145,8 +149,8 @@ export const useAvisosDelMovil = () => {
   const [permiso, setPermiso] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const montado = useRef(true);
-  // Se vuelve a pintar cuando cambia un registro o una elección
-  useSyncExternalStore(
+  // Se vuelve a pintar cuando cambia un registro, una elección o un «Ahora no»
+  const version = useSyncExternalStore(
     suscribeALosRegistrosDeAvisos,
     versionDeLosRegistrosDeAvisos,
     versionDeLosRegistrosDeAvisos,
@@ -172,6 +176,16 @@ export const useAvisosDelMovil = () => {
       globalThis.document.removeEventListener('visibilitychange', alVolver);
     };
   }, [disponible]);
+
+  // Lo que pulsó otro sitio (la pantalla al abrir, la tarjeta o el
+  // interruptor) cambia el permiso del sistema: se relee, para que todos digan
+  // lo mismo (web ADR-019)
+  useEffect(() => {
+    if (!disponible || version === 0) return;
+    estadoDelPermiso().then((p) => {
+      if (montado.current) setPermiso(p);
+    });
+  }, [disponible, version]);
 
   const activa = useCallback(async () => {
     setOcupado(true);
@@ -203,11 +217,20 @@ export const useAvisosDelMovil = () => {
     }
   }, [cuenta]);
 
+  // «Ahora no»: el mismo aplazamiento de 30 días para la tarjeta de Actividad y
+  // la pantalla al abrir (web ADR-019); los demás sitios se enteran
+  const aplaza = useCallback(() => {
+    aplazaLaTarjeta(cuenta);
+    avisaDeUnCambioEnLosAvisos();
+  }, [cuenta]);
+
   return {
     disponible,
     cuenta,
     permiso,
     eleccion,
+    aplazada: laTarjetaEstaAplazada(cuenta),
+    aplaza,
     // Encendido es lo que es verdad: permiso concedido, no 'apagados' y el
     // token de esta cuenta guardado bien en esta carga
     activados:

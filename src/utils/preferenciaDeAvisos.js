@@ -10,7 +10,8 @@ import {
  * 5 dic 2026). Otra cuenta en el mismo móvil tiene lo suyo, y cerrar sesión no
  * lo borra.
  *
- * - «Ahora no» en la tarjeta de Actividad: la esconde 30 días.
+ * - «Ahora no» en la tarjeta de Actividad o en la pantalla al abrir la app
+ *   (ADR-019): esconde las dos 30 días.
  * - La elección: sin elección (encendidos por defecto, Agustín 5 dic 2026),
  *   'activados' (pulsó Activar) o 'apagados' (los apagó en el perfil). Solo
  *   'apagados' los apaga para esa cuenta en este móvil.

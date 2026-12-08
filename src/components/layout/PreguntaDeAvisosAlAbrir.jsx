@@ -1,0 +1,132 @@
+/* eslint-disable react-refresh/only-export-components */
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../hooks/useAuth';
+import { useAvisosDelMovil } from '../../hooks/useAvisosDelMovil';
+import { debePreguntarAlAbrir } from '../../utils/preguntaDeAvisosAlAbrir';
+import { laCortinaSiguePuesta } from '../../utils/cortinaDeArranque';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import customToast from '../../utils/toast';
+import SiFallaNada from '../ui/SiFallaNada';
+
+// Solo se descarga cuando sale: no pesa en el arranque ni en lo de la cuenta
+const DialogoDeAvisos = lazyWithRetry(() => import('./DialogoDeAvisos'));
+
+/** Lo que espera, con todo a favor, antes de salir: que la pantalla se pinte. */
+export const ESPERA_ANTES_DE_PREGUNTAR_MS = 1000;
+
+// Lo que ya tapa la pantalla: un diálogo de la aplicación o la cortina del
+// arranque. Encima de eso no se pone
+const DIALOGO_ABIERTO = '[role="dialog"][aria-modal="true"]';
+const hayAlgoDelante = () =>
+  laCortinaSiguePuesta() ||
+  globalThis.document.querySelector(DIALOGO_ABIERTO) !== null;
+
+// Las cuentas a las que ya se les enseñó en esta carga: una vez, aunque el
+// aplazamiento no se pueda guardar o esto se vuelva a montar
+const yaPreguntadas = new Set();
+
+/** Solo para las pruebas: la lista vive en el módulo. */
+export const olvidaLasPreguntasDeEstaCarga = () => yaPreguntadas.clear();
+
+/**
+ * Al abrir la app con sesión, la pantalla que explica los avisos y lanza la
+ * pregunta del sistema (web ADR-019, sobre ADR-018; Agustín, 8 dic 2026). Va
+ * con lo que corre por detrás con sesión (`CuentaEnSegundoPlano`).
+ *
+ * Sale una vez, dentro de la app con el plugin, con la sesión confirmada, el
+ * permiso del sistema sin preguntar, sin «apagados» ni «Ahora no» en los
+ * últimos 30 días (`utils/preguntaDeAvisosAlAbrir`). No en las páginas
+ * públicas, de entrar, de un solo uso ni en la anotación: espera a que el
+ * usuario llegue a otra. Tampoco encima de otro diálogo ni de la cortina del
+ * arranque: espera a que se cierren. Y no sale de golpe: espera un segundo
+ * con todo a favor.
+ */
+const PreguntaDeAvisosAlAbrir = () => {
+  const { t } = useTranslation('feed');
+  const { sinConfirmar } = useAuth();
+  const { pathname } = useLocation();
+  const { disponible, cuenta, permiso, eleccion, aplazada, activa, aplaza } =
+    useAvisosDelMovil();
+  const [abiertaPara, setAbiertaPara] = useState(null);
+  const abierta = abiertaPara !== null && abiertaPara === cuenta;
+  // Un segundo toque antes de cerrarse no vuelve a preguntar
+  const contestada = useRef(false);
+
+  const candidata =
+    !abierta &&
+    debePreguntarAlAbrir({
+      disponible,
+      cuenta,
+      confirmada: !sinConfirmar,
+      permiso,
+      eleccion,
+      aplazada,
+      yaPreguntada: yaPreguntadas.has(cuenta),
+      ruta: pathname,
+    });
+
+  useEffect(() => {
+    if (!candidata) return undefined;
+    let plazo = null;
+    // Si algo se pone delante durante la espera, el vigía la cancela antes
+    const abre = () => {
+      plazo = null;
+      yaPreguntadas.add(cuenta);
+      contestada.current = false;
+      setAbiertaPara(cuenta);
+    };
+    // Con algo delante se espera; sin nada, empieza la espera (una sola)
+    const mira = () => {
+      if (hayAlgoDelante()) {
+        globalThis.clearTimeout(plazo);
+        plazo = null;
+      } else if (plazo === null) {
+        plazo = globalThis.setTimeout(abre, ESPERA_ANTES_DE_PREGUNTAR_MS);
+      }
+    };
+    // Los diálogos y la cortina entran y salen del documento: solo se mira
+    // mientras se está esperando
+    const vigia = new globalThis.MutationObserver(mira);
+    vigia.observe(globalThis.document.body, { childList: true, subtree: true });
+    mira();
+    return () => {
+      vigia.disconnect();
+      globalThis.clearTimeout(plazo);
+    };
+  }, [candidata, cuenta]);
+
+  if (!abierta) return null;
+
+  const responde = () => {
+    if (contestada.current) return false;
+    contestada.current = true;
+    setAbiertaPara(null);
+    return true;
+  };
+
+  // El mismo «Activar» de la tarjeta: pregunta al sistema y guarda el token.
+  // Denegado no dice nada más: la tarjeta y el perfil ya llevan a Ajustes
+  const alContinuar = async () => {
+    if (!responde()) return;
+    const resultado = await activa();
+    if (resultado === 'activados') customToast.success(t('avisos.activados'));
+    else if (resultado === 'fallo') customToast.error(t('avisos.fallo'));
+  };
+
+  // «Ahora no», Escape y tocar fuera: el «Ahora no» de la tarjeta, 30 días
+  const alAplazar = () => {
+    if (responde()) aplaza();
+  };
+
+  return (
+    <SiFallaNada>
+      <Suspense fallback={null}>
+        <DialogoDeAvisos alContinuar={alContinuar} alAplazar={alAplazar} />
+      </Suspense>
+    </SiFallaNada>
+  );
+};
+
+export default PreguntaDeAvisosAlAbrir;

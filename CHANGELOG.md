@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **The store apps ask for notifications on opening, after explaining them (ADR-019).** Signed in,
+  with the plugin and the phone never asked, a screen «No te pierdas nada» lists what we notify
+  (invitations and accepted entries, friend requests, scoring opening, anything waiting for an
+  answer) and that nothing arrives between 23:00 and 8:00. «Continuar» launches the system prompt,
+  like «Activar» in Activity; «Ahora no», Escape or tapping outside hide it 30 days for that account
+  on that phone, together with the Activity card (one shared «Ahora no»). It waits on public, sign-in
+  and single-use pages and in scoring, and never covers another dialog. It loads only when it shows.
+
+### Changed
+
+- The Activity card, the Perfil switch and the new screen read the system permission again when any
+  of them changes it, so all three agree in the same load.
+- Cookie policy (8 Dec 2026): the 30-day «Ahora no» covers the card and the screen that offer
+  notifications.
+
 ## [2.101.0] - 2026-12-08
 
 Push permission, the icon number and the account's language and time zone (ADR-018). **Needs API

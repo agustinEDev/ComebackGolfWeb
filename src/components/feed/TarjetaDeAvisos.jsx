@@ -9,9 +9,10 @@ import {
 import customToast from '../../utils/toast';
 
 /**
- * La pregunta de los avisos, en Actividad (web ADR-018). Nunca al abrir la
- * app: aquí, cuando uno mira lo que pasa, y con «Ahora no», que la esconde 30
- * días a esta cuenta en este móvil. Solo dentro de la app con el plugin.
+ * La pregunta de los avisos, en Actividad (web ADR-018), con «Ahora no», que
+ * la esconde 30 días a esta cuenta en este móvil. Solo dentro de la app con el
+ * plugin. Ese «Ahora no» es el mismo que el de la pantalla que pregunta al
+ * abrir la app (ADR-019): uno esconde los dos.
  *
  * Los avisos están encendidos por defecto en cuanto el sistema los permite
  * (Agustín, 5 dic 2026): la tarjeta solo pregunta mientras el sistema no tiene
