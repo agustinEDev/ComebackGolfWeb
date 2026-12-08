@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
+import i18n from 'i18next';
 import { useAuth } from './useAuth';
 import { updateAccountPreferencesUseCase } from '../composition';
 import {
@@ -88,10 +88,17 @@ const sincroniza = (cuenta) => {
  * Con la sesión sin confirmar (la copia del dispositivo, sin red) no se decide
  * nada: esa copia no trae ni el idioma ni la zona. Una API anterior a los
  * campos tampoco recibe nada.
+ *
+ * Usa la instancia de i18next, que es siempre la misma, y no el `i18n` de
+ * `useTranslation`: en react-i18next 18 ese es otro objeto tras cada cambio de
+ * idioma, y en las dependencias rehacía los efectos justo después del cambio;
+ * la limpieza cancelaba la espera y el idioma elegido no se guardaba nunca.
+ * Los efectos dependen solo de la cuenta (su id) y de si está lista: un objeto
+ * `user` nuevo de la misma cuenta no cancela lo pendiente; cerrar sesión o
+ * desmontar, sí.
  */
 export const usePreferenciasDeLaCuenta = () => {
   const { user, sinConfirmar } = useAuth();
-  const { i18n } = useTranslation();
   const cuenta = user?.id ?? null;
   const delUsuario = preferenciasDelUsuario(user);
   const listo = Boolean(cuenta) && !sinConfirmar && delUsuario.conLosCampos;
@@ -122,7 +129,7 @@ export const usePreferenciasDeLaCuenta = () => {
 
     if (idioma.ponEnLaInterfaz) i18n.changeLanguage(idioma.ponEnLaInterfaz);
     sincroniza(cuenta);
-  }, [listo, cuenta, idiomaDeLaCuenta, zonaDeLaCuenta, i18n]);
+  }, [listo, cuenta, idiomaDeLaCuenta, zonaDeLaCuenta]);
 
   useEffect(() => {
     if (!listo) return undefined;
@@ -145,5 +152,5 @@ export const usePreferenciasDeLaCuenta = () => {
       if (espera !== null) clearTimeout(espera);
       i18n.off('languageChanged', alCambiarElIdioma);
     };
-  }, [listo, cuenta, i18n]);
+  }, [listo, cuenta]);
 };

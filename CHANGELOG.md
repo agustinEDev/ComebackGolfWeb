@@ -29,6 +29,11 @@ inside a store app that ships the `AvisosDelMovil` plugin.
 
 ### Fixed
 
+- **Changing the language while signed in never saved it in the account** (the account language above,
+  not yet released): the interface changed but the account kept the old language. With react-i18next
+  18 every language change gave the hook a new `i18n` object, which restarted its effect and cancelled
+  the one-second wait before saving. Now it waits on the i18next instance itself; signing out or
+  leaving still cancels a pending change.
 - **An organizer who is not an administrator never saw the enrollment requests of their own
   tournaments** in «Requiere tu atención».
 - **«Pon tu hándicap» depended on a reminder saved on one phone**: now it shows whenever the account
