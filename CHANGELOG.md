@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.101.0] - 2026-12-08
+
+Push permission, the icon number and the account's language and time zone (ADR-018). **Needs API
+2.87.0** (ADR-063 and ADR-064: push-token, badge, preferences, `language` at sign-up), deployed first;
+the push part shows only inside a store app that ships the `AvisosDelMovil` plugin, and the API sends
+nothing until its APNs/FCM variables are set in Render.
+
+### Added
+
+- **Notifications inside the store apps, on by default once the phone allows them.** While the phone
+  has not been asked, a card in Activity asks «¿Te avisamos de invitaciones, horarios y resultados?»
+  (Activar / Ahora no; «Ahora no» hides it 30 days for that account); if the phone refuses, it points
+  to Settings. A switch in Perfil turns them off (or back on) for that account on this phone, and
+  opens the phone settings when the system has them blocked. Tapping a notification opens its screen
+  (only screens of this web). The app icon shows what is waiting for an account with notifications
+  on, refreshed while the app is open, and is cleared when they are switched off or on signing out.
+  Nothing of this appears in the browser or the installed web app.
+- **The account remembers its language and time zone**, so notifications arrive in your language and
+  not at night: on signing in the app switches to the account's language (or saves yours if it has
+  none), changing the language while signed in saves it, the device's time zone is saved when it changes, and new
+  accounts start with the language of the web.
+- The privacy and cookie policies (ES/EN) explain the notification identifier, the language, the time
+  zone and the keys kept on the device.
+
+### Fixed
+
+- **An organizer who is not an administrator never saw the enrollment requests of their own
+  tournaments** in «Requiere tu atención».
+- **«Pon tu hándicap» depended on a reminder saved on one phone**: now it shows whenever the account
+  has no handicap, on any device. «Más tarde» hides it for 7 days for that account on that phone.
+- **A Medal quick match showed «8 pts» in «Últimas partidas»** and its own result (net to par) nowhere:
+  now the net result is the big figure and the Stableford points go next to the format.
+
 ## [2.100.1] - 2026-12-03
 
 ### Fixed

@@ -8,6 +8,7 @@ import {
 } from '../quick_match/RepetirPartida';
 import { useRepetirPartida } from '../quick_match/useRepetirPartida';
 import { MatchOutcome } from '../../domain/value_objects/MatchOutcome';
+import { ScoringFormat } from '../../domain/value_objects/ScoringFormat';
 
 /**
  * Las últimas partidas del jugador: la respuesta a "¿cómo quedó lo último?".
@@ -58,6 +59,13 @@ const MatchRow = ({ match, onOpen, t, formatDate, repetir }) => {
   // resultado pide 31 y la fecha 33— y estrangulaba al nombre y al rival, que
   // se cortaban los dos. Abajo tiene la línea entera y es el dato que menos
   // duele truncar (#575)
+  // Un Medal con su neto al par (caso 14, Kind 5 dic 2026): manda SU
+  // resultado, y los puntos —la cifra que compara vueltas— bajan a la línea del
+  // formato. Enseñar «8 pts» en grande dejaba el neto sin salir en ningún sitio
+  const medalConNeto =
+    match.scoringFormat === ScoringFormat.MEDAL && Boolean(score);
+  const puntosEnGrande = match.stablefordPoints !== null && !medalConNeto;
+
   const strokesLabel =
     match.totalStrokes !== null
       ? // Sin `holesPlayed` no se dicen los hoyos. El `?? 18` de antes afirmaba
@@ -128,8 +136,9 @@ const MatchRow = ({ match, onOpen, t, formatDate, repetir }) => {
               // El marcador solo cuando la columna de la derecha está ocupada por
               // los puntos: si no, esa columna ya lo enseña en grande, y
               // repetirlo aquí volvía a dejar el campo fuera
-              match.hasResult() && match.stablefordPoints !== null
-                ? score
+              match.hasResult() && puntosEnGrande ? score : null,
+              medalConNeto && match.stablefordPoints !== null
+                ? t('recentMatches.points', { count: match.stablefordPoints })
                 : null,
               match.golfCourseName,
             ]
@@ -162,7 +171,7 @@ const MatchRow = ({ match, onOpen, t, formatDate, repetir }) => {
         <span className="flex flex-shrink-0 flex-col items-end">
           {/* Los puntos mandan visualmente porque son lo único comparable entre
             vueltas: 36 es jugar a tu hándicap, en cualquier campo y formato */}
-          {match.stablefordPoints !== null ? (
+          {puntosEnGrande ? (
             <span className="text-base font-bold text-tinta">
               {t('recentMatches.points', { count: match.stablefordPoints })}
             </span>

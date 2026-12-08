@@ -61,7 +61,11 @@ const PendingActionsCard = ({
   user,
   competitions,
   onHandicapAction,
+  onHandicapLater = null,
   handicapPending = false,
+  // Si la lista de competiciones ya la confirmó una carga buena (CodeRabbit
+  // #2): entonces una lista vacía es «ninguna», no «aún no ha llegado»
+  competitionsLoaded = false,
   upcomingMatches = 0,
 }) => {
   const navigate = useNavigate();
@@ -167,7 +171,15 @@ const PendingActionsCard = ({
   // competiciones eso pedía todo dos veces. Lo que se pide es en vivo igualmente.
   // Se ajusta al pintar, no en un efecto (el patrón de la documentación de React)
   const claveDeLaLista = JSON.stringify(
-    (competitions ?? []).map((c) => [c?.id, c?.name, c?.status]),
+    // Con de quién es: si llega lo mismo pero con dueño (lo recordado no lo
+    // traía), se sustituye (CodeRabbit #3)
+    (competitions ?? []).map((c) => [
+      c?.id,
+      c?.name,
+      c?.status,
+      c?.creatorId ?? null,
+      c?.isCreator ?? null,
+    ]),
   );
   const [lista, setLista] = useState({
     clave: claveDeLaLista,
@@ -179,8 +191,27 @@ const PendingActionsCard = ({
   const competiciones = lista.competiciones;
 
   // Quien organiza algo (BE #361): el rol, o tener alguna competición. La
-  // lista que recibe esta tarjeta ya son las que ha CREADO (`findByCreator`)
+  // lista que recibe esta tarjeta son las suyas: creadas O en las que juega
+  // (`findByCreator` pide `my_competitions`)
   const organiza = Boolean(isCreator || competiciones.length > 0);
+
+  // De qué competiciones se piden las solicitudes (caso 12, Kind 5 dic 2026):
+  // las que ha CREADO, sea o no administrador. Antes solo con el rol, y quien
+  // creaba un torneo sin serlo no veía nunca a quién aprobar, aunque el número
+  // del icono sí las contaba (una por competición). El administrador sigue
+  // viendo las de toda su lista, como hasta ahora
+  const conSolicitudes = useMemo(
+    () =>
+      isCreator
+        ? competiciones
+        : competiciones.filter(
+            (c) =>
+              c?.isCreator === true ||
+              (Boolean(c?.creatorId) && c.creatorId === user?.id),
+          ),
+    [isCreator, competiciones, user?.id],
+  );
+  const veSolicitudes = conSolicitudes.length > 0;
 
   useEffect(() => {
     if (!user) return;
@@ -206,8 +237,8 @@ const PendingActionsCard = ({
               status: InvitationStatus.PENDING,
             }),
           ),
-          isCreator
-            ? pedir(() => loadPendingEnrollments(competiciones))
+          veSolicitudes
+            ? pedir(() => loadPendingEnrollments(conSolicitudes))
             : Promise.resolve([]),
           pedir(() =>
             listPendingFriendRequestsUseCase.execute(user.id, 'received'),
@@ -247,10 +278,13 @@ const PendingActionsCard = ({
         }
         // Las inscripciones se sacan de las competiciones, y al volver a Inicio
         // el panel se pinta antes de tenerlas: sin esta condicion se ponian a
-        // cero en cada vuelta y la fila del creador parpadeaba
+        // cero en cada vuelta, la fila del creador parpadeaba y el 0 se
+        // guardaba. También para quien crea sin ser administrador (revisión,
+        // 5 dic 2026): con la lista vacía no se sabe nada, salvo que una carga
+        // buena la haya confirmado: entonces se borra lo recordado
         if (
           results[1].status === 'fulfilled' &&
-          (competiciones.length > 0 || !isCreator)
+          (competiciones.length > 0 || competitionsLoaded)
         ) {
           aplicado.pendingEnrollments = results[1].value;
           setPendingEnrollments(aplicado.pendingEnrollments);
@@ -302,7 +336,15 @@ const PendingActionsCard = ({
     return () => {
       cancelado = true;
     };
-  }, [user, competiciones, isCreator, organiza]);
+  }, [
+    user,
+    competiciones,
+    isCreator,
+    organiza,
+    veSolicitudes,
+    conSolicitudes,
+    competitionsLoaded,
+  ]);
 
   // El día y la franja, con el idioma de la aplicación. `Intl` revienta con un
   // RangeError si la fecha no se puede leer, y esto vive dentro de la tarjeta
@@ -724,26 +766,40 @@ const PendingActionsCard = ({
           )}
 
           {handicapPending && (
-            <button
-              onClick={onHandicapAction}
-              className="flex items-center justify-between w-full p-3 bg-fondo border border-linea rounded-xl hover:border-tinta transition-colors group"
-              data-testid="handicap-pending-action"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-tarjeta rounded-lg">
-                  <TrendingUp className="w-4 h-4 text-tinta" />
+            // «Más tarde» al lado, no dentro: un botón dentro de otro no vale
+            // (B, 5 dic 2026: la esconde 7 días a esta cuenta en este móvil)
+            <div className="flex items-stretch gap-2">
+              <button
+                onClick={onHandicapAction}
+                className="flex min-w-0 flex-1 items-center justify-between p-3 bg-fondo border border-linea rounded-xl hover:border-tinta transition-colors group"
+                data-testid="handicap-pending-action"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-tarjeta rounded-lg">
+                    <TrendingUp className="w-4 h-4 text-tinta" />
+                  </div>
+                  <div className="text-left">
+                    <p className="text-sm font-semibold text-tinta">
+                      {t('pendingActions.handicap')}
+                    </p>
+                    <p className="text-xs text-tinta-suave">
+                      {t('pendingActions.handicapDesc')}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold text-tinta">
-                    {t('pendingActions.handicap')}
-                  </p>
-                  <p className="text-xs text-tinta-suave">
-                    {t('pendingActions.handicapDesc')}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-tinta-suave group-hover:text-tinta transition-colors" />
-            </button>
+                <ChevronRight className="w-4 h-4 text-tinta-suave group-hover:text-tinta transition-colors" />
+              </button>
+              {onHandicapLater && (
+                <button
+                  type="button"
+                  onClick={onHandicapLater}
+                  data-testid="handicap-later-action"
+                  className="shrink-0 rounded-xl border border-linea px-3 text-xs font-medium text-tinta-suave hover:border-tinta hover:text-tinta"
+                >
+                  {t('pendingActions.handicapLater')}
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

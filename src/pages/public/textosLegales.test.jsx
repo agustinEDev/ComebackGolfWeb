@@ -262,22 +262,23 @@ describe('Política de Privacidad', () => {
   // registrarse y al entrar. Y el mismo día Privacidad y Términos: la cuenta se
   // elimina desde la aplicación y a un jugador se le denuncia desde su perfil. Y el 2 dic 2026,
   // Privacidad y Términos: eliminar la cuenta la anonimiza, salvo con algo en juego.
-  // Y el 3 dic 2026, Privacidad y Cookies: entrar con Apple (ADR-016)
+  // Y el 3 dic 2026, Privacidad y Cookies: entrar con Apple (ADR-016). Y el 5 dic
+  // 2026, Privacidad: los avisos del móvil, el idioma y la zona horaria (ADR-018)
   it.each([
     [
       'es',
       es,
-      '3 de diciembre de 2026',
+      '5 de diciembre de 2026',
       '2 de diciembre de 2026',
-      '3 de diciembre de 2026',
+      '5 de diciembre de 2026',
       '1 de diciembre de 2026',
     ],
     [
       'en',
       en,
-      '3 December 2026',
+      '5 December 2026',
       '2 December 2026',
-      '3 December 2026',
+      '5 December 2026',
       '1 December 2026',
     ],
   ])(
@@ -1116,11 +1117,60 @@ describe('revisión de la release', () => {
   );
 
   it.each([
-    ['es', es, 'Última actualización: 3 de diciembre de 2026'],
-    ['en', en, 'Last updated: 3 December 2026'],
+    ['es', es, 'Última actualización: 5 de diciembre de 2026'],
+    ['en', en, 'Last updated: 5 December 2026'],
   ])('Cookies (%s): fecha de la última actualización', (_i, textos, fecha) => {
     expect(textos.cookies.lastUpdated).toBe(fecha);
   });
+
+  // CodeRabbit #11 y decisión de Agustín (5 dic 2026): los avisos van
+  // encendidos por defecto, y el token solo se borra al cerrar sesión si el
+  // cierre llega al servidor
+  it.each([
+    [
+      'es',
+      es,
+      /activados por defecto/,
+      /sin conexión, pueden seguir llegando avisos/,
+    ],
+    ['en', en, /on by default/, /offline, notifications may still/],
+  ])(
+    'Privacidad y Cookies (%s): encendidos por defecto y el cierre sin conexión',
+    (_i, textos, porDefecto, sinConexion) => {
+      expect(textos.privacy.section2.content).toMatch(porDefecto);
+      expect(textos.privacy.section9.content).toMatch(sinConexion);
+      expect(textos.cookies.section1.content).toMatch(porDefecto);
+      expect(textos.cookies.section1.content).toMatch(sinConexion);
+    },
+  );
+
+  // ADR-018 (5 dic 2026): lo que la app guarda de los avisos del móvil y del
+  // «Más tarde» del hándicap, por cuenta en cada móvil y con los plazos del
+  // código (30 y 7 días), sin borrarse al cerrar sesión
+  it.each([
+    [
+      'es',
+      es,
+      [
+        /Avisos del móvil[^\n]*para cada cuenta en este móvil[^\n]*«Ahora no»[^\n]*30 días[^\n]*activaste o los apagaste[^\n]*No se borran al cerrar sesión/,
+        /«Más tarde»[^\n]*hándicap[^\n]*para cada cuenta en este móvil[^\n]*7 días[^\n]*No se borra al cerrar sesión/,
+      ],
+    ],
+    [
+      'en',
+      en,
+      [
+        /Phone notifications[^\n]*for each account on this phone[^\n]*«Not now»[^\n]*30 days[^\n]*turned them on or off[^\n]*not deleted when you sign out/,
+        /«Later»[^\n]*handicap[^\n]*for each account on this phone[^\n]*7 days[^\n]*not deleted when you sign out/,
+      ],
+    ],
+  ])(
+    'Cookies (%s): lo que se guarda de los avisos y del hándicap',
+    (_i, textos, patrones) => {
+      for (const patron of patrones)
+        expect(textos.cookies.section1.content).toMatch(patron);
+    },
+  );
 
   // FS-03 (16 nov 2026): lo guardado sin cobertura caduca, y las dos políticas
   // dicen cuándo, con los mismos plazos que el código (48 h y 7 días)

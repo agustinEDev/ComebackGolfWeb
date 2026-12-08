@@ -110,6 +110,41 @@ class IUserRepository {
   async reportUser(_userId, _denuncia) {
     throw new Error('Method not implemented: reportUser');
   }
+  /**
+   * El idioma y la zona horaria de la cuenta (API ADR-064). Lo que no se manda
+   * se queda como está.
+   * @param {{language?: 'es'|'en', timeZone?: string}} _preferencias
+   * @returns {Promise<{language: string|null, timeZone: string|null}>} Las dos,
+   *   como quedan
+   */
+  async updatePreferences(_preferencias) {
+    throw new Error('Method not implemented: updatePreferences');
+  }
+
+  /**
+   * Guarda el token de avisos del dispositivo de la sesión (API ADR-063).
+   * @param {{platform: 'IOS'|'ANDROID', token: string, apnsEnvironment?: 'production'|'sandbox'|null}} _token
+   * @returns {Promise<void>}
+   */
+  async registerPushToken(_token) {
+    throw new Error('Method not implemented: registerPushToken');
+  }
+
+  /**
+   * Quita el token de avisos del dispositivo de la sesión (API ADR-063).
+   * @returns {Promise<void>}
+   */
+  async deletePushToken() {
+    throw new Error('Method not implemented: deletePushToken');
+  }
+
+  /**
+   * El número del icono de la app: de 0 a 99 (API ADR-063).
+   * @returns {Promise<number>}
+   */
+  async getBadge() {
+    throw new Error('Method not implemented: getBadge');
+  }
 }
 
 export default IUserRepository;

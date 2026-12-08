@@ -39,6 +39,15 @@ vi.mock('../services/sesionCompartida', async (original) => ({
 vi.mock('../services/marcadoresVistos', () => ({
   olvidaLosMarcadores: vi.fn(() => orden.push('marcadores')),
 }));
+vi.mock('../services/preferenciasConocidas', () => ({
+  olvidaLasPreferencias: vi.fn(() => orden.push('preferencias')),
+}));
+vi.mock('../services/registrosDeAvisos', () => ({
+  olvidaLosRegistrosDeAvisos: vi.fn(() => orden.push('registrosDeAvisos')),
+}));
+vi.mock('../utils/avisosDelMovil', () => ({
+  ponElNumeroEnElIcono: vi.fn((n) => orden.push(`icono:${n}`)),
+}));
 vi.mock('../utils/toast', () => ({
   default: {
     error: vi.fn(),
@@ -97,6 +106,9 @@ describe('limpiezaAlCerrarLaSesion', () => {
       'sesionConocida',
       'anotacionEnCurso',
       'marcadores',
+      'preferencias',
+      'registrosDeAvisos',
+      'icono:0',
     ]);
   });
 
@@ -115,6 +127,9 @@ describe('limpiezaAlCerrarLaSesion', () => {
       'sesionConocida',
       'anotacionEnCurso',
       'marcadores',
+      'preferencias',
+      'registrosDeAvisos',
+      'icono:0',
     ]);
   });
 });

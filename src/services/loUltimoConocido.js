@@ -254,6 +254,10 @@ const loJustoDeLaCompeticion = (c) => ({
   id: c?.id,
   name: c?.name,
   status: c?.status,
+  // De quién es: «Requiere tu atención» pide las solicitudes de las que creó
+  // (CodeRabbit #3). Sin esto, lo recordado no las encontraba nunca
+  creatorId: c?.creatorId,
+  isCreator: c?.isCreator,
 });
 
 /** Las cifras que pinta el panel. Sin la lista de diferenciales, que no enseña. */
@@ -341,7 +345,12 @@ const TIPOS_DE_LA_PARTIDA = {
   excludedFromStats: (x) => x === undefined || typeof x === 'boolean',
 };
 
-const TIPOS_DE_LA_COMPETICION = { name: textoONada, status: textoONada };
+const TIPOS_DE_LA_COMPETICION = {
+  name: textoONada,
+  status: textoONada,
+  creatorId: textoONada,
+  isCreator: (x) => x === undefined || typeof x === 'boolean',
+};
 
 const deSuTipo =
   (tipos, clave = 'id') =>

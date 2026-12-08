@@ -33,6 +33,7 @@ import {
   SettingsControlRow,
 } from '../components/profile/SettingsList';
 import ActivitySharingToggle from '../components/profile/ActivitySharingToggle';
+import AjustesDeAvisos from '../components/profile/AjustesDeAvisos';
 import { useAuth } from '../hooks/useAuth';
 import { useStandalone } from '../hooks/useStandalone';
 import { useLogout } from '../hooks/useLogout';
@@ -425,6 +426,10 @@ const Profile = () => {
                   </SettingsControlRow>
                 </SettingsGroup>
               </div>
+
+              {/* Los avisos del móvil: solo dentro de la app (ADR-018). Fuera
+                  del `md:hidden`, como Privacidad: la app también va en tableta */}
+              <AjustesDeAvisos />
 
               {/* Privacidad va fuera del `md:hidden`: la lista de ajustes es
                   solo de móvil, y en escritorio manda una botonera que no

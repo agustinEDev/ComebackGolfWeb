@@ -42,6 +42,8 @@ import BlockLoader from '../../components/ui/BlockLoader';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../../utils/barraInferior';
 import { marcaDeAgua } from '../../utils/marcaDeAgua';
 import DibujoDeMarca from '../../components/ui/DibujoDeMarca';
+import TarjetaDeAvisos from '../../components/feed/TarjetaDeAvisos';
+import { refrescaElNumeroDelIcono } from '../../hooks/useNumeroDelIcono';
 
 const PAGE_SIZE = 20;
 
@@ -65,7 +67,11 @@ const mezclaAbajo = (cargados, pagina) => {
 const marcaComoVisto = () => {
   markFeedAsSeenUseCase
     .execute()
-    .then(() => ponLasNovedadesACero())
+    .then(() => {
+      ponLasNovedadesACero();
+      // Y el del icono de la app, que es otro: lo pide a la API (ADR-018)
+      refrescaElNumeroDelIcono();
+    })
     .catch(() => {});
 };
 
@@ -379,6 +385,9 @@ const FeedPage = () => {
             {t('feed:tabs.friends')}
           </Link>
         </div>
+
+        {/* La pregunta de los avisos, solo dentro de la app (ADR-018) */}
+        <TarjetaDeAvisos />
 
         {loadError ? (
           <LoadError

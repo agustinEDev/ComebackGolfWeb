@@ -27,6 +27,8 @@ import LazyLoadErrorBoundary from './components/errors/LazyLoadErrorBoundary';
 import { getUserData } from './hooks/useAuth';
 import { useVaciadoDeLaCola } from './hooks/useVaciadoDeLaCola';
 import { useEnvioDeMuestras } from './hooks/useEnvioDeMuestras';
+import { useToquesEnLosAvisos } from './hooks/useToquesEnLosAvisos';
+import MontajeDeLaCuenta from './components/layout/MontajeDeLaCuenta';
 import { useTerminosPendientes } from './hooks/useTerminosPendientes';
 import { useRevalidacionDeLaSesion } from './hooks/useRevalidacionDeLaSesion';
 import { setUserContext } from './utils/sentryHelpers';
@@ -252,6 +254,9 @@ function AppContent() {
   useVaciadoDeLaCola({ activo: conApi, userId: usuarioActualId });
   // Las muestras de hoyo que se quedaron en la cola (BE #532, marcado por par)
   useEnvioDeMuestras({ activo: conApi, userId: usuarioActualId });
+  // Tocar un aviso del móvil lleva a su pantalla, si es de esta web (ADR-018).
+  // También sin sesión: la ruta protegida lleva a entrar y vuelve
+  useToquesEnLosAvisos();
 
   // Navegación inferior: solo móvil, solo con sesión y fuera del scoring
   const showBottomNav =
@@ -389,6 +394,10 @@ function AppContent() {
         {/* Los Términos pendientes, en las rutas públicas: en las privadas
             lleva a aceptarlos el guardia (hotfix 2.50.1) */}
         <AvisoTerminosPendientes />
+        {/* El idioma y la zona de la cuenta, el número del icono y el token
+            de los avisos (ADR-018): con la sesión que ya se sabe, sin depender
+            de la ruta, y si falla no tumba nada */}
+        <MontajeDeLaCuenta />
         <Canonica ruta={location.pathname} />
         {/* Dentro de la espera a proposito: fuera se pintaba ENCIMA de ella,
             apareciendo antes que la pantalla a la que acompaña. Ni en la portada

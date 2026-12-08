@@ -33,7 +33,8 @@
     "preferences": "Preferences",
     "legal": "Legal",
     "language": "Language",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "notifications": "Notifications"
   },
   "legal": {
     "legalNotice": "Legal Notice",
@@ -296,5 +297,12 @@
       "title": "You can't delete your account yet",
       "text": "You are in competitions or matches that have not finished. Withdraw, finish or cancel them, and come back here."
     }
+  },
+  "avisos": {
+    "label": "Notifications on this phone",
+    "hint": "Invitations, tee times and results",
+    "denegados": "Turned off in your phone's settings. Tap to open them.",
+    "fallo": "Notifications could not be turned on. Please try again later.",
+    "falloAlApagar": "Notifications could not be turned off. Please try again later."
   }
 }

@@ -91,10 +91,13 @@ vi.doMock('../components/profile/HandicapRequestModal', () => ({
 
 // Deja rastro del recordatorio y un botón para abrir el modal desde él
 vi.doMock('../components/dashboard/PendingActionsCard', () => ({
-  default: ({ handicapPending, onHandicapAction }) => (
+  default: ({ handicapPending, onHandicapAction, onHandicapLater }) => (
     <div data-testid="recordatorio" data-pendiente={String(handicapPending)}>
       <button type="button" onClick={onHandicapAction}>
         configurar
+      </button>
+      <button type="button" onClick={onHandicapLater}>
+        mas tarde
       </button>
     </div>
   ),
@@ -428,5 +431,140 @@ describe('Dashboard · refresco del hándicap al entrar (FE #677)', () => {
       'data-handicap',
       '12.4',
     );
+  });
+
+  // Caso 13 (Kind, 5 dic 2026): «Pon tu hándicap» sale siempre que la cuenta no
+  // tiene hándicap, en cualquier dispositivo, como lo cuenta el número del icono.
+  // Antes dependía del recordatorio guardado en ESE móvil
+  describe('caso 13: la cuenta sin hándicap', () => {
+    const conHandicap = sesion.user.handicap;
+    afterEach(() => {
+      sesion.user.handicap = conHandicap;
+      delete sesion.sinConfirmar;
+    });
+
+    it('sin recordatorio en este móvil, la fila sale igual', async () => {
+      sesion.user.handicap = null;
+      render(<Dashboard />);
+      expect(await screen.findByTestId('recordatorio')).toHaveAttribute(
+        'data-pendiente',
+        'true',
+      );
+    });
+
+    it('con hándicap y sin recordatorio, no sale', async () => {
+      render(<Dashboard />);
+      expect(await screen.findByTestId('recordatorio')).toHaveAttribute(
+        'data-pendiente',
+        'false',
+      );
+    });
+
+    it('con la sesión sin confirmar (la copia sin red no trae el hándicap), no se afirma', async () => {
+      sesion.user.handicap = undefined;
+      sesion.sinConfirmar = true;
+      render(<Dashboard />);
+      expect(await screen.findByTestId('recordatorio')).toHaveAttribute(
+        'data-pendiente',
+        'false',
+      );
+    });
+  });
+
+  // B (Agustín, 5 dic 2026): «Más tarde» esconde la fila 7 días a esa cuenta en
+  // ese móvil; después vuelve si sigue sin hándicap. El número del icono la
+  // sigue contando (lo cuenta la API)
+  describe('B: «Más tarde» en la fila del hándicap', () => {
+    const conHandicap = sesion.user.handicap;
+    const idDeVerdad = sesion.user.id;
+    const DIA = 24 * 60 * 60 * 1000;
+    afterEach(() => {
+      sesion.user.handicap = conHandicap;
+      sesion.user.id = idDeVerdad;
+      vi.useRealTimers();
+    });
+
+    const pendiente = async () =>
+      (await screen.findByTestId('recordatorio')).getAttribute(
+        'data-pendiente',
+      );
+
+    it('la esconde, también al volver a Inicio, y vuelve a los 7 días', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-05T10:00:00Z'));
+      sesion.user.handicap = null;
+      const { unmount } = render(<Dashboard />);
+      expect(await pendiente()).toBe('true');
+      fireEvent.click(screen.getByText('mas tarde'));
+      expect(await pendiente()).toBe('false');
+      unmount();
+
+      render(<Dashboard />);
+      expect(await pendiente()).toBe('false');
+      cleanup();
+
+      vi.setSystemTime(new Date(Date.parse('2026-12-05T10:00:00Z') + 7 * DIA));
+      render(<Dashboard />);
+      expect(await pendiente()).toBe('true');
+    });
+
+    it('#12: vuelve a los 7 días sin volver a montar el panel', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-05T10:00:00Z'));
+      sesion.user.handicap = null;
+      const { rerender } = render(<Dashboard />);
+      fireEvent.click(await screen.findByText('mas tarde'));
+      expect(await pendiente()).toBe('false');
+      vi.setSystemTime(new Date(Date.parse('2026-12-05T10:00:00Z') + 7 * DIA));
+      rerender(<Dashboard />);
+      expect(await pendiente()).toBe('true');
+    });
+
+    it('#12: sin almacenamiento también vuelve a los 7 días', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-05T10:00:00Z'));
+      sesion.user.handicap = null;
+      const setItem = vi
+        .spyOn(localStorage, 'setItem')
+        .mockImplementation(() => {
+          throw new Error('lleno');
+        });
+      try {
+        const { rerender } = render(<Dashboard />);
+        fireEvent.click(await screen.findByText('mas tarde'));
+        expect(await pendiente()).toBe('false');
+        vi.setSystemTime(
+          new Date(Date.parse('2026-12-05T10:00:00Z') + 7 * DIA - 1),
+        );
+        rerender(<Dashboard />);
+        expect(await pendiente()).toBe('false');
+        vi.setSystemTime(
+          new Date(Date.parse('2026-12-05T10:00:00Z') + 7 * DIA),
+        );
+        rerender(<Dashboard />);
+        expect(await pendiente()).toBe('true');
+      } finally {
+        setItem.mockRestore();
+      }
+    });
+
+    it('es de esa cuenta: otra en el mismo móvil la sigue viendo', async () => {
+      sesion.user.handicap = null;
+      const { unmount } = render(<Dashboard />);
+      fireEvent.click(await screen.findByText('mas tarde'));
+      expect(await pendiente()).toBe('false');
+      unmount();
+      sesion.user.id = 'u-2';
+      render(<Dashboard />);
+      expect(await pendiente()).toBe('true');
+    });
+
+    it('esconde también el recordatorio guardado del modal', async () => {
+      localStorage.setItem(RECORDATORIO_HANDICAP, 'true');
+      render(<Dashboard />);
+      expect(await pendiente()).toBe('true');
+      fireEvent.click(screen.getByText('mas tarde'));
+      expect(await pendiente()).toBe('false');
+    });
   });
 });

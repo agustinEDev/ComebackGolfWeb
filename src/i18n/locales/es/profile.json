@@ -33,7 +33,8 @@
     "preferences": "Preferencias",
     "legal": "Legal",
     "language": "Idioma",
-    "privacy": "Privacidad"
+    "privacy": "Privacidad",
+    "notifications": "Avisos"
   },
   "legal": {
     "legalNotice": "Aviso Legal",
@@ -296,5 +297,12 @@
       "title": "Todavía no puedes eliminar tu cuenta",
       "text": "Estás en competiciones o partidas que no han terminado. Retírate, termínalas o cancélalas, y vuelve aquí."
     }
+  },
+  "avisos": {
+    "label": "Avisos en este móvil",
+    "hint": "Invitaciones, horarios y resultados",
+    "denegados": "Desactivados en los ajustes del móvil. Tócalo para abrirlos.",
+    "fallo": "No se han podido activar los avisos. Inténtalo más tarde.",
+    "falloAlApagar": "No se han podido desactivar los avisos. Inténtalo más tarde."
   }
 }
