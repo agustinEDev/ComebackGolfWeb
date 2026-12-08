@@ -1,5 +1,6 @@
 import PersonalRoundCalculator from '../domain/services/PersonalRoundCalculator';
 import MatchPlayStrokeAllocator from '../domain/services/MatchPlayStrokeAllocator';
+import { MatchFormat } from '../domain/value_objects/MatchFormat';
 
 /**
  * «Tu vuelta» en la tarjeta propia de un torneo (Agustín, 8 dic 2026): la de la
@@ -9,11 +10,14 @@ import MatchPlayStrokeAllocator from '../domain/services/MatchPlayStrokeAllocato
  * - Sus golpes: los que ÉL anotó (enviados; sin número es la raya). Lo que solo
  *   puso el marcador no es su vuelta.
  * - Los que recibe: en stroke play, los de cada hoyo de su tarjeta (su hándicap
- *   de juego en la competición). En la Ryder, su hándicap de juego repartido
- *   por los índices de su barra, como en la partida rápida: no los del partido,
- *   que van por diferencia. Sin hándicap de juego no se inventa nada.
+ *   de juego en la competición). En la Ryder, SOLO en individual: su hándicap
+ *   de juego repartido por los índices de su barra, como en la partida rápida,
+ *   no los del partido, que van por diferencia. En fourball la API manda como
+ *   `playing_handicap` el diferencial del partido, no el suyo (revisión del 8
+ *   dic 2026, Agustín = A), y en foursomes la bola es del bando: no sale. Sin
+ *   hándicap de juego no se inventa nada.
  * - El formato: el tipo de torneo en stroke play (tope en Stableford, no en
- *   Medal); en la Ryder, match play (tope), y nada en foursomes.
+ *   Medal); en la Ryder individual, match play (tope).
  *
  * @param {{ scoringView: ?Object, scores?: Array<Object>, userId: ?string }} p
  *   `scores`: los que se ven (con la cola de este móvil); por defecto, los de
@@ -26,6 +30,8 @@ export const vueltaDeLaTarjeta = ({ scoringView, scores, userId }) => {
   if (!yo) return null;
 
   const strokePlay = scoringView.strokePlay ?? null;
+  if (!strokePlay && scoringView.matchFormat !== MatchFormat.SINGLES)
+    return null;
   const tarjeta = yo.holeCard?.some((h) => Number.isFinite(h.par))
     ? yo.holeCard
     : (scoringView.holes ?? []);

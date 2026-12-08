@@ -92,10 +92,19 @@ describe('vueltaDeLaTarjeta', () => {
     expect(vuelta(ryder({ propios: { 1: escrito(9) } }))).toBe('+2');
   });
 
-  it('T4: Ryder fourball: su bola, con tope', () => {
+  // Revisión (8 dic 2026, Agustín = A): en el fourball de la Ryder el
+  // `playing_handicap` que manda la API es el DIFERENCIAL del partido, no el
+  // suyo: no hay con qué calcular su vuelta, así que no sale
+  it('T4: Ryder fourball: nada (la API manda el diferencial, no su hándicap)', () => {
     expect(
-      vuelta(ryder({ matchFormat: 'FOURBALL', propios: { 1: escrito(9) } })),
-    ).toBe('+2');
+      vuelta(ryder({ matchFormat: 'FOURBALL', propios: { 1: escrito(5) } })),
+    ).toBeNull();
+  });
+
+  it('T4b: Ryder sin formato conocido: nada', () => {
+    expect(
+      vuelta(ryder({ matchFormat: null, propios: { 1: escrito(5) } })),
+    ).toBeNull();
   });
 
   it('T5: Ryder foursomes: nada (una bola por bando)', () => {

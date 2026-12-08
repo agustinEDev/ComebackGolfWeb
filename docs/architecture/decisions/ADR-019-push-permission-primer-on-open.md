@@ -2,9 +2,11 @@
 
 **Date**: December 8, 2026
 **Status**: Accepted
+**Supersedes**: the rule of ADR-018 that the system prompt «never comes on opening the app». The
+rest of ADR-018 stands; ADR-018 is released and is not edited.
 **Decision Makers**: Frontend development team
-**Related**: ADR-018 (push permission and the account's preferences; this ADR replaces its rule
-that the system prompt never comes on opening the app), API ADR-063 (push notifications)
+**Related**: ADR-018 (push permission and the account's preferences), API ADR-063 (push
+notifications)
 
 ## Context and Problem
 
@@ -31,10 +33,13 @@ only when it shows, so the startup bundle does not grow.
 
 **Where it waits instead of showing**: on public pages, sign-in, sign-up, verification, password
 reset, provider callbacks, single-use links (email change, account deletion), the Terms, complete
-profile and devices pages, and scoring (immersive, played on the course). It shows when the user
+profile and devices pages, `/unauthorized`, unknown routes (404) and scoring (immersive, played on
+the course; the same scoring-route rule as the bottom bar, `esRutaDeLaAnotacion`). It shows when the user
 reaches another page. It never covers an open dialog (`[role=dialog][aria-modal=true]`) nor the
 startup curtain: it waits until they are gone, watching the document only while it waits. With
-everything in favour it waits 1 s, so the screen behind is painted first.
+everything in favour it downloads the dialog and then waits 1 s, so the screen behind is painted
+first. If the route stops allowing it while it is open (a tapped notification opens scoring), it is
+removed without an answer and comes back later.
 
 **Answers:**
 

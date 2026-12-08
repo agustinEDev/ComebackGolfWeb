@@ -15,7 +15,9 @@ const LineaDeTuVuelta = ({
   testId,
   className = '',
 }) => {
-  const { t } = useTranslation('scoring');
+  // En `common`, que se carga al arrancar: la partida compartida y la anotación
+  // rápida no cargan `scoring` (revisión del 8 dic 2026)
+  const { t } = useTranslation('common');
   if (!valor) return null;
   return (
     <div className={`text-center ${className}`}>

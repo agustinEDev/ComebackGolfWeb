@@ -497,9 +497,5 @@
     "standings": "See standings",
     "groupTitle": "Group {{number}}",
     "matchTitle": "Match {{number}}"
-  },
-  "tuVuelta": {
-    "titulo": "Your round:",
-    "conHandicapEntero": "With your full handicap: {{value}}"
   }
 }

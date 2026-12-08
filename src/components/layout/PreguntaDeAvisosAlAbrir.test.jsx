@@ -69,6 +69,8 @@ const pinta = (ruta = '/dashboard') =>
 const pasa = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
 // Lo que tarda en salir: la espera, y la descarga diferida del diálogo
 const esperaASalir = async () => {
+  // La descarga del diálogo va antes de la espera
+  await pasa(50);
   await pasa(ESPERA_ANTES_DE_PREGUNTAR_MS + 10);
   await pasa(50);
 };

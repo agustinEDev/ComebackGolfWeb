@@ -149,6 +149,17 @@ export const useAvisosDelMovil = () => {
   const [permiso, setPermiso] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const montado = useRef(true);
+  // Cada lectura del permiso lleva su número y solo pinta la última: una vieja
+  // que llega tarde no pisa una más nueva ni lo que contestó «Activar»
+  // (revisión del 8 dic 2026)
+  const lecturas = useRef(0);
+  const leeElPermiso = useCallback(() => {
+    lecturas.current += 1;
+    const esta = lecturas.current;
+    return estadoDelPermiso().then((p) => {
+      if (montado.current && esta === lecturas.current) setPermiso(p);
+    });
+  }, []);
   // Se vuelve a pintar cuando cambia un registro, una elección o un «Ahora no»
   const version = useSyncExternalStore(
     suscribeALosRegistrosDeAvisos,
@@ -161,10 +172,7 @@ export const useAvisosDelMovil = () => {
   useEffect(() => {
     montado.current = true;
     if (!disponible) return undefined;
-    const mira = () =>
-      estadoDelPermiso().then((p) => {
-        if (montado.current) setPermiso(p);
-      });
+    const mira = leeElPermiso;
     mira();
     // Al volver de los ajustes del sistema el permiso puede haber cambiado
     const alVolver = () => {
@@ -175,17 +183,15 @@ export const useAvisosDelMovil = () => {
       montado.current = false;
       globalThis.document.removeEventListener('visibilitychange', alVolver);
     };
-  }, [disponible]);
+  }, [disponible, leeElPermiso]);
 
   // Lo que pulsó otro sitio (la pantalla al abrir, la tarjeta o el
   // interruptor) cambia el permiso del sistema: se relee, para que todos digan
   // lo mismo (web ADR-019)
   useEffect(() => {
     if (!disponible || version === 0) return;
-    estadoDelPermiso().then((p) => {
-      if (montado.current) setPermiso(p);
-    });
-  }, [disponible, version]);
+    leeElPermiso();
+  }, [disponible, version, leeElPermiso]);
 
   const activa = useCallback(async () => {
     setOcupado(true);

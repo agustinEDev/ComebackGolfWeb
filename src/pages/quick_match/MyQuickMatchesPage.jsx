@@ -278,8 +278,8 @@ const MyQuickMatchesPage = () => {
         );
         if (!myParticipant) return null;
 
-        // «Tu vuelta», la real de la partida: la misma que al anotar (Agustín,
-        // 24 oct 2026). La clasificación de la partida sigue con sus dos lecturas
+        // «Tu vuelta», la real de la partida: la misma que al anotar y bajo la
+        // clasificación (Agustín, 24 oct y 8 dic 2026)
         return PersonalRoundCalculator.vueltaDelHistorial({
           me: myParticipant,
           participants: detail.participants ?? [],

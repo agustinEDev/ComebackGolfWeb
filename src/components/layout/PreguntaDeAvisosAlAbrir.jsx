@@ -1,17 +1,24 @@
 /* eslint-disable react-refresh/only-export-components */
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { useAvisosDelMovil } from '../../hooks/useAvisosDelMovil';
-import { debePreguntarAlAbrir } from '../../utils/preguntaDeAvisosAlAbrir';
+import {
+  debePreguntarAlAbrir,
+  rutaDondeSePuedePreguntar,
+} from '../../utils/preguntaDeAvisosAlAbrir';
 import { laCortinaSiguePuesta } from '../../utils/cortinaDeArranque';
-import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { cargarConReintento } from '../../utils/lazyWithRetry';
 import customToast from '../../utils/toast';
 import SiFallaNada from '../ui/SiFallaNada';
 
-// Solo se descarga cuando sale: no pesa en el arranque ni en lo de la cuenta
-const DialogoDeAvisos = lazyWithRetry(() => import('./DialogoDeAvisos'));
+// Solo se descarga cuando puede salir: no pesa en el arranque ni en lo de la
+// cuenta. A mano y no con `lazy`, y ANTES de abrirse: con `lazy` la pantalla
+// quedaba abierta sin nada pintado mientras bajaba, y lo que se abriera
+// entretanto se quedaba debajo (revisión del 8 dic 2026)
+const descargaElDialogo = () =>
+  cargarConReintento(() => import('./DialogoDeAvisos'));
 
 /** Lo que espera, con todo a favor, antes de salir: que la pantalla se pinte. */
 export const ESPERA_ANTES_DE_PREGUNTAR_MS = 1000;
@@ -50,6 +57,9 @@ const PreguntaDeAvisosAlAbrir = () => {
   const { disponible, cuenta, permiso, eleccion, aplazada, activa, aplaza } =
     useAvisosDelMovil();
   const [abiertaPara, setAbiertaPara] = useState(null);
+  // El diálogo ya descargado, dentro de un objeto (un componente en el estado
+  // se tomaría por una función que actualiza)
+  const [dialogo, setDialogo] = useState(null);
   const abierta = abiertaPara !== null && abiertaPara === cuenta;
   // Un segundo toque antes de cerrarse no vuelve a preguntar
   const contestada = useRef(false);
@@ -68,7 +78,32 @@ const PreguntaDeAvisosAlAbrir = () => {
     });
 
   useEffect(() => {
-    if (!candidata) return undefined;
+    if (!candidata || dialogo) return undefined;
+    let vivo = true;
+    // Sin cobertura no sale; se vuelve a probar en la próxima ocasión
+    descargaElDialogo().then(
+      (modulo) => {
+        if (vivo) setDialogo({ Componente: modulo.default });
+      },
+      () => {},
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [candidata, dialogo]);
+
+  // La ruta deja de permitirla con la pantalla abierta (un aviso tocado lleva
+  // a la anotación): se quita sin contestar, y vuelve en otra ocasión, con su
+  // espera. Ajustado durante el pintado, como documenta React, y no en un efecto
+  const rutaQueLaPermite = rutaDondeSePuedePreguntar(pathname);
+  if (abierta && !rutaQueLaPermite) {
+    yaPreguntadas.delete(cuenta);
+    setAbiertaPara(null);
+  }
+
+  const lista = candidata && dialogo !== null;
+  useEffect(() => {
+    if (!lista) return undefined;
     let plazo = null;
     // Si algo se pone delante durante la espera, el vigía la cancela antes
     const abre = () => {
@@ -95,9 +130,9 @@ const PreguntaDeAvisosAlAbrir = () => {
       vigia.disconnect();
       globalThis.clearTimeout(plazo);
     };
-  }, [candidata, cuenta]);
+  }, [lista, cuenta]);
 
-  if (!abierta) return null;
+  if (!abierta || !rutaQueLaPermite || !dialogo) return null;
 
   const responde = () => {
     if (contestada.current) return false;
@@ -122,9 +157,7 @@ const PreguntaDeAvisosAlAbrir = () => {
 
   return (
     <SiFallaNada>
-      <Suspense fallback={null}>
-        <DialogoDeAvisos alContinuar={alContinuar} alAplazar={alAplazar} />
-      </Suspense>
+      <dialogo.Componente alContinuar={alContinuar} alAplazar={alAplazar} />
     </SiFallaNada>
   );
 };

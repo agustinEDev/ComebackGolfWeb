@@ -87,6 +87,10 @@ describe('rutaDondeSePuedePreguntar', () => {
     ['/quick-matches/q1/scoring'],
     ['/quick-matches/q1/scoring/'],
     ['/LOGIN'],
+    // Revisión del 8 dic: la anotación como la ve el router, y las de error
+    ['/Player/Matches/m1/SCORING'],
+    ['/unauthorized'],
+    ['/ruta-que-no-existe'],
   ])('%s: no', (ruta) => {
     expect(rutaDondeSePuedePreguntar(ruta)).toBe(false);
   });

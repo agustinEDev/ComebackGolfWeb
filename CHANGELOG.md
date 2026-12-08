@@ -17,9 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   on that phone, together with the Activity card (one shared «Ahora no»). It waits on public, sign-in
   and single-use pages and in scoring, and never covers another dialog. It loads only when it shows.
 
-- **«Tu vuelta» on your own tournament card**, for the round being viewed: Ryder (match play, capped
-  at net double bogey per hole) and stroke play (Stableford capped, Medal uncapped), computed in the
-  web from your own strokes and your playing handicap, like quick matches. Not in foursomes.
+- **«Tu vuelta» on your own tournament card**, for the round being viewed: Ryder singles (match play,
+  capped at net double bogey per hole) and stroke play (Stableford capped, Medal uncapped), computed
+  in the web from your own strokes and your playing handicap, like quick matches. Not in Ryder
+  fourball (the API sends the match differential as the playing handicap) nor foursomes.
 
 ### Changed
 
@@ -34,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The bottom bar no longer shows on a scoring screen whose address ends in `/` or is written in
+  another case (the router opened scoring there, the bar check did not match): one shared rule.
 - **«Tu vuelta» counts a written score above the raya as net double bogey** in Stableford and match
   play quick matches, like the raya itself (par 4, one stroke received, a written 9 is +2, not +4),
   beside the score entry, under the classification and in «Mis partidas rápidas». Medal still counts

@@ -2,6 +2,7 @@ import {
   esRutaPublica,
   sePuedeEstarConTerminosPendientes,
 } from './rutasPublicas';
+import { esRutaDeLaAnotacion, esRutaDesconocida } from './rutasDeLaAplicacion';
 
 /**
  * Cuándo sale, al abrir la app, la pantalla que explica los avisos y lanza la
@@ -15,8 +16,8 @@ import {
 const DE_ENTRAR_O_DE_UN_SOLO_USO =
   /^\/(auth|login|register|forgot-password|reset-password|verify-email|confirm-email-change|delete-account|accept-terms)(\/|$)/i;
 
-// La anotación: inmersiva, y se juega en el campo
-const DE_LA_ANOTACION = /\/scoring\/?$/i;
+// Las de error: sin permiso, o una dirección que no existe
+const DE_ERROR = /^\/unauthorized\/?$/i;
 
 /**
  * Si en esta ruta se puede tapar la pantalla con la pregunta. En las demás se
@@ -27,7 +28,10 @@ export const rutaDondeSePuedePreguntar = (ruta) =>
   !esRutaPublica(ruta) &&
   !sePuedeEstarConTerminosPendientes(ruta) &&
   !DE_ENTRAR_O_DE_UN_SOLO_USO.test(ruta) &&
-  !DE_LA_ANOTACION.test(ruta);
+  // La anotación: inmersiva, y se juega en el campo
+  !esRutaDeLaAnotacion(ruta) &&
+  !DE_ERROR.test(ruta) &&
+  !esRutaDesconocida(ruta);
 
 /**
  * @param {{

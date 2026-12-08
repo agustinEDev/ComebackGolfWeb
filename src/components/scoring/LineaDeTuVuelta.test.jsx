@@ -2,8 +2,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
-import es from '../../i18n/locales/es/scoring.json';
-import en from '../../i18n/locales/en/scoring.json';
+import es from '../../i18n/locales/es/common.json';
+import en from '../../i18n/locales/en/common.json';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 import LineaDeTuVuelta from './LineaDeTuVuelta';
 
@@ -14,9 +14,11 @@ beforeAll(async () => {
   await i18n.use(initReactI18next).init({
     lng: 'es',
     fallbackLng: 'es',
-    ns: ['scoring'],
-    defaultNS: 'scoring',
-    resources: { es: { scoring: es }, en: { scoring: en } },
+    // Solo `common`, que se carga al arrancar: la partida compartida no carga
+    // `scoring`, y sin sus textos se veían las claves (revisión del 8 dic 2026)
+    ns: ['common'],
+    defaultNS: 'common',
+    resources: { es: { common: es }, en: { common: en } },
     interpolation: { escapeValue: false },
   });
 });
