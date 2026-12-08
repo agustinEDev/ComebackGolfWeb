@@ -24,6 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Cookie policy (8 Dec 2026): the 30-day «Ahora no» covers the card and the screen that offer
   notifications.
 
+### Fixed
+
+- **«Tu vuelta» counts a written score above the raya as net double bogey** in Stableford and match
+  play quick matches, like the raya itself (par 4, one stroke received, a written 9 is +2, not +4),
+  beside the score entry, under the classification and in «Mis partidas rápidas». Medal still counts
+  every stroke. Gross strokes, points and the scorecard do not change.
+
 ## [2.101.0] - 2026-12-08
 
 Push permission, the icon number and the account's language and time zone (ADR-018). **Needs API

@@ -31,6 +31,8 @@ export const useMiVueltaRapida = ({
   const participants = quickMatch?.participants;
   const participantStrokes = quickMatch?.participantStrokes;
   const matchFormat = quickMatch?.matchFormat ?? null;
+  // Con Stableford (o match play), tope de doble bogey neto por hoyo
+  const scoringFormat = quickMatch?.scoringFormat ?? null;
   const effectiveAllowance = quickMatch?.effectiveAllowance ?? null;
   const playMode = quickMatch?.playMode ?? PlayModeType.HANDICAP;
   return useMemo(
@@ -43,6 +45,7 @@ export const useMiVueltaRapida = ({
         tees,
         participantStrokes: participantStrokes ?? [],
         matchFormat,
+        scoringFormat,
         allowancePercentage: effectiveAllowance,
         playMode,
       }),
@@ -54,6 +57,7 @@ export const useMiVueltaRapida = ({
       tees,
       participantStrokes,
       matchFormat,
+      scoringFormat,
       effectiveAllowance,
       playMode,
     ],

@@ -123,6 +123,10 @@ class StablefordCalculator {
    *   falla: cuenta mal en silencio.
    * @param {Array<Object>} [tees] - Salidas del campo. Con ellas se puntúa contra el par de
    *   la barra del participante; sin ellas, contra `holes`, que es la tarjeta de la primera.
+   * @param {{capAtNetDoubleBogey?: boolean}} [options] Con `capAtNetDoubleBogey`, el neto
+   *   de cada hoyo escrito cuenta como mucho doble bogey neto (`par + 2`), como la raya:
+   *   «Tu vuelta» en Stableford y match play (Agustín, 8 dic 2026; `cap_at_net_double_bogey`
+   *   en la API). El bruto y los puntos no cambian. Por defecto, sin tope.
    * @returns {{stablefordPoints: number, totalStrokes: number, netStrokes: number, parPlayed: number, holesPlayed: number}}
    */
   static computeParticipantTotals(
@@ -131,6 +135,7 @@ class StablefordCalculator {
     holeScores,
     allocation = {},
     tees = [],
+    { capAtNetDoubleBogey = false } = {},
   ) {
     let stablefordPoints = 0;
     let totalStrokes = 0;
@@ -184,7 +189,10 @@ class StablefordCalculator {
         strokesReceived,
       );
       totalStrokes += entry.score;
-      netStrokes += entry.score - strokesReceived;
+      const net = entry.score - strokesReceived;
+      netStrokes += capAtNetDoubleBogey
+        ? Math.min(net, hole.par + NET_DOUBLE_BOGEY_OVER_PAR)
+        : net;
       parPlayed += hole.par;
       holesPlayed += 1;
     }

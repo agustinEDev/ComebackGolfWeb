@@ -233,6 +233,7 @@ const QuickMatchClassificationTable = ({
     tees,
     participantStrokes,
     matchFormat,
+    scoringFormat,
     allowancePercentage,
     playMode,
   });

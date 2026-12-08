@@ -288,6 +288,7 @@ const MyQuickMatchesPage = () => {
           tees: course.tees || [],
           participantStrokes: detail.participantStrokes ?? [],
           matchFormat: qm.matchFormat,
+          scoringFormat: qm.scoringFormat,
           allowancePercentage: detail.effectiveAllowance,
           playMode: detail.playMode,
         });

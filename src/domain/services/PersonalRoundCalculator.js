@@ -8,6 +8,7 @@ import {
 import { defaultAllowanceFor } from './defaultAllowance';
 import { MatchFormat } from '../value_objects/MatchFormat';
 import { PlayModeType } from '../value_objects/HandicapSettings';
+import { permiteLaRaya } from './permiteLaRaya';
 
 // La lectura personal de `compute` (la de la clasificación de la partida) se
 // mide con el hándicap de juego entero. «Tu vuelta» al anotar y en el historial
@@ -43,7 +44,7 @@ const PERSONAL_ROUND_ALLOWANCE = 100;
 
 // Los parámetros de `compute` y `runningResult`, con sus valores por defecto.
 // Como en un parámetro por defecto, solo se rellena lo que llega `undefined`
-/** @type {Readonly<{me: Object|null, participants: Array<Object>, holes: Array<Object>, holeScores: Array<Object>, tees: Array<Object>, participantStrokes: Array<Object>, matchFormat: ?string, allowancePercentage: ?number, playMode: string}>} */
+/** @type {Readonly<{me: Object|null, participants: Array<Object>, holes: Array<Object>, holeScores: Array<Object>, tees: Array<Object>, participantStrokes: Array<Object>, matchFormat: ?string, scoringFormat: ?string, allowancePercentage: ?number, playMode: string}>} */
 const PARAMETROS_POR_DEFECTO = Object.freeze({
   me: null,
   participants: [],
@@ -52,8 +53,18 @@ const PARAMETROS_POR_DEFECTO = Object.freeze({
   tees: [],
   participantStrokes: [],
   matchFormat: null,
+  scoringFormat: null,
   allowancePercentage: null,
   playMode: PlayModeType.HANDICAP,
+});
+
+// «Tu vuelta» cuenta cada hoyo como mucho doble bogey NETO donde se puede
+// recoger —Stableford y match play—: escribir un 9 donde la raya vale 7 no
+// puede salir peor que la raya (Agustín, 8 dic 2026). En Medal cuenta cada
+// golpe; sin formato conocido, tampoco hay tope. Solo el neto: el bruto es el
+// que se escribió
+const opcionesDeLaVuelta = ({ scoringFormat, matchFormat }) => ({
+  capAtNetDoubleBogey: permiteLaRaya({ scoringFormat, matchFormat }),
 });
 
 const conDefectos = (params = {}) => ({
@@ -191,6 +202,8 @@ class PersonalRoundCalculator {
    * @param {Array<Object>} [params.tees] Salidas del campo
    * @param {Array<Object>} [params.participantStrokes] Reparto que mandó el backend
    * @param {?string} [params.matchFormat] SINGLES/FOURBALL/FOURSOMES, o null en juego libre
+   * @param {?string} [params.scoringFormat] STABLEFORD/MEDAL en juego libre: con
+   *   Stableford (o match play) cada hoyo cuenta como mucho doble bogey neto
    * @param {?number} [params.allowancePercentage] Allowance efectivo del partido
    * @param {string} [params.playMode] HANDICAP o SCRATCH
    * @returns {?{personalToPar: ?string, matchToPar: ?string, totalStrokes: number}}
@@ -260,6 +273,7 @@ class PersonalRoundCalculator {
         playMode,
       }),
       tees,
+      opcionesDeLaVuelta(p),
     );
     if (!personalTotals.holesPlayed) return null;
 
@@ -269,6 +283,7 @@ class PersonalRoundCalculator {
       holeScores,
       repartoDelPartido(p),
       tees,
+      opcionesDeLaVuelta(p),
     );
 
     const personalToPar = StablefordCalculator.formatToPar(
@@ -383,6 +398,7 @@ function totalesDeLaPartida(params) {
       ),
     },
     tees,
+    opcionesDeLaVuelta(p),
   );
 }
 
