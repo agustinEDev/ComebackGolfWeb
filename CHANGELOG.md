@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.102.0] - 2026-12-08
+
+Notifications primer on opening the store app (ADR-019) and a capped, clearer «Tu vuelta», now also
+on your own tournament card. **No API change**: works with API 2.87.0, already in production.
+
 ### Added
 
 - **The store apps ask for notifications on opening, after explaining them (ADR-019).** Signed in,
@@ -21,8 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - **«Tu vuelta» on your own tournament card**, for the round being viewed: Ryder singles (match play,
   capped at net double bogey per hole) and stroke play (Stableford capped, Medal uncapped), computed
-  in the web from your own strokes and your playing handicap, like quick matches. Not in Ryder
-  fourball (the API sends the match differential as the playing handicap) nor foursomes.
+  in the web from your own strokes (including holes still waiting in the offline queue) and your
+  playing handicap, like quick matches. Not in Ryder fourball (the API sends the match differential
+  as the playing handicap) nor foursomes.
 
 ### Changed
 
@@ -34,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   of them changes it, so all three agree in the same load.
 - Cookie policy (8 Dec 2026): the 30-day «Ahora no» covers the card and the screen that offer
   notifications, and an unanswered phone prompt keeps the screen away 7 days.
+- The 30-day «Ahora no» is also kept in memory for the load, so the card and the screen stay hidden
+  even if the phone's storage fails. The screen's outcome leaves a Sentry breadcrumb without account
+  data.
 
 ### Fixed
 
@@ -41,8 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   another case (the router opened scoring there, the bar check did not match): one shared rule.
 - **«Tu vuelta» counts a written score above the raya as net double bogey** in Stableford and match
   play quick matches, like the raya itself (par 4, one stroke received, a written 9 is +2, not +4),
-  beside the score entry, under the classification and in «Mis partidas rápidas». Medal still counts
-  every stroke. Gross strokes, points and the scorecard do not change.
+  beside the score entry, under the classification and in «Mis partidas rápidas» (which now takes the
+  format from the match detail). Medal still counts every stroke. Gross strokes, points and the
+  scorecard do not change.
 
 ## [2.101.0] - 2026-12-08
 
