@@ -327,10 +327,10 @@ describe('QuickMatchClassificationTable', () => {
     /**
      * Son dos numeros distintos y los dos son ciertos: como jugo (handicap de
      * juego entero) y como conto en el partido (por diferencia, que a la mas
-     * baja no le da ninguno). Ensenar solo uno obligaba a elegir, y cada
-     * pantalla elegia distinto sin decirlo.
+     * baja no le da ninguno). Desde el 8 dic 2026 (opción B) la del partido
+     * no se enseña: «Tu vuelta» es su hándicap de juego, como al anotar.
      */
-    it('shows the match figure alongside the personal one when they differ', () => {
+    it('no enseña la cifra por diferencia del match play (8 dic 2026)', () => {
       render(
         <QuickMatchClassificationTable
           holes={holes}
@@ -368,13 +368,17 @@ describe('QuickMatchClassificationTable', () => {
         />,
       );
 
-      // Su vuelta es -3; en el partido, sin golpes por ser la mas baja, -1
+      // Su vuelta es -3; la del partido (-1, sin golpes por ser la mas baja)
+      // ya no sale, ni la del hándicap entero, que es la misma
       expect(screen.getByTestId('quick-match-my-round')).toHaveTextContent(
         '-3',
       );
       expect(
-        screen.getByTestId('quick-match-my-round-in-match'),
-      ).toHaveTextContent('-1');
+        screen.queryByTestId('quick-match-my-round-in-match'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId('quick-match-my-round-full'),
+      ).not.toBeInTheDocument();
     });
 
     it('shows no match figure when both readings agree', () => {
@@ -424,7 +428,7 @@ describe('QuickMatchClassificationTable', () => {
         '-3',
       );
       expect(
-        screen.queryByTestId('quick-match-my-round-in-match'),
+        screen.queryByTestId('quick-match-my-round-full'),
       ).not.toBeInTheDocument();
     });
 
@@ -533,11 +537,11 @@ describe('QuickMatchClassificationTable', () => {
     });
 
     /**
-     * El allowance equilibra una competición, no mide una vuelta: al 90% de un
-     * fourball la misma vuelta daría otro número, y dejaría de compararse con
-     * las demás del jugador.
+     * Desde el 8 dic 2026 (opción B), «Tu vuelta» lleva el allowance de la
+     * partida, como al anotar y en el historial; la del hándicap entero, que es
+     * la que se compara con sus otras vueltas, va debajo si es distinta.
      */
-    it("ignores the match allowance when counting the player's own round", () => {
+    it('«Tu vuelta» con el allowance de la partida y debajo la del hándicap entero', () => {
       render(
         <QuickMatchClassificationTable
           holes={holes}
@@ -569,10 +573,12 @@ describe('QuickMatchClassificationTable', () => {
         />,
       );
 
-      // Con su hándicap entero (2) recibe un golpe en cada hoyo: netos 3 + 1 =
-      // 4 sobre un par jugado de 7, o sea -3. Aplicando el 50% del partido
-      // serían 1 golpe en total y saldría -2.
+      // Al 50 % de la partida, 1 golpe en total: -2. Con su hándicap entero
+      // (2) recibe un golpe en cada hoyo: netos 3 + 1 = 4 sobre 7, -3
       expect(screen.getByTestId('quick-match-my-round')).toHaveTextContent(
+        '-2',
+      );
+      expect(screen.getByTestId('quick-match-my-round-full')).toHaveTextContent(
         '-3',
       );
     });
@@ -585,7 +591,7 @@ describe('QuickMatchClassificationTable', () => {
    * pantalla destacaba un numero distinto de la misma vuelta.
    */
   describe('en juego libre', () => {
-    it('shows the personal round below the ranking too', () => {
+    it('«Tu vuelta» con el allowance y, si difiere, «Con tu hándicap entero» (8 dic 2026)', () => {
       render(
         <QuickMatchClassificationTable
           holes={holes}
@@ -606,7 +612,8 @@ describe('QuickMatchClassificationTable', () => {
           scoringFormat="MEDAL"
           allowancePercentage={95}
           participantStrokes={[
-            { participantId: 'p-1', playingHandicap: 2, strokesByHole: {} },
+            // 1 de juego en la partida; con su hándicap entero, 2
+            { participantId: 'p-1', playingHandicap: 1, strokesByHole: {} },
             {
               participantId: 'p-2',
               playingHandicap: 11,
@@ -616,12 +623,16 @@ describe('QuickMatchClassificationTable', () => {
         />,
       );
 
+      // Con 1 golpe (hoyo 1): netos 3 y 2 sobre 7, -2. Con 2: -3
       expect(screen.getByTestId('quick-match-my-round')).toHaveTextContent(
-        '-3',
+        'tuVuelta.titulo -2',
+      );
+      expect(screen.getByTestId('quick-match-my-round-full')).toHaveTextContent(
+        'tuVuelta.conHandicapEntero -3',
       );
       expect(
-        screen.getByTestId('quick-match-my-round-in-match'),
-      ).toHaveTextContent('-1');
+        screen.queryByTestId('quick-match-my-round-in-match'),
+      ).not.toBeInTheDocument();
     });
   });
   /**

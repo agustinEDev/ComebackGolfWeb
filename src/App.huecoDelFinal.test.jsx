@@ -144,9 +144,15 @@ describe('App · el hueco del final', () => {
   });
 
   // Revisor: la anotación es inmersiva y no tiene barra; el aviso no se le suma
-  it('E4: anotando, ni hueco de barra ni del aviso', async () => {
+  // Revisión del 8 dic 2026: la anotación como la empareja el router, también
+  // con barra final o en mayúsculas (antes salía la barra inferior encima)
+  it.each([
+    '/quick-matches/q1/scoring',
+    '/quick-matches/q1/scoring/',
+    '/Quick-Matches/q1/SCORING',
+  ])('E4: anotando (%s), ni hueco de barra ni del aviso', async (ruta) => {
     sesion.usuario = { id: 'u-1' };
-    window.history.pushState({}, '', '/quick-matches/q1/scoring');
+    window.history.pushState({}, '', ruta);
     render(<App />);
 
     await screen.findByText('anotando');

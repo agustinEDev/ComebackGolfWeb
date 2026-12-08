@@ -42,6 +42,12 @@ export const suscribeALosRegistrosDeAvisos = (oyente) => {
 /** Para `useSyncExternalStore`: cambia con cada registro. */
 export const versionDeLosRegistrosDeAvisos = () => version;
 
+/**
+ * Algo de los avisos cambió fuera de un registro (un «Ahora no»): los que
+ * escuchan se vuelven a pintar y releen el permiso (web ADR-019).
+ */
+export const avisaDeUnCambioEnLosAvisos = () => avisa();
+
 /** Cualquier cierre de sesión. */
 export const olvidaLosRegistrosDeAvisos = () => {
   registros.clear();

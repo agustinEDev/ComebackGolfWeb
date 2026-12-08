@@ -2748,9 +2748,10 @@ describe('QuickMatchScoringPage · «Tu vuelta» mientras se anota', () => {
     }
   });
 
-  // Revisión del 22 oct: «Tu vuelta» ya no enseña puntos, así que el formato
-  // de juego no entra en el cálculo
-  it('M6: no le pasa el formato de juego', () => {
+  // Revisión del 22 oct: «Tu vuelta» ya no enseña puntos. Desde el 8 dic 2026
+  // el formato de juego SÍ entra: en Stableford cada hoyo cuenta como mucho
+  // doble bogey neto (Agustín)
+  it('M6: le pasa el formato de juego de la partida (para el tope)', () => {
     const espia = vi.spyOn(PersonalRoundCalculator, 'runningResult');
     try {
       montar({
@@ -2759,7 +2760,13 @@ describe('QuickMatchScoringPage · «Tu vuelta» mientras se anota', () => {
         ],
       });
       expect(espia).toHaveBeenCalled();
-      expect(espia.mock.calls.at(-1)[0]).not.toHaveProperty('scoringFormat');
+      const formato =
+        mockUseQuickMatchScoring.mock.results.at(-1).value.quickMatch
+          ?.scoringFormat ?? null;
+      expect(espia.mock.calls.at(-1)[0]).toHaveProperty(
+        'scoringFormat',
+        formato,
+      );
     } finally {
       espia.mockRestore();
     }

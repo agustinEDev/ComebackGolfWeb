@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **The store apps ask for notifications on opening, after explaining them (ADR-019).** Signed in,
+  with the plugin and the phone never asked, a screen «No te pierdas nada» lists what we notify
+  (invitations and accepted entries, friend requests, tee times and match results, anything waiting for an
+  answer) and that nothing arrives between 23:00 and 8:00. «Continuar» launches the system prompt,
+  like «Activar» in Activity; «Ahora no», Escape or tapping outside hide it 30 days for that account
+  on that phone, together with the Activity card (one shared «Ahora no»); if the phone closes its
+  prompt without an answer, it waits 7 days. It waits on public, sign-in and single-use pages and in
+  scoring, never covers another dialog, and goes away unanswered if it stops being needed (permission
+  given in Settings, push switched off). It loads only when it shows.
+
+- **«Tu vuelta» on your own tournament card**, for the round being viewed: Ryder singles (match play,
+  capped at net double bogey per hole) and stroke play (Stableford capped, Medal uncapped), computed
+  in the web from your own strokes and your playing handicap, like quick matches. Not in Ryder
+  fourball (the API sends the match differential as the playing handicap) nor foursomes.
+
+### Changed
+
+- **Clearer «Tu vuelta» under the quick-match classification**: one big number, the same as beside
+  the score entry and in «Mis partidas rápidas» (your playing handicap with the match allowance), and
+  only when it differs a smaller «Con tu hándicap entero: +N». The match-play reading by difference
+  («(+1 en el partido)») is no longer shown.
+- The Activity card, the Perfil switch and the new screen read the system permission again when any
+  of them changes it, so all three agree in the same load.
+- Cookie policy (8 Dec 2026): the 30-day «Ahora no» covers the card and the screen that offer
+  notifications, and an unanswered phone prompt keeps the screen away 7 days.
+
+### Fixed
+
+- The bottom bar no longer shows on a scoring screen whose address ends in `/` or is written in
+  another case (the router opened scoring there, the bar check did not match): one shared rule.
+- **«Tu vuelta» counts a written score above the raya as net double bogey** in Stableford and match
+  play quick matches, like the raya itself (par 4, one stroke received, a written 9 is +2, not +4),
+  beside the score entry, under the classification and in «Mis partidas rápidas». Medal still counts
+  every stroke. Gross strokes, points and the scorecard do not change.
+
 ## [2.101.0] - 2026-12-08
 
 Push permission, the icon number and the account's language and time zone (ADR-018). **Needs API

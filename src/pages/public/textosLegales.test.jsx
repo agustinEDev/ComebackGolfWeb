@@ -263,14 +263,15 @@ describe('Política de Privacidad', () => {
   // elimina desde la aplicación y a un jugador se le denuncia desde su perfil. Y el 2 dic 2026,
   // Privacidad y Términos: eliminar la cuenta la anonimiza, salvo con algo en juego.
   // Y el 3 dic 2026, Privacidad y Cookies: entrar con Apple (ADR-016). Y el 5 dic
-  // 2026, Privacidad: los avisos del móvil, el idioma y la zona horaria (ADR-018)
+  // 2026, Privacidad: los avisos del móvil, el idioma y la zona horaria (ADR-018).
+  // Y el 8 dic 2026, Cookies: el «Ahora no» de la pantalla al abrir (ADR-019)
   it.each([
     [
       'es',
       es,
       '5 de diciembre de 2026',
       '2 de diciembre de 2026',
-      '5 de diciembre de 2026',
+      '8 de diciembre de 2026',
       '1 de diciembre de 2026',
     ],
     [
@@ -278,7 +279,7 @@ describe('Política de Privacidad', () => {
       en,
       '5 December 2026',
       '2 December 2026',
-      '5 December 2026',
+      '8 December 2026',
       '1 December 2026',
     ],
   ])(
@@ -1117,8 +1118,8 @@ describe('revisión de la release', () => {
   );
 
   it.each([
-    ['es', es, 'Última actualización: 5 de diciembre de 2026'],
-    ['en', en, 'Last updated: 5 December 2026'],
+    ['es', es, 'Última actualización: 8 de diciembre de 2026'],
+    ['en', en, 'Last updated: 8 December 2026'],
   ])('Cookies (%s): fecha de la última actualización', (_i, textos, fecha) => {
     expect(textos.cookies.lastUpdated).toBe(fecha);
   });
@@ -1152,7 +1153,7 @@ describe('revisión de la release', () => {
       'es',
       es,
       [
-        /Avisos del móvil[^\n]*para cada cuenta en este móvil[^\n]*«Ahora no»[^\n]*30 días[^\n]*activaste o los apagaste[^\n]*No se borran al cerrar sesión/,
+        /Avisos del móvil[^\n]*para cada cuenta en este móvil[^\n]*«Ahora no»[^\n]*tarjeta o en la pantalla que los ofrecen[^\n]*30 días[^\n]*7 días[^\n]*activaste o los apagaste[^\n]*No se borran al cerrar sesión/,
         /«Más tarde»[^\n]*hándicap[^\n]*para cada cuenta en este móvil[^\n]*7 días[^\n]*No se borra al cerrar sesión/,
       ],
     ],
@@ -1160,7 +1161,7 @@ describe('revisión de la release', () => {
       'en',
       en,
       [
-        /Phone notifications[^\n]*for each account on this phone[^\n]*«Not now»[^\n]*30 days[^\n]*turned them on or off[^\n]*not deleted when you sign out/,
+        /Phone notifications[^\n]*for each account on this phone[^\n]*«Not now»[^\n]*card or the screen that offer them[^\n]*30 days[^\n]*7 days[^\n]*turned them on or off[^\n]*not deleted when you sign out/,
         /«Later»[^\n]*handicap[^\n]*for each account on this phone[^\n]*7 days[^\n]*not deleted when you sign out/,
       ],
     ],

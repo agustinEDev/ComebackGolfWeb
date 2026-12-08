@@ -544,6 +544,156 @@ describe('MyQuickMatchesPage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('«Tu vuelta» en Stableford: cada hoyo escrito cuenta como mucho doble bogey neto (Agustín, 8 dic)', async () => {
+    // Un campo de 18 hoyos, como exige el backend: el reparto va por posición
+    // sobre 18. Los dos jugados son los de índice 11 y 12
+    const indices = [
+      11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 17, 18,
+    ];
+    const dieciochoHoyos = indices.map((strokeIndex, i) => ({
+      holeNumber: i + 1,
+      par: i === 1 ? 3 : 4,
+      strokeIndex,
+    }));
+    const golpesEnLosIndices = (ph) =>
+      Object.fromEntries(
+        dieciochoHoyos
+          .filter((h) => h.strokeIndex <= ph)
+          .map((h) => [h.holeNumber, 1]),
+      );
+    mockListMyQuickMatches.mockResolvedValue({
+      quickMatches: [
+        {
+          id: 'qm-7',
+          golfCourseId: 'course-1',
+          scoringFormat: 'STABLEFORD',
+          status: 'COMPLETED',
+          createdAt: '2026-07-21T10:00:00Z',
+        },
+      ],
+      totalCount: 1,
+      page: 1,
+      limit: 50,
+    });
+    mockGetQuickMatch.mockResolvedValue({
+      participants: [
+        {
+          participantId: 'user-1',
+          userId: 'user-1',
+          name: 'Test User',
+          handicap: 12,
+        },
+      ],
+      holeScores: [
+        { holeNumber: 1, participantId: 'user-1', score: 10 },
+        { holeNumber: 2, participantId: 'user-1', score: 10 },
+      ],
+      // Su hándicap de juego en la partida: 11, el 95 % de su índice 12 que ya
+      // aplicó el backend; al 100 % serían 12
+      participantStrokes: [
+        {
+          participantId: 'user-1',
+          playingHandicap: 11,
+          strokesByHole: golpesEnLosIndices(11),
+        },
+      ],
+      effectiveAllowance: 95,
+      playMode: 'HANDICAP',
+    });
+    mockGetGolfCourse.mockResolvedValue({ holes: dieciochoHoyos, tees: [] });
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('quick-match-result-qm-7')).toBeInTheDocument();
+    });
+    // Los mismos 10 y 10 que en Medal dan +12; en Stableford, cada hoyo con
+    // tope de doble bogey neto: +2 y +2
+    expect(screen.getByTestId('quick-match-result-qm-7')).toHaveTextContent(
+      '+4',
+    );
+    // Una sola cifra: ya es la de la partida
+    expect(
+      screen.queryByTestId('quick-match-result-in-match-qm-7'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('el formato sale del detalle de la partida, no de la fila de la lista (segunda revisión)', async () => {
+    // Un campo de 18 hoyos, como exige el backend: el reparto va por posición
+    // sobre 18. Los dos jugados son los de índice 11 y 12
+    const indices = [
+      11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 17, 18,
+    ];
+    const dieciochoHoyos = indices.map((strokeIndex, i) => ({
+      holeNumber: i + 1,
+      par: i === 1 ? 3 : 4,
+      strokeIndex,
+    }));
+    const golpesEnLosIndices = (ph) =>
+      Object.fromEntries(
+        dieciochoHoyos
+          .filter((h) => h.strokeIndex <= ph)
+          .map((h) => [h.holeNumber, 1]),
+      );
+    mockListMyQuickMatches.mockResolvedValue({
+      quickMatches: [
+        {
+          id: 'qm-8',
+          golfCourseId: 'course-1',
+          scoringFormat: null,
+          status: 'COMPLETED',
+          createdAt: '2026-07-21T10:00:00Z',
+        },
+      ],
+      totalCount: 1,
+      page: 1,
+      limit: 50,
+    });
+    mockGetQuickMatch.mockResolvedValue({
+      participants: [
+        {
+          participantId: 'user-1',
+          userId: 'user-1',
+          name: 'Test User',
+          handicap: 12,
+        },
+      ],
+      holeScores: [
+        { holeNumber: 1, participantId: 'user-1', score: 10 },
+        { holeNumber: 2, participantId: 'user-1', score: 10 },
+      ],
+      // Su hándicap de juego en la partida: 11, el 95 % de su índice 12 que ya
+      // aplicó el backend; al 100 % serían 12
+      participantStrokes: [
+        {
+          participantId: 'user-1',
+          playingHandicap: 11,
+          strokesByHole: golpesEnLosIndices(11),
+        },
+      ],
+      effectiveAllowance: 95,
+      scoringFormat: 'STABLEFORD',
+      matchFormat: null,
+      playMode: 'HANDICAP',
+    });
+    mockGetGolfCourse.mockResolvedValue({ holes: dieciochoHoyos, tees: [] });
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('quick-match-result-qm-8')).toBeInTheDocument();
+    });
+    // Los mismos 10 y 10 que en Medal dan +12; en Stableford, cada hoyo con
+    // tope de doble bogey neto: +2 y +2
+    expect(screen.getByTestId('quick-match-result-qm-8')).toHaveTextContent(
+      '+4',
+    );
+    // Una sola cifra: ya es la de la partida
+    expect(
+      screen.queryByTestId('quick-match-result-in-match-qm-8'),
+    ).not.toBeInTheDocument();
+  });
+
   /**
    * En foursomes la pareja juega una sola bola a golpes alternos: lo anotado es
    * del equipo, no la vuelta de nadie. Los golpes brutos sí son del equipo y la

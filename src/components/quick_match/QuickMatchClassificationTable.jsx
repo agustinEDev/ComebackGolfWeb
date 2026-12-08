@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import StablefordCalculator from '../../domain/services/StablefordCalculator';
 import MatchPlayStrokeAllocator from '../../domain/services/MatchPlayStrokeAllocator';
 import PersonalRoundCalculator from '../../domain/services/PersonalRoundCalculator';
+import LineaDeTuVuelta from '../scoring/LineaDeTuVuelta';
 import { cuentaElMatchPlay } from '../../domain/services/matchPlayQueCuenta';
 import {
   ScoringFormat,
@@ -128,41 +129,24 @@ const MatchStandingSummary = ({
 };
 
 /**
- * La vuelta propia, en sus dos lecturas: cómo jugó el jugador (hándicap de
- * juego entero) y, si sale distinto, cómo contó en el partido. El marcador de
- * arriba dice quién gana; esto dice cómo jugó uno, que no es lo mismo y hasta
- * ahora no se veía en ninguna parte.
+ * «Tu vuelta» bajo la clasificación (Agustín, 8 dic 2026, opción B): grande el
+ * número de la partida, el mismo que al anotar y en el historial; debajo, solo
+ * si es distinto, el de su hándicap de juego entero. El marcador de arriba dice
+ * quién gana; esto dice cómo jugó uno.
+ *
+ * En foursomes el calculador devuelve solo los golpes brutos del equipo, sin
+ * ninguna cifra: ahí no hay vuelta que enseñar. El hueco lo pone este
+ * componente, no quien lo llama, para que no quede uno vacío.
  */
 const PersonalRound = ({ round, className = '' }) => {
-  const { t } = useTranslation('quickMatch');
-
-  // En foursomes el calculador devuelve solo los golpes brutos del equipo, sin
-  // ninguna de las dos lecturas: ahí no hay vuelta que enseñar.
-  //
-  // El contenedor con el hueco lo pinta este componente, no quien lo llama: con
-  // el hueco fuera, un foursomes —o un espectador, o cualquiera antes de anotar
-  // su primer hoyo— se comía el `padding` de una línea que no existe.
   if (!round?.personalToPar) return null;
-
   return (
-    <div className={`text-center ${className}`}>
-      <p
-        className="text-sm text-tinta-suave mt-3"
-        data-testid="quick-match-my-round"
-      >
-        {t('scoring.classification.yourRound')}{' '}
-        <span className="font-bold text-tinta">{round.personalToPar}</span>
-        {round.matchToPar && (
-          <span
-            className="text-tinta-suave"
-            data-testid="quick-match-my-round-in-match"
-          >
-            {' '}
-            {t('personalRound.inMatch', { value: round.matchToPar })}
-          </span>
-        )}
-      </p>
-    </div>
+    <LineaDeTuVuelta
+      valor={round.personalToPar}
+      conHandicapEntero={round.fullHandicapToPar}
+      testId="quick-match-my-round"
+      className={`mt-3 ${className}`}
+    />
   );
 };
 
@@ -233,6 +217,7 @@ const QuickMatchClassificationTable = ({
     tees,
     participantStrokes,
     matchFormat,
+    scoringFormat,
     allowancePercentage,
     playMode,
   });

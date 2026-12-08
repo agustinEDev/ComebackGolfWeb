@@ -227,7 +227,6 @@
       "won_other": "{{name}} ganaron",
       "unfinished": "Sin terminar",
       "holesPlayed": "{{count}} hoyo(s) jugados",
-      "yourRound": "Tu vuelta:",
       "cancelledBadge": "C",
       "cancelledTooltip": "Partida cancelada",
       "stale": "sin actualizar"
@@ -293,9 +292,6 @@
       "standingStale": "El resultado no está al día: hay golpes sin enviar y lo calcula el servidor."
     },
     "tabsLabel": "Vista de la partida"
-  },
-  "personalRound": {
-    "inMatch": "({{value}} en el partido)"
   },
   "shared": {
     "readOnly": "Solo lectura",

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  esRutaDeLaAnotacion,
   RUTAS_DE_LA_APLICACION,
   esRutaDesconocida,
 } from './rutasDeLaAplicacion';
@@ -94,5 +95,30 @@ describe('rutas de la aplicación', () => {
 
   it('una ruta privada conocida sigue refrescando siempre', () => {
     expect(sinSesionEnRutaPublica('/dashboard', false)).toBe(false);
+  });
+});
+
+// Una sola regla para «estoy en la anotación» (revisión del 8 dic 2026): la
+// usan la barra inferior (App) y la pregunta de los avisos al abrir. Como el
+// router: sin distinguir mayúsculas y con o sin barra final
+describe('esRutaDeLaAnotacion', () => {
+  it.each([
+    ['/player/matches/m1/scoring'],
+    ['/player/groups/g1/scoring'],
+    ['/quick-matches/q1/scoring'],
+    ['/quick-matches/q1/scoring/'],
+    ['/Player/Matches/m1/SCORING'],
+  ])('%s: sí', (ruta) => {
+    expect(esRutaDeLaAnotacion(ruta)).toBe(true);
+  });
+
+  it.each([
+    ['/quick-matches'],
+    ['/quick-matches/q1/shared'],
+    ['/player/matches'],
+    ['/scoring'],
+    ['/dashboard'],
+  ])('%s: no', (ruta) => {
+    expect(esRutaDeLaAnotacion(ruta)).toBe(false);
   });
 });

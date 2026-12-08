@@ -35,6 +35,11 @@ const conAvisos = (extra = {}) => {
     cuenta: 'u-1',
     permiso: 'sin_preguntar',
     eleccion: null,
+    aplazada: false,
+    // Como el del hook: aplaza (los que escuchan se enteran) y queda aplazada
+    aplaza: vi.fn(() => {
+      avisos.aplazada = true;
+    }),
     activados: false,
     ocupado: false,
     activa: vi.fn().mockResolvedValue('activados'),
@@ -83,6 +88,20 @@ describe('TarjetaDeAvisos (casos 5, 6 y 11)', () => {
     expect(screen.getByText('avisos.pregunta')).toBeInTheDocument();
     expect(screen.getByText('avisos.activar')).toBeInTheDocument();
     expect(screen.getByText('avisos.ahoraNo')).toBeInTheDocument();
+  });
+
+  // Revisión del 8 dic 2026: el «Ahora no» de la tarjeta es el del hook, que
+  // avisa a la pantalla al abrir (si no, salía igual tras pulsarlo aquí)
+  it('«Ahora no» usa el aplazamiento del hook', () => {
+    render(<TarjetaDeAvisos />);
+    fireEvent.click(screen.getByText('avisos.ahoraNo'));
+    expect(avisos.aplaza).toHaveBeenCalledTimes(1);
+  });
+
+  it('aplazada según el hook (el «Ahora no» de la pantalla al abrir): no sale', () => {
+    conAvisos({ aplazada: true });
+    render(<TarjetaDeAvisos />);
+    expect(screen.queryByTestId('tarjeta-de-avisos')).toBeNull();
   });
 
   it('«Ahora no» la esconde a esta cuenta, también al volver a entrar; otra cuenta la ve', () => {

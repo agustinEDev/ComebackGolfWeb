@@ -27,6 +27,23 @@ export const setUserContext = (user) => {
 };
 
 /**
+ * Una miga para Sentry: qué pasó, sin datos de la cuenta (ni id, ni correo, ni
+ * nombre). Para seguir un flujo cuando luego falla algo (la pantalla de los
+ * avisos al abrir, revisión de seguridad del 8 dic 2026). Sin DSN no se envía.
+ * @param {string} categoria
+ * @param {string} mensaje
+ * @param {Record<string, string|number|boolean>} [datos]
+ */
+export const anotaUnaMiga = (categoria, mensaje, datos) => {
+  Sentry.addBreadcrumb({
+    category: categoria,
+    message: mensaje,
+    level: 'info',
+    ...(datos ? { data: datos } : {}),
+  });
+};
+
+/**
  * Limpia el contexto del usuario (útil en logout)
  *
  * @example
