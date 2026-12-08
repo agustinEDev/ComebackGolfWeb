@@ -3,8 +3,9 @@ import { Bell, Check, Moon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ModalShell from '../ui/ModalShell';
 
-// Lo que avisa, en el orden de la decisión (Agustín, 8 dic 2026)
-const MOTIVOS = ['torneos', 'amigos', 'anotacion', 'pendiente'];
+// Lo que avisa, en el orden de la decisión (Agustín, 8 dic 2026; el tercero,
+// la hora de salida y los resultados, cambiado el mismo día)
+const MOTIVOS = ['torneos', 'amigos', 'salidaYResultados', 'pendiente'];
 
 /**
  * La pantalla que explica los avisos antes de la pregunta del sistema (web

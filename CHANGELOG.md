@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - **The store apps ask for notifications on opening, after explaining them (ADR-019).** Signed in,
   with the plugin and the phone never asked, a screen «No te pierdas nada» lists what we notify
-  (invitations and accepted entries, friend requests, scoring opening, anything waiting for an
+  (invitations and accepted entries, friend requests, tee times and match results, anything waiting for an
   answer) and that nothing arrives between 23:00 and 8:00. «Continuar» launches the system prompt,
   like «Activar» in Activity; «Ahora no», Escape or tapping outside hide it 30 days for that account
   on that phone, together with the Activity card (one shared «Ahora no»); if the phone closes its

@@ -8,7 +8,8 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
 
 const { default: DialogoDeAvisos } = await import('./DialogoDeAvisos');
 
-// Los textos decididos por Agustín el 8 dic 2026, al pie de la letra (web
+// Los textos decididos por Agustín el 8 dic 2026 (el tercer motivo, cambiado
+// el mismo día), al pie de la letra (web
 // ADR-019), con la configuración real de i18next
 const i18n = i18next.createInstance();
 beforeAll(async () => {
@@ -38,7 +39,7 @@ const TEXTOS = {
     lista: [
       'te inviten a un torneo o acepten tu inscripción',
       'alguien quiera ser tu amigo',
-      'se abra la anotación de tu partida',
+      'te den tu hora de salida o haya resultado de tus partidas',
       'haya algo pendiente que necesite tu respuesta',
     ],
     noche:
@@ -51,7 +52,7 @@ const TEXTOS = {
     lista: [
       "you're invited to a tournament or your entry is accepted",
       'someone wants to be your friend',
-      'scoring opens for your match',
+      'you get your tee time or your matches have a result',
       'something needs your answer',
     ],
     noche:

@@ -127,7 +127,7 @@ describe('PreguntaDeAvisosAlAbrir', () => {
     for (const k of [
       'avisos.alAbrir.torneos',
       'avisos.alAbrir.amigos',
-      'avisos.alAbrir.anotacion',
+      'avisos.alAbrir.salidaYResultados',
       'avisos.alAbrir.pendiente',
       'avisos.alAbrir.noche',
     ])
