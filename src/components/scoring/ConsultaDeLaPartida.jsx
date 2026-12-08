@@ -10,6 +10,7 @@ import TuVueltaDeLaTarjeta from './TuVueltaDeLaTarjeta';
  */
 const ConsultaDeLaPartida = ({
   scoringView,
+  scoresVisibles,
   userId,
   organiza,
   activa,
@@ -32,7 +33,11 @@ const ConsultaDeLaPartida = ({
 
     <PanelDePestana id="cards" className="rounded-xl py-2">
       {/* «Tu vuelta» de esta ronda (8 dic 2026), encima de las tarjetas */}
-      <TuVueltaDeLaTarjeta scoringView={scoringView} userId={userId} />
+      <TuVueltaDeLaTarjeta
+        scoringView={scoringView}
+        scores={scoresVisibles}
+        userId={userId}
+      />
       <TarjetasDeLaPartida
         scoringView={scoringView}
         userId={userId}

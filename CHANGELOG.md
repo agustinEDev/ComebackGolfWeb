@@ -14,8 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (invitations and accepted entries, friend requests, scoring opening, anything waiting for an
   answer) and that nothing arrives between 23:00 and 8:00. «Continuar» launches the system prompt,
   like «Activar» in Activity; «Ahora no», Escape or tapping outside hide it 30 days for that account
-  on that phone, together with the Activity card (one shared «Ahora no»). It waits on public, sign-in
-  and single-use pages and in scoring, and never covers another dialog. It loads only when it shows.
+  on that phone, together with the Activity card (one shared «Ahora no»); if the phone closes its
+  prompt without an answer, it waits 7 days. It waits on public, sign-in and single-use pages and in
+  scoring, never covers another dialog, and goes away unanswered if it stops being needed (permission
+  given in Settings, push switched off). It loads only when it shows.
 
 - **«Tu vuelta» on your own tournament card**, for the round being viewed: Ryder singles (match play,
   capped at net double bogey per hole) and stroke play (Stableford capped, Medal uncapped), computed
@@ -31,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The Activity card, the Perfil switch and the new screen read the system permission again when any
   of them changes it, so all three agree in the same load.
 - Cookie policy (8 Dec 2026): the 30-day «Ahora no» covers the card and the screen that offer
-  notifications.
+  notifications, and an unanswered phone prompt keeps the screen away 7 days.
 
 ### Fixed
 

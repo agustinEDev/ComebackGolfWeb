@@ -1,6 +1,6 @@
-import PersonalRoundCalculator from '../domain/services/PersonalRoundCalculator';
-import MatchPlayStrokeAllocator from '../domain/services/MatchPlayStrokeAllocator';
-import { MatchFormat } from '../domain/value_objects/MatchFormat';
+import PersonalRoundCalculator from './PersonalRoundCalculator';
+import MatchPlayStrokeAllocator from './MatchPlayStrokeAllocator';
+import { MatchFormat } from '../value_objects/MatchFormat';
 
 /**
  * «Tu vuelta» en la tarjeta propia de un torneo (Agustín, 8 dic 2026): la de la
@@ -15,7 +15,9 @@ import { MatchFormat } from '../domain/value_objects/MatchFormat';
  *   no los del partido, que van por diferencia. En fourball la API manda como
  *   `playing_handicap` el diferencial del partido, no el suyo (revisión del 8
  *   dic 2026, Agustín = A), y en foursomes la bola es del bando: no sale. Sin
- *   hándicap de juego no se inventa nada.
+ *   hándicap de juego no se inventa nada. El reparto por índice es el gemelo de
+ *   `allocate_strokes` en
+ *   `ComebackGolfApi/src/shared/domain/services/stroke_play_scoring.py`.
  * - El formato: el tipo de torneo en stroke play (tope en Stableford, no en
  *   Medal); en la Ryder individual, match play (tope).
  *

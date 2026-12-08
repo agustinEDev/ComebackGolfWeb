@@ -198,6 +198,9 @@ export const useAvisosDelMovil = () => {
     try {
       const resultado = await activaLosAvisos(cuenta);
       if (montado.current) {
+        // Lo que contestó el sistema manda sobre cualquier lectura en vuelo
+        if (resultado === 'activados' || resultado === 'denegado')
+          lecturas.current += 1;
         if (resultado === 'activados') setPermiso('concedido');
         else if (resultado === 'denegado') setPermiso('denegado');
       }

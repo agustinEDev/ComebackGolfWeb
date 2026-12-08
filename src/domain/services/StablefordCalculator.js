@@ -126,7 +126,10 @@ class StablefordCalculator {
    * @param {{capAtNetDoubleBogey?: boolean}} [options] Con `capAtNetDoubleBogey`, el neto
    *   de cada hoyo escrito cuenta como mucho doble bogey neto (`par + 2`), como la raya:
    *   «Tu vuelta» en Stableford y match play (Agustín, 8 dic 2026; `cap_at_net_double_bogey`
-   *   en la API). El bruto y los puntos no cambian. Por defecto, sin tope.
+   *   en la API). El bruto y los puntos no cambian. Por defecto, sin tope. Gemelo:
+   *   `ComebackGolfApi/src/shared/domain/services/stroke_play_scoring.py`. Diferencia a
+   *   propósito: la web topa el NETO de «Tu vuelta» solo en Stableford y match play; las
+   *   estadísticas de la API topan siempre, también en Medal (el WHS ajusta así la vuelta).
    * @returns {{stablefordPoints: number, totalStrokes: number, netStrokes: number, parPlayed: number, holesPlayed: number}}
    */
   static computeParticipantTotals(

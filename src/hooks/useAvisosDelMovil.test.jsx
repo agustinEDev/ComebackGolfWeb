@@ -332,6 +332,30 @@ describe('useAvisosDelMovil: la pantalla al abrir y la tarjeta dicen lo mismo (A
     expect(result.current.permiso).toBe('concedido');
   });
 
+  // Segunda revisión: lo que contestó «Activar» manda sobre cualquier lectura
+  // aún en vuelo, también la más nueva
+  it('H1c: una lectura en vuelo al acabar «Activar» no pisa su respuesta', async () => {
+    conLaApp('sin_preguntar');
+    const { result } = renderHook(() => useAvisosDelMovil());
+    await espera();
+    // Desde aquí, cada lectura se queda colgada y contesta tarde «sin_preguntar»
+    const sueltas = [];
+    plugin.estado.mockImplementation(
+      () =>
+        new Promise((r) => {
+          sueltas.push(() => r({ permiso: 'sin_preguntar' }));
+        }),
+    );
+    await act(async () => {
+      await result.current.activa();
+    });
+    expect(result.current.permiso).toBe('concedido');
+    expect(sueltas.length).toBeGreaterThan(0);
+    await act(async () => sueltas.forEach((s) => s()));
+    await espera();
+    expect(result.current.permiso).toBe('concedido');
+  });
+
   it('H2: «Ahora no» de la pantalla es el MISMO aplazamiento de 30 días que el de la tarjeta, y lo ven todos', async () => {
     conLaApp('sin_preguntar');
     const pantalla = renderHook(() => useAvisosDelMovil());

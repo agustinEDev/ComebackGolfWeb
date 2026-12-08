@@ -119,6 +119,8 @@ describe('PreguntaDeAvisosAlAbrir: la descarga y la ruta', () => {
     expect(nuestro()).toBeNull();
     expect(avisos.aplaza).not.toHaveBeenCalled();
     await act(async () => navega('/dashboard'));
+    // Vuelve con su espera (y mirando otra vez lo que haya delante), no de golpe
+    expect(nuestro()).toBeNull();
     await esperaASalir();
     expect(nuestro()).not.toBeNull();
   });

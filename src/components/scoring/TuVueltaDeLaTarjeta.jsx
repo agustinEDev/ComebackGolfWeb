@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { vueltaDeLaTarjeta } from '../../utils/vueltaDeLaTarjeta';
+import { vueltaDeLaTarjeta } from '../../domain/services/vueltaDeLaTarjeta';
 import LineaDeTuVuelta from './LineaDeTuVuelta';
 
 /**

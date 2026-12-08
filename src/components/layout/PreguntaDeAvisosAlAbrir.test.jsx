@@ -95,6 +95,13 @@ describe('PreguntaDeAvisosAlAbrir', () => {
     sesion = { user: { id: 'u-1' }, sinConfirmar: false };
     conAvisos();
     olvidaLasPreguntasDeEstaCarga();
+    // Un almacenamiento por prueba: los 7 días de una no pasan a la siguiente
+    const datos = new Map();
+    vi.stubGlobal('localStorage', {
+      getItem: (k) => (datos.has(k) ? datos.get(k) : null),
+      setItem: (k, v) => datos.set(k, String(v)),
+      removeItem: (k) => datos.delete(k),
+    });
     toast.success.mockReset();
     toast.error.mockReset();
   });
@@ -102,6 +109,7 @@ describe('PreguntaDeAvisosAlAbrir', () => {
     cleanup();
     document.getElementById('otro-dialogo')?.remove();
     document.getElementById('arranque')?.remove();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
   });
 

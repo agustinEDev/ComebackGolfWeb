@@ -315,6 +315,7 @@ const GroupScoringPage = () => {
 
           <ConsultaDeLaPartida
             scoringView={scoringView}
+            scoresVisibles={scoresVisibles}
             userId={userId}
             organiza={organiza}
             activa={activa}

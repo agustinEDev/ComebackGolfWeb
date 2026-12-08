@@ -89,6 +89,37 @@ describe('TuVueltaDeLaTarjeta', () => {
     );
   });
 
+  // Segunda revisión: también con los golpes de la cola de este móvil
+  it('stroke play: cuenta los golpes que se ven (los de la cola sin conexión)', () => {
+    render(
+      <GrupoDePestanas actual="cards" onElegir={() => {}}>
+        <ConsultaDeLaPartida
+          scoringView={vistaStrokePlay}
+          scoresVisibles={[
+            {
+              holeNumber: 1,
+              playerScores: [
+                {
+                  userId: 'yo',
+                  ownScore: 5,
+                  ownSubmitted: true,
+                  strokesReceivedThisHole: 1,
+                },
+              ],
+            },
+          ]}
+          userId="yo"
+          organiza={false}
+          activa="cards"
+          onCambio={() => {}}
+        />
+      </GrupoDePestanas>,
+    );
+    expect(screen.getByTestId('tu-vuelta-tarjeta')).toHaveTextContent(
+      'tuVuelta.titulo PAR',
+    );
+  });
+
   it('stroke play: va en la pestaña de las tarjetas', () => {
     render(
       <GrupoDePestanas actual="cards" onElegir={() => {}}>

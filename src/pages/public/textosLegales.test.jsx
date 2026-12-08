@@ -1153,7 +1153,7 @@ describe('revisión de la release', () => {
       'es',
       es,
       [
-        /Avisos del móvil[^\n]*para cada cuenta en este móvil[^\n]*«Ahora no»[^\n]*tarjeta o en la pantalla que los ofrecen[^\n]*30 días[^\n]*activaste o los apagaste[^\n]*No se borran al cerrar sesión/,
+        /Avisos del móvil[^\n]*para cada cuenta en este móvil[^\n]*«Ahora no»[^\n]*tarjeta o en la pantalla que los ofrecen[^\n]*30 días[^\n]*7 días[^\n]*activaste o los apagaste[^\n]*No se borran al cerrar sesión/,
         /«Más tarde»[^\n]*hándicap[^\n]*para cada cuenta en este móvil[^\n]*7 días[^\n]*No se borra al cerrar sesión/,
       ],
     ],
@@ -1161,7 +1161,7 @@ describe('revisión de la release', () => {
       'en',
       en,
       [
-        /Phone notifications[^\n]*for each account on this phone[^\n]*«Not now»[^\n]*card or the screen that offer them[^\n]*30 days[^\n]*turned them on or off[^\n]*not deleted when you sign out/,
+        /Phone notifications[^\n]*for each account on this phone[^\n]*«Not now»[^\n]*card or the screen that offer them[^\n]*30 days[^\n]*7 days[^\n]*turned them on or off[^\n]*not deleted when you sign out/,
         /«Later»[^\n]*handicap[^\n]*for each account on this phone[^\n]*7 days[^\n]*not deleted when you sign out/,
       ],
     ],

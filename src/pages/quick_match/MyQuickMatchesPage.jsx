@@ -287,8 +287,9 @@ const MyQuickMatchesPage = () => {
           holeScores: detail.holeScores || [],
           tees: course.tees || [],
           participantStrokes: detail.participantStrokes ?? [],
-          matchFormat: qm.matchFormat,
-          scoringFormat: qm.scoringFormat,
+          // El del detalle, que es la partida; la fila de la lista, si no
+          matchFormat: detail.matchFormat ?? qm.matchFormat,
+          scoringFormat: detail.scoringFormat ?? qm.scoringFormat,
           allowancePercentage: detail.effectiveAllowance,
           playMode: detail.playMode,
         });

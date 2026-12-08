@@ -8,6 +8,9 @@ import {
   olvidaLosAvisosDeLaCuenta,
   avisosEncendidosPara,
   olvidaLaMemoriaDeLasElecciones,
+  DIAS_TRAS_UNA_PREGUNTA_SIN_RESPUESTA,
+  aplazaTrasUnaPreguntaSinRespuesta,
+  laPreguntaSinRespuestaEstaAplazada,
 } from './preferenciaDeAvisos';
 import { huellaDeLaCuenta } from './aplazamientoPorCuenta';
 
@@ -127,5 +130,41 @@ describe('la elección de cada cuenta en este móvil (A, 5 dic 2026)', () => {
     expect(eleccionDeAvisos('u-1')).toBeNull();
     expect(laTarjetaEstaAplazada('u-1', AHORA)).toBe(false);
     expect(eleccionDeAvisos('u-2')).toBe('activados');
+  });
+});
+
+// Segunda revisión (8 dic 2026): «Continuar» sin respuesta del sistema (el
+// plugin falla, o en Android 13+ se cierra la pregunta) aplaza la pantalla al
+// abrir 7 días, aparte de los 30 del «Ahora no»
+describe('la pregunta sin respuesta: 7 días', () => {
+  beforeEach(() => vi.stubGlobal('localStorage', almacen()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('aplaza 7 días a esa cuenta, con su clave con huella', () => {
+    expect(DIAS_TRAS_UNA_PREGUNTA_SIN_RESPUESTA).toBe(7);
+    aplazaTrasUnaPreguntaSinRespuesta('u-1', AHORA);
+    expect(
+      globalThis.localStorage.getItem(
+        `comebackgolf-avisos-sin-respuesta:${huellaDeLaCuenta('u-1')}`,
+      ),
+    ).toBe(String(AHORA));
+    expect(laPreguntaSinRespuestaEstaAplazada('u-1', AHORA + 7 * DIA - 1)).toBe(
+      true,
+    );
+    expect(laPreguntaSinRespuestaEstaAplazada('u-1', AHORA + 7 * DIA)).toBe(
+      false,
+    );
+    expect(laPreguntaSinRespuestaEstaAplazada('u-2', AHORA + 1)).toBe(false);
+  });
+
+  it('no es el «Ahora no» de 30 días', () => {
+    aplazaTrasUnaPreguntaSinRespuesta('u-1', AHORA);
+    expect(laTarjetaEstaAplazada('u-1', AHORA + 1)).toBe(false);
+  });
+
+  it('se borra al eliminar la cuenta', () => {
+    aplazaTrasUnaPreguntaSinRespuesta('u-1', AHORA);
+    olvidaLosAvisosDeLaCuenta('u-1');
+    expect(laPreguntaSinRespuestaEstaAplazada('u-1', AHORA + 1)).toBe(false);
   });
 });

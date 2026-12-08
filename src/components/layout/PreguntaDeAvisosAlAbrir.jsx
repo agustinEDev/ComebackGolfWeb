@@ -4,10 +4,12 @@ import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { useAvisosDelMovil } from '../../hooks/useAvisosDelMovil';
+import { debePreguntarAlAbrir } from '../../utils/preguntaDeAvisosAlAbrir';
 import {
-  debePreguntarAlAbrir,
-  rutaDondeSePuedePreguntar,
-} from '../../utils/preguntaDeAvisosAlAbrir';
+  aplazaTrasUnaPreguntaSinRespuesta,
+  laPreguntaSinRespuestaEstaAplazada,
+} from '../../utils/preferenciaDeAvisos';
+import { anotaUnaMiga } from '../../utils/sentryHelpers';
 import { laCortinaSiguePuesta } from '../../utils/cortinaDeArranque';
 import { cargarConReintento } from '../../utils/lazyWithRetry';
 import customToast from '../../utils/toast';
@@ -30,7 +32,10 @@ const hayAlgoDelante = () =>
   laCortinaSiguePuesta() ||
   globalThis.document.querySelector(DIALOGO_ABIERTO) !== null;
 
-// Las cuentas a las que ya se les enseñó en esta carga: una vez, aunque el
+// La categoría de sus migas en Sentry: qué pasó, sin datos de la cuenta
+const MIGA = 'avisos.alAbrir';
+
+// Las cuentas que ya contestaron en esta carga: una vez, aunque el
 // aplazamiento no se pueda guardar o esto se vuelva a montar
 const yaPreguntadas = new Set();
 
@@ -64,18 +69,26 @@ const PreguntaDeAvisosAlAbrir = () => {
   // Un segundo toque antes de cerrarse no vuelve a preguntar
   const contestada = useRef(false);
 
-  const candidata =
-    !abierta &&
-    debePreguntarAlAbrir({
-      disponible,
-      cuenta,
-      confirmada: !sinConfirmar,
-      permiso,
-      eleccion,
-      aplazada,
-      yaPreguntada: yaPreguntadas.has(cuenta),
-      ruta: pathname,
-    });
+  // Si hace falta preguntar AHORA: todas las condiciones, también con la
+  // pantalla ya abierta. La cuenta solo cuenta como preguntada al contestar
+  // (segunda revisión, 8 dic 2026): abierta y sin respuesta —se cerró la
+  // sesión, cambió la ruta— vuelve en otra ocasión
+  const haceFalta = debePreguntarAlAbrir({
+    disponible,
+    cuenta,
+    confirmada: !sinConfirmar,
+    permiso,
+    eleccion,
+    aplazada: aplazada || laPreguntaSinRespuestaEstaAplazada(cuenta),
+    yaPreguntada: yaPreguntadas.has(cuenta),
+    ruta: pathname,
+  });
+
+  // Abierta y ya no hace falta (permiso dado en Ajustes, avisos apagados, la
+  // ruta pasa a la anotación): se quita sin contestar ni aplazar. Ajustado
+  // durante el pintado, como documenta React, y sin tocar nada de fuera
+  if (abierta && !haceFalta) setAbiertaPara(null);
+  const candidata = haceFalta && !abierta;
 
   useEffect(() => {
     if (!candidata || dialogo) return undefined;
@@ -92,26 +105,10 @@ const PreguntaDeAvisosAlAbrir = () => {
     };
   }, [candidata, dialogo]);
 
-  // La ruta deja de permitirla con la pantalla abierta (un aviso tocado lleva
-  // a la anotación): se quita sin contestar, y vuelve en otra ocasión, con su
-  // espera. Ajustado durante el pintado, como documenta React, y no en un efecto
-  const rutaQueLaPermite = rutaDondeSePuedePreguntar(pathname);
-  if (abierta && !rutaQueLaPermite) {
-    yaPreguntadas.delete(cuenta);
-    setAbiertaPara(null);
-  }
-
   const lista = candidata && dialogo !== null;
   useEffect(() => {
     if (!lista) return undefined;
     let plazo = null;
-    // Si algo se pone delante durante la espera, el vigía la cancela antes
-    const abre = () => {
-      plazo = null;
-      yaPreguntadas.add(cuenta);
-      contestada.current = false;
-      setAbiertaPara(cuenta);
-    };
     // Con algo delante se espera; sin nada, empieza la espera (una sola)
     const mira = () => {
       if (hayAlgoDelante()) {
@@ -121,10 +118,24 @@ const PreguntaDeAvisosAlAbrir = () => {
         plazo = globalThis.setTimeout(abre, ESPERA_ANTES_DE_PREGUNTAR_MS);
       }
     };
-    // Los diálogos y la cortina entran y salen del documento: solo se mira
-    // mientras se está esperando
+    // Al disparar se mira otra vez: si algo se puso delante sin que el vigía
+    // lo viera, se vuelve a esperar
+    const abre = () => {
+      plazo = null;
+      if (hayAlgoDelante()) return;
+      contestada.current = false;
+      anotaUnaMiga(MIGA, 'mostrada');
+      setAbiertaPara(cuenta);
+    };
+    // Los diálogos y la cortina entran y salen del documento, o pasan a modal
+    // por un atributo: solo se mira mientras se está esperando
     const vigia = new globalThis.MutationObserver(mira);
-    vigia.observe(globalThis.document.body, { childList: true, subtree: true });
+    vigia.observe(globalThis.document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-modal', 'role', 'open'],
+    });
     mira();
     return () => {
       vigia.disconnect();
@@ -132,27 +143,36 @@ const PreguntaDeAvisosAlAbrir = () => {
     };
   }, [lista, cuenta]);
 
-  if (!abierta || !rutaQueLaPermite || !dialogo) return null;
+  if (!abierta || !dialogo) return null;
 
   const responde = () => {
     if (contestada.current) return false;
     contestada.current = true;
+    yaPreguntadas.add(cuenta);
     setAbiertaPara(null);
     return true;
   };
 
   // El mismo «Activar» de la tarjeta: pregunta al sistema y guarda el token.
-  // Denegado no dice nada más: la tarjeta y el perfil ya llevan a Ajustes
+  // Denegado no dice nada más: la tarjeta y el perfil ya llevan a Ajustes. Sin
+  // respuesta del sistema (`fallo`), 7 días sin salir: si no, saldría en cada
+  // arranque
   const alContinuar = async () => {
     if (!responde()) return;
     const resultado = await activa();
+    anotaUnaMiga(MIGA, 'continuar', { resultado });
     if (resultado === 'activados') customToast.success(t('avisos.activados'));
-    else if (resultado === 'fallo') customToast.error(t('avisos.fallo'));
+    else if (resultado === 'fallo') {
+      aplazaTrasUnaPreguntaSinRespuesta(cuenta);
+      customToast.error(t('avisos.fallo'));
+    }
   };
 
   // «Ahora no», Escape y tocar fuera: el «Ahora no» de la tarjeta, 30 días
   const alAplazar = () => {
-    if (responde()) aplaza();
+    if (!responde()) return;
+    anotaUnaMiga(MIGA, 'ahoraNo');
+    aplaza();
   };
 
   return (

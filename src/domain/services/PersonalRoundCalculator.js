@@ -61,7 +61,9 @@ const PARAMETROS_POR_DEFECTO = Object.freeze({
 // recoger —Stableford y match play—: escribir un 9 donde la raya vale 7 no
 // puede salir peor que la raya (Agustín, 8 dic 2026). En Medal cuenta cada
 // golpe; sin formato conocido, tampoco hay tope. Solo el neto: el bruto es el
-// que se escribió
+// que se escribió. Gemelo en la API: `cap_at_net_double_bogey` de
+// `ComebackGolfApi/src/shared/domain/services/stroke_play_scoring.py`, que en
+// las estadísticas topa siempre, también en Medal (diferencia a propósito)
 const opcionesDeLaVuelta = ({ scoringFormat, matchFormat }) => ({
   capAtNetDoubleBogey: permiteLaRaya({ scoringFormat, matchFormat }),
 });
