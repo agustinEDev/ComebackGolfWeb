@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Push permission, the icon number and the account's language and time zone (ADR-018). **Needs API with
-ADR-063 and ADR-064** (push-token, badge, preferences, `language` at sign-up); the push part shows only
-inside a store app that ships the `AvisosDelMovil` plugin.
+## [2.101.0] - 2026-12-08
+
+Push permission, the icon number and the account's language and time zone (ADR-018). **Needs API
+2.87.0** (ADR-063 and ADR-064: push-token, badge, preferences, `language` at sign-up), deployed first;
+the push part shows only inside a store app that ships the `AvisosDelMovil` plugin, and the API sends
+nothing until its APNs/FCM variables are set in Render.
 
 ### Added
 
@@ -25,7 +28,8 @@ inside a store app that ships the `AvisosDelMovil` plugin.
   not at night: on signing in the app switches to the account's language (or saves yours if it has
   none), changing the language while signed in saves it, the device's time zone is saved when it changes, and new
   accounts start with the language of the web.
-- The privacy policy explains the notification identifier, the language and the time zone.
+- The privacy and cookie policies (ES/EN) explain the notification identifier, the language, the time
+  zone and the keys kept on the device.
 
 ### Fixed
 
