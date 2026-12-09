@@ -138,4 +138,11 @@ describe('InsigniaDeLaAppStore', () => {
       expect(img).toHaveAttribute('loading', 'lazy');
     });
   });
+
+  it('un fondo desconocido no rompe nada: se usa el de la página', () => {
+    const { container } = render(<InsigniaDeLaAppStore fondo="raro" />);
+
+    expect(imagenes(container)).toHaveLength(2);
+    expect(imagenes(container)[0]).toHaveClass('solo-claro');
+  });
 });

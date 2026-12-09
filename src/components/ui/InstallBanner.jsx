@@ -8,11 +8,10 @@ import InsigniaDeLaAppStore from './InsigniaDeLaAppStore';
 
 // Fuera del arranque (presupuesto, 23 nov 2026): solo hace falta en Safari del
 // Mac, y allí se pide en cuanto sale el aviso, no al pulsar, así que al tocar
-// «cómo instalar» ya está. Con su
-// reintento; y si aun así no llega, no se pinta nada (el aviso no puede tirar
-// la aplicación entera) y queda marcada para pedirla otra vez al pulsar: `lazy`
-// guarda lo que resolvió, y sin una nueva el botón no haría nada en toda la
-// visita (CodeRabbit, FE #1229)
+// «cómo instalar» ya está. Con su reintento; y si aun así no llega, no se pinta
+// nada (el aviso no puede tirar la aplicación entera) y queda marcada para
+// pedirla otra vez al pulsar: `lazy` guarda lo que resolvió, y sin una nueva el
+// botón no haría nada en toda la visita (CodeRabbit, FE #1229)
 const nuevaGuia = () => {
   const guia = { fallo: false };
   guia.Guia = lazy(() =>

@@ -43,17 +43,20 @@ const InsigniaDeLaAppStore = ({ fondo = 'pagina' }) => {
       aria-label={t('appStore.badgeAlt')}
       className="inline-flex rounded-lg"
     >
-      {TINTAS_SEGUN_EL_FONDO[fondo].map(({ tinta, clase }) => (
-        <img
-          key={tinta}
-          src={insigniaDeLaAppStore(i18n.language, tinta)}
-          alt=""
-          width="120"
-          height="40"
-          loading="lazy"
-          className={`h-10 w-auto ${clase}`.trim()}
-        />
-      ))}
+      {/* Un fondo desconocido no puede tirar la página: el de la página */}
+      {(TINTAS_SEGUN_EL_FONDO[fondo] ?? TINTAS_SEGUN_EL_FONDO.pagina).map(
+        ({ tinta, clase }) => (
+          <img
+            key={tinta}
+            src={insigniaDeLaAppStore(i18n.language, tinta)}
+            alt=""
+            width="120"
+            height="40"
+            loading="lazy"
+            className={`h-10 w-auto ${clase}`.trim()}
+          />
+        ),
+      )}
     </a>
   );
 };
