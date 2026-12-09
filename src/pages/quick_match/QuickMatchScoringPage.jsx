@@ -48,7 +48,7 @@ const TABS = PESTANAS_DE_LA_RAPIDA;
 const QuickMatchScoringPage = () => {
   const { quickMatchId } = useParams();
   const navigate = useNavigate();
-  const { t } = useTranslation('quickMatch');
+  const { t, i18n } = useTranslation('quickMatch');
   const { user, loading: isLoadingUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState('input');
@@ -86,6 +86,7 @@ const QuickMatchScoringPage = () => {
     submitScore,
     completeMatch,
     cancelMatch,
+    reopenMatch,
     refetch,
     holeScoresVisibles,
     pintadoDeMemoria,
@@ -328,6 +329,9 @@ const QuickMatchScoringPage = () => {
               miBarra={miBarra}
               onPedirTerminar={pedirTerminar}
               onPedirCancelar={pedirCancelar}
+              idioma={i18n?.language}
+              onReabrir={reopenMatch}
+              onRecargar={refetch}
             />
           </PanelDePestana>
 

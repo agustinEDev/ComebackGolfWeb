@@ -47,6 +47,21 @@ class IQuickMatchRepository {
   }
 
   /**
+   * Reopen a finished quick match (web #146; API ADR-065): it goes back in
+   * play. Creator only, up to 7 days after it was finished and 3 times in
+   * total; the server answers 403 for another player and 409 with
+   * `errorCode` QUICK_MATCH_NOT_COMPLETED, REOPEN_WINDOW_CLOSED or
+   * REOPEN_LIMIT_REACHED.
+   *
+   * @param {string} quickMatchId
+   * @returns {Promise<QuickMatch>} Updated quick match
+   * @throws {Error} If operation fails
+   */
+  async reopen(quickMatchId) {
+    throw new Error('Method reopen() must be implemented');
+  }
+
+  /**
    * Put the quick match in the current user's bin, for good.
    *
    * It leaves their history and activity; the other participants keep it until

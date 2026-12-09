@@ -2,12 +2,15 @@ import { useCallback } from 'react';
 import {
   cancelQuickMatchUseCase,
   completeQuickMatchUseCase,
+  reopenQuickMatchUseCase,
 } from '../composition';
 import { conElEstadoDe } from '../utils/colaDePartidaRapida';
 
-// Terminar y cancelar hacen lo mismo con distinto caso de uso. Las dos piden
-// creador, y el `useCallback` devuelve tal cual la promesa de aquí: ni una
-// espera de más entre el cierre y quien lo pidió.
+// Terminar, cancelar y reabrir (web #146) hacen lo mismo con distinto caso de
+// uso: reabrir es el gemelo de terminar en sentido contrario, y por eso va por
+// aquí y no por un camino propio. Las tres piden creador, y el `useCallback`
+// devuelve tal cual la promesa de aquí: ni una espera de más entre la acción y
+// quien la pidió.
 //
 // Del DTO que devuelve la accion se toma SOLO el estado: es el DTO base
 // —sin `holeScores`, `standing` ni `participantStrokes`—, y aplicarlo
@@ -59,8 +62,8 @@ const cierraCon = async (
 };
 
 /**
- * Terminar y cancelar la partida rápida, de `useQuickMatchScoring`. Sin
- * efectos ni estado propio.
+ * Terminar, cancelar y reabrir la partida rápida, de `useQuickMatchScoring`.
+ * Sin efectos ni estado propio.
  */
 export const useCierreDePartidaRapida = ({
   quickMatchId,
@@ -122,5 +125,31 @@ export const useCierreDePartidaRapida = ({
     ],
   );
 
-  return { cancelMatch, completeMatch };
+  // Reabrir (web #146): también solo el creador. La respuesta trae el estado
+  // en juego y `canCancel` en falso, y la recarga trae la tarjeta entera
+  const reopenMatch = useCallback(
+    () =>
+      cierraCon(reopenQuickMatchUseCase, {
+        quickMatchId,
+        isCreator,
+        idVigenteRef,
+        marcaEscritura,
+        fetchQuickMatch,
+        setQuickMatch,
+        setSaveError,
+        setIsSubmitting,
+      }),
+    [
+      quickMatchId,
+      isCreator,
+      fetchQuickMatch,
+      marcaEscritura,
+      idVigenteRef,
+      setQuickMatch,
+      setSaveError,
+      setIsSubmitting,
+    ],
+  );
+
+  return { cancelMatch, completeMatch, reopenMatch };
 };

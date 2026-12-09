@@ -272,7 +272,8 @@
       "cancel": "Keep playing",
       "failed": "The match could not be cancelled. Another device may have closed it already: dismiss this and check how it stands.",
       "failedOffline": "The match could not be cancelled. Check your connection and try again.",
-      "failedServer": "The match could not be cancelled. Go back to your matches and check how it stands."
+      "failedServer": "The match could not be cancelled. Go back to your matches and check how it stands.",
+      "failedReopened": "A reopened match can't be cancelled: finish it to close it."
     },
     "offline": {
       "pending_one": "{{count}} stroke saved on your phone. It will be sent as soon as there is coverage.",
@@ -291,7 +292,26 @@
       "noSeActualiza": "No connection to the server: what you see may not be up to date.",
       "standingStale": "The result is not up to date: there are strokes still to send, and the server computes it."
     },
-    "tabsLabel": "Match view"
+    "tabsLabel": "Match view",
+    "reopen": {
+      "button": "Reopen match",
+      "until": "You can reopen it until {{date}}",
+      "untilTimes_one": "You can reopen it until {{date}} ({{count}} more time)",
+      "untilTimes_other": "You can reopen it until {{date}} ({{count}} more times)",
+      "confirmTitle": "Reopen the match?",
+      "confirmBody": "It goes back in play so the card can be fixed. Its results and achievements leave Activity until you finish it again. We'll let the other players know.",
+      "confirm": "Reopen",
+      "cancel": "Cancel",
+      "close": "Close",
+      "stillReopens": "It will still be reopened if you close this.",
+      "errors": {
+        "notCreator": "Only the match creator can reopen it",
+        "windowClosed": "This match can no longer be reopened",
+        "limitReached": "You've already reopened it 3 times: it can't be reopened again",
+        "offline": "No connection. Reopen it when you're back online",
+        "failed": "The match could not be reopened. Go back to your matches and check how it stands."
+      }
+    }
   },
   "shared": {
     "readOnly": "Read only",

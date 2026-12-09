@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Reopening a finished quick match (web #146). **Needs the API with ADR-065** (API #147, in
+`develop`, unreleased): release the API first.
+
+### Added
+
+- **«Reabrir partida» on the finished quick match**, only for its creator and only while the API
+  says so (`can_reopen`: up to 7 days after the last finish and 3 times in total), in the «Anotar» tab
+  where «Finalizar» was; not in «Mis partidas rápidas». Below it, «Puedes reabrirla hasta el {fecha}
+  ({n} veces más)» in the device's local time. It hides if that date has already passed on the
+  device (a screen left open, or painted offline). A confirmation explains that the match goes back
+  in play, its results and achievements leave Activity until it is finished again and the other
+  players are told; it can always be left (Cancel, Escape, tapping outside), also while reopening
+  («Cerrar», and a failure then shows as a toast). On success the screen stays in «Anotar», editable,
+  through the same path as finishing (`useCierreDePartidaRapida`); the «back to scoring» mark of
+  6 hours is set again. Errors as plain messages: not the creator, window closed, limit reached,
+  no connection (not queued); an already reopened match (double tap) just reloads.
+- **Activity: «{creador} ha reabierto la partida en {campo}»** (`QUICK_MATCH_REOPENED`), with «Los
+  resultados vuelven cuando se termine»; without a course, «… ha reabierto vuestra partida rápida».
+  Tapping it opens the match. Spanish and English.
+
+### Changed
+
+- A reopened match does not offer «Cancelar partida» (`can_cancel`); if the API still refuses a
+  cancellation of a reopened match, the dialog says it must be finished instead. Without the field
+  (an older API or a saved copy) cancelling works as before.
+
 ## [2.102.0] - 2026-12-08
 
 Notifications primer on opening the store app (ADR-019) and a capped, clearer «Tu vuelta», now also

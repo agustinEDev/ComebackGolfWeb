@@ -499,7 +499,7 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
     ],
   );
 
-  const { cancelMatch, completeMatch } = useCierreDePartidaRapida({
+  const { cancelMatch, completeMatch, reopenMatch } = useCierreDePartidaRapida({
     quickMatchId,
     isCreator,
     idVigenteRef,
@@ -539,6 +539,7 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
     resuelveDiscrepancia,
     completeMatch,
     cancelMatch,
+    reopenMatch,
     refetch: fetchQuickMatch,
   };
 };

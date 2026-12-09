@@ -12,6 +12,7 @@ import { PlayModeType } from '../../domain/value_objects/HandicapSettings';
  * - POST   /api/v1/quick-matches/start
  * - POST   /api/v1/quick-matches/{id}/complete
  * - POST   /api/v1/quick-matches/{id}/cancel
+ * - POST   /api/v1/quick-matches/{id}/reopen
  * - POST   /api/v1/quick-matches/{id}/holes/{n}/score
  * - POST   /api/v1/quick-matches/{id}/participants/{participantId}/holes/{n}/score
  * - GET    /api/v1/quick-matches/{id}
@@ -95,6 +96,19 @@ class ApiQuickMatchRepository extends IQuickMatchRepository {
   async cancel(quickMatchId) {
     const apiData = await apiRequest(
       `/api/v1/quick-matches/${segmento(quickMatchId)}/cancel`,
+      {
+        method: 'POST',
+      },
+    );
+
+    return QuickMatchMapper.toDomain(apiData);
+  }
+
+  // Como cancelar, sin el tope de anotar: no se manda desde el hoyo con prisa,
+  // y sin cobertura no se guarda para después (web #146)
+  async reopen(quickMatchId) {
+    const apiData = await apiRequest(
+      `/api/v1/quick-matches/${segmento(quickMatchId)}/reopen`,
       {
         method: 'POST',
       },

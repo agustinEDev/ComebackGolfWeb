@@ -50,6 +50,7 @@ vi.mock('../composition', () => ({
   submitQuickMatchProxyHoleScoreUseCase: { execute: vi.fn() },
   completeQuickMatchUseCase: { execute: vi.fn() },
   cancelQuickMatchUseCase: { execute: vi.fn() },
+  reopenQuickMatchUseCase: { execute: vi.fn() },
 }));
 
 import {
@@ -57,6 +58,7 @@ import {
   getGolfCourseUseCase,
   cancelQuickMatchUseCase,
   completeQuickMatchUseCase,
+  reopenQuickMatchUseCase,
   submitQuickMatchHoleScoreUseCase,
   submitQuickMatchProxyHoleScoreUseCase,
 } from '../composition';
@@ -322,6 +324,161 @@ describe('useQuickMatchScoring · cancelar la partida', () => {
 
     expect(resultado.ok).toBe(false);
     expect(cancelQuickMatchUseCase.execute).not.toHaveBeenCalled();
+  });
+});
+
+describe('useQuickMatchScoring · reabrir la partida (web #146)', () => {
+  /**
+   *   H1 la creadora reabre: pide, aplica el estado y los campos de reabrir sin
+   *      perder la tarjeta, recarga y dice que sí
+   *   H2 quien no la creó: no pide nada y dice que no
+   *   H3 el servidor dice que no: devuelve el error, sin tocar el aviso de anotar
+   *   H4 un sondeo que salió antes no la vuelve a dar por terminada
+   */
+  const terminada = {
+    ...mockQuickMatch,
+    status: 'COMPLETED',
+    isCompleted: true,
+    isInProgress: false,
+    canReopen: true,
+    reopensLeft: 3,
+    holeScores: [{ holeNumber: 1, participantId: 'user-1', score: 4 }],
+  };
+  const reabierta = {
+    ...mockQuickMatch,
+    status: 'IN_PROGRESS',
+    isCompleted: false,
+    isInProgress: true,
+    canReopen: false,
+    reopensLeft: 2,
+    canCancel: false,
+    reopenedAt: '2026-12-09T10:00:00.000Z',
+    // El DTO base de una acción viene sin golpes
+    holeScores: [],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getQuickMatchUseCase.execute.mockResolvedValue(terminada);
+    getGolfCourseUseCase.execute.mockResolvedValue({
+      id: 'course-1',
+      name: 'Club',
+      tees: [],
+    });
+  });
+
+  it('H1: la creadora reabre: en juego, con la tarjeta, y recarga', async () => {
+    const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    reopenQuickMatchUseCase.execute.mockResolvedValue(reabierta);
+    getQuickMatchUseCase.execute.mockClear();
+    getQuickMatchUseCase.execute.mockResolvedValue({
+      ...reabierta,
+      holeScores: terminada.holeScores,
+    });
+
+    let resultado;
+    await act(async () => {
+      resultado = await result.current.reopenMatch();
+    });
+
+    expect(reopenQuickMatchUseCase.execute).toHaveBeenCalledWith('qm-1');
+    expect(resultado.ok).toBe(true);
+    expect(getQuickMatchUseCase.execute).toHaveBeenCalled();
+    expect(result.current.quickMatch).toMatchObject({
+      isCompleted: false,
+      isInProgress: true,
+      canReopen: false,
+      canCancel: false,
+    });
+    expect(result.current.quickMatch.holeScores).toHaveLength(1);
+  });
+
+  it('H1b: lo aplicado en local, antes de la recarga, conserva la tarjeta', async () => {
+    const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    reopenQuickMatchUseCase.execute.mockResolvedValue(reabierta);
+    getQuickMatchUseCase.execute.mockImplementation(
+      () => new Promise(() => {}),
+    );
+
+    await act(async () => {
+      result.current.reopenMatch();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(result.current.quickMatch).toMatchObject({
+      isInProgress: true,
+      canReopen: false,
+      reopensLeft: 2,
+    });
+    expect(result.current.quickMatch.holeScores).toHaveLength(1);
+  });
+
+  it('H2: quien no la creó no pide nada', async () => {
+    const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-2'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let resultado;
+    await act(async () => {
+      resultado = await result.current.reopenMatch();
+    });
+
+    expect(resultado.ok).toBe(false);
+    expect(reopenQuickMatchUseCase.execute).not.toHaveBeenCalled();
+  });
+
+  it('H3: si el servidor dice que no, devuelve el error y no ensucia el aviso de anotar', async () => {
+    const error = Object.assign(new Error('x'), {
+      status: 409,
+      errorCode: 'REOPEN_WINDOW_CLOSED',
+    });
+    reopenQuickMatchUseCase.execute.mockRejectedValue(error);
+    const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let resultado;
+    await act(async () => {
+      resultado = await result.current.reopenMatch();
+    });
+
+    expect(resultado).toEqual({ ok: false, error });
+    expect(result.current.saveError).toBeNull();
+    expect(result.current.quickMatch.isCompleted).toBe(true);
+  });
+
+  it('H4: un sondeo que salió antes no la vuelve a dar por terminada', async () => {
+    let contestarSondeo;
+    getQuickMatchUseCase.execute
+      .mockResolvedValueOnce(terminada)
+      .mockImplementationOnce(
+        () =>
+          new Promise((res) => {
+            contestarSondeo = res;
+          }),
+      );
+    const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () => {
+      result.current.refetch();
+    });
+    reopenQuickMatchUseCase.execute.mockResolvedValue(reabierta);
+    getQuickMatchUseCase.execute.mockResolvedValue({
+      ...terminada,
+      ...reabierta,
+      holeScores: terminada.holeScores,
+    });
+
+    await act(async () => {
+      await result.current.reopenMatch();
+    });
+    await act(async () => {
+      contestarSondeo(terminada);
+      await Promise.resolve();
+    });
+
+    expect(result.current.quickMatch.isInProgress).toBe(true);
   });
 });
 

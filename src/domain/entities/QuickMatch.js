@@ -36,6 +36,16 @@ class QuickMatch {
   // Cuando se jugó (H5): al empezar, o al crearla si no empezó. Nulo con un backend viejo
   #playedAt;
   #updatedAt;
+  // Reabrir (web #146; API ADR-065). Los de «puede» los resuelve el servidor
+  // para quien pregunta: aquí no se recalcula la regla de los 7 días ni el
+  // tope de 3 reaperturas
+  #finishedAt;
+  #reopenedAt;
+  #reopenUntil;
+  #canReopen;
+  #reopensLeft;
+  // null: no se sabe (backend viejo o copia guardada), y cancelar sigue como hoy
+  #canCancel;
 
   constructor({
     id,
@@ -58,6 +68,12 @@ class QuickMatch {
     createdAt = null,
     updatedAt = null,
     playedAt = null,
+    finishedAt = null,
+    reopenedAt = null,
+    reopenUntil = null,
+    canReopen = false,
+    reopensLeft = null,
+    canCancel = null,
   }) {
     if (!id || typeof id !== 'string') {
       throw new TypeError('id must be a non-empty string');
@@ -111,6 +127,12 @@ class QuickMatch {
     this.#createdAt = createdAt ? new Date(createdAt) : new Date();
     this.#updatedAt = updatedAt ? new Date(updatedAt) : new Date();
     this.#playedAt = playedAt ? new Date(playedAt) : null;
+    this.#finishedAt = finishedAt ? new Date(finishedAt) : null;
+    this.#reopenedAt = reopenedAt ? new Date(reopenedAt) : null;
+    this.#reopenUntil = reopenUntil ? new Date(reopenUntil) : null;
+    this.#canReopen = canReopen === true;
+    this.#reopensLeft = Number.isInteger(reopensLeft) ? reopensLeft : null;
+    this.#canCancel = typeof canCancel === 'boolean' ? canCancel : null;
   }
 
   // === Factory Methods ===
@@ -218,6 +240,36 @@ class QuickMatch {
     return this.#playedAt;
   }
 
+  /** Cuándo se terminó por última vez; nulo en juego o si no se sabe. */
+  get finishedAt() {
+    return this.#finishedAt;
+  }
+
+  /** Cuándo se reabrió; en juego y con él, es una partida reabierta. */
+  get reopenedAt() {
+    return this.#reopenedAt;
+  }
+
+  /** Hasta cuándo se puede reabrir, según el servidor. */
+  get reopenUntil() {
+    return this.#reopenUntil;
+  }
+
+  /** Si QUIEN pregunta puede reabrirla ahora (lo decide el servidor). */
+  get canReopen() {
+    return this.#canReopen;
+  }
+
+  /** Cuántas reaperturas quedan (de 3); nulo si no se sabe. */
+  get reopensLeft() {
+    return this.#reopensLeft;
+  }
+
+  /** Si QUIEN pregunta puede cancelarla; nulo si no se sabe. */
+  get canCancel() {
+    return this.#canCancel;
+  }
+
   // === Query Methods ===
 
   isPending() {
@@ -278,6 +330,12 @@ class QuickMatch {
       createdAt: this.#createdAt.toISOString(),
       updatedAt: this.#updatedAt.toISOString(),
       playedAt: this.#playedAt ? this.#playedAt.toISOString() : null,
+      finishedAt: this.#finishedAt ? this.#finishedAt.toISOString() : null,
+      reopenedAt: this.#reopenedAt ? this.#reopenedAt.toISOString() : null,
+      reopenUntil: this.#reopenUntil ? this.#reopenUntil.toISOString() : null,
+      canReopen: this.#canReopen,
+      reopensLeft: this.#reopensLeft,
+      canCancel: this.#canCancel,
     };
   }
 
