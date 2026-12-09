@@ -41,11 +41,12 @@ const Landing = () => {
   const { canInstall, isIOS, isDesktopSafari, isInstalled, install } =
     useInstallPrompt();
   const esAplicacionInstalada = useStandalone();
-  // La insignia de la App Store (Agustín, 9 dic 2026): en iPhone y iPad ocupa
-  // el sitio de «Instalar», que allí solo explicaba cómo añadir la web a la
-  // pantalla de inicio; la app de la tienda trae avisos y número en el icono
-  // También en la web instalada en la pantalla de inicio, como el aviso: solo
-  // la app de la tienda la tiene ya
+  // La App Store (Agustín, 9 dic 2026): el bloque «Llévala en el bolsillo»
+  // tras la portada y la insignia del bloque final. En iPhone y iPad sustituye
+  // a «Instalar», que allí solo explicaba cómo añadir la web a la pantalla de
+  // inicio; la app de la tienda trae avisos y número en el icono. También en la
+  // web instalada en la pantalla de inicio, como el aviso: solo la app de la
+  // tienda la tiene ya
   const ofreceLaAppStore = seOfreceLaAppStore(esLaAppDeLasTiendas());
   const ofreceInstalar = !esAplicacionInstalada && !isIOS;
   // Dentro de la app el inicio es siempre la portada de las apps, y a esta
@@ -247,7 +248,8 @@ const Landing = () => {
                   {/* Dentro de la aplicacion no se ofrece instalarla otra vez: en la
                       de las tiendas el boton no llevaba a nada, y en la instalada
                       desde la web solo decia que ya lo estaba. En iPhone y iPad
-                      tampoco: alli se ofrece la App Store, debajo */}
+                      tampoco: alli se ofrece la App Store, en el bloque de
+                      justo despues */}
                   {ofreceInstalar && (
                     <div className="flex flex-col gap-2">
                       <button

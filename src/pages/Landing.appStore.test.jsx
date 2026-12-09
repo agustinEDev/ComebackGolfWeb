@@ -190,7 +190,7 @@ describe('Landing · la insignia de la App Store', () => {
     ).toHaveAttribute('src', '/images/portada/actividad.webp');
   });
 
-  it('A8: en el móvil, el texto y la insignia antes del teléfono; en el ordenador, al lado', async () => {
+  it('A8: el texto y la insignia, antes del teléfono; en el ordenador el teléfono pasa a la izquierda solo con CSS', async () => {
     await abrir({ agente: IPHONE });
 
     const titulo = screen.getByRole('heading', {
@@ -203,11 +203,11 @@ describe('Landing · la insignia de la App Store', () => {
     // teléfono pasa a la izquierda solo con CSS
     const columnaDelTexto = titulo.parentElement;
     const columnaDelTelefono = telefono.closest('.md\\:order-first');
+    expect(columnaDelTelefono).not.toBeNull();
     expect(
       columnaDelTexto.compareDocumentPosition(columnaDelTelefono) &
         globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(columnaDelTelefono).not.toBeNull();
   });
 
   it('A8: en Android, sin el bloque', async () => {

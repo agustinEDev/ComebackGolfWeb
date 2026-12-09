@@ -152,7 +152,8 @@ describe('InsigniaDeLaAppStore', () => {
     imagenes(container).forEach((img) => {
       expect(img).toHaveAttribute('height', '52');
       expect(img).toHaveAttribute('width', '156');
-      expect(img).toHaveStyle({ height: '52px' });
+      // En rem: crece con la letra que elija el usuario, como el texto
+      expect(img.style.height).toBe('3.25rem');
     });
   });
 

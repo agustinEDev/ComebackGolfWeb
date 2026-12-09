@@ -25,8 +25,9 @@ const TINTAS_SEGUN_EL_FONDO = {
 /**
  * La insignia oficial «Consíguelo en el App Store», tal cual la da Apple: sus
  * normas no dejan cambiarla. Negra sobre fondo claro y blanca sobre oscuro.
- * 40 px de alto, el mínimo que piden en pantalla, con el tamaño puesto para que
- * la página no salte al cargarla. Se sirve desde nuestro dominio: la CSP solo
+ * 40 px de alto por defecto, el mínimo que piden en pantalla (más con `alto`),
+ * en `rem` para que crezca con la letra que elija el usuario, y con el tamaño
+ * puesto para que la página no salte al cargarla. Se sirve desde nuestro dominio: la CSP solo
  * deja cargar imágenes propias. En diferido, para que no se descargue la que
  * está escondida. Las imágenes no se anuncian: lo dice el enlace, una vez.
  *
@@ -57,7 +58,7 @@ const InsigniaDeLaAppStore = ({ fondo = 'pagina', alto = 40 }) => {
             width={altura * 3}
             height={altura}
             loading="lazy"
-            style={{ height: altura }}
+            style={{ height: `${altura / 16}rem` }}
             className={`w-auto ${clase}`.trim()}
           />
         ),
