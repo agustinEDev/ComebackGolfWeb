@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Reopening a finished quick match (web #146). **Needs the API with ADR-065** (API #147, in
-`develop`, unreleased): release the API first.
+## [2.103.0] - 2026-12-09
+
+Reopening a finished quick match (web #146). **Needs API 2.88.0** (ADR-065, API #147 and #150):
+release the API first and this one right after.
 
 ### Added
 
@@ -32,6 +34,12 @@ Reopening a finished quick match (web #146). **Needs the API with ADR-065** (API
 - A reopened match does not offer «Cancelar partida» (`can_cancel`); if the API still refuses a
   cancellation of a reopened match, the dialog says it must be finished instead. Without the field
   (an older API or a saved copy) cancelling works as before.
+
+### Fixed
+
+- After finishing, cancelling or reopening a quick match, the phone's saved copy takes the new state
+  at once (keeping its card), so a cold start without coverage no longer paints the match as it was
+  before when the reload did not arrive.
 
 ## [2.102.0] - 2026-12-08
 
