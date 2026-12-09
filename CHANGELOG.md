@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`/.well-known/assetlinks.json` lists the new Google Play upload key** (`97:13:…:EA:3D`, accepted by
+  Play since 5 Dec 2026) instead of the lost one, so app links (the Google and Apple sign-in returns)
+  verify on builds signed with it and installed outside Play; Play-installed builds use Play's app
+  signing key and were unaffected.
+
 ## [2.103.0] - 2026-12-09
 
 Reopening a finished quick match (web #146). **Needs API 2.88.0** (ADR-065, API #147 and #150):
