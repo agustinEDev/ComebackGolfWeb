@@ -9,8 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **The official «Download on the App Store» badge on the landing**, under «Empezar» in the hero and
-  again in the closing block, linking to the app's App Store page in a new tab
+- **«Llévala en el bolsillo» on the landing, right after the hero**: «App para iPhone», the title,
+  one line on what the store app adds (notifications, the icon badge, the scorecard without signal),
+  the App Store badge at 52 px and the app's home screen; on a phone the text and the badge come
+  before the phone picture. The hero keeps only «Empezar».
+- **The official «Download on the App Store» badge on the landing**, in that block and again in the
+  closing block, linking to the app's App Store page in a new tab
   (`noopener noreferrer`). Spanish or English badge by language; black on a light background and
   white on a dark one, by theme and by surface (the closing block inverts with the theme; like the
   logo, the CSS hides the other ink, and both load lazily so the hidden one is not downloaded).

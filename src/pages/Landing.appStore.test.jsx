@@ -16,6 +16,8 @@ import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
  *   A3  Android en el navegador            | 0         | sí
  *   A4  dentro de la app de la tienda      | 0         | no
  *   A6  la web instalada en el iPhone      | 2         | no
+ *   A8  dónde: el bloque «Llévala en el bolsillo» justo tras la portada
+ *       (que ya no la lleva) y el bloque final; nada en Android
  *   A7  la tinta: arriba la de la página; en el bloque final, que se
  *       invierte con el tema, al revés
  *   A5  Safari en el Mac                   | 2         | sí, y abre su guía
@@ -152,5 +154,60 @@ describe('Landing · la insignia de la App Store', () => {
     expect(insignias()).toHaveLength(2);
     fireEvent.click(instalar());
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('A8: la portada no la lleva; va en «Llévala en el bolsillo», justo después, y en el bloque final', async () => {
+    const { container } = await abrir({ agente: IPHONE });
+
+    const portada = screen
+      .getByRole('heading', { level: 1 })
+      .closest('section');
+    const bloque = screen
+      .getByRole('heading', { level: 2, name: 'appSection.title' })
+      .closest('section');
+    const secciones = [...container.querySelectorAll('section')];
+    expect(secciones.indexOf(bloque)).toBe(secciones.indexOf(portada) + 1);
+    expect(portada.querySelector('a[href*="apps.apple.com"]')).toBeNull();
+    const [arriba, abajo] = insignias();
+    expect(bloque).toContainElement(arriba);
+    expect(bloque).not.toContainElement(abajo);
+    expect(screen.getByText('appSection.eyebrow')).toBeInTheDocument();
+    expect(screen.getByText('appSection.description')).toBeInTheDocument();
+  });
+
+  it('A8: en el bloque, la insignia grande (52 px) y la app de fondo', async () => {
+    await abrir({ agente: ORDENADOR });
+
+    const bloque = screen
+      .getByRole('heading', { level: 2, name: 'appSection.title' })
+      .closest('section');
+    expect(
+      bloque.querySelector('a[href*="apps.apple.com"] img'),
+    ).toHaveAttribute('height', '52');
+    expect(
+      screen.getByRole('img', { name: 'appSection.imageAlt' }),
+    ).toBeInTheDocument();
+  });
+
+  it('A8: en el móvil, el texto y la insignia antes del teléfono; en el ordenador, al lado', async () => {
+    await abrir({ agente: IPHONE });
+
+    const titulo = screen.getByRole('heading', {
+      level: 2,
+      name: 'appSection.title',
+    });
+    const telefono = screen.getByRole('img', { name: 'appSection.imageAlt' });
+    const columnaDelTexto = titulo.parentElement;
+    const columnaDelTelefono = telefono.closest('.order-2');
+    expect(columnaDelTexto).toHaveClass('order-1', 'md:order-2');
+    expect(columnaDelTelefono).toHaveClass('md:order-1');
+  });
+
+  it('A8: en Android, sin el bloque', async () => {
+    await abrir({ agente: ANDROID });
+
+    expect(
+      screen.queryByRole('heading', { level: 2, name: 'appSection.title' }),
+    ).toBeNull();
   });
 });

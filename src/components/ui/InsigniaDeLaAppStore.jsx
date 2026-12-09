@@ -31,8 +31,10 @@ const TINTAS_SEGUN_EL_FONDO = {
  * está escondida. Las imágenes no se anuncian: lo dice el enlace, una vez.
  *
  * @param {'pagina'|'invertido'|'oscuro'} fondo - Sobre qué va
+ * @param {number} alto - En píxeles: 40 (el mínimo de Apple) o más; el ancho
+ *   sale de las proporciones de la insignia, 3 a 1
  */
-const InsigniaDeLaAppStore = ({ fondo = 'pagina' }) => {
+const InsigniaDeLaAppStore = ({ fondo = 'pagina', alto = 40 }) => {
   const { t, i18n } = useTranslation('common');
 
   return (
@@ -50,10 +52,11 @@ const InsigniaDeLaAppStore = ({ fondo = 'pagina' }) => {
             key={tinta}
             src={insigniaDeLaAppStore(i18n.language, tinta)}
             alt=""
-            width="120"
-            height="40"
+            width={alto * 3}
+            height={alto}
             loading="lazy"
-            className={`h-10 w-auto ${clase}`.trim()}
+            style={{ height: alto }}
+            className={`w-auto ${clase}`.trim()}
           />
         ),
       )}
