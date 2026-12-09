@@ -15,6 +15,12 @@
     },
     "imageAlt": "Inicio de Comeback Golf en un móvil"
   },
+  "appSection": {
+    "eyebrow": "App para iPhone",
+    "title": "Llévala en el bolsillo",
+    "description": "Avisos cuando te toca, el número en el icono y la tarjeta a mano aunque no haya cobertura.",
+    "imageAlt": "La pantalla de Actividad de Comeback Golf en un iPhone"
+  },
   "features": {
     "title": "Todo lo que Necesitas para tu Torneo",
     "subtitle": "Herramientas de nivel profesional diseñadas para golfistas amateur. Simples, potentes y divertidas de usar.",

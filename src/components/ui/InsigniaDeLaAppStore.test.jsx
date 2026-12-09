@@ -145,4 +145,25 @@ describe('InsigniaDeLaAppStore', () => {
     expect(imagenes(container)).toHaveLength(2);
     expect(imagenes(container)[0]).toHaveClass('solo-claro');
   });
+
+  it('I3: más grande cuando se pide, con sus proporciones (52 px, 156 de ancho)', () => {
+    const { container } = render(<InsigniaDeLaAppStore alto={52} />);
+
+    imagenes(container).forEach((img) => {
+      expect(img).toHaveAttribute('height', '52');
+      expect(img).toHaveAttribute('width', '156');
+      // En rem: crece con la letra que elija el usuario, como el texto
+      expect(img.style.height).toBe('3.25rem');
+    });
+  });
+
+  it('I3: nunca por debajo de los 40 px que pide Apple, ni con un alto raro', () => {
+    const { container: pequeña } = render(<InsigniaDeLaAppStore alto={30} />);
+    const { container: rara } = render(<InsigniaDeLaAppStore alto="grande" />);
+
+    [...imagenes(pequeña), ...imagenes(rara)].forEach((img) => {
+      expect(img).toHaveAttribute('height', '40');
+      expect(img).toHaveAttribute('width', '120');
+    });
+  });
 });

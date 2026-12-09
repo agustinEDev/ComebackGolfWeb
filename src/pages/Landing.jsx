@@ -41,11 +41,12 @@ const Landing = () => {
   const { canInstall, isIOS, isDesktopSafari, isInstalled, install } =
     useInstallPrompt();
   const esAplicacionInstalada = useStandalone();
-  // La insignia de la App Store (Agustín, 9 dic 2026): en iPhone y iPad ocupa
-  // el sitio de «Instalar», que allí solo explicaba cómo añadir la web a la
-  // pantalla de inicio; la app de la tienda trae avisos y número en el icono
-  // También en la web instalada en la pantalla de inicio, como el aviso: solo
-  // la app de la tienda la tiene ya
+  // La App Store (Agustín, 9 dic 2026): el bloque «Llévala en el bolsillo»
+  // tras la portada y la insignia del bloque final. En iPhone y iPad sustituye
+  // a «Instalar», que allí solo explicaba cómo añadir la web a la pantalla de
+  // inicio; la app de la tienda trae avisos y número en el icono. También en la
+  // web instalada en la pantalla de inicio, como el aviso: solo la app de la
+  // tienda la tiene ya
   const ofreceLaAppStore = seOfreceLaAppStore(esLaAppDeLasTiendas());
   const ofreceInstalar = !esAplicacionInstalada && !isIOS;
   // Dentro de la app el inicio es siempre la portada de las apps, y a esta
@@ -247,7 +248,8 @@ const Landing = () => {
                   {/* Dentro de la aplicacion no se ofrece instalarla otra vez: en la
                       de las tiendas el boton no llevaba a nada, y en la instalada
                       desde la web solo decia que ya lo estaba. En iPhone y iPad
-                      tampoco: alli se ofrece la App Store, debajo */}
+                      tampoco: alli se ofrece la App Store, en el bloque de
+                      justo despues */}
                   {ofreceInstalar && (
                     <div className="flex flex-col gap-2">
                       <button
@@ -278,12 +280,6 @@ const Landing = () => {
                     </div>
                   )}
                 </motion.div>
-
-                {ofreceLaAppStore && (
-                  <motion.div variants={slideUp}>
-                    <InsigniaDeLaAppStore />
-                  </motion.div>
-                )}
 
                 {/* Stats */}
                 <motion.div
@@ -335,6 +331,43 @@ const Landing = () => {
             </div>
           </div>
         </section>
+
+        {/* «Llévala en el bolsillo» (Agustín, 9 dic 2026): la app de la App
+            Store justo después de la portada, a la vista sin bajar mucho. En
+            el móvil, el texto y la insignia antes del teléfono */}
+        {ofreceLaAppStore && (
+          <section className="py-16 md:py-24 px-4 md:px-8">
+            {/* Sin fundido: está casi a la vista al entrar */}
+            <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+              {/* El texto primero, también en el código: un lector de pantalla
+                  lo lee en el orden en que se ve en el móvil. En el ordenador el
+                  teléfono pasa a la izquierda solo con CSS */}
+              <div className="space-y-5 text-center md:text-left">
+                <p className="text-sm font-semibold uppercase tracking-wider text-tinta-suave">
+                  {t('appSection.eyebrow')}
+                </p>
+                <h2 className="text-3xl md:text-4xl font-black text-gray-900 font-poppins">
+                  {t('appSection.title')}
+                </h2>
+                <p className="text-lg text-gray-600">
+                  {t('appSection.description')}
+                </p>
+                <div className="flex justify-center md:justify-start">
+                  <InsigniaDeLaAppStore alto={52} />
+                </div>
+              </div>
+              {/* Actividad, que casa con los avisos: la de inicio ya la enseña
+                  la portada en el ordenador */}
+              <div className="md:order-first flex justify-center">
+                <CapturaDeLaApp
+                  src="/images/portada/actividad.webp"
+                  alt={t('appSection.imageAlt')}
+                  className="w-[220px] md:w-[260px]"
+                />
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Features Section - Redesigned */}
         <section
