@@ -47,7 +47,6 @@ vi.mock('../hooks/useInstallPrompt', () => ({
   useInstallPrompt: () => ({
     canInstall: false,
     isIOS: false,
-    iosInstallRoute: null,
     isDesktopSafari: false,
     isInstalled: false,
     install: vi.fn(),

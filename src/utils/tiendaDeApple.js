@@ -1,0 +1,25 @@
+/**
+ * La app en la App Store, para la insignia de la landing.
+ *
+ * Sin país en la dirección: Apple abre la ficha en la tienda de quien la pulsa.
+ */
+export const ENLACE_DE_LA_APP_STORE =
+  'https://apps.apple.com/app/comeback-golf/id6842559469';
+
+/**
+ * Si se ofrece la App Store: en iPhone, iPad y el ordenador (quien tiene
+ * iPhone la descubre ahí). En Android no, que no puede instalarla; dentro de la
+ * app tampoco, que ya la tiene.
+ */
+export function seOfreceLaAppStore(enLaApp, agente = navigator.userAgent) {
+  return !enLaApp && !/android/i.test(agente ?? '');
+}
+
+/**
+ * La insignia oficial de Apple en el idioma de la web: la española o, como el
+ * resto de la web con un idioma sin traducción, la inglesa.
+ */
+export function insigniaDeLaAppStore(idioma) {
+  const sufijo = idioma?.startsWith('es') ? 'es' : 'en';
+  return `/images/tiendas/app-store-${sufijo}.svg`;
+}

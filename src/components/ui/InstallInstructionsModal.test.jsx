@@ -9,90 +9,34 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-const open = (route, onClose = vi.fn()) =>
-  render(<InstallInstructionsModal isOpen route={route} onClose={onClose} />);
+const open = (onClose = vi.fn()) =>
+  render(<InstallInstructionsModal isOpen onClose={onClose} />);
 
 /**
- * Guia de instalacion paso a paso (FE #335).
- *
- * En iOS no hay API de instalacion, asi que estos pasos son la funcionalidad:
- * quien no los siga no instala la aplicacion.
+ * Guia de instalacion paso a paso (FE #335), que queda solo para Safari en el
+ * Mac: en iPhone y iPad el aviso lleva a la App Store (9 dic 2026).
  */
 describe('InstallInstructionsModal', () => {
   it('renders nothing while closed', () => {
     const { container } = render(
-      <InstallInstructionsModal
-        isOpen={false}
-        route="safari-iphone"
-        onClose={vi.fn()}
-      />,
+      <InstallInstructionsModal isOpen={false} onClose={vi.fn()} />,
     );
 
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('walks an iPhone through the menu, where Share actually lives', () => {
-    // Verificado con capturas de un iPhone real: Compartir vive dentro del
-    // menu ···, y "Anadir a pantalla de inicio" esta detras de "Ver mas"
-    open('safari-iphone');
+  it('covers desktop Safari through the File menu, in order', () => {
+    open();
 
     const steps = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(steps).toEqual([
-      '1installModal.steps.moreButton',
-      '2installModal.steps.shareInMenu',
-      '3installModal.steps.findAddToHome',
-      '4installModal.steps.confirmAdd',
+      '1installModal.steps.openFileMenu',
+      '2installModal.steps.chooseDock',
     ]);
-  });
-
-  it('sends an iPad to the top bar instead', () => {
-    open('safari-ipad');
-
-    expect(screen.getByText('installModal.steps.shareTop')).toBeInTheDocument();
-    expect(
-      screen.queryByText('installModal.steps.moreButton'),
-    ).not.toBeInTheDocument();
-  });
-
-  it('gives a non-Safari browser its own two steps', () => {
-    open('other-browser');
-
-    const steps = screen.getAllByRole('listitem').map((li) => li.textContent);
-    expect(steps).toEqual([
-      '1installModal.steps.openMenu',
-      '2installModal.steps.chooseAdd',
-    ]);
-  });
-
-  it('covers desktop Safari through the File menu', () => {
-    open('desktop-safari');
-
-    expect(
-      screen.getByText('installModal.steps.openFileMenu'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('installModal.steps.chooseDock'),
-    ).toBeInTheDocument();
-  });
-
-  it('draws the phone only where a position can be pointed at', () => {
-    // Dibujar la barra de Safari a quien usa otro navegador manda a buscar
-    // donde no esta
-    const { container: iphone } = open('safari-iphone');
-    expect(iphone.querySelector('svg[role="img"]')).not.toBeNull();
-
-    const { container: other } = open('other-browser');
-    expect(other.querySelector('svg[role="img"]')).toBeNull();
-  });
-
-  it('falls back to the browser-menu steps for an unknown route', () => {
-    open('something-new');
-
-    expect(screen.getByText('installModal.steps.openMenu')).toBeInTheDocument();
   });
 
   it('announces itself as a dialog', () => {
-    open('safari-iphone');
+    open();
 
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveAttribute('aria-modal', 'true');
@@ -102,12 +46,12 @@ describe('InstallInstructionsModal', () => {
   it('closes on the button, on the backdrop and on Escape', () => {
     const onClose = vi.fn();
 
-    const { unmount: closeButton } = open('safari-iphone', onClose);
+    const { unmount: closeButton } = open(onClose);
     fireEvent.click(screen.getByText('installModal.gotIt'));
     expect(onClose).toHaveBeenCalledTimes(1);
     closeButton();
 
-    const { unmount: backdrop } = open('safari-iphone', onClose);
+    const { unmount: backdrop } = open(onClose);
     // El gesto entero en el fondo: pulsar y soltar ahí
     fireEvent.mouseDown(screen.getByTestId('install-instructions-backdrop'));
     fireEvent.mouseUp(screen.getByTestId('install-instructions-backdrop'));
@@ -115,14 +59,14 @@ describe('InstallInstructionsModal', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
     backdrop();
 
-    open('safari-iphone', onClose);
+    open(onClose);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
   it('does not close when the dialog itself is clicked', () => {
     const onClose = vi.fn();
-    open('safari-iphone', onClose);
+    open(onClose);
 
     fireEvent.click(screen.getByRole('dialog'));
 
@@ -130,7 +74,7 @@ describe('InstallInstructionsModal', () => {
   });
 
   it('moves focus into the dialog on open', () => {
-    open('safari-iphone');
+    open();
 
     expect(document.activeElement).toBe(
       screen.getByLabelText('installModal.close'),
@@ -142,7 +86,7 @@ describe('InstallInstructionsModal', () => {
     document.body.appendChild(trigger);
     trigger.focus();
 
-    const { unmount } = open('safari-iphone');
+    const { unmount } = open();
     expect(document.activeElement).not.toBe(trigger);
 
     unmount();
@@ -152,7 +96,7 @@ describe('InstallInstructionsModal', () => {
   });
 
   it('keeps Tab inside the dialog', () => {
-    open('safari-iphone');
+    open();
     const focusables = screen.getByRole('dialog').querySelectorAll('button');
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
@@ -168,7 +112,7 @@ describe('InstallInstructionsModal', () => {
   it('locks background scroll while open and restores it after', () => {
     document.body.style.overflow = 'scroll';
 
-    const { unmount } = open('safari-iphone');
+    const { unmount } = open();
     expect(document.body.style.overflow).toBe('hidden');
 
     unmount();
@@ -177,7 +121,7 @@ describe('InstallInstructionsModal', () => {
   it('stays reachable on a short viewport', () => {
     // Encontrado por CodeRabbit: con el fondo bloqueado y sin scroll propio, un
     // movil en horizontal se queda sin ver los ultimos pasos ni el boton
-    open('safari-iphone');
+    open();
 
     const dialog = screen.getByRole('dialog');
     expect(dialog.className).toContain('overflow-y-auto');

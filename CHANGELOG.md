@@ -7,7 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **The official «Download on the App Store» badge on the landing**, under «Empezar» in the hero and
+  again in the closing block, linking to the app's App Store page in a new tab
+  (`noopener noreferrer`). Spanish or English badge by language, served from our own domain (the CSP
+  only allows our images), 40 px tall with its size set so the page does not jump. Shown on iPhone,
+  iPad and desktop; not on Android (it cannot install it and Google Play is not public yet) nor inside
+  the app.
+
 ### Changed
+
+- **On iPhone and iPad the web points to the App Store instead of adding the web to the home
+  screen**, since the store app has notifications and the icon badge: the landing no longer offers
+  «Instalar» there, and the install notice at the bottom of every page now says «Descarga la app de
+  Comeback Golf en la App Store» with the badge (it can still be dismissed). Desktop Safari keeps
+  its «Archivo → Añadir al Dock» guide, and Android and desktop Chrome their «Instalar» button.
 
 - **Dependencies (December Dependabot updates, one grouped change)**: `@sentry/react` 11.16.0 → 11.22.0,
   `i18next` 27.2.5 → 27.2.10, `lucide-react` 1.78.0 → 1.86.0, `maplibre-gl` 6.19.0 → 6.20.0,
@@ -21,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Transitively, `maplibre-gl` 6.20 brings `@maplibre/geojson-vt` 7 (major; it processes the hole-map
   GeoJSON layers — check the hole review map on a phone before the release) and `vite` 8.4 brings
   `rolldown` 1.3. The `vitest` range moves to `^5.1.2` to match `@vitest/coverage-v8`.
+
+### Removed
+
+- **The step-by-step guide to add the web to the home screen on iPhone and iPad** (FE #332, #335):
+  the phone diagram, the Safari, iPad and other-browser routes (`iosInstallRoute`) and their texts.
+  The guide stays only for desktop Safari, and is no longer downloaded on iOS.
 
 ### Fixed
 
