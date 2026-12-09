@@ -152,7 +152,7 @@
     "INVITATION_ACCEPTABLE_AGAIN": "Se han reabierto las inscripciones de {{competition}}: ya puedes aceptar tu invitación",
     "QUICK_MATCH_REOPENED": "{{player}} ha reabierto la partida en {{course}}",
     "QUICK_MATCH_REOPENED_NoCourse": "{{player}} ha reabierto vuestra partida rápida",
-    "QUICK_MATCH_REOPENED_detail": "Los resultados vuelven cuando se termine"
+    "QUICK_MATCH_REOPENED_detail": "Se reabrió para corregir la tarjeta"
   },
   "teeTime": {
     "group": "Ya tienes salida en {{competition}}: {{when}}",
