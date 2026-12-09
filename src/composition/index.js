@@ -259,6 +259,7 @@ import ApiQuickMatchRepository from '../infrastructure/repositories/ApiQuickMatc
 import CreateAndStartQuickMatchUseCase from '../application/use_cases/quick_match/CreateAndStartQuickMatchUseCase';
 import CompleteQuickMatchUseCase from '../application/use_cases/quick_match/CompleteQuickMatchUseCase';
 import CancelQuickMatchUseCase from '../application/use_cases/quick_match/CancelQuickMatchUseCase';
+import ReopenQuickMatchUseCase from '../application/use_cases/quick_match/ReopenQuickMatchUseCase';
 import HideQuickMatchUseCase from '../application/use_cases/quick_match/HideQuickMatchUseCase';
 import ExcludeQuickMatchFromStatsUseCase from '../application/use_cases/quick_match/ExcludeQuickMatchFromStatsUseCase';
 import IncludeQuickMatchInStatsUseCase from '../application/use_cases/quick_match/IncludeQuickMatchInStatsUseCase';
@@ -838,6 +839,9 @@ const completeQuickMatchUseCase = new CompleteQuickMatchUseCase({
 const cancelQuickMatchUseCase = new CancelQuickMatchUseCase({
   quickMatchRepository: apiQuickMatchRepository,
 });
+const reopenQuickMatchUseCase = new ReopenQuickMatchUseCase({
+  quickMatchRepository: apiQuickMatchRepository,
+});
 const hideQuickMatchUseCase = new HideQuickMatchUseCase({
   quickMatchRepository: apiQuickMatchRepository,
 });
@@ -1213,6 +1217,7 @@ export {
   createAndStartQuickMatchUseCase,
   completeQuickMatchUseCase,
   cancelQuickMatchUseCase,
+  reopenQuickMatchUseCase,
   hideQuickMatchUseCase,
   excludeQuickMatchFromStatsUseCase,
   includeQuickMatchInStatsUseCase,

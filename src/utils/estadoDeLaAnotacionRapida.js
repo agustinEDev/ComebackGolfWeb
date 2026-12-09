@@ -47,6 +47,7 @@ export const participacionEnLaRapida = ({
  *   quickMatch: any,
  *   showCancelConfirm: boolean,
  *   showFinishConfirm: boolean,
+ *   showReopenConfirm?: boolean,
  *   t: (clave: string) => string,
  * }} datos
  */
@@ -55,11 +56,16 @@ export const discrepanciaEnPantalla = ({
   quickMatch,
   showCancelConfirm,
   showFinishConfirm,
+  showReopenConfirm = false,
   t,
 }) => {
   const discrepancia = discrepancias?.[0] ?? null;
+  // También espera al de reabrir (web #146): si no, se apilaba encima de él
   const hayDiscrepancia =
-    discrepancia != null && !showCancelConfirm && !showFinishConfirm;
+    discrepancia != null &&
+    !showCancelConfirm &&
+    !showFinishConfirm &&
+    !showReopenConfirm;
   const jugadorEnDisputa = discrepancia
     ? quickMatch?.participants?.find(
         (p) => p.participantId === discrepancia.participantId,
@@ -119,3 +125,37 @@ export const cierreDeLaRapida = (quickMatch, isScorer) => ({
   isReadOnly: !isScorer || quickMatch?.isCompleted || quickMatch?.isCancelled,
   yaCerrada: !!quickMatch?.isCompleted || !!quickMatch?.isCancelled,
 });
+
+/**
+ * Si se ofrece «Reabrir partida» y qué dice su línea (web #146).
+ *
+ * Quién puede lo decide el servidor (`canReopen`: el creador, terminada,
+ * dentro de los 7 días, con reaperturas y sin papelera); aquí no se repite esa
+ * regla. Solo se esconde si ya no está terminada —la copia puede ir por
+ * detrás— o si la fecha límite que mandó el servidor ya pasó en este reloj: una
+ * pantalla abierta días, o pintada sin conexión, no puede prometer «hasta el…»
+ * de una fecha pasada. Justo en el límite todavía vale, como en el servidor.
+ *
+ * @param {any} quickMatch El DTO de la pantalla
+ * @param {Date} [ahora]
+ * @returns {{visible: boolean, hasta: string|null, quedan: number|null}}
+ */
+export const reaperturaDeLaRapida = (quickMatch, ahora = new Date()) => {
+  const limite = quickMatch?.reopenUntil
+    ? new Date(quickMatch.reopenUntil)
+    : null;
+  const hasta =
+    limite && !Number.isNaN(limite.getTime()) ? quickMatch.reopenUntil : null;
+  const visible =
+    quickMatch?.canReopen === true &&
+    quickMatch?.isCompleted === true &&
+    !(hasta && limite.getTime() < ahora.getTime());
+  return {
+    visible,
+    hasta: visible ? hasta : null,
+    quedan:
+      visible && Number.isInteger(quickMatch.reopensLeft)
+        ? quickMatch.reopensLeft
+        : null,
+  };
+};

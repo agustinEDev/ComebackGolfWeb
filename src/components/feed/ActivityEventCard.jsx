@@ -8,6 +8,7 @@ import {
   Flag,
   Mail,
   Medal,
+  RotateCcw,
   Star,
   Swords,
   TrendingDown,
@@ -72,6 +73,7 @@ const ICONOS = {
   [ActivityEventType.ENROLLMENT_CLOSE_BLOCKED]: AlertTriangle,
   [ActivityEventType.INVITATION_ACCEPTABLE_AGAIN]: Mail,
   [ActivityEventType.TEAMS_UNDONE_BY_ENTRY]: UserPlus,
+  [ActivityEventType.QUICK_MATCH_REOPENED]: RotateCcw,
 };
 
 const TONOS = {
@@ -118,6 +120,8 @@ const TONOS = {
   [ActivityEventType.INVITATION_ACCEPTABLE_AGAIN]:
     'border border-linea bg-fondo text-tinta',
   [ActivityEventType.TEAMS_UNDONE_BY_ENTRY]: 'border border-current text-aviso',
+  [ActivityEventType.QUICK_MATCH_REOPENED]:
+    'border border-linea bg-fondo text-tinta',
 };
 
 const LOGROS = new Set([
@@ -434,6 +438,15 @@ const destinoDe = (tarjeta, yoId, autores) => {
       tarjeta,
       autores,
     );
+  }
+  // Reabierta (web #146): solo llega a quien la juega (SELF), y la abre en su
+  // anotación, que es adonde lleva también el aviso del móvil
+  if (tarjeta.tipo === ActivityEventType.QUICK_MATCH_REOPENED) {
+    return {
+      ruta: primero.sourceMatchId
+        ? `/quick-matches/${primero.sourceMatchId}/scoring`
+        : null,
+    };
   }
   // Solo llega a uno mismo (SELF): siempre lo jugó
   if (tarjeta.tipo === ActivityEventType.TOURNAMENT_MATCH_RESULT) {
@@ -822,6 +835,25 @@ const contenidoDe = (tarjeta, { t, idioma, autores, campos, yoId, ahora }) => {
           )
         : null,
       detalles,
+    };
+  }
+
+  // «Pedro ha reabierto la partida en El Saler» (web #146). El creador viene
+  // en el payload con su nombre; el campo, también, o de los ya conocidos
+  if (tarjeta.tipo === ActivityEventType.QUICK_MATCH_REOPENED) {
+    const course = payload.course_name || campo;
+    return {
+      frase: fraseCon(
+        t,
+        course
+          ? 'feed:cards.QUICK_MATCH_REOPENED'
+          : 'feed:cards.QUICK_MATCH_REOPENED_NoCourse',
+        {
+          player: payload.player_name || t('feed:cards.aPlayer'),
+          course,
+        },
+      ),
+      detalles: [t('feed:cards.QUICK_MATCH_REOPENED_detail')],
     };
   }
 

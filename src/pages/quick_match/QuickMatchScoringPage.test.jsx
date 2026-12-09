@@ -28,6 +28,14 @@ vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'user-1' }, loading: false }),
 }));
 
+const toast = vi.hoisted(() => ({
+  error: vi.fn(),
+  success: vi.fn(),
+  warning: vi.fn(),
+  info: vi.fn(),
+}));
+vi.mock('../../utils/toast', () => ({ customToast: toast }));
+
 vi.mock('../../components/layout/HeaderAuth', () => ({
   default: () => <div data-testid="header-auth">Header</div>,
 }));
@@ -3051,5 +3059,310 @@ describe('QuickMatchScoringPage · moverse entre hoyos, terminar y anular', () =
     expect(
       screen.queryByTestId('quick-match-cancel-error'),
     ).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * Reabrir una partida terminada en la pantalla (web #146).
+ *
+ *   P1 la creadora, terminada y con permiso: «Reabrir partida» en Anotar, y al
+ *      confirmar se pide con el `reopenMatch` del hook
+ *   P2 otro jugador, aunque la copia diga can_reopen: no lo ve
+ *   P3 reabierta (can_cancel false): Finalizar sí, Cancelar no
+ *   P4 sin can_cancel (backend viejo o copia guardada): Cancelar como hoy
+ *   P5 cancelar una reabierta da 409 REOPENED…: su texto propio
+ *   P6 «Cerrar» en vuelo y cambia de pestaña (Anotar se desmonta), y falla:
+ *      aviso flotante y recarga igualmente
+ *   P7 sale de la pantalla en vuelo y falla: ni aviso flotante ni recarga
+ *   P8 un desacuerdo espera a que se cierre el aviso de reabrir
+ *   P9 «Cerrar» en vuelo y luego sale bien (el botón se va después): el foco
+ *      va a la pestaña abierta, no al cuerpo
+ *   P10 doble toque: la recarga quita el botón y el foco va a la pestaña
+ *   P11 si el foco ya está en otra cosa cuando se va el botón, no se toca
+ */
+describe('QuickMatchScoringPage · reabrir (web #146)', () => {
+  const terminadaConPermiso = {
+    ...baseQuickMatch,
+    canReopen: true,
+    reopenUntil: '2999-12-15T10:00:00.000Z',
+    reopensLeft: 3,
+  };
+  const reabierta = {
+    ...baseQuickMatch,
+    status: 'IN_PROGRESS',
+    isCompleted: false,
+    isInProgress: true,
+    canReopen: false,
+    canCancel: false,
+  };
+  const monta = (extra = {}) => {
+    const estado = {
+      ...baseHookState,
+      quickMatch: terminadaConPermiso,
+      isCreator: true,
+      setCurrentHole: vi.fn(),
+      submitScore: vi.fn(),
+      completeMatch: vi.fn(),
+      cancelMatch: vi.fn(),
+      reopenMatch: vi.fn().mockResolvedValue({ ok: true }),
+      refetch: vi.fn(),
+      ...extra,
+    };
+    mockUseQuickMatchScoring.mockReturnValue(estado);
+    const vista = renderPage();
+    return { ...estado, vista };
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('P1: la creadora la ve en Anotar y al confirmar se reabre', async () => {
+    const { reopenMatch } = monta();
+
+    const panel = screen.getByRole('tabpanel');
+    fireEvent.click(
+      within(panel).getByRole('button', { name: 'scoring.reopen.button' }),
+    );
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
+      );
+    });
+
+    expect(reopenMatch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('P1b: tras reabrir, el foco va a la pestaña abierta, no al cuerpo', async () => {
+    let reabre;
+    const estado = monta({
+      reopenMatch: vi.fn(
+        () =>
+          new Promise((res) => {
+            reabre = res;
+          }),
+      ),
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'scoring.reopen.button' }),
+    );
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
+      );
+    });
+    // Como el hook: la partida ya está en juego cuando la promesa acaba
+    const { vista, ...hook } = estado;
+    mockUseQuickMatchScoring.mockReturnValue({
+      ...hook,
+      quickMatch: reabierta,
+    });
+    vista.rerender(renderTree());
+    await act(async () => reabre({ ok: true }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByTestId('quick-match-tab-input'),
+    );
+  });
+
+  /** Una petición de reabrir que se queda en vuelo hasta que se la conteste. */
+  const enVuelo = () => {
+    let contesta;
+    const reopenMatch = vi.fn(
+      () =>
+        new Promise((res) => {
+          contesta = res;
+        }),
+    );
+    return { reopenMatch, contesta: (r) => contesta(r) };
+  };
+  const fallo = (status, errorCode = null) =>
+    Object.assign(new Error('x'), { status, errorCode });
+  const pideReabrir = async () => {
+    const boton = screen.getByRole('button', { name: 'scoring.reopen.button' });
+    boton.focus();
+    fireEvent.click(boton);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
+      );
+    });
+  };
+  const repinta = (estado, quickMatch) => {
+    const { vista, ...hook } = estado;
+    mockUseQuickMatchScoring.mockReturnValue({ ...hook, quickMatch });
+    vista.rerender(renderTree());
+  };
+  const pestanaAnotar = () => screen.getByTestId('quick-match-tab-input');
+
+  it('P6: «Cerrar» en vuelo y a otra pestaña: si falla, aviso flotante y recarga', async () => {
+    const { reopenMatch, contesta } = enVuelo();
+    const { refetch } = monta({ reopenMatch });
+    await pideReabrir();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'scoring.reopen.close' }),
+    );
+    fireEvent.click(screen.getByTestId('quick-match-tab-classification'));
+    expect(
+      screen.queryByRole('button', { name: 'scoring.reopen.button' }),
+    ).toBeNull();
+
+    await act(async () => contesta({ ok: false, error: fallo(500) }));
+
+    expect(toast.error).toHaveBeenCalledWith('scoring.reopen.errors.failed');
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('P7: sale de la pantalla en vuelo: ni aviso flotante ni recarga', async () => {
+    const { reopenMatch, contesta } = enVuelo();
+    const { refetch, vista } = monta({ reopenMatch });
+    await pideReabrir();
+
+    vista.unmount();
+    await act(async () => contesta({ ok: false, error: fallo(500) }));
+
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it('P8: un desacuerdo espera a que se cierre el aviso de reabrir', async () => {
+    const estado = monta();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'scoring.reopen.button' }),
+    );
+    repinta(
+      {
+        ...estado,
+        discrepancias: [
+          {
+            holeNumber: 1,
+            participantId: 'user-1',
+            enElServidor: 4,
+            mio: 5,
+            anotadoPor: 'user-2',
+          },
+        ],
+        resuelveDiscrepancia: vi.fn(),
+      },
+      terminadaConPermiso,
+    );
+
+    expect(screen.queryByTestId('quick-match-discrepancia')).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'scoring.reopen.cancel' }),
+    );
+
+    expect(screen.getByTestId('quick-match-discrepancia')).toBeInTheDocument();
+  });
+
+  it('P9: «Cerrar» en vuelo y luego sale bien: el foco va a la pestaña abierta', async () => {
+    const { reopenMatch, contesta } = enVuelo();
+    const estado = monta({ reopenMatch });
+    await pideReabrir();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'scoring.reopen.close' }),
+    );
+
+    // Como el hook: la partida pasa a en juego y el botón se va
+    repinta(estado, reabierta);
+    await act(async () => contesta({ ok: true }));
+
+    expect(document.activeElement).toBe(pestanaAnotar());
+  });
+
+  it('P11: si el foco ya está en otra cosa cuando se va el botón, no se toca', async () => {
+    const { reopenMatch, contesta } = enVuelo();
+    const estado = monta({ reopenMatch });
+    await pideReabrir();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'scoring.reopen.close' }),
+    );
+    const volver = screen.getByRole('button', {
+      name: /scoring\.backToMyQuickMatches/,
+    });
+    volver.focus();
+
+    repinta(estado, reabierta);
+    await act(async () => contesta({ ok: true }));
+
+    expect(document.activeElement).toBe(volver);
+  });
+
+  it('P10: doble toque: la recarga quita el botón y el foco va a la pestaña', async () => {
+    let estado;
+    // La recarga llega después de cerrarse el aviso, como de verdad
+    const refetch = vi.fn(() => {
+      setTimeout(() => repinta(estado, reabierta), 0);
+    });
+    estado = monta({
+      refetch,
+      reopenMatch: vi.fn().mockResolvedValue({
+        ok: false,
+        error: fallo(409, 'QUICK_MATCH_NOT_COMPLETED'),
+      }),
+    });
+
+    await pideReabrir();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await act(async () => new Promise((res) => setTimeout(res, 0)));
+
+    expect(refetch).toHaveBeenCalled();
+    expect(
+      screen.queryByRole('button', { name: 'scoring.reopen.button' }),
+    ).toBeNull();
+    expect(document.activeElement).toBe(pestanaAnotar());
+  });
+
+  it('P2: otro jugador no la ve, diga lo que diga la copia', () => {
+    monta({ isCreator: false });
+
+    expect(
+      screen.queryByRole('button', { name: 'scoring.reopen.button' }),
+    ).toBeNull();
+  });
+
+  it('P3: reabierta: Finalizar sí, Cancelar no', () => {
+    monta({ quickMatch: reabierta });
+
+    expect(
+      screen.getByRole('button', { name: 'scoring.finish.button' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('quick-match-cancel-button')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'scoring.reopen.button' }),
+    ).toBeNull();
+  });
+
+  it('P4: sin can_cancel (backend viejo o copia guardada), Cancelar como hoy', () => {
+    const sinDato = { ...reabierta };
+    delete sinDato.canCancel;
+    monta({ quickMatch: sinDato });
+
+    expect(screen.getByTestId('quick-match-cancel-button')).toBeInTheDocument();
+  });
+
+  it('P5: cancelar una reabierta: su texto propio', async () => {
+    monta({
+      quickMatch: { ...reabierta, canCancel: true },
+      cancelMatch: vi.fn().mockResolvedValue({
+        ok: false,
+        error: Object.assign(new Error('x'), {
+          status: 409,
+          errorCode: 'REOPENED_QUICK_MATCH_CANNOT_BE_CANCELLED',
+        }),
+      }),
+    });
+
+    fireEvent.click(screen.getByTestId('quick-match-cancel-button'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('quick-match-cancel-confirm'));
+    });
+
+    expect(screen.getByTestId('quick-match-cancel-error').textContent).toBe(
+      'scoring.cancelMatch.failedReopened',
+    );
   });
 });

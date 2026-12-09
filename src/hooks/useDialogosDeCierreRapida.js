@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { claveDeFallo } from '../utils/textosDePartidaRapida';
+import {
+  claveDeFallo,
+  claveDeFalloAlCancelar,
+} from '../utils/textosDePartidaRapida';
 
 /**
  * Los dos avisos de cierre de la anotación de partida rápida
@@ -93,7 +96,7 @@ export const accionesDeAnotarRapida = ({
       setShowCancelConfirm(false);
       return;
     }
-    setCancelFailedKey(claveDeFallo('scoring.cancelMatch', error));
+    setCancelFailedKey(claveDeFalloAlCancelar(error));
     // Recargar: si fallo porque otro dispositivo ya la cerro, el estado nuevo
     // se lleva por delante los botones que ya no valen.
     refetch();

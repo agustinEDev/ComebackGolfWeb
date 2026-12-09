@@ -41,6 +41,19 @@ class QuickMatchAssembler {
       updatedAt: quickMatch.updatedAt.toISOString(),
       // Cuando se jugó (H5): la fila lo pinta, y en texto se guarda en localStorage
       playedAt: quickMatch.playedAt ? quickMatch.playedAt.toISOString() : null,
+      // Reabrir (web #146): en ISO, como `playedAt`, para la copia guardada
+      finishedAt: quickMatch.finishedAt
+        ? quickMatch.finishedAt.toISOString()
+        : null,
+      reopenedAt: quickMatch.reopenedAt
+        ? quickMatch.reopenedAt.toISOString()
+        : null,
+      reopenUntil: quickMatch.reopenUntil
+        ? quickMatch.reopenUntil.toISOString()
+        : null,
+      canReopen: quickMatch.canReopen,
+      reopensLeft: quickMatch.reopensLeft,
+      canCancel: quickMatch.canCancel,
 
       // Computed fields
       isPending: quickMatch.isPending(),

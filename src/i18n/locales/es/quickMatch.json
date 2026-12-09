@@ -272,7 +272,8 @@
       "cancel": "Seguir jugando",
       "failed": "No se ha podido cancelar. Puede que otro dispositivo ya la haya cerrado: cierra esto y mira cómo está.",
       "failedOffline": "No se ha podido cancelar. Comprueba la conexión e inténtalo otra vez.",
-      "failedServer": "No se ha podido cancelar. Vuelve a la lista de partidas y mira cómo está."
+      "failedServer": "No se ha podido cancelar. Vuelve a la lista de partidas y mira cómo está.",
+      "failedReopened": "Una partida reabierta no se puede cancelar: termínala para cerrarla."
     },
     "offline": {
       "pending_one": "{{count}} golpe guardado en el móvil. Se enviará solo en cuanto haya cobertura.",
@@ -291,7 +292,26 @@
       "noSeActualiza": "Sin conexión con el servidor: lo que ves puede no estar al día.",
       "standingStale": "El resultado no está al día: hay golpes sin enviar y lo calcula el servidor."
     },
-    "tabsLabel": "Vista de la partida"
+    "tabsLabel": "Vista de la partida",
+    "reopen": {
+      "button": "Reabrir partida",
+      "until": "Puedes reabrirla hasta el {{date}}",
+      "untilTimes_one": "Puedes reabrirla hasta el {{date}} ({{count}} vez más)",
+      "untilTimes_other": "Puedes reabrirla hasta el {{date}} ({{count}} veces más)",
+      "confirmTitle": "¿Reabrir la partida?",
+      "confirmBody": "Vuelve a estar en juego para corregir la tarjeta. Sus resultados y logros salen de Actividad hasta que la termines otra vez. Avisaremos a los demás jugadores.",
+      "confirm": "Reabrir",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "stillReopens": "Se reabrirá igualmente aunque cierres este aviso.",
+      "errors": {
+        "notCreator": "Solo quien creó la partida puede reabrirla",
+        "windowClosed": "Ya no se puede reabrir esta partida",
+        "limitReached": "Ya la has reabierto 3 veces: no se puede reabrir más",
+        "offline": "Sin conexión. Reábrela cuando tengas cobertura",
+        "failed": "No se ha podido reabrir. Vuelve a la lista de partidas y mira cómo está."
+      }
+    }
   },
   "shared": {
     "readOnly": "Solo lectura",

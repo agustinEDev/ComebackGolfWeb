@@ -17,6 +17,8 @@ export const useFocoDeLosDialogos = ({
   setCancelFailedKey,
   setShowFinishConfirm,
   setShowCancelConfirm,
+  reabrirVisible = false,
+  reabrirAbierto = false,
 }) => {
   const cancelDialogRef = useRef(null);
   const finishDialogRef = useRef(null);
@@ -75,6 +77,31 @@ export const useFocoDeLosDialogos = ({
       ?.querySelector('[role="tab"][aria-selected="true"]')
       ?.focus();
   }, [showFinishConfirm, showCancelConfirm, hayDiscrepancia]);
+
+  // Reabrir (web #146): su botón se va cuando la partida pasa a en juego, que
+  // puede ser al cerrarse el aviso, después (se cerró con la petición en
+  // vuelo) o con la recarga de un doble toque. Si con él se fue el foco —cae
+  // al cuerpo—, va a la pestaña abierta, como al cerrar terminar o cancelar.
+  // Si el foco está en otra cosa, no se toca. Corre detrás de la limpieza del
+  // aviso, que es hijo de la página
+  const reabrirAntesRef = useRef({
+    visible: reabrirVisible,
+    abierto: reabrirAbierto,
+  });
+  useEffect(() => {
+    const antes = reabrirAntesRef.current;
+    reabrirAntesRef.current = {
+      visible: reabrirVisible,
+      abierto: reabrirAbierto,
+    };
+    if (!(antes.visible || antes.abierto) || reabrirVisible || reabrirAbierto)
+      return;
+    const activo = document.activeElement;
+    if (activo && activo !== document.body) return;
+    tabsRef.current
+      ?.querySelector('[role="tab"][aria-selected="true"]')
+      ?.focus();
+  }, [reabrirVisible, reabrirAbierto]);
 
   useEffect(() => {
     if (!showFinishConfirm && !showCancelConfirm) return;

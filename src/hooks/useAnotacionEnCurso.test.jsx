@@ -20,6 +20,8 @@ import { MemoryRouter, useNavigate } from 'react-router';
  *      el mapa no se abre si no se puede
  *   H9 lo guardado de otra anotación no se repone aquí
  *   H10 sin cuenta no guarda nada
+ *   H11 reabierta (terminada → en juego, web #146), vuelve a guardar sin salir de la
+ *       pantalla: las 6 h valen otra vez
  */
 const ID = '0b5a6c1e-2d3f-4a5b-8c7d-9e0f1a2b3c4d';
 const RUTA = `/quick-matches/${ID}/scoring`;
@@ -306,6 +308,21 @@ describe('useAnotacionEnCurso', () => {
     act(() => result.current.setHoyo(18));
 
     expect(localStorage.getItem(CLAVE)).toBeNull();
+  });
+
+  it('H11: terminada y luego reabierta en la misma pantalla, vuelve a guardar', () => {
+    const { rerender, result } = monta({ terminada: true });
+    act(() => result.current.setHoyo(10));
+    expect(localStorage.getItem(CLAVE)).toBeNull();
+
+    rerender({ terminada: false });
+
+    expect(guardado()).toMatchObject({
+      cuenta: 'u-anota',
+      ruta: RUTA,
+      pestana: 'input',
+      hoyo: 10,
+    });
   });
 
   it('H7: al cargar repone pestaña, hoyo y, ya en ese hoyo, el mapa', () => {
