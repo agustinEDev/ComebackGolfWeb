@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.103.1] - 2026-12-09
+
+The new Google Play upload key in `assetlinks.json` and the December Dependabot updates. No API
+change: works with API 2.88.0.
+
 ### Changed
 
 - **Dependencies (December Dependabot updates, one grouped change)**: `@sentry/react` 11.16.0 → 11.22.0,
