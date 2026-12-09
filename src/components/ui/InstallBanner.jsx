@@ -46,13 +46,8 @@ const CloseButton = ({ onClick, label }) => (
  */
 const InstallBanner = ({ aboveBottomNav = false }) => {
   const { t } = useTranslation('common');
-  const {
-    canInstall,
-    isIOS,
-    isDesktopSafari,
-    install,
-    dismiss,
-  } = useInstallPrompt();
+  const { canInstall, isIOS, isDesktopSafari, install, dismiss } =
+    useInstallPrompt();
   const [showInstructions, setShowInstructions] = useState(false);
   const [guia, setGuia] = useState(nuevaGuia);
   const abrirLaGuia = () => {

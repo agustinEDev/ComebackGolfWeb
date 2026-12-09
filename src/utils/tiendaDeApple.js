@@ -17,9 +17,7 @@ export function seOfreceLaAppStore(
   agente = navigator.userAgent,
   plataforma = navigator.userAgentData?.platform,
 ) {
-  return (
-    !enLaApp && !/android/i.test(agente ?? '') && plataforma !== 'Android'
-  );
+  return !enLaApp && !/android/i.test(agente ?? '') && plataforma !== 'Android';
 }
 
 /**

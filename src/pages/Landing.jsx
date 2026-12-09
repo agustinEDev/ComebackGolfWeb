@@ -38,13 +38,8 @@ const Landing = () => {
   const { t, ready: textosListos } = useTranslation('landing');
   const { t: tCommon, ready: textosComunesListos } = useTranslation('common');
   const navigate = useNavigate();
-  const {
-    canInstall,
-    isIOS,
-    isDesktopSafari,
-    isInstalled,
-    install,
-  } = useInstallPrompt();
+  const { canInstall, isIOS, isDesktopSafari, isInstalled, install } =
+    useInstallPrompt();
   const esAplicacionInstalada = useStandalone();
   // La insignia de la App Store (Agustín, 9 dic 2026): en iPhone y iPad ocupa
   // el sitio de «Instalar», que allí solo explicaba cómo añadir la web a la
@@ -273,15 +268,13 @@ const Landing = () => {
                         <Download className="w-5 h-5" />
                         {tCommon('installBanner.install')}
                       </button>
-                      {showInstallHint &&
-                        !isDesktopSafari &&
-                        !canInstall && (
-                          <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-4 py-2 border border-gray-200">
-                            {isInstalled
-                              ? tCommon('installBanner.alreadyInstalled')
-                              : tCommon('installBanner.genericHint')}
-                          </p>
-                        )}
+                      {showInstallHint && !isDesktopSafari && !canInstall && (
+                        <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-4 py-2 border border-gray-200">
+                          {isInstalled
+                            ? tCommon('installBanner.alreadyInstalled')
+                            : tCommon('installBanner.genericHint')}
+                        </p>
+                      )}
                     </div>
                   )}
                 </motion.div>
