@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.104.0] - 2026-12-09
+
+The App Store on the landing («Llévala en el bolsillo», #162) and in the install notice on iPhone and
+iPad (#160), the new Google Play upload key in `assetlinks.json` (#157) and the December Dependabot
+updates (#158). No API change: works with API 2.88.0.
+
 ### Added
 
 - **«Llévala en el bolsillo» on the landing, right after the hero**: «App para iPhone», the title,
