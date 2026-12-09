@@ -15,12 +15,12 @@ import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
  *   A2  ordenador                          | 2         | sí
  *   A3  Android en el navegador            | 0         | sí
  *   A4  dentro de la app de la tienda      | 0         | no
+ *   A5  Safari en el Mac                   | 2         | sí, y abre su guía
  *   A6  la web instalada en el iPhone      | 2         | no
- *   A8  dónde: el bloque «Llévala en el bolsillo» justo tras la portada
- *       (que ya no la lleva) y el bloque final; nada en Android
  *   A7  la tinta: arriba la de la página; en el bloque final, que se
  *       invierte con el tema, al revés
- *   A5  Safari en el Mac                   | 2         | sí, y abre su guía
+ *   A8  dónde: el bloque «Llévala en el bolsillo» justo tras la portada
+ *       (que ya no la lleva) y el bloque final; nada en Android
  */
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1';
