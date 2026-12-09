@@ -14,11 +14,11 @@ import ActivityEventCard from './ActivityEventCard';
  *
  *   caso                                  | frase                                              | debajo
  *   --------------------------------------|----------------------------------------------------|----------------------------------------
- *   A1 con el campo                       | «Pedro ha reabierto la partida en El Saler»        | «Los resultados vuelven cuando se termine»
+ *   A1 con el campo                       | «Pedro ha reabierto la partida en El Saler»        | «Se reabrió para corregir la tarjeta»
  *   A2 sin course_name, con el campo id   | el nombre del campo que ya se conoce               |
  *   A3 sin campo                          | «Pedro ha reabierto vuestra partida rápida»        |
  *   A4 sin nombre del creador             | «Un jugador ha reabierto…»                         |
- *   A5 en inglés                          | «Pedro has reopened the match at El Saler» / «…your quick match» | «Results come back once it's finished»
+ *   A5 en inglés                          | «Pedro has reopened the match at El Saler» / «…your quick match» | «It was reopened to fix the card»
  *   A6 tocarla                            | /quick-matches/{id}/scoring                        |
  *   A7 sin el id de la partida            | no lleva a ningún sitio                            |
  */
@@ -119,13 +119,11 @@ const reabierta = (payload = {}, extra = {}) =>
 const debajo = () => screen.getByTestId('frase-tarjeta').nextElementSibling;
 
 describe('ActivityEventCard — partida rápida reabierta', () => {
-  it('A1: con el campo, quién y dónde, y que los resultados vuelven al terminarla', () => {
+  it('A1: con el campo, quién y dónde, y que se reabrió para corregir la tarjeta', () => {
     pinta(reabierta());
 
     expect(frase()).toBe('Pedro ha reabierto la partida en El Saler');
-    expect(debajo()).toHaveTextContent(
-      'Los resultados vuelven cuando se termine',
-    );
+    expect(debajo().textContent).toBe('Se reabrió para corregir la tarjeta');
   });
 
   it('A2: sin course_name, el nombre del campo que ya se conoce', () => {
@@ -149,7 +147,7 @@ describe('ActivityEventCard — partida rápida reabierta', () => {
   it('A5: en inglés', () => {
     pinta(reabierta(), { lng: 'en' });
     expect(frase()).toBe('Pedro has reopened the match at El Saler');
-    expect(debajo()).toHaveTextContent("Results come back once it's finished");
+    expect(debajo().textContent).toBe('It was reopened to fix the card');
   });
 
   it('A5b: en inglés, sin campo', () => {

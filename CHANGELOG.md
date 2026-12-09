@@ -23,9 +23,9 @@ Reopening a finished quick match (web #146). **Needs the API with ADR-065** (API
   through the same path as finishing (`useCierreDePartidaRapida`); the «back to scoring» mark of
   6 hours is set again. Errors as plain messages: not the creator, window closed, limit reached,
   no connection (not queued); an already reopened match (double tap) just reloads.
-- **Activity: «{creador} ha reabierto la partida en {campo}»** (`QUICK_MATCH_REOPENED`), with «Los
-  resultados vuelven cuando se termine»; without a course, «… ha reabierto vuestra partida rápida».
-  Tapping it opens the match. Spanish and English.
+- **Activity: «{creador} ha reabierto la partida en {campo}»** (`QUICK_MATCH_REOPENED`), with «Se
+  reabrió para corregir la tarjeta» (it stays true once the match is finished again); without a
+  course, «… ha reabierto vuestra partida rápida». Tapping it opens the match. Spanish and English.
 
 ### Changed
 
