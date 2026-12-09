@@ -29,7 +29,10 @@ import {
   SECUNDARIO,
 } from '../components/ui/clasesDeBoton';
 import CapturaDeLaApp from '../components/ui/CapturaDeLaApp';
-import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
+import {
+  DESDE_LA_PORTADA_DE_LAS_APPS,
+  esLaAppDeLasTiendas,
+} from '../utils/standalone';
 
 const Landing = () => {
   const { t, ready: textosListos } = useTranslation('landing');
@@ -46,7 +49,9 @@ const Landing = () => {
   // La insignia de la App Store (Agustín, 9 dic 2026): en iPhone y iPad ocupa
   // el sitio de «Instalar», que allí solo explicaba cómo añadir la web a la
   // pantalla de inicio; la app de la tienda trae avisos y número en el icono
-  const ofreceLaAppStore = seOfreceLaAppStore(esAplicacionInstalada);
+  // También en la web instalada en la pantalla de inicio, como el aviso: solo
+  // la app de la tienda la tiene ya
+  const ofreceLaAppStore = seOfreceLaAppStore(esLaAppDeLasTiendas());
   const ofreceInstalar = !esAplicacionInstalada && !isIOS;
   // Dentro de la app el inicio es siempre la portada de las apps, y a esta
   // pantalla solo se llega por su enlace «Qué es Comeback Golf» (Agustín, 1 dic
@@ -551,7 +556,7 @@ const Landing = () => {
               </div>
               {ofreceLaAppStore && (
                 <div className="mt-8 flex justify-center">
-                  <InsigniaDeLaAppStore />
+                  <InsigniaDeLaAppStore fondo="invertido" />
                 </div>
               )}
             </div>

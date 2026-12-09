@@ -8,11 +8,18 @@ export const ENLACE_DE_LA_APP_STORE =
 
 /**
  * Si se ofrece la App Store: en iPhone, iPad y el ordenador (quien tiene
- * iPhone la descubre ahí). En Android no, que no puede instalarla; dentro de la
- * app tampoco, que ya la tiene.
+ * iPhone la descubre ahí). En Android no, que no puede instalarla, tampoco con
+ * la «versión de escritorio», que quita «Android» del agente pero no de
+ * `userAgentData`; dentro de la app de la tienda tampoco, que ya la tiene.
  */
-export function seOfreceLaAppStore(enLaApp, agente = navigator.userAgent) {
-  return !enLaApp && !/android/i.test(agente ?? '');
+export function seOfreceLaAppStore(
+  enLaApp,
+  agente = navigator.userAgent,
+  plataforma = navigator.userAgentData?.platform,
+) {
+  return (
+    !enLaApp && !/android/i.test(agente ?? '') && plataforma !== 'Android'
+  );
 }
 
 /**

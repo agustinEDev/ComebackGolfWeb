@@ -4,21 +4,35 @@ import {
   insigniaDeLaAppStore,
 } from '../../utils/tiendaDeApple';
 
-// Las dos tintas a la vez, como el logo: `index.css` esconde la que no toca
-// (`solo-claro`, `solo-oscuro`). Las imágenes no se anuncian: lo dice el enlace
-const TINTAS = [
-  { tinta: 'negra', clase: 'solo-claro' },
-  { tinta: 'blanca', clase: 'solo-oscuro' },
-];
+// Qué tinta va sobre cada fondo. Con las dos, `index.css` esconde la que no
+// toca (`solo-claro`, `solo-oscuro`), como el logo
+const TINTAS_SEGUN_EL_FONDO = {
+  // El de la página: oscuro en el tema oscuro
+  pagina: [
+    { tinta: 'negra', clase: 'solo-claro' },
+    { tinta: 'blanca', clase: 'solo-oscuro' },
+  ],
+  // Uno que se invierte con el tema: el bloque final de la landing, verde
+  // oscuro en el tema claro y arena en el oscuro
+  invertido: [
+    { tinta: 'negra', clase: 'solo-oscuro' },
+    { tinta: 'blanca', clase: 'solo-claro' },
+  ],
+  // Uno oscuro en los dos temas: el aviso de abajo
+  oscuro: [{ tinta: 'blanca', clase: '' }],
+};
 
 /**
  * La insignia oficial «Consíguelo en el App Store», tal cual la da Apple: sus
- * normas no dejan cambiarla. Negra en el tema claro y blanca en el oscuro. 40 px
- * de alto, el mínimo que piden en pantalla, con el tamaño puesto para que la
- * página no salte al cargarla. Se sirve desde nuestro dominio: la CSP solo deja
- * cargar imágenes propias.
+ * normas no dejan cambiarla. Negra sobre fondo claro y blanca sobre oscuro.
+ * 40 px de alto, el mínimo que piden en pantalla, con el tamaño puesto para que
+ * la página no salte al cargarla. Se sirve desde nuestro dominio: la CSP solo
+ * deja cargar imágenes propias. En diferido, para que no se descargue la que
+ * está escondida. Las imágenes no se anuncian: lo dice el enlace, una vez.
+ *
+ * @param {'pagina'|'invertido'|'oscuro'} fondo - Sobre qué va
  */
-const InsigniaDeLaAppStore = () => {
+const InsigniaDeLaAppStore = ({ fondo = 'pagina' }) => {
   const { t, i18n } = useTranslation('common');
 
   return (
@@ -29,14 +43,15 @@ const InsigniaDeLaAppStore = () => {
       aria-label={t('appStore.badgeAlt')}
       className="inline-flex rounded-lg"
     >
-      {TINTAS.map(({ tinta, clase }) => (
+      {TINTAS_SEGUN_EL_FONDO[fondo].map(({ tinta, clase }) => (
         <img
           key={tinta}
           src={insigniaDeLaAppStore(i18n.language, tinta)}
           alt=""
           width="120"
           height="40"
-          className={`h-10 w-auto ${clase}`}
+          loading="lazy"
+          className={`h-10 w-auto ${clase}`.trim()}
         />
       ))}
     </a>

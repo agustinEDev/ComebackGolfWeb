@@ -48,6 +48,10 @@ describe('seOfreceLaAppStore', () => {
     expect(seOfreceLaAppStore(true, ORDENADOR)).toBe(false);
   });
 
+  it('C4: Android con «versión de escritorio» (sin «Android» en el agente), tampoco', () => {
+    expect(seOfreceLaAppStore(false, ORDENADOR, 'Android')).toBe(false);
+  });
+
   it('sin agente de usuario (un entorno raro), se ofrece', () => {
     expect(seOfreceLaAppStore(false, '')).toBe(true);
     expect(seOfreceLaAppStore(false, undefined)).toBe(true);

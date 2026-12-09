@@ -30,7 +30,9 @@ vi.mock('./InstallInstructionsModal', () => {
  *   #   dónde                              | qué dice el aviso
  *   ----|----------------------------------|-----------------------------------
  *   B1  iOS (Safari, iPad, otros)          | «descarga la app» y la insignia de
- *       |                                  | la App Store; sin «cómo instalar»
+ *       |                                  | la App Store, la blanca (el aviso
+ *       |                                  | es oscuro en los dos temas); sin
+ *       |                                  | «cómo instalar»
  *   B2  iOS                                | no descarga la guía: no le sirve
  *   B3  iOS: cerrarlo                      | se cierra, como siempre
  *   B4  Safari en el Mac                   | su guía de siempre
@@ -66,6 +68,15 @@ describe('InstallBanner · en iOS, la App Store', () => {
     expect(
       screen.queryByRole('button', { name: 'installModal.howTo' }),
     ).toBeNull();
+  });
+
+  it('B1: el aviso es verde oscuro en los dos temas: solo la insignia blanca', () => {
+    estado({ isIOS: true });
+    const { container } = render(<InstallBanner />);
+
+    const imagenes = [...container.querySelectorAll('a img')];
+    expect(imagenes).toHaveLength(1);
+    expect(imagenes[0].getAttribute('src')).toContain('blanca');
   });
 
   it('B2: en iOS no descarga la guía de instalar', async () => {

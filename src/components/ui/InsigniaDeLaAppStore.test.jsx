@@ -16,6 +16,13 @@ import InsigniaDeLaAppStore from './InsigniaDeLaAppStore';
  *   I4  el tema              | negra en claro y blanca en oscuro; el CSS
  *                            | esconde la que no toca (`solo-claro`,
  *                            | `solo-oscuro`), como el logo
+ *   I5  sobre un fondo que   | al revés: blanca en claro y negra en oscuro
+ *       se invierte con el   | (el bloque final de la landing)
+ *       tema                 |
+ *   I6  sobre un fondo       | solo la blanca (el aviso de abajo, verde
+ *       siempre oscuro       | oscuro en los dos temas)
+ *   I7  la escondida         | no se descarga: `loading="lazy"`, y el
+ *                            | navegador no pide una imagen que no se pinta
  */
 let idioma = 'es';
 vi.mock('react-i18next', () => ({
@@ -96,6 +103,39 @@ describe('InsigniaDeLaAppStore', () => {
     imagenes(container).forEach((img) => {
       expect(img).toHaveAttribute('height', '40');
       expect(img).toHaveAttribute('width', '120');
+    });
+  });
+
+  it('I5: sobre un fondo que se invierte con el tema, al revés', () => {
+    const { container } = render(<InsigniaDeLaAppStore fondo="invertido" />);
+
+    const [negra, blanca] = imagenes(container);
+    expect(negra).toHaveAttribute(
+      'src',
+      '/images/tiendas/app-store-negra-es.svg',
+    );
+    expect(negra).toHaveClass('solo-oscuro');
+    expect(blanca).toHaveClass('solo-claro');
+  });
+
+  it('I6: sobre un fondo siempre oscuro, solo la blanca', () => {
+    const { container } = render(<InsigniaDeLaAppStore fondo="oscuro" />);
+
+    const todas = imagenes(container);
+    expect(todas).toHaveLength(1);
+    expect(todas[0]).toHaveAttribute(
+      'src',
+      '/images/tiendas/app-store-blanca-es.svg',
+    );
+    expect(todas[0]).not.toHaveClass('solo-claro');
+    expect(todas[0]).not.toHaveClass('solo-oscuro');
+  });
+
+  it('I7: las imágenes se cargan en diferido: la escondida no se descarga', () => {
+    const { container } = render(<InsigniaDeLaAppStore />);
+
+    imagenes(container).forEach((img) => {
+      expect(img).toHaveAttribute('loading', 'lazy');
     });
   });
 });

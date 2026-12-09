@@ -116,7 +116,7 @@ const InstallBanner = ({ aboveBottomNav = false }) => {
                   <p className="text-sm leading-snug">
                     {t('installBanner.appStore')}
                   </p>
-                  <InsigniaDeLaAppStore />
+                  <InsigniaDeLaAppStore fondo="oscuro" />
                 </div>
               </div>
               <CloseButton
