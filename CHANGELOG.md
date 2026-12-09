@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `github/codeql-action/upload-sarif` 4.39.4 → 4.39.5 and `amannn/action-semantic-pull-request` 6.1.3 →
   6.1.4; the `nginx:alpine` image of the Dockerfile moves to its current digest. Startup JS grows
   990 bytes gzip (277.5 → 278.4 KB, 1.6 KB below the 280 KB budget), mostly Sentry.
+  Transitively, `maplibre-gl` 6.20 brings `@maplibre/geojson-vt` 7 (major; it processes the hole-map
+  GeoJSON layers — check the hole review map on a phone before the release) and `vite` 8.4 brings
+  `rolldown` 1.3. The `vitest` range moves to `^5.1.2` to match `@vitest/coverage-v8`.
 
 ### Fixed
 

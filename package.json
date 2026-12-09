@@ -70,7 +70,7 @@
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-sri3": "^2.0.0",
-    "vitest": "^5.0.2"
+    "vitest": "^5.1.2"
   },
   "keywords": [
     "react",
