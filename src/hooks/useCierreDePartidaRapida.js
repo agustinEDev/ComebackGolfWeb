@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useMemo } from 'react';
 import {
   cancelQuickMatchUseCase,
   completeQuickMatchUseCase,
@@ -8,7 +8,7 @@ import { conElEstadoDe } from '../utils/colaDePartidaRapida';
 
 // Terminar, cancelar y reabrir (web #146) hacen lo mismo con distinto caso de
 // uso: reabrir es el gemelo de terminar en sentido contrario, y por eso va por
-// aquí y no por un camino propio. Las tres piden creador, y el `useCallback`
+// aquí y no por un camino propio. Las tres piden creador, y cada acción
 // devuelve tal cual la promesa de aquí: ni una espera de más entre la acción y
 // quien la pidió.
 //
@@ -74,82 +74,35 @@ export const useCierreDePartidaRapida = ({
   setQuickMatch,
   setSaveError,
   setIsSubmitting,
-}) => {
-  // Espejo de `completeMatch`: el backend exige creador para las dos
-  // (`NotQuickMatchCreatorError`), asi que el boton vive donde el de terminar.
-  const cancelMatch = useCallback(
-    () =>
-      cierraCon(cancelQuickMatchUseCase, {
-        quickMatchId,
-        isCreator,
-        idVigenteRef,
-        marcaEscritura,
-        fetchQuickMatch,
-        setQuickMatch,
-        setSaveError,
-        setIsSubmitting,
-      }),
-    [
+}) =>
+  // Las tres, con los mismos datos y las mismas dependencias: el backend exige
+  // creador para todas (`NotQuickMatchCreatorError`), así que viven juntas.
+  // Una sola memoria en vez de tres `useCallback` copiados: cambian a la vez
+  useMemo(() => {
+    const datos = {
       quickMatchId,
       isCreator,
-      fetchQuickMatch,
-      marcaEscritura,
       idVigenteRef,
+      marcaEscritura,
+      fetchQuickMatch,
       setQuickMatch,
       setSaveError,
       setIsSubmitting,
-    ],
-  );
-
-  const completeMatch = useCallback(
-    () =>
-      cierraCon(completeQuickMatchUseCase, {
-        quickMatchId,
-        isCreator,
-        idVigenteRef,
-        marcaEscritura,
-        fetchQuickMatch,
-        setQuickMatch,
-        setSaveError,
-        setIsSubmitting,
-      }),
-    [
-      quickMatchId,
-      isCreator,
-      fetchQuickMatch,
-      marcaEscritura,
-      idVigenteRef,
-      setQuickMatch,
-      setSaveError,
-      setIsSubmitting,
-    ],
-  );
-
-  // Reabrir (web #146): también solo el creador. La respuesta trae el estado
-  // en juego y `canCancel` en falso, y la recarga trae la tarjeta entera
-  const reopenMatch = useCallback(
-    () =>
-      cierraCon(reopenQuickMatchUseCase, {
-        quickMatchId,
-        isCreator,
-        idVigenteRef,
-        marcaEscritura,
-        fetchQuickMatch,
-        setQuickMatch,
-        setSaveError,
-        setIsSubmitting,
-      }),
-    [
-      quickMatchId,
-      isCreator,
-      fetchQuickMatch,
-      marcaEscritura,
-      idVigenteRef,
-      setQuickMatch,
-      setSaveError,
-      setIsSubmitting,
-    ],
-  );
-
-  return { cancelMatch, completeMatch, reopenMatch };
-};
+    };
+    return {
+      completeMatch: () => cierraCon(completeQuickMatchUseCase, datos),
+      cancelMatch: () => cierraCon(cancelQuickMatchUseCase, datos),
+      // Reabrir (web #146): la respuesta trae el estado en juego y
+      // `canCancel` en falso, y la recarga trae la tarjeta entera
+      reopenMatch: () => cierraCon(reopenQuickMatchUseCase, datos),
+    };
+  }, [
+    quickMatchId,
+    isCreator,
+    idVigenteRef,
+    marcaEscritura,
+    fetchQuickMatch,
+    setQuickMatch,
+    setSaveError,
+    setIsSubmitting,
+  ]);

@@ -35,6 +35,8 @@ const FORMATO_DE_LA_FECHA = {
  * @param {Object} props.quickMatch El DTO de la pantalla
  * @param {() => Promise<{ok: boolean, error?: any}>} props.onReabrir
  * @param {() => void} props.onRecargar
+ * @param {() => void} [props.onFocoSinBoton] Al cerrarse el aviso con el botón
+ *   ya fuera (se reabrió): adónde va el foco, que si no cae al cuerpo
  * @param {Date} [props.ahora] Para los tests
  */
 const ReabrirPartidaRapida = ({
@@ -43,6 +45,7 @@ const ReabrirPartidaRapida = ({
   quickMatch,
   onReabrir,
   onRecargar,
+  onFocoSinBoton,
   ahora,
 }) => {
   const [abierto, setAbierto] = useState(false);
@@ -53,6 +56,8 @@ const ReabrirPartidaRapida = ({
   // ya fuera, en ningún sitio
   const abiertoRef = useRef(false);
   const montadoRef = useRef(true);
+  const botonRef = useRef(null);
+  const estabaAbiertoRef = useRef(false);
   const titulo = useId();
   const explicacion = useId();
 
@@ -62,6 +67,15 @@ const ReabrirPartidaRapida = ({
       montadoRef.current = false;
     };
   }, []);
+
+  // Al cerrarse el aviso, `ModalShell` devuelve el foco al botón que lo abrió;
+  // si se reabrió, el botón ya no está y el foco caería al cuerpo. Corre
+  // después de la limpieza del armazón (es su padre)
+  useEffect(() => {
+    const seCerro = estabaAbiertoRef.current && !abierto;
+    estabaAbiertoRef.current = abierto;
+    if (seCerro && !botonRef.current?.isConnected) onFocoSinBoton?.();
+  }, [abierto, onFocoSinBoton]);
 
   const { visible, hasta, quedan } = reaperturaDeLaRapida(
     quickMatch,
@@ -111,6 +125,7 @@ const ReabrirPartidaRapida = ({
       {visible && (
         <div className="flex flex-col gap-2">
           <button
+            ref={botonRef}
             type="button"
             onClick={abre}
             data-testid="quick-match-reopen-button"

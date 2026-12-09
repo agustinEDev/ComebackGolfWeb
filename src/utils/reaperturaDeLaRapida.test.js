@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   cierreDeLaRapida,
   reaperturaDeLaRapida,
@@ -161,15 +161,35 @@ describe('claveDeFalloAlReabrir', () => {
     ).toBeNull();
   });
 
-  it('E5: sin respuesta, sin cobertura', () => {
-    expect(claveDeFalloAlReabrir(new TypeError('Failed to fetch'))).toBe(
-      'scoring.reopen.errors.offline',
-    );
+  it('E5: sin respuesta (lo que marca api.js), sin cobertura', () => {
     expect(
       claveDeFalloAlReabrir(
         Object.assign(new Error('x'), { sinConexion: true }),
       ),
     ).toBe('scoring.reopen.errors.offline');
+  });
+
+  it('E5b: un TypeError del código (p. ej. el mapper tras un POST bueno) no es falta de cobertura', () => {
+    expect(claveDeFalloAlReabrir(new TypeError('x is undefined'))).toBe(
+      'scoring.reopen.errors.failed',
+    );
+  });
+
+  it('E5c: el navegador sin red, sin cobertura', () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    try {
+      expect(claveDeFalloAlReabrir(new Error('x'))).toBe(
+        'scoring.reopen.errors.offline',
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('E6b: 429 (más de 20 por hora), el genérico', () => {
+    expect(claveDeFalloAlReabrir(fallo(429))).toBe(
+      'scoring.reopen.errors.failed',
+    );
   });
 
   it('E6: lo demás, el genérico', () => {

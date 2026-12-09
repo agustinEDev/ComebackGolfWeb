@@ -3093,8 +3093,8 @@ describe('QuickMatchScoringPage · reabrir (web #146)', () => {
       ...extra,
     };
     mockUseQuickMatchScoring.mockReturnValue(estado);
-    renderPage();
-    return estado;
+    const vista = renderPage();
+    return { ...estado, vista };
   };
 
   beforeEach(() => {
@@ -3116,6 +3116,39 @@ describe('QuickMatchScoringPage · reabrir (web #146)', () => {
 
     expect(reopenMatch).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('P1b: tras reabrir, el foco va a la pestaña abierta, no al cuerpo', async () => {
+    let reabre;
+    const estado = monta({
+      reopenMatch: vi.fn(
+        () =>
+          new Promise((res) => {
+            reabre = res;
+          }),
+      ),
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'scoring.reopen.button' }),
+    );
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
+      );
+    });
+    // Como el hook: la partida ya está en juego cuando la promesa acaba
+    const { vista, ...hook } = estado;
+    mockUseQuickMatchScoring.mockReturnValue({
+      ...hook,
+      quickMatch: reabierta,
+    });
+    vista.rerender(renderTree());
+    await act(async () => reabre({ ok: true }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByTestId('quick-match-tab-input'),
+    );
   });
 
   it('P2: otro jugador no la ve, diga lo que diga la copia', () => {

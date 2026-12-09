@@ -332,6 +332,12 @@ const QuickMatchScoringPage = () => {
               idioma={i18n?.language}
               onReabrir={reopenMatch}
               onRecargar={refetch}
+              // Como al cerrar terminar o cancelar sin su botón: a la pestaña abierta
+              onFocoSinBoton={() =>
+                tabsRef.current
+                  ?.querySelector('[role="tab"][aria-selected="true"]')
+                  ?.focus()
+              }
             />
           </PanelDePestana>
 

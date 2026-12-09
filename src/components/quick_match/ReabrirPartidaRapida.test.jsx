@@ -22,6 +22,8 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *   M8 se cierra en vuelo y luego falla                    | el fallo sale en un aviso flotante
  *   M9 se cierra en vuelo y sale bien                      | ningún aviso flotante
  *   M10 se vuelve a abrir                                  | sin el fallo de la vez anterior
+ *   M11 se sale de la pantalla en vuelo y luego falla      | ni aviso flotante ni recarga
+ *   M12 sale bien y el botón desaparece                    | el foco no cae al cuerpo: se pide `onFocoSinBoton`
  */
 const toast = vi.hoisted(() => ({ error: vi.fn() }));
 vi.mock('../../utils/toast', () => ({ customToast: toast }));
@@ -245,7 +247,10 @@ describe('ReabrirPartidaRapida', () => {
     const { onRecargar } = pinta({
       onReabrir: vi.fn().mockResolvedValue({
         ok: false,
-        error: new TypeError('Failed to fetch'),
+        // Lo que marca api.js cuando no hay respuesta
+        error: Object.assign(new TypeError('Failed to fetch'), {
+          sinConexion: true,
+        }),
       }),
     });
     abre();
@@ -328,6 +333,90 @@ describe('ReabrirPartidaRapida', () => {
     await act(async () => contesta({ ok: true }));
 
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('M11: se sale de la pantalla en vuelo: ni aviso flotante ni recarga', async () => {
+    const { onReabrir, contesta } = enVuelo();
+    const { unmount, onRecargar } = pinta({ onReabrir });
+    abre();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
+      );
+    });
+
+    unmount();
+    await act(async () => contesta({ ok: false, error: fallo(500) }));
+
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(onRecargar).not.toHaveBeenCalled();
+  });
+
+  it('M12: sale bien y el botón ya no está: se pide dónde dejar el foco', async () => {
+    const onFocoSinBoton = vi.fn();
+    const props = {
+      t,
+      idioma: 'es',
+      onRecargar: vi.fn(),
+      ahora: AHORA,
+      onFocoSinBoton,
+    };
+    let reabre;
+    const onReabrir = vi.fn(
+      () =>
+        new Promise((res) => {
+          reabre = res;
+        }),
+    );
+    const { rerender } = render(
+      <ReabrirPartidaRapida
+        {...props}
+        quickMatch={terminada()}
+        onReabrir={onReabrir}
+      />,
+    );
+    abre();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
+      );
+    });
+    // Como el hook: la partida pasa a en juego antes de que la promesa acabe
+    rerender(
+      <ReabrirPartidaRapida
+        {...props}
+        quickMatch={terminada({
+          status: 'IN_PROGRESS',
+          isCompleted: false,
+          canReopen: false,
+        })}
+        onReabrir={onReabrir}
+      />,
+    );
+    await act(async () => reabre({ ok: true }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onFocoSinBoton).toHaveBeenCalledTimes(1);
+  });
+
+  it('M12b: cerrar sin reabrir, con el botón a la vista: no se pide nada', () => {
+    const onFocoSinBoton = vi.fn();
+    render(
+      <ReabrirPartidaRapida
+        t={t}
+        quickMatch={terminada()}
+        onReabrir={vi.fn()}
+        onRecargar={vi.fn()}
+        ahora={AHORA}
+        onFocoSinBoton={onFocoSinBoton}
+      />,
+    );
+    abre();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'scoring.reopen.cancel' }),
+    );
+
+    expect(onFocoSinBoton).not.toHaveBeenCalled();
   });
 
   it('M10: al volver a abrirlo, sin el fallo de la vez anterior', async () => {

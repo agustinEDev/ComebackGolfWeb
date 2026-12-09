@@ -49,9 +49,11 @@ class IQuickMatchRepository {
   /**
    * Reopen a finished quick match (web #146; API ADR-065): it goes back in
    * play. Creator only, up to 7 days after it was finished and 3 times in
-   * total; the server answers 403 for another player and 409 with
+   * total; the server answers 403 for another player, 404 if it does not
+   * exist, the caller does not play it or has it in their bin, 409 with
    * `errorCode` QUICK_MATCH_NOT_COMPLETED, REOPEN_WINDOW_CLOSED or
-   * REOPEN_LIMIT_REACHED.
+   * REOPEN_LIMIT_REACHED, and 429 past 20 reopenings an hour. The web shows
+   * 404, 429 and 5xx with the generic text.
    *
    * @param {string} quickMatchId
    * @returns {Promise<QuickMatch>} Updated quick match

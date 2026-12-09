@@ -42,6 +42,7 @@ const PestanaDeAnotarRapida = ({
   idioma,
   onReabrir,
   onRecargar,
+  onFocoSinBoton,
 }) => (
   <>
     {!isScorer && (
@@ -125,13 +126,12 @@ const PestanaDeAnotarRapida = ({
         >
           {t('scoring.finish.button')}
         </button>
-        {/* Una reabierta no se cancela (409, ADR-065): se devuelve
-            terminándola. Sin el dato (backend viejo, copia guardada), como
-            hasta ahora */}
         {/* Cancelar es la salida de una vuelta que se abandona: hasta
             ahora no habia ninguna, y quien la habia creado —el unico
             que puede cerrarla— acababa dandola por TERMINADA, metiendo
-            una vuelta a medias en las estadisticas de todo el grupo. */}
+            una vuelta a medias en las estadisticas de todo el grupo. Una
+            reabierta no se cancela (409, ADR-065): se devuelve terminándola;
+            sin el dato (backend viejo, copia guardada), como hasta ahora. */}
         {quickMatch?.canCancel !== false && (
           <button
             onClick={onPedirCancelar}
@@ -152,6 +152,7 @@ const PestanaDeAnotarRapida = ({
         quickMatch={quickMatch}
         onReabrir={onReabrir}
         onRecargar={onRecargar}
+        onFocoSinBoton={onFocoSinBoton}
       />
     )}
   </>

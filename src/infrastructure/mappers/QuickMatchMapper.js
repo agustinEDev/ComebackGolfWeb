@@ -122,17 +122,14 @@ class QuickMatchMapper {
       createdAt: apiData.created_at && instanteDeLaApi(apiData.created_at),
       updatedAt: apiData.updated_at && instanteDeLaApi(apiData.updated_at),
       playedAt: instanteSiEsValido(apiData.played_at),
-      // Reabrir (web #146; API ADR-065): lo que no llega, o no es lo que
-      // debe, no abre ninguna puerta
+      // Reabrir (web #146; API ADR-065). Las fechas se leen aquí, como
+      // `playedAt`; qué vale como «puede» lo decide la entidad
       finishedAt: instanteSiEsValido(apiData.finished_at),
       reopenedAt: instanteSiEsValido(apiData.reopened_at),
       reopenUntil: instanteSiEsValido(apiData.reopen_until),
-      canReopen: apiData.can_reopen === true,
-      reopensLeft: Number.isInteger(apiData.reopens_left)
-        ? apiData.reopens_left
-        : null,
-      canCancel:
-        typeof apiData.can_cancel === 'boolean' ? apiData.can_cancel : null,
+      canReopen: apiData.can_reopen,
+      reopensLeft: apiData.reopens_left,
+      canCancel: apiData.can_cancel,
     });
   }
 

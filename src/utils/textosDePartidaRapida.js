@@ -1,6 +1,6 @@
 // Las claves de texto de los fallos de la anotación de partida rápida
 // (`QuickMatchScoringPage`), en el espacio `quickMatch`.
-import { esFalloDeRed } from './sinCobertura';
+import { esFalloDeRedDeLaApi } from './sinCobertura';
 
 /**
  * El `message` de un error de la API es el `detail` que escribe el backend, y
@@ -90,7 +90,10 @@ const FALLOS_AL_REABRIR = {
  *
  * REOPEN_WINDOW_CLOSED se dice neutro («ya no se puede reabrir») porque el
  * servidor lo usa también para una partida sin fecha de fin. Sin respuesta es
- * la cobertura: no se guarda para después.
+ * la cobertura: no se guarda para después. Solo lo que `api.js` marca como sin
+ * respuesta (o el navegador sin red): un `TypeError` del código —el mapper
+ * tras un POST que sí llegó— no es cobertura, y sí pide recargar.
+ * Lo demás (404, 429 por el tope de 20 por hora, 5xx…), el genérico.
  *
  * @param {any} error
  * @returns {string|null}
@@ -101,7 +104,7 @@ export const claveDeFalloAlReabrir = (error) => {
     if (error.errorCode === 'QUICK_MATCH_NOT_COMPLETED') return null;
     return FALLOS_AL_REABRIR[error.errorCode] ?? 'scoring.reopen.errors.failed';
   }
-  if (error && !error.status && esFalloDeRed(error))
+  if (error && !error.status && esFalloDeRedDeLaApi(error))
     return 'scoring.reopen.errors.offline';
   return 'scoring.reopen.errors.failed';
 };

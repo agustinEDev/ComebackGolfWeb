@@ -130,6 +130,7 @@ class QuickMatch {
     this.#finishedAt = finishedAt ? new Date(finishedAt) : null;
     this.#reopenedAt = reopenedAt ? new Date(reopenedAt) : null;
     this.#reopenUntil = reopenUntil ? new Date(reopenUntil) : null;
+    // Lo que no llega, o no es lo que debe, no abre ninguna puerta
     this.#canReopen = canReopen === true;
     this.#reopensLeft = Number.isInteger(reopensLeft) ? reopensLeft : null;
     this.#canCancel = typeof canCancel === 'boolean' ? canCancel : null;
