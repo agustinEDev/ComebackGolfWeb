@@ -4,14 +4,7 @@
     "subtitle": "Quick access from your home screen",
     "install": "Install",
     "dismiss": "Close install banner",
-    "iosHint": {
-      "iphone": "Add the app to your Home Screen",
-      "prefix": "Install the app: tap ",
-      "inBottomBar": " in the bottom bar",
-      "inTopBar": " in the top bar",
-      "suffix": " then \"Add to Home Screen\"",
-      "otherBrowser": "Install the app: open your browser menu and choose \"Add to Home Screen\""
-    },
+    "appStore": "Get the Comeback Golf app on the App Store.",
     "safariHint": "Install the app: File → Add to Dock…",
     "alreadyInstalled": "You already have the app installed.",
     "genericHint": "Your browser doesn't support installing it directly from here."
@@ -22,13 +15,6 @@
     "gotIt": "Got it",
     "howTo": "How to install",
     "steps": {
-      "moreButton": "Tap the ··· button at the right of the bottom bar",
-      "shareInMenu": "Tap \"Share\" at the top of the menu",
-      "shareTop": "Tap the Share button in the top bar",
-      "findAddToHome": "Scroll down to \"Add to Home Screen\" — tap \"Show More\" if you cannot see it",
-      "confirmAdd": "Tap \"Add\", at the top right",
-      "openMenu": "Open your browser menu",
-      "chooseAdd": "Choose \"Add to Home Screen\"",
       "openFileMenu": "Open Safari's File menu",
       "chooseDock": "Choose \"Add to Dock…\""
     }
@@ -231,5 +217,8 @@
   "tuVuelta": {
     "titulo": "Your round:",
     "conHandicapEntero": "With your full handicap: {{value}}"
+  },
+  "appStore": {
+    "badgeAlt": "Download on the App Store"
   }
 }

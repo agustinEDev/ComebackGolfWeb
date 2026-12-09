@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { detectStandalone } from './useStandalone';
+import { esLaAppDeLasTiendas } from '../utils/standalone';
 import {
   getCapturedInstallPrompt,
   onInstallPromptCaptured,
@@ -7,10 +8,13 @@ import {
 } from '../utils/installPromptCapture';
 
 const DISMISSED_KEY = 'pwa_install_dismissed';
+// El de la App Store guarda su propio cierre: quien cerró el viejo («Añadir a
+// pantalla de inicio») ve el nuevo una vez (Agustín, 9 dic 2026)
+const APP_STORE_DISMISSED_KEY = 'app_store_notice_dismissed';
 const DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-function isDismissed() {
-  const raw = localStorage.getItem(DISMISSED_KEY);
+function isDismissed(key = DISMISSED_KEY) {
+  const raw = localStorage.getItem(key);
   if (!raw) return false;
   try {
     const ts = parseInt(raw, 10);
@@ -21,6 +25,12 @@ function isDismissed() {
   }
 }
 
+/**
+ * iPhone o iPad fuera de la app de las tiendas: en una pestaña o con la web
+ * instalada en la pantalla de inicio. A los dos se les ofrece la App Store,
+ * que trae avisos y número en el icono (Agustín, 9 dic 2026); dentro de la app
+ * de la tienda, nada.
+ */
 function detectIOS() {
   const ua = navigator.userAgent;
   const isIOS = /iphone|ipad|ipod/i.test(ua);
@@ -28,51 +38,7 @@ function detectIOS() {
   const isIPadOS =
     (/macintosh/i.test(ua) || navigator.platform === 'MacIntel') &&
     navigator.maxTouchPoints > 1;
-  // On iOS, detectStandalone only trusts navigator.standalone: matchMedia('display-mode:
-  // standalone') is unreliable in WebView-based browsers (e.g. Chrome iOS) and falsely
-  // reports true in regular tabs, which would wrongly hide the "Add to Home Screen"
-  // instructions. It also recognises the store app, where navigator.standalone is false.
-  const isStandalone = detectStandalone();
-  return (isIOS || isIPadOS) && !isStandalone;
-}
-
-/**
- * Donde vive el boton de compartir y como se llega a "Anadir a pantalla de
- * inicio" cambia segun el navegador y el aparato (FE #332).
- *
- * Solo se afirma una posicion concreta en Safari, que es la unica que se puede
- * dar por cierta: barra inferior en iPhone, barra superior en iPad. El resto de
- * navegadores de iOS llegan por su propio menu, y prometerles un sitio exacto
- * seria peor que no decir nada.
- *
- * @returns {'safari-iphone'|'safari-ipad'|'other-browser'}
- */
-function detectIOSInstallRoute() {
-  const ua = navigator.userAgent;
-
-  // Safari se reconoce por lo que tiene, no por lo que le falta: solo el
-  // navegador de Apple emite el par `Version/<n>` + `Safari/<n>`. Descartar una
-  // lista de tokens ajenos (CriOS, FxiOS...) dejaria a cualquier navegador que
-  // no este en la lista —Brave, DuckDuckGo, Opera, el que salga manana— con las
-  // instrucciones de Safari, que no le sirven. Ante la duda, el menu propio.
-  const isSafari =
-    /version\/[\d.]+/i.test(ua) &&
-    /safari\//i.test(ua) &&
-    !/crios|fxios|edgios|opt\/|duckduckgo/i.test(ua);
-  if (!isSafari) return 'other-browser';
-
-  // Un UA que se identifica como iPhone o iPod manda, y corta aqui: la regla de
-  // abajo mira `navigator.platform`, que en algunos entornos vale 'MacIntel'
-  // junto a un UA de iPhone y lo mandaria a las instrucciones de iPad
-  if (/iphone|ipod/i.test(ua)) return 'safari-iphone';
-
-  // iPadOS 13+ se presenta como MacIntel, de ahi el maxTouchPoints
-  const isIPad =
-    /ipad/i.test(ua) ||
-    ((/macintosh/i.test(ua) || navigator.platform === 'MacIntel') &&
-      navigator.maxTouchPoints > 1);
-
-  return isIPad ? 'safari-ipad' : 'safari-iphone';
+  return (isIOS || isIPadOS) && !esLaAppDeLasTiendas();
 }
 
 function detectDesktopSafari() {
@@ -88,17 +54,15 @@ export function useInstallPrompt() {
     getCapturedInstallPrompt(),
   );
   const [isIOS] = useState(() => detectIOS());
-  const [iosInstallRoute] = useState(() => detectIOSInstallRoute());
   const [isDesktopSafari] = useState(
     () => !detectIOS() && detectDesktopSafari(),
   );
   const [isInstalled, setIsInstalled] = useState(() => detectStandalone());
-  const [canInstall, setCanInstall] = useState(
-    () =>
-      !isDismissed() &&
-      (detectIOS() ||
-        detectDesktopSafari() ||
-        getCapturedInstallPrompt() !== null),
+  const [canInstall, setCanInstall] = useState(() =>
+    detectIOS()
+      ? !isDismissed(APP_STORE_DISMISSED_KEY)
+      : !isDismissed() &&
+        (detectDesktopSafari() || getCapturedInstallPrompt() !== null),
   );
 
   useEffect(() => {
@@ -130,14 +94,22 @@ export function useInstallPrompt() {
   };
 
   const dismiss = () => {
-    localStorage.setItem(DISMISSED_KEY, String(Date.now()));
+    // Primero se cierra: si guardarlo falla (Safari privado, sin espacio), el
+    // aviso se va igual en esta visita y solo se pierde que no vuelva
     setCanInstall(false);
+    try {
+      localStorage.setItem(
+        isIOS ? APP_STORE_DISMISSED_KEY : DISMISSED_KEY,
+        String(Date.now()),
+      );
+    } catch {
+      // Sin almacenamiento: volverá a salir en la próxima visita
+    }
   };
 
   return {
     canInstall,
     isIOS,
-    iosInstallRoute,
     isDesktopSafari,
     isInstalled,
     install,

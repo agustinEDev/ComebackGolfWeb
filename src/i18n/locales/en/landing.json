@@ -15,6 +15,12 @@
     },
     "imageAlt": "The Comeback Golf home screen on a phone"
   },
+  "appSection": {
+    "eyebrow": "iPhone app",
+    "title": "Keep it in your pocket",
+    "description": "Alerts when it is your turn, the count on the icon and your scorecard at hand even without signal.",
+    "imageAlt": "The Comeback Golf Activity screen on an iPhone"
+  },
   "features": {
     "title": "Everything You Need to Run Your Tournament",
     "subtitle": "Professional-grade tools designed for amateur golfers. Simple, powerful, and fun to use.",

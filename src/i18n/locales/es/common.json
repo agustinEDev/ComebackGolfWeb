@@ -4,14 +4,7 @@
     "subtitle": "Accede más rápido desde tu pantalla de inicio",
     "install": "Instalar",
     "dismiss": "Cerrar banner de instalación",
-    "iosHint": {
-      "iphone": "Añade la app a tu pantalla de inicio",
-      "prefix": "Instala la app: pulsa ",
-      "inBottomBar": " en la barra de abajo",
-      "inTopBar": " en la barra de arriba",
-      "suffix": " y luego \"Añadir a pantalla de inicio\"",
-      "otherBrowser": "Instala la app: abre el menú de tu navegador y elige «Añadir a pantalla de inicio»"
-    },
+    "appStore": "Descarga la app de Comeback Golf en el App Store.",
     "safariHint": "Instala la app: Archivo → Añadir al Dock…",
     "alreadyInstalled": "Ya tienes la app instalada.",
     "genericHint": "Tu navegador no permite instalarla directamente desde aquí."
@@ -22,13 +15,6 @@
     "gotIt": "Entendido",
     "howTo": "Cómo se instala",
     "steps": {
-      "moreButton": "Pulsa el botón ··· en la barra de abajo, a la derecha",
-      "shareInMenu": "Pulsa «Compartir», en la parte de arriba del menú",
-      "shareTop": "Pulsa el botón Compartir en la barra de arriba",
-      "findAddToHome": "Baja hasta «Añadir a pantalla de inicio»; si no aparece, pulsa «Ver más»",
-      "confirmAdd": "Pulsa «Añadir», arriba a la derecha",
-      "openMenu": "Abre el menú de tu navegador",
-      "chooseAdd": "Elige «Añadir a pantalla de inicio»",
       "openFileMenu": "Abre el menú Archivo de Safari",
       "chooseDock": "Elige «Añadir al Dock…»"
     }
@@ -231,5 +217,8 @@
   "tuVuelta": {
     "titulo": "Tu vuelta:",
     "conHandicapEntero": "Con tu hándicap entero: {{value}}"
+  },
+  "appStore": {
+    "badgeAlt": "Consíguelo en el App Store"
   }
 }

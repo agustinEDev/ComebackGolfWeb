@@ -22,9 +22,10 @@ vi.mock('react-i18next', () => ({
 vi.mock('../../hooks/useInstallPrompt', () => ({
   useInstallPrompt: () => ({
     canInstall: true,
-    isIOS: true,
-    iosInstallRoute: 'safari-iphone',
-    isDesktopSafari: false,
+    // La guía solo queda para Safari en el Mac: en iOS el aviso lleva a la
+    // App Store
+    isIOS: false,
+    isDesktopSafari: true,
     install: vi.fn(),
     dismiss: vi.fn(),
   }),

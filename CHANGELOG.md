@@ -7,6 +7,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.104.0] - 2026-12-09
+
+The App Store on the landing («Llévala en el bolsillo», #162) and in the install notice on iPhone and
+iPad (#160), the new Google Play upload key in `assetlinks.json` (#157) and the December Dependabot
+updates (#158). No API change: works with API 2.88.0.
+
+### Added
+
+- **«Llévala en el bolsillo» on the landing, right after the hero**: «App para iPhone», the title,
+  one line on what the store app adds (notifications, the icon badge, the scorecard without signal),
+  the App Store badge at 52 px and a picture of the Activity screen (the hero already shows the home
+  screen on desktop); the text comes first, also for screen readers, and on desktop the phone moves
+  to the left with CSS only. Without fade, as it is almost in view on entry. The hero keeps only
+  «Empezar».
+- **The official «Download on the App Store» badge on the landing**, in that block and again in the
+  closing block, linking to the app's App Store page in a new tab
+  (`noopener noreferrer`). Spanish or English badge by language; black on a light background and
+  white on a dark one, by theme and by surface (the closing block inverts with the theme; like the
+  logo, the CSS hides the other ink, and both load lazily so the hidden one is not downloaded).
+  Served from our own domain (the CSP only allows our images), 40 px tall with its size set so the
+  page does not jump. Shown on iPhone, iPad, desktop and the web added to the home screen; not on
+  Android, also with «desktop site» (it cannot install it and Google Play is not public yet), nor in
+  the store app.
+
+### Changed
+
+- **On iPhone and iPad the web points to the App Store instead of adding the web to the home
+  screen**, since the store app has notifications and the icon badge: the landing no longer offers
+  «Instalar» there, and the install notice at the bottom of every page now says «Descarga la app de
+  Comeback Golf en el App Store» with the white badge (the notice is dark in both themes). It also
+  shows in the web already added to the home screen (not in the store app), and it has its own
+  dismissal: whoever dismissed the old notice sees this one once, and dismissing it hides it for
+  30 days. Desktop Safari keeps its «Archivo → Añadir al Dock» guide, and Android and desktop Chrome
+  their «Instalar» button.
+- **Dependencies (December Dependabot updates, one grouped change)**: `@sentry/react` 11.16.0 → 11.22.0,
+  `i18next` 27.2.5 → 27.2.10, `lucide-react` 1.78.0 → 1.86.0, `maplibre-gl` 6.19.0 → 6.20.0,
+  `react-router` 8.5.2 → 8.5.3; for development `vite` 8.3.8 → 8.4.1, `@vitejs/plugin-react` 6.3.0 →
+  6.3.1, `vitest` and `@vitest/coverage-v8` 5.1.1 → 5.1.2, `@playwright/test` 1.65.1 → 1.65.2,
+  `@types/react` 19.3.0 → 19.3.3, `axe-core` 4.14.0 → 4.14.1, `eslint-config-prettier` 10.1.8 → 10.1.9
+  and `postcss` 8.5.33 → 8.5.34. CI actions, pinned by SHA: `actions/setup-node` 7.1.0 → 7.2.0,
+  `github/codeql-action/upload-sarif` 4.39.4 → 4.39.5 and `amannn/action-semantic-pull-request` 6.1.3 →
+  6.1.4; the `nginx:alpine` image of the Dockerfile moves to its current digest. Startup JS grows
+  990 bytes gzip (277.5 → 278.4 KB, 1.6 KB below the 280 KB budget), mostly Sentry.
+  Transitively, `maplibre-gl` 6.20 brings `@maplibre/geojson-vt` 7 (major; it processes the hole-map
+  GeoJSON layers — check the hole review map on a phone before the release) and `vite` 8.4 brings
+  `rolldown` 1.3. The `vitest` range moves to `^5.1.2` to match `@vitest/coverage-v8`.
+
+### Removed
+
+- **The step-by-step guide to add the web to the home screen on iPhone and iPad** (FE #332, #335):
+  the phone diagram, the Safari, iPad and other-browser routes (`iosInstallRoute`) and their texts.
+  The guide stays only for desktop Safari; the install notice no longer downloads it on iOS.
+
+### Fixed
+
+- **`/.well-known/assetlinks.json` lists the new Google Play upload key** (`97:13:…:EA:3D`, accepted by
+  Play since 5 Dec 2026) instead of the lost one, so app links (the Google and Apple sign-in returns)
+  verify on builds signed with it and installed outside Play; Play-installed builds use Play's app
+  signing key and were unaffected.
+
 ## [2.103.0] - 2026-12-09
 
 Reopening a finished quick match (web #146). **Needs API 2.88.0** (ADR-065, API #147 and #150):

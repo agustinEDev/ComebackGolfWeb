@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 import { cargarConReintento } from '../../utils/lazyWithRetry';
 import { AL_PULSAR_BOTON, PRINCIPAL } from './clasesDeBoton';
+import InsigniaDeLaAppStore from './InsigniaDeLaAppStore';
 
-// Fuera del arranque (presupuesto, 23 nov 2026): se pide en cuanto sale el
-// aviso, no al pulsar, así que al tocar «cómo instalar» ya está. Con su
-// reintento; y si aun así no llega, no se pinta nada (el aviso no puede tirar
-// la aplicación entera) y queda marcada para pedirla otra vez al pulsar: `lazy`
-// guarda lo que resolvió, y sin una nueva el botón no haría nada en toda la
-// visita (CodeRabbit, FE #1229)
+// Fuera del arranque (presupuesto, 23 nov 2026): solo hace falta en Safari del
+// Mac, y allí se pide en cuanto sale el aviso, no al pulsar, así que al tocar
+// «cómo instalar» ya está. Con su reintento; y si aun así no llega, no se pinta
+// nada (el aviso no puede tirar la aplicación entera) y queda marcada para
+// pedirla otra vez al pulsar: `lazy` guarda lo que resolvió, y sin una nueva el
+// botón no haría nada en toda la visita (CodeRabbit, FE #1229)
 const nuevaGuia = () => {
   const guia = { fallo: false };
   guia.Guia = lazy(() =>
@@ -21,22 +22,6 @@ const nuevaGuia = () => {
   );
   return guia;
 };
-
-const ShareIcon = () => (
-  <svg
-    className="inline h-4 w-4 mx-0.5 align-text-bottom"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-    <polyline points="16 6 12 2 8 6" />
-    <line x1="12" y1="2" x2="12" y2="15" />
-  </svg>
-);
 
 const CloseButton = ({ onClick, label }) => (
   <button
@@ -61,14 +46,8 @@ const CloseButton = ({ onClick, label }) => (
  */
 const InstallBanner = ({ aboveBottomNav = false }) => {
   const { t } = useTranslation('common');
-  const {
-    canInstall,
-    isIOS,
-    iosInstallRoute,
-    isDesktopSafari,
-    install,
-    dismiss,
-  } = useInstallPrompt();
+  const { canInstall, isIOS, isDesktopSafari, install, dismiss } =
+    useInstallPrompt();
   const [showInstructions, setShowInstructions] = useState(false);
   const [guia, setGuia] = useState(nuevaGuia);
   const abrirLaGuia = () => {
@@ -104,13 +83,16 @@ const InstallBanner = ({ aboveBottomNav = false }) => {
 
   return (
     <>
-      <Suspense fallback={null}>
-        <guia.Guia
-          isOpen={showInstructions}
-          route={isDesktopSafari ? 'desktop-safari' : iosInstallRoute}
-          onClose={() => setShowInstructions(false)}
-        />
-      </Suspense>
+      {/* La guía solo existe para Safari en el Mac: en iOS el aviso lleva a la
+          App Store, y en los demás el navegador instala solo */}
+      {isDesktopSafari && (
+        <Suspense fallback={null}>
+          <guia.Guia
+            isOpen={showInstructions}
+            onClose={() => setShowInstructions(false)}
+          />
+        </Suspense>
+      )}
       <div
         ref={publicaSuAlto}
         data-testid="install-banner"
@@ -118,43 +100,17 @@ const InstallBanner = ({ aboveBottomNav = false }) => {
       >
         <div className="max-w-screen-xl mx-auto flex items-center justify-between gap-4 px-4 py-3">
           {isIOS ? (
+            // En iPhone y iPad, la app de la App Store (Agustín, 9 dic 2026):
+            // trae avisos y número en el icono, y añadir la web a la pantalla
+            // de inicio eran cuatro pasos a mano
             <>
               <div className="flex items-center gap-3 min-w-0">
                 <span className="text-xl shrink-0">⛳</span>
-                {/* Sin el icono no se sabe qué buscar, y sin decir dónde está no
-                  se sabe dónde mirar: en Safari la barra de compartir está
-                  abajo en iPhone y arriba en iPad. Los demás navegadores de iOS
-                  llegan por su propio menú, así que a ellos no se les promete
-                  ninguna posición (FE #332) */}
-                <div className="min-w-0">
-                  {iosInstallRoute === 'other-browser' ? (
-                    <p className="text-sm leading-snug">
-                      {t('installBanner.iosHint.otherBrowser')}
-                    </p>
-                  ) : iosInstallRoute === 'safari-ipad' ? (
-                    <p className="text-sm leading-snug">
-                      {t('installBanner.iosHint.prefix')}
-                      <ShareIcon />
-                      {t('installBanner.iosHint.inTopBar')}
-                      {t('installBanner.iosHint.suffix')}
-                    </p>
-                  ) : (
-                    // En el iPhone el camino real son cuatro pasos y Compartir
-                    // vive dentro del menu ···, no en la barra: una linea no
-                    // puede resumirlo sin mentir, asi que remite a la guia
-                    <p className="text-sm leading-snug">
-                      {t('installBanner.iosHint.iphone')}
-                    </p>
-                  )}
-                  {/* Una linea no basta para cuatro pasos manuales: quien lo
-                    necesite puede pedir la guia completa (FE #335) */}
-                  <button
-                    type="button"
-                    onClick={abrirLaGuia}
-                    className="mt-1 min-h-[32px] text-sm font-semibold text-sand/80 underline underline-offset-2 transition-colors hover:text-sand"
-                  >
-                    {t('installModal.howTo')}
-                  </button>
+                <div className="min-w-0 space-y-2">
+                  <p className="text-sm leading-snug">
+                    {t('installBanner.appStore')}
+                  </p>
+                  <InsigniaDeLaAppStore fondo="oscuro" />
                 </div>
               </div>
               <CloseButton
