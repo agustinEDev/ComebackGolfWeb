@@ -68,6 +68,22 @@ describe('useInstallPrompt', () => {
     );
   });
 
+  it('H5: if saving the dismissal fails, the notice still closes (CodeRabbit, #160)', () => {
+    const { result } = renderHook(() => useInstallPrompt());
+    const guardar = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+
+    try {
+      act(() => result.current.dismiss());
+    } finally {
+      localStorage.setItem = guardar;
+    }
+
+    expect(result.current.canInstall).toBe(false);
+  });
+
   it('H5: after 30 days the App Store notice comes back', () => {
     const hace31Dias = Date.now() - 31 * 24 * 60 * 60 * 1000;
     localStorage.setItem('app_store_notice_dismissed', String(hace31Dias));

@@ -94,11 +94,17 @@ export function useInstallPrompt() {
   };
 
   const dismiss = () => {
-    localStorage.setItem(
-      isIOS ? APP_STORE_DISMISSED_KEY : DISMISSED_KEY,
-      String(Date.now()),
-    );
+    // Primero se cierra: si guardarlo falla (Safari privado, sin espacio), el
+    // aviso se va igual en esta visita y solo se pierde que no vuelva
     setCanInstall(false);
+    try {
+      localStorage.setItem(
+        isIOS ? APP_STORE_DISMISSED_KEY : DISMISSED_KEY,
+        String(Date.now()),
+      );
+    } catch {
+      // Sin almacenamiento: volverá a salir en la próxima visita
+    }
   };
 
   return {
