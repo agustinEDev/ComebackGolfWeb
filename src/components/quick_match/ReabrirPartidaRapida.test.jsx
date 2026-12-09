@@ -1,10 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import ReabrirPartidaRapida from './ReabrirPartidaRapida';
+import DialogoDeReabrirRapida from './DialogoDeReabrirRapida';
+import { useReaperturaDeLaRapida } from '../../hooks/useReaperturaDeLaRapida';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 
 /**
- * «Reabrir partida» en la pantalla de la partida terminada (web #146).
+ * «Reabrir partida» en la pantalla de la partida terminada (web #146): el
+ * botón con su línea, el aviso y su hook, montados como en la página (el hook
+ * y el aviso arriba, el botón en Anotar). El foco tras reabrir y la pestaña que
+ * se cierra con la petición en vuelo se prueban en la página.
  *
  *   caso                                                   | qué pasa
  *   -------------------------------------------------------|-----------------------------------------------
@@ -23,7 +28,7 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *   M9 se cierra en vuelo y sale bien                      | ningún aviso flotante
  *   M10 se vuelve a abrir                                  | sin el fallo de la vez anterior
  *   M11 se sale de la pantalla en vuelo y luego falla      | ni aviso flotante ni recarga
- *   M12 sale bien y el botón desaparece                    | el foco no cae al cuerpo: se pide `onFocoSinBoton`
+ *   M12 quien no la creó, aunque la copia diga can_reopen  | ni botón ni línea
  */
 const toast = vi.hoisted(() => ({ error: vi.fn() }));
 vi.mock('../../utils/toast', () => ({ customToast: toast }));
@@ -44,19 +49,36 @@ const terminada = (extra = {}) => ({
   ...extra,
 });
 
+/** Como en la página: el hook y el aviso arriba, el botón en su pestaña. */
+const Pantalla = ({ quickMatch, onReabrir, onRecargar, isCreator }) => {
+  const reapertura = useReaperturaDeLaRapida({
+    t,
+    quickMatch,
+    isCreator,
+    reopenMatch: onReabrir,
+    refetch: onRecargar,
+    ahora: AHORA,
+  });
+  return (
+    <>
+      <ReabrirPartidaRapida t={t} idioma="es" reapertura={reapertura} />
+      <DialogoDeReabrirRapida t={t} reapertura={reapertura} />
+    </>
+  );
+};
+
 const pinta = ({
   quickMatch = terminada(),
   onReabrir = vi.fn().mockResolvedValue({ ok: true }),
   onRecargar = vi.fn(),
+  isCreator = true,
 } = {}) => {
   const vista = render(
-    <ReabrirPartidaRapida
-      t={t}
-      idioma="es"
+    <Pantalla
       quickMatch={quickMatch}
       onReabrir={onReabrir}
       onRecargar={onRecargar}
-      ahora={AHORA}
+      isCreator={isCreator}
     />,
   );
   return { ...vista, onReabrir, onRecargar };
@@ -352,71 +374,13 @@ describe('ReabrirPartidaRapida', () => {
     expect(onRecargar).not.toHaveBeenCalled();
   });
 
-  it('M12: sale bien y el botón ya no está: se pide dónde dejar el foco', async () => {
-    const onFocoSinBoton = vi.fn();
-    const props = {
-      t,
-      idioma: 'es',
-      onRecargar: vi.fn(),
-      ahora: AHORA,
-      onFocoSinBoton,
-    };
-    let reabre;
-    const onReabrir = vi.fn(
-      () =>
-        new Promise((res) => {
-          reabre = res;
-        }),
-    );
-    const { rerender } = render(
-      <ReabrirPartidaRapida
-        {...props}
-        quickMatch={terminada()}
-        onReabrir={onReabrir}
-      />,
-    );
-    abre();
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
-      );
-    });
-    // Como el hook: la partida pasa a en juego antes de que la promesa acabe
-    rerender(
-      <ReabrirPartidaRapida
-        {...props}
-        quickMatch={terminada({
-          status: 'IN_PROGRESS',
-          isCompleted: false,
-          canReopen: false,
-        })}
-        onReabrir={onReabrir}
-      />,
-    );
-    await act(async () => reabre({ ok: true }));
+  it('M12: quien no la creó no lo ve, diga lo que diga la copia', () => {
+    pinta({ isCreator: false });
 
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(onFocoSinBoton).toHaveBeenCalledTimes(1);
-  });
-
-  it('M12b: cerrar sin reabrir, con el botón a la vista: no se pide nada', () => {
-    const onFocoSinBoton = vi.fn();
-    render(
-      <ReabrirPartidaRapida
-        t={t}
-        quickMatch={terminada()}
-        onReabrir={vi.fn()}
-        onRecargar={vi.fn()}
-        ahora={AHORA}
-        onFocoSinBoton={onFocoSinBoton}
-      />,
-    );
-    abre();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'scoring.reopen.cancel' }),
-    );
-
-    expect(onFocoSinBoton).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('button', { name: 'scoring.reopen.button' }),
+    ).toBeNull();
+    expect(screen.queryByTestId('quick-match-reopen-until')).toBeNull();
   });
 
   it('M10: al volver a abrirlo, sin el fallo de la vez anterior', async () => {

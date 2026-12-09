@@ -40,9 +40,7 @@ const PestanaDeAnotarRapida = ({
   onPedirTerminar,
   onPedirCancelar,
   idioma,
-  onReabrir,
-  onRecargar,
-  onFocoSinBoton,
+  reapertura,
 }) => (
   <>
     {!isScorer && (
@@ -144,17 +142,9 @@ const PestanaDeAnotarRapida = ({
       </div>
     )}
 
-    {/* Solo quien la creó; si se ofrece o no lo decide `canReopen` */}
-    {isCreator && (
-      <ReabrirPartidaRapida
-        t={t}
-        idioma={idioma}
-        quickMatch={quickMatch}
-        onReabrir={onReabrir}
-        onRecargar={onRecargar}
-        onFocoSinBoton={onFocoSinBoton}
-      />
-    )}
+    {/* Solo quien la creó y si lo dice `canReopen`: lo decide el hook de la
+        página, que es quien lleva el aviso */}
+    <ReabrirPartidaRapida t={t} idioma={idioma} reapertura={reapertura} />
   </>
 );
 

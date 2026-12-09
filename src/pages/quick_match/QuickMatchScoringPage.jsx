@@ -15,6 +15,8 @@ import AvisoDePendientesRapida from '../../components/quick_match/AvisoDePendien
 import AvisoSinActualizarRapida from '../../components/quick_match/AvisoSinActualizarRapida';
 import ErrorDeCargaRapida from '../../components/quick_match/ErrorDeCargaRapida';
 import DialogosDePartidaRapida from '../../components/quick_match/DialogosDePartidaRapida';
+import DialogoDeReabrirRapida from '../../components/quick_match/DialogoDeReabrirRapida';
+import { useReaperturaDeLaRapida } from '../../hooks/useReaperturaDeLaRapida';
 import PestanaDeAnotarRapida from '../../components/quick_match/PestanaDeAnotarRapida';
 import CabeceraDePartidaRapida from '../../components/quick_match/CabeceraDePartidaRapida';
 import PestanaDeClasificacionRapida from '../../components/quick_match/PestanaDeClasificacionRapida';
@@ -112,6 +114,16 @@ const QuickMatchScoringPage = () => {
     pais: courseCountryCode ?? null,
   });
 
+  // Reabrir la terminada (web #146): aquí y no en la pestaña Anotar, para que
+  // una respuesta que llega con otra pestaña abierta tenga quien la atienda
+  const reapertura = useReaperturaDeLaRapida({
+    t,
+    quickMatch,
+    isCreator,
+    reopenMatch,
+    refetch,
+  });
+
   // Mi barra, juego libre y si faltan datos de otros para la clasificación
   const { miBarra, esJuegoLibre, faltanDatosDeOtros } = participacionEnLaRapida(
     { quickMatch, userId: user?.id, coveredParticipantIds, pendientes },
@@ -128,6 +140,7 @@ const QuickMatchScoringPage = () => {
     quickMatch,
     showCancelConfirm,
     showFinishConfirm,
+    showReopenConfirm: reapertura.abierto,
     t,
   });
 
@@ -157,6 +170,8 @@ const QuickMatchScoringPage = () => {
       setCancelFailedKey,
       setShowFinishConfirm,
       setShowCancelConfirm,
+      reabrirVisible: reapertura.visible,
+      reabrirAbierto: reapertura.abierto,
     });
 
   // Si iOS cierra la app, al abrirla se vuelve aquí, a esta pestaña, este hoyo y el mapa
@@ -330,14 +345,7 @@ const QuickMatchScoringPage = () => {
               onPedirTerminar={pedirTerminar}
               onPedirCancelar={pedirCancelar}
               idioma={i18n?.language}
-              onReabrir={reopenMatch}
-              onRecargar={refetch}
-              // Como al cerrar terminar o cancelar sin su botón: a la pestaña abierta
-              onFocoSinBoton={() =>
-                tabsRef.current
-                  ?.querySelector('[role="tab"][aria-selected="true"]')
-                  ?.focus()
-              }
+              reapertura={reapertura}
             />
           </PanelDePestana>
 
@@ -401,6 +409,8 @@ const QuickMatchScoringPage = () => {
         nombreDelAnotador={nombreDelAnotador}
         comoSeLee={comoSeLee}
       />
+
+      <DialogoDeReabrirRapida t={t} reapertura={reapertura} />
     </div>
   );
 };

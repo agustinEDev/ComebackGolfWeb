@@ -18,7 +18,7 @@ import ActivityEventCard from './ActivityEventCard';
  *   A2 sin course_name, con el campo id   | el nombre del campo que ya se conoce               |
  *   A3 sin campo                          | «Pedro ha reabierto vuestra partida rápida»        |
  *   A4 sin nombre del creador             | «Un jugador ha reabierto…»                         |
- *   A5 en inglés                          | «Pedro reopened the match at El Saler» / «…your quick match» | «Results come back once it's finished»
+ *   A5 en inglés                          | «Pedro has reopened the match at El Saler» / «…your quick match» | «Results come back once it's finished»
  *   A6 tocarla                            | /quick-matches/{id}/scoring                        |
  *   A7 sin el id de la partida            | no lleva a ningún sitio                            |
  */
@@ -148,7 +148,7 @@ describe('ActivityEventCard — partida rápida reabierta', () => {
 
   it('A5: en inglés', () => {
     pinta(reabierta(), { lng: 'en' });
-    expect(frase()).toBe('Pedro reopened the match at El Saler');
+    expect(frase()).toBe('Pedro has reopened the match at El Saler');
     expect(debajo()).toHaveTextContent("Results come back once it's finished");
   });
 
@@ -156,7 +156,7 @@ describe('ActivityEventCard — partida rápida reabierta', () => {
     pinta(reabierta({ course_name: undefined, golf_course_id: undefined }), {
       lng: 'en',
     });
-    expect(frase()).toBe('Pedro reopened your quick match');
+    expect(frase()).toBe('Pedro has reopened your quick match');
   });
 
   it('A6: tocarla abre la partida', () => {

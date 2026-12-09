@@ -416,6 +416,53 @@ describe('useQuickMatchScoring · reabrir la partida (web #146)', () => {
     expect(result.current.quickMatch.holeScores).toHaveLength(1);
   });
 
+  it('H5: reabierta y sin cobertura para recargar: la copia del móvil ya la tiene en juego', async () => {
+    const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => expect(loQueSeSupo('qm-1')?.partida).toBeTruthy());
+    reopenQuickMatchUseCase.execute.mockResolvedValue(reabierta);
+    getQuickMatchUseCase.execute.mockRejectedValue(
+      Object.assign(new TypeError('Failed to fetch'), { sinConexion: true }),
+    );
+
+    await act(async () => {
+      await result.current.reopenMatch();
+    });
+
+    const copia = loQueSeSupo('qm-1').partida;
+    expect(copia).toMatchObject({
+      isCompleted: false,
+      isInProgress: true,
+      canReopen: false,
+      canCancel: false,
+    });
+    // Sin perder la tarjeta: de la respuesta solo se toma el estado
+    expect(copia.holeScores).toHaveLength(1);
+  });
+
+  it('H5b: el gemelo, terminar sin cobertura para recargar: la copia ya la tiene terminada', async () => {
+    getQuickMatchUseCase.execute.mockResolvedValue(reabierta);
+    const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await waitFor(() => expect(loQueSeSupo('qm-1')?.partida).toBeTruthy());
+    completeQuickMatchUseCase.execute.mockResolvedValue({
+      ...terminada,
+      holeScores: [],
+    });
+    getQuickMatchUseCase.execute.mockRejectedValue(
+      Object.assign(new TypeError('Failed to fetch'), { sinConexion: true }),
+    );
+
+    await act(async () => {
+      await result.current.completeMatch();
+    });
+
+    expect(loQueSeSupo('qm-1').partida).toMatchObject({
+      isCompleted: true,
+      canReopen: true,
+    });
+  });
+
   it('H2: quien no la creó no pide nada', async () => {
     const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-2'));
     await waitFor(() => expect(result.current.isLoading).toBe(false));

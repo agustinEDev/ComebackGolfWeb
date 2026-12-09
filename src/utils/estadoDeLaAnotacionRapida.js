@@ -47,6 +47,7 @@ export const participacionEnLaRapida = ({
  *   quickMatch: any,
  *   showCancelConfirm: boolean,
  *   showFinishConfirm: boolean,
+ *   showReopenConfirm?: boolean,
  *   t: (clave: string) => string,
  * }} datos
  */
@@ -55,11 +56,16 @@ export const discrepanciaEnPantalla = ({
   quickMatch,
   showCancelConfirm,
   showFinishConfirm,
+  showReopenConfirm = false,
   t,
 }) => {
   const discrepancia = discrepancias?.[0] ?? null;
+  // También espera al de reabrir (web #146): si no, se apilaba encima de él
   const hayDiscrepancia =
-    discrepancia != null && !showCancelConfirm && !showFinishConfirm;
+    discrepancia != null &&
+    !showCancelConfirm &&
+    !showFinishConfirm &&
+    !showReopenConfirm;
   const jugadorEnDisputa = discrepancia
     ? quickMatch?.participants?.find(
         (p) => p.participantId === discrepancia.participantId,
