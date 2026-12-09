@@ -36,6 +36,8 @@ const TINTAS_SEGUN_EL_FONDO = {
  */
 const InsigniaDeLaAppStore = ({ fondo = 'pagina', alto = 40 }) => {
   const { t, i18n } = useTranslation('common');
+  // Nunca por debajo del mínimo de Apple, ni con un valor que no sea un número
+  const altura = Math.max(40, Number(alto) || 40);
 
   return (
     <a
@@ -52,10 +54,10 @@ const InsigniaDeLaAppStore = ({ fondo = 'pagina', alto = 40 }) => {
             key={tinta}
             src={insigniaDeLaAppStore(i18n.language, tinta)}
             alt=""
-            width={alto * 3}
-            height={alto}
+            width={altura * 3}
+            height={altura}
             loading="lazy"
-            style={{ height: alto }}
+            style={{ height: altura }}
             className={`w-auto ${clase}`.trim()}
           />
         ),

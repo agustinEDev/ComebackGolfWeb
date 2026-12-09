@@ -155,4 +155,14 @@ describe('InsigniaDeLaAppStore', () => {
       expect(img).toHaveStyle({ height: '52px' });
     });
   });
+
+  it('I3: nunca por debajo de los 40 px que pide Apple, ni con un alto raro', () => {
+    const { container: pequeña } = render(<InsigniaDeLaAppStore alto={30} />);
+    const { container: rara } = render(<InsigniaDeLaAppStore alto="grande" />);
+
+    [...imagenes(pequeña), ...imagenes(rara)].forEach((img) => {
+      expect(img).toHaveAttribute('height', '40');
+      expect(img).toHaveAttribute('width', '120');
+    });
+  });
 });

@@ -337,15 +337,11 @@ const Landing = () => {
           <section className="py-16 md:py-24 px-4 md:px-8">
             {/* Sin fundido: está casi a la vista al entrar */}
             <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
-              <div className="order-2 md:order-1 flex justify-center">
-                <CapturaDeLaApp
-                  src="/images/portada/inicio.webp"
-                  alt={t('appSection.imageAlt')}
-                  className="w-[220px] md:w-[260px]"
-                />
-              </div>
-              <div className="order-1 md:order-2 space-y-5 text-center md:text-left">
-                <p className="text-sm font-semibold uppercase tracking-wider text-primary-700">
+              {/* El texto primero, también en el código: un lector de pantalla
+                  lo lee en el orden en que se ve en el móvil. En el ordenador el
+                  teléfono pasa a la izquierda solo con CSS */}
+              <div className="space-y-5 text-center md:text-left">
+                <p className="text-sm font-semibold uppercase tracking-wider text-tinta-suave">
                   {t('appSection.eyebrow')}
                 </p>
                 <h2 className="text-3xl md:text-4xl font-black text-gray-900 font-poppins">
@@ -357,6 +353,15 @@ const Landing = () => {
                 <div className="flex justify-center md:justify-start">
                   <InsigniaDeLaAppStore alto={52} />
                 </div>
+              </div>
+              {/* Actividad, que casa con los avisos: la de inicio ya la enseña
+                  la portada en el ordenador */}
+              <div className="md:order-first flex justify-center">
+                <CapturaDeLaApp
+                  src="/images/portada/actividad.webp"
+                  alt={t('appSection.imageAlt')}
+                  className="w-[220px] md:w-[260px]"
+                />
               </div>
             </div>
           </section>

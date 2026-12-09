@@ -184,9 +184,10 @@ describe('Landing · la insignia de la App Store', () => {
     expect(
       bloque.querySelector('a[href*="apps.apple.com"] img'),
     ).toHaveAttribute('height', '52');
+    // La de Actividad: la de inicio ya la enseña la portada en el ordenador
     expect(
       screen.getByRole('img', { name: 'appSection.imageAlt' }),
-    ).toBeInTheDocument();
+    ).toHaveAttribute('src', '/images/portada/actividad.webp');
   });
 
   it('A8: en el móvil, el texto y la insignia antes del teléfono; en el ordenador, al lado', async () => {
@@ -197,10 +198,16 @@ describe('Landing · la insignia de la App Store', () => {
       name: 'appSection.title',
     });
     const telefono = screen.getByRole('img', { name: 'appSection.imageAlt' });
+    // El texto va antes también en el código: un lector de pantalla lo lee en
+    // el mismo orden que se ve en el móvil (WCAG 1.3.2); en el ordenador el
+    // teléfono pasa a la izquierda solo con CSS
     const columnaDelTexto = titulo.parentElement;
-    const columnaDelTelefono = telefono.closest('.order-2');
-    expect(columnaDelTexto).toHaveClass('order-1', 'md:order-2');
-    expect(columnaDelTelefono).toHaveClass('md:order-1');
+    const columnaDelTelefono = telefono.closest('.md\\:order-first');
+    expect(
+      columnaDelTexto.compareDocumentPosition(columnaDelTelefono) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(columnaDelTelefono).not.toBeNull();
   });
 
   it('A8: en Android, sin el bloque', async () => {
