@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.104.0] - 2026-12-09
+
+The App Store badge on the landing and in the install notice on iPhone and iPad (#160), the new
+Google Play upload key in `assetlinks.json` (#157) and the December Dependabot updates (#158). No API
+change: works with API 2.88.0.
+
 ### Added
 
 - **The official «Download on the App Store» badge on the landing**, under «Empezar» in the hero and
