@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { getQuickMatchUseCase, getGolfCourseUseCase } from '../composition';
 import * as offlineQueue from '../utils/scoringOfflineQueue';
 import { loQueSeSupo, olvida, recuerda } from '../services/loUltimoConocido';
-import { conGolpe } from '../utils/colaDePartidaRapida';
+import { conElEstadoDe, conGolpe } from '../utils/colaDePartidaRapida';
 
 // Un minuto, y no diez segundos: esto es golf, entre hoyo y hoyo pasan minutos
 // y preguntar seis veces por minuto gasta batería y datos para nada. Lo que no
@@ -253,6 +253,32 @@ export const useCargaDePartidaRapida = ({
   // aplicado, para que un sondeo que salió antes no lo deshaga. Y solo si la
   // pantalla sigue en esta partida: lo que llega de la anterior ni se pinta ni
   // cuenta, que haría descartar la vista de la nueva
+  /**
+   * El estado que devuelve terminar, cancelar o reabrir (web #146), en lo que
+   * se guarda para abrir sin señal: en la foto que espera al campo de la
+   * primera carga —si no, al llegar el campo la guardaría con el estado de
+   * antes— y en la copia del móvil, que si la recarga no llega se quedaba
+   * con el de antes. Con su tarjeta: de la respuesta, solo el estado.
+   */
+  const guardaElEstadoDe = useCallback(
+    (actualizada) => {
+      if (partidaAGuardarRef.current) {
+        partidaAGuardarRef.current = conElEstadoDe(
+          partidaAGuardarRef.current,
+          actualizada,
+        );
+      }
+      const sabido = loQueSeSupo(quickMatchId);
+      if (sabido) {
+        recuerda(quickMatchId, {
+          partida: conElEstadoDe(sabido.partida, actualizada),
+          campo: sabido.campo ?? campoRef.current ?? null,
+        });
+      }
+    },
+    [quickMatchId],
+  );
+
   const pintaElGolpe = useCallback(
     (golpe) => {
       if (golpe?.holeNumber == null || quickMatchId !== idVigenteRef.current)
@@ -346,5 +372,6 @@ export const useCargaDePartidaRapida = ({
     marcaEscritura,
     fetchQuickMatch,
     pintaElGolpe,
+    guardaElEstadoDe,
   };
 };

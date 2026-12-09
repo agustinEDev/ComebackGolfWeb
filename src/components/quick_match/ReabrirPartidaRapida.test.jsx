@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import ReabrirPartidaRapida from './ReabrirPartidaRapida';
 import DialogoDeReabrirRapida from './DialogoDeReabrirRapida';
@@ -29,6 +29,10 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *   M10 se vuelve a abrir                                  | sin el fallo de la vez anterior
  *   M11 se sale de la pantalla en vuelo y luego falla      | ni aviso flotante ni recarga
  *   M12 quien no la creó, aunque la copia diga can_reopen  | ni botón ni línea
+ *   M13 la pantalla pasa a otra partida (la ruta no lleva key) | el aviso se cierra; lo que conteste
+ *                                                          | la anterior no sale en esta (ni aviso, ni flotante, ni recarga)
+ *   M14 vence el plazo con el aviso abierto                | «Reabrir» desactivado y «Ya no se puede reabrir»; no se envía
+ *   M14b el reloj ya pasó el plazo pero no se repintó      | al pulsar se mira otra vez: no se envía
  */
 const toast = vi.hoisted(() => ({ error: vi.fn() }));
 vi.mock('../../utils/toast', () => ({ customToast: toast }));
@@ -50,14 +54,21 @@ const terminada = (extra = {}) => ({
 });
 
 /** Como en la página: el hook y el aviso arriba, el botón en su pestaña. */
-const Pantalla = ({ quickMatch, onReabrir, onRecargar, isCreator }) => {
+const Pantalla = ({
+  quickMatch,
+  onReabrir,
+  onRecargar,
+  isCreator,
+  ahora = AHORA,
+}) => {
   const reapertura = useReaperturaDeLaRapida({
     t,
+    quickMatchId: quickMatch?.id,
     quickMatch,
     isCreator,
     reopenMatch: onReabrir,
     refetch: onRecargar,
-    ahora: AHORA,
+    ahora,
   });
   return (
     <>
@@ -400,5 +411,118 @@ describe('ReabrirPartidaRapida', () => {
     abre();
 
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('M13: la pantalla pasa a otra partida: se cierra, y lo de la anterior no sale aquí', async () => {
+    const { onReabrir, contesta } = enVuelo();
+    const onRecargar = vi.fn();
+    const { rerender } = render(
+      <Pantalla
+        quickMatch={terminada()}
+        onReabrir={onReabrir}
+        onRecargar={onRecargar}
+        isCreator
+      />,
+    );
+    abre();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
+      );
+    });
+
+    rerender(
+      <Pantalla
+        quickMatch={terminada({ id: 'qm-2' })}
+        onReabrir={onReabrir}
+        onRecargar={onRecargar}
+        isCreator
+      />,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await act(async () =>
+      contesta({ ok: false, error: fallo(409, 'REOPEN_LIMIT_REACHED') }),
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(onRecargar).not.toHaveBeenCalled();
+    abre();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
+    ).toBeEnabled();
+  });
+
+  describe('con el reloj de verdad', () => {
+    // Un segundo antes del límite (incluido) que manda el servidor
+    const LIMITE = '2026-12-15T17:30:00.000Z';
+    beforeEach(() => {
+      vi.useFakeTimers({
+        toFake: ['Date', 'setTimeout', 'clearTimeout'],
+        shouldAdvanceTime: true,
+      });
+      vi.setSystemTime(new Date(new Date(LIMITE).getTime() - 1000));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const montaSinAhora = (onReabrir) =>
+      render(
+        <Pantalla
+          quickMatch={terminada({ reopenUntil: LIMITE })}
+          onReabrir={onReabrir}
+          onRecargar={vi.fn()}
+          isCreator
+          ahora={null}
+        />,
+      );
+
+    it('M14: vence con el aviso abierto: Reabrir desactivado, su texto, y no se envía', async () => {
+      const onReabrir = vi.fn().mockResolvedValue({ ok: true });
+      montaSinAhora(onReabrir);
+      abre();
+      expect(
+        screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
+      ).toBeEnabled();
+
+      await act(() => vi.advanceTimersByTimeAsync(1500));
+
+      const reabrir = screen.getByRole('button', {
+        name: 'scoring.reopen.confirm',
+      });
+      expect(reabrir).toBeDisabled();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'scoring.reopen.errors.windowClosed',
+      );
+      fireEvent.click(reabrir);
+      expect(onReabrir).not.toHaveBeenCalled();
+      // Y al cerrarlo, el botón ya no está
+      fireEvent.click(
+        screen.getByRole('button', { name: 'scoring.reopen.cancel' }),
+      );
+      expect(
+        screen.queryByRole('button', { name: 'scoring.reopen.button' }),
+      ).toBeNull();
+    });
+
+    it('M14b: el reloj ya pasó el plazo sin repintar: al pulsar se mira otra vez', async () => {
+      const onReabrir = vi.fn().mockResolvedValue({ ok: true });
+      montaSinAhora(onReabrir);
+      abre();
+      // El reloj avanza sin que corra ningún temporizador
+      vi.setSystemTime(new Date(new Date(LIMITE).getTime() + 1000));
+
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: 'scoring.reopen.confirm' }),
+        );
+      });
+
+      expect(onReabrir).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'scoring.reopen.errors.windowClosed',
+      );
+    });
   });
 });

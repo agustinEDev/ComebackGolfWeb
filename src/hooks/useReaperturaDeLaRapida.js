@@ -3,6 +3,16 @@ import { reaperturaDeLaRapida } from '../utils/estadoDeLaAnotacionRapida';
 import { claveDeFalloAlReabrir } from '../utils/textosDePartidaRapida';
 import { customToast } from '../utils/toast';
 
+// `setTimeout` no espera más de ~24,8 días; si falta más, vuelve a mirar
+const TOPE_DEL_TEMPORIZADOR_MS = 2 ** 31 - 1;
+
+/** El límite para reabrir que mandó el servidor, en ms, o `null`. */
+const limiteDe = (quickMatch) => {
+  if (!quickMatch?.reopenUntil) return null;
+  const ms = new Date(quickMatch.reopenUntil).getTime();
+  return Number.isNaN(ms) ? null : ms;
+};
+
 /**
  * Reabrir la partida rápida terminada (web #146; API ADR-065): si se ofrece,
  * el aviso de confirmación y la petición. Vive en la PÁGINA y no en la
@@ -15,8 +25,16 @@ import { customToast } from '../utils/toast';
  * y además hace falta haberla creado. Reabrir es el `reopenMatch` del hook de
  * la anotación, gemelo de terminar.
  *
+ * Es de UNA partida (`quickMatchId`): la ruta no lleva `key`, y si la pantalla
+ * pasa a otra, el aviso se cierra y lo que conteste la anterior no se enseña
+ * aquí. Y cuando vence el plazo que mandó el servidor (incluido), se vuelve a
+ * mirar: con el aviso abierto, «Reabrir» se desactiva con su texto, y al
+ * pulsarlo se mira otra vez antes de enviar. Quien decide sigue siendo el
+ * servidor; esto solo evita enviar lo que este móvil ya sabe vencido.
+ *
  * @param {{
  *   t: Function,
+ *   quickMatchId?: string,
  *   quickMatch: any,
  *   isCreator: boolean,
  *   reopenMatch: () => Promise<{ok: boolean, error?: any}>,
@@ -26,6 +44,7 @@ import { customToast } from '../utils/toast';
  */
 export const useReaperturaDeLaRapida = ({
   t,
+  quickMatchId,
   quickMatch,
   isCreator,
   reopenMatch,
@@ -39,6 +58,23 @@ export const useReaperturaDeLaRapida = ({
   // flotando), y si la pantalla sigue ahí (si no, en ningún sitio)
   const abiertoRef = useRef(false);
   const montadoRef = useRef(true);
+  // De qué partida es lo que se está haciendo
+  const [deLaPartida, setDeLaPartida] = useState(quickMatchId);
+  const partidaRef = useRef(quickMatchId);
+  // Solo para volver a pintar cuando vence el plazo
+  const [vuelta, setVuelta] = useState(0);
+
+  // Otra partida en la misma pantalla: de cero, en el mismo pintado (sin
+  // enseñar un instante el aviso de la anterior)
+  if (deLaPartida !== quickMatchId) {
+    setDeLaPartida(quickMatchId);
+    setAbierto(false);
+    setEnviando(false);
+  }
+  useEffect(() => {
+    partidaRef.current = quickMatchId;
+    abiertoRef.current = false;
+  }, [quickMatchId]);
 
   useEffect(() => {
     montadoRef.current = true;
@@ -47,8 +83,28 @@ export const useReaperturaDeLaRapida = ({
     };
   }, []);
 
-  const permitida = reaperturaDeLaRapida(quickMatch, ahora ?? new Date());
+  const reloj = () => ahora ?? new Date();
+  const limite = limiteDe(quickMatch);
+  const vencidaEn = (instante) =>
+    limite !== null && limite < instante.getTime();
+  const permitida = reaperturaDeLaRapida(quickMatch, reloj());
   const visible = Boolean(isCreator) && permitida.visible;
+  const vencida = vencidaEn(reloj());
+
+  // Un pintado justo después del límite (incluido): sin él, un aviso abierto
+  // seguiría ofreciendo «Reabrir» con el plazo ya vencido. Con un reloj fijo
+  // (`ahora`, para las pruebas) no hay nada que esperar
+  useEffect(() => {
+    if (ahora || limite === null) return undefined;
+    const falta = limite - Date.now();
+    if (falta < 0) return undefined;
+    const temporizador = setTimeout(
+      () => setVuelta((n) => n + 1),
+      Math.min(falta + 1, TOPE_DEL_TEMPORIZADOR_MS),
+    );
+    return () => clearTimeout(temporizador);
+    // `vuelta`: tras un tope de `setTimeout` alcanzado, se vuelve a programar
+  }, [ahora, limite, vuelta]);
 
   const abre = () => {
     abiertoRef.current = true;
@@ -63,10 +119,19 @@ export const useReaperturaDeLaRapida = ({
 
   const reabre = async () => {
     if (enviando) return;
+    // Se mira otra vez al pulsar: el reloj puede haber pasado el límite sin
+    // que se haya vuelto a pintar
+    if (vencidaEn(reloj())) {
+      setVuelta((n) => n + 1);
+      setClaveDelFallo('scoring.reopen.errors.windowClosed');
+      return;
+    }
+    const deQuien = quickMatchId;
     setEnviando(true);
     setClaveDelFallo(null);
     const { ok, error } = (await reopenMatch?.()) ?? {};
-    if (!montadoRef.current) return;
+    // Fuera de la pantalla, o ya en otra partida: no se enseña nada
+    if (!montadoRef.current || partidaRef.current !== deQuien) return;
     setEnviando(false);
     if (ok) {
       cierra();
@@ -91,6 +156,7 @@ export const useReaperturaDeLaRapida = ({
     quedan: visible ? permitida.quedan : null,
     abierto,
     enviando,
+    vencida,
     claveDelFallo,
     abre,
     cierra,

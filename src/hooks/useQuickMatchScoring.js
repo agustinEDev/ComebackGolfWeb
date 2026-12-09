@@ -95,6 +95,7 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
     marcaEscritura,
     fetchQuickMatch,
     pintaElGolpe,
+    guardaElEstadoDe,
   } = useCargaDePartidaRapida({
     quickMatchId,
     currentUserId,
@@ -508,6 +509,7 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
     setQuickMatch,
     setSaveError,
     setIsSubmitting,
+    guardaElEstadoDe,
   });
 
   return {

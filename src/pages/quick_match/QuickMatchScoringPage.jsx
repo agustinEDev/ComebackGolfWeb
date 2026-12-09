@@ -118,6 +118,7 @@ const QuickMatchScoringPage = () => {
   // una respuesta que llega con otra pestaña abierta tenga quien la atienda
   const reapertura = useReaperturaDeLaRapida({
     t,
+    quickMatchId,
     quickMatch,
     isCreator,
     reopenMatch,

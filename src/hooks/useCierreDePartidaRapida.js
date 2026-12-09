@@ -5,7 +5,6 @@ import {
   reopenQuickMatchUseCase,
 } from '../composition';
 import { conElEstadoDe } from '../utils/colaDePartidaRapida';
-import { loQueSeSupo, recuerda } from '../services/loUltimoConocido';
 
 // Terminar, cancelar y reabrir (web #146) hacen lo mismo con distinto caso de
 // uso: reabrir es el gemelo de terminar en sentido contrario, y por eso va por
@@ -31,6 +30,7 @@ const cierraCon = async (
     setQuickMatch,
     setSaveError,
     setIsSubmitting,
+    guardaElEstadoDe,
   },
 ) => {
   if (!quickMatchId || !isCreator) return { ok: false };
@@ -47,17 +47,10 @@ const cierraCon = async (
     marcaEscritura();
     if (actualizada) {
       setQuickMatch((previa) => conElEstadoDe(previa, actualizada));
-      // Y la copia del móvil, que solo se reescribía con la recarga: si esta
-      // no llega, un arranque en frío sin cobertura pintaba la partida como
-      // antes —terminada y de solo lectura tras reabrirla, en juego tras
-      // terminarla— (web #146). Con su tarjeta: de la respuesta, solo el estado
-      const sabido = loQueSeSupo(quickMatchId);
-      if (sabido) {
-        recuerda(quickMatchId, {
-          partida: conElEstadoDe(sabido.partida, actualizada),
-          campo: sabido.campo ?? null,
-        });
-      }
+      // Y en lo que se guarda para abrir sin señal, que solo se reescribía
+      // con la recarga: si esta no llega, un arranque en frío sin cobertura
+      // la pintaba como antes —terminada y de solo lectura tras reabrirla—
+      guardaElEstadoDe?.(actualizada);
     }
     setSaveError(null);
     await fetchQuickMatch();
@@ -86,6 +79,7 @@ export const useCierreDePartidaRapida = ({
   setQuickMatch,
   setSaveError,
   setIsSubmitting,
+  guardaElEstadoDe,
 }) =>
   // Las tres, con los mismos datos y las mismas dependencias: el backend exige
   // creador para todas (`NotQuickMatchCreatorError`), así que viven juntas.
@@ -100,6 +94,7 @@ export const useCierreDePartidaRapida = ({
       setQuickMatch,
       setSaveError,
       setIsSubmitting,
+      guardaElEstadoDe,
     };
     return {
       completeMatch: () => cierraCon(completeQuickMatchUseCase, datos),
@@ -117,4 +112,5 @@ export const useCierreDePartidaRapida = ({
     setQuickMatch,
     setSaveError,
     setIsSubmitting,
+    guardaElEstadoDe,
   ]);

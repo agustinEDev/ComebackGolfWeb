@@ -440,6 +440,39 @@ describe('useQuickMatchScoring · reabrir la partida (web #146)', () => {
     expect(copia.holeScores).toHaveLength(1);
   });
 
+  it('H6: reabierta antes de que llegue el campo de la primera carga: al llegar, la copia sigue en juego', async () => {
+    let llegaElCampo;
+    getGolfCourseUseCase.execute.mockImplementation(
+      () =>
+        new Promise((res) => {
+          llegaElCampo = res;
+        }),
+    );
+    const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-1'));
+    // La partida, sí; el campo de la primera carga sigue en camino
+    await waitFor(() => expect(result.current.quickMatch).toBeTruthy());
+    reopenQuickMatchUseCase.execute.mockResolvedValue(reabierta);
+    getQuickMatchUseCase.execute.mockRejectedValue(
+      Object.assign(new TypeError('Failed to fetch'), { sinConexion: true }),
+    );
+    await act(async () => {
+      await result.current.reopenMatch();
+    });
+
+    await act(async () => {
+      llegaElCampo({ id: 'course-1', name: 'Club', holes: [], tees: [] });
+    });
+
+    const copia = loQueSeSupo('qm-1');
+    expect(copia.partida).toMatchObject({
+      isInProgress: true,
+      canReopen: false,
+    });
+    expect(copia.partida.holeScores).toHaveLength(1);
+    // Con el campo que llegó después
+    expect(copia.campo).toMatchObject({ id: 'course-1' });
+  });
+
   it('H5b: el gemelo, terminar sin cobertura para recargar: la copia ya la tiene terminada', async () => {
     getQuickMatchUseCase.execute.mockResolvedValue(reabierta);
     const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-1'));

@@ -15,7 +15,12 @@ import ModalShell from '../ui/ModalShell';
  * @param {{ t: Function, reapertura: ReturnType<typeof import('../../hooks/useReaperturaDeLaRapida').useReaperturaDeLaRapida> }} props
  */
 const DialogoDeReabrirRapida = ({ t, reapertura }) => {
-  const { abierto, enviando, claveDelFallo, cierra, reabre } = reapertura;
+  const { abierto, enviando, vencida, claveDelFallo, cierra, reabre } =
+    reapertura;
+  // Venció el plazo con el aviso abierto: se dice, y no se ofrece reabrir
+  const aviso =
+    claveDelFallo ??
+    (vencida && !enviando ? 'scoring.reopen.errors.windowClosed' : null);
   const titulo = useId();
   const explicacion = useId();
 
@@ -35,9 +40,9 @@ const DialogoDeReabrirRapida = ({ t, reapertura }) => {
       <p id={explicacion} className="text-sm text-tinta-suave mb-4">
         {t('scoring.reopen.confirmBody')}
       </p>
-      {claveDelFallo && (
+      {aviso && (
         <p role="alert" className="text-sm text-error mb-4">
-          {t(claveDelFallo)}
+          {t(aviso)}
         </p>
       )}
       {enviando && (
@@ -56,7 +61,7 @@ const DialogoDeReabrirRapida = ({ t, reapertura }) => {
         <button
           type="button"
           onClick={reabre}
-          disabled={enviando}
+          disabled={enviando || vencida}
           className="px-4 py-2 text-sm font-medium text-sobre-contraste bg-contraste rounded-boton hover:opacity-90 disabled:opacity-50"
         >
           {t('scoring.reopen.confirm')}
