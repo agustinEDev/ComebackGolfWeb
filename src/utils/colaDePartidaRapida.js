@@ -186,7 +186,7 @@ export const sobraTrasEnviar = (guardada, loEnviado) => {
   );
 };
 
-// Del DTO que devuelve cerrar o cancelar se toma SOLO el estado: es el DTO
+// Del DTO que devuelve cerrar, cancelar o reabrir se toma SOLO el estado: es el DTO
 // base —sin `holeScores`, `standing` ni `participantStrokes`—, y aplicarlo
 // entero borraba la tarjeta y recalculaba el neto con cero golpes. Sin partida
 // previa, el DTO tal cual
@@ -199,5 +199,14 @@ export const conElEstadoDe = (previa, actualizada) =>
         isInProgress: actualizada.isInProgress,
         isCompleted: actualizada.isCompleted,
         isCancelled: actualizada.isCancelled,
+        // Y lo de reabrir, que va con el estado (web #146): al terminar, el
+        // botón de reabrir sale sin esperar a la recarga; al reabrir, se va, y
+        // Cancelar no vuelve en una reabierta
+        finishedAt: actualizada.finishedAt,
+        reopenedAt: actualizada.reopenedAt,
+        reopenUntil: actualizada.reopenUntil,
+        canReopen: actualizada.canReopen,
+        reopensLeft: actualizada.reopensLeft,
+        canCancel: actualizada.canCancel,
       }
     : actualizada;

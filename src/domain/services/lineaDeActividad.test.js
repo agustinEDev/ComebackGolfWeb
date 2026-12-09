@@ -193,6 +193,8 @@ describe('armaLaLineaDeActividad', () => {
     // Invitaciones en espera y equipos deshechos al entrar alguien (15 nov 2026)
     'INVITATION_ACCEPTABLE_AGAIN',
     'TEAMS_UNDONE_BY_ENTRY',
+    // Partida rápida reabierta (web #146)
+    'QUICK_MATCH_REOPENED',
   ])('keeps the known type %s', (type) => {
     const linea = armaLaLineaDeActividad({
       eventos: [evento({ type })],

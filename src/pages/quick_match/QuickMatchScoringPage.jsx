@@ -15,6 +15,8 @@ import AvisoDePendientesRapida from '../../components/quick_match/AvisoDePendien
 import AvisoSinActualizarRapida from '../../components/quick_match/AvisoSinActualizarRapida';
 import ErrorDeCargaRapida from '../../components/quick_match/ErrorDeCargaRapida';
 import DialogosDePartidaRapida from '../../components/quick_match/DialogosDePartidaRapida';
+import DialogoDeReabrirRapida from '../../components/quick_match/DialogoDeReabrirRapida';
+import { useReaperturaDeLaRapida } from '../../hooks/useReaperturaDeLaRapida';
 import PestanaDeAnotarRapida from '../../components/quick_match/PestanaDeAnotarRapida';
 import CabeceraDePartidaRapida from '../../components/quick_match/CabeceraDePartidaRapida';
 import PestanaDeClasificacionRapida from '../../components/quick_match/PestanaDeClasificacionRapida';
@@ -48,7 +50,7 @@ const TABS = PESTANAS_DE_LA_RAPIDA;
 const QuickMatchScoringPage = () => {
   const { quickMatchId } = useParams();
   const navigate = useNavigate();
-  const { t } = useTranslation('quickMatch');
+  const { t, i18n } = useTranslation('quickMatch');
   const { user, loading: isLoadingUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState('input');
@@ -86,6 +88,7 @@ const QuickMatchScoringPage = () => {
     submitScore,
     completeMatch,
     cancelMatch,
+    reopenMatch,
     refetch,
     holeScoresVisibles,
     pintadoDeMemoria,
@@ -111,6 +114,17 @@ const QuickMatchScoringPage = () => {
     pais: courseCountryCode ?? null,
   });
 
+  // Reabrir la terminada (web #146): aquí y no en la pestaña Anotar, para que
+  // una respuesta que llega con otra pestaña abierta tenga quien la atienda
+  const reapertura = useReaperturaDeLaRapida({
+    t,
+    quickMatchId,
+    quickMatch,
+    isCreator,
+    reopenMatch,
+    refetch,
+  });
+
   // Mi barra, juego libre y si faltan datos de otros para la clasificación
   const { miBarra, esJuegoLibre, faltanDatosDeOtros } = participacionEnLaRapida(
     { quickMatch, userId: user?.id, coveredParticipantIds, pendientes },
@@ -127,6 +141,7 @@ const QuickMatchScoringPage = () => {
     quickMatch,
     showCancelConfirm,
     showFinishConfirm,
+    showReopenConfirm: reapertura.abierto,
     t,
   });
 
@@ -156,6 +171,8 @@ const QuickMatchScoringPage = () => {
       setCancelFailedKey,
       setShowFinishConfirm,
       setShowCancelConfirm,
+      reabrirVisible: reapertura.visible,
+      reabrirAbierto: reapertura.abierto,
     });
 
   // Si iOS cierra la app, al abrirla se vuelve aquí, a esta pestaña, este hoyo y el mapa
@@ -328,6 +345,8 @@ const QuickMatchScoringPage = () => {
               miBarra={miBarra}
               onPedirTerminar={pedirTerminar}
               onPedirCancelar={pedirCancelar}
+              idioma={i18n?.language}
+              reapertura={reapertura}
             />
           </PanelDePestana>
 
@@ -391,6 +410,8 @@ const QuickMatchScoringPage = () => {
         nombreDelAnotador={nombreDelAnotador}
         comoSeLee={comoSeLee}
       />
+
+      <DialogoDeReabrirRapida t={t} reapertura={reapertura} />
     </div>
   );
 };

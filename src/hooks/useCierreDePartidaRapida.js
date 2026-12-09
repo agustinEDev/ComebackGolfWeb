@@ -1,13 +1,16 @@
-import { useCallback } from 'react';
+import { useMemo } from 'react';
 import {
   cancelQuickMatchUseCase,
   completeQuickMatchUseCase,
+  reopenQuickMatchUseCase,
 } from '../composition';
 import { conElEstadoDe } from '../utils/colaDePartidaRapida';
 
-// Terminar y cancelar hacen lo mismo con distinto caso de uso. Las dos piden
-// creador, y el `useCallback` devuelve tal cual la promesa de aquí: ni una
-// espera de más entre el cierre y quien lo pidió.
+// Terminar, cancelar y reabrir (web #146) hacen lo mismo con distinto caso de
+// uso: reabrir es el gemelo de terminar en sentido contrario, y por eso va por
+// aquí y no por un camino propio. Las tres piden creador, y cada acción
+// devuelve tal cual la promesa de aquí: ni una espera de más entre la acción y
+// quien la pidió.
 //
 // Del DTO que devuelve la accion se toma SOLO el estado: es el DTO base
 // —sin `holeScores`, `standing` ni `participantStrokes`—, y aplicarlo
@@ -27,6 +30,7 @@ const cierraCon = async (
     setQuickMatch,
     setSaveError,
     setIsSubmitting,
+    guardaElEstadoDe,
   },
 ) => {
   if (!quickMatchId || !isCreator) return { ok: false };
@@ -43,6 +47,10 @@ const cierraCon = async (
     marcaEscritura();
     if (actualizada) {
       setQuickMatch((previa) => conElEstadoDe(previa, actualizada));
+      // Y en lo que se guarda para abrir sin señal, que solo se reescribía
+      // con la recarga: si esta no llega, un arranque en frío sin cobertura
+      // la pintaba como antes —terminada y de solo lectura tras reabrirla—
+      guardaElEstadoDe?.(actualizada);
     }
     setSaveError(null);
     await fetchQuickMatch();
@@ -59,8 +67,8 @@ const cierraCon = async (
 };
 
 /**
- * Terminar y cancelar la partida rápida, de `useQuickMatchScoring`. Sin
- * efectos ni estado propio.
+ * Terminar, cancelar y reabrir la partida rápida, de `useQuickMatchScoring`.
+ * Sin efectos ni estado propio.
  */
 export const useCierreDePartidaRapida = ({
   quickMatchId,
@@ -71,56 +79,38 @@ export const useCierreDePartidaRapida = ({
   setQuickMatch,
   setSaveError,
   setIsSubmitting,
-}) => {
-  // Espejo de `completeMatch`: el backend exige creador para las dos
-  // (`NotQuickMatchCreatorError`), asi que el boton vive donde el de terminar.
-  const cancelMatch = useCallback(
-    () =>
-      cierraCon(cancelQuickMatchUseCase, {
-        quickMatchId,
-        isCreator,
-        idVigenteRef,
-        marcaEscritura,
-        fetchQuickMatch,
-        setQuickMatch,
-        setSaveError,
-        setIsSubmitting,
-      }),
-    [
+  guardaElEstadoDe,
+}) =>
+  // Las tres, con los mismos datos y las mismas dependencias: el backend exige
+  // creador para todas (`NotQuickMatchCreatorError`), así que viven juntas.
+  // Una sola memoria en vez de tres `useCallback` copiados: cambian a la vez
+  useMemo(() => {
+    const datos = {
       quickMatchId,
       isCreator,
-      fetchQuickMatch,
-      marcaEscritura,
       idVigenteRef,
+      marcaEscritura,
+      fetchQuickMatch,
       setQuickMatch,
       setSaveError,
       setIsSubmitting,
-    ],
-  );
-
-  const completeMatch = useCallback(
-    () =>
-      cierraCon(completeQuickMatchUseCase, {
-        quickMatchId,
-        isCreator,
-        idVigenteRef,
-        marcaEscritura,
-        fetchQuickMatch,
-        setQuickMatch,
-        setSaveError,
-        setIsSubmitting,
-      }),
-    [
-      quickMatchId,
-      isCreator,
-      fetchQuickMatch,
-      marcaEscritura,
-      idVigenteRef,
-      setQuickMatch,
-      setSaveError,
-      setIsSubmitting,
-    ],
-  );
-
-  return { cancelMatch, completeMatch };
-};
+      guardaElEstadoDe,
+    };
+    return {
+      completeMatch: () => cierraCon(completeQuickMatchUseCase, datos),
+      cancelMatch: () => cierraCon(cancelQuickMatchUseCase, datos),
+      // Reabrir (web #146): la respuesta trae el estado en juego y
+      // `canCancel` en falso, y la recarga trae la tarjeta entera
+      reopenMatch: () => cierraCon(reopenQuickMatchUseCase, datos),
+    };
+  }, [
+    quickMatchId,
+    isCreator,
+    idVigenteRef,
+    marcaEscritura,
+    fetchQuickMatch,
+    setQuickMatch,
+    setSaveError,
+    setIsSubmitting,
+    guardaElEstadoDe,
+  ]);

@@ -42,6 +42,8 @@ const TIPOS_DE_ACTIVIDAD = new Set([
   // Invitaciones en espera y equipos deshechos al entrar alguien (15 nov 2026)
   'INVITATION_ACCEPTABLE_AGAIN',
   'TEAMS_UNDONE_BY_ENTRY',
+  // Partida rápida reabierta por su creador (web #146; API ADR-065)
+  'QUICK_MATCH_REOPENED',
 ]);
 
 // El backend cuenta con tope de 99, que va tal cual al icono de la

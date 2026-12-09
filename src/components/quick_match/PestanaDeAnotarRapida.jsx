@@ -8,12 +8,14 @@ import QuickMatchHoleInput from './QuickMatchHoleInput';
 import QuickMatchHoleSelector from './QuickMatchHoleSelector';
 import BotonMapa from '../scoring/mapa/BotonMapa';
 import VentanaDelMapa from '../scoring/mapa/VentanaDelMapa';
+import ReabrirPartidaRapida from './ReabrirPartidaRapida';
 
 /**
  * La pestaña «Anotar» de la anotación de partida rápida
  * (`QuickMatchScoringPage`): el selector de hoyos, las casillas del hoyo con
- * su mapa, la navegación y, para quien la creó, terminar y cancelar. Sin
- * estado ni efectos: todo llega de la página.
+ * su mapa, la navegación y, para quien la creó, terminar y cancelar; y ya
+ * terminada, reabrir (web #146). Sin estado ni efectos: todo llega de la
+ * página (el aviso de reabrir lleva el suyo).
  */
 const PestanaDeAnotarRapida = ({
   t,
@@ -37,6 +39,8 @@ const PestanaDeAnotarRapida = ({
   miBarra,
   onPedirTerminar,
   onPedirCancelar,
+  idioma,
+  reapertura,
 }) => (
   <>
     {!isScorer && (
@@ -123,16 +127,24 @@ const PestanaDeAnotarRapida = ({
         {/* Cancelar es la salida de una vuelta que se abandona: hasta
             ahora no habia ninguna, y quien la habia creado —el unico
             que puede cerrarla— acababa dandola por TERMINADA, metiendo
-            una vuelta a medias en las estadisticas de todo el grupo. */}
-        <button
-          onClick={onPedirCancelar}
-          data-testid="quick-match-cancel-button"
-          className={`w-full px-4 py-2 text-tinta-suave border border-borde rounded-boton text-sm font-medium ${AL_PASAR}`}
-        >
-          {t('scoring.cancelMatch.button')}
-        </button>
+            una vuelta a medias en las estadisticas de todo el grupo. Una
+            reabierta no se cancela (409, ADR-065): se devuelve terminándola;
+            sin el dato (backend viejo, copia guardada), como hasta ahora. */}
+        {quickMatch?.canCancel !== false && (
+          <button
+            onClick={onPedirCancelar}
+            data-testid="quick-match-cancel-button"
+            className={`w-full px-4 py-2 text-tinta-suave border border-borde rounded-boton text-sm font-medium ${AL_PASAR}`}
+          >
+            {t('scoring.cancelMatch.button')}
+          </button>
+        )}
       </div>
     )}
+
+    {/* Solo quien la creó y si lo dice `canReopen`: lo decide el hook de la
+        página, que es quien lleva el aviso */}
+    <ReabrirPartidaRapida t={t} idioma={idioma} reapertura={reapertura} />
   </>
 );
 

@@ -149,7 +149,10 @@
     "ENROLLMENT_CLOSE_BLOCKED_NO_HANDICAP_other": "{{count}} players without a handicap in {{competition}}: set it and close",
     "ENROLLMENT_CLOSE_BLOCKED": "Enrolment for {{competition}} couldn't be closed",
     "TEAMS_UNDONE_BY_ENTRY": "{{player}} has joined {{competition}}: the teams have been undone and need to be formed again",
-    "INVITATION_ACCEPTABLE_AGAIN": "Enrolment for {{competition}} has reopened: you can now accept your invitation"
+    "INVITATION_ACCEPTABLE_AGAIN": "Enrolment for {{competition}} has reopened: you can now accept your invitation",
+    "QUICK_MATCH_REOPENED": "{{player}} has reopened the match at {{course}}",
+    "QUICK_MATCH_REOPENED_NoCourse": "{{player}} has reopened your quick match",
+    "QUICK_MATCH_REOPENED_detail": "It was reopened to fix the card"
   },
   "teeTime": {
     "group": "You have a tee time in {{competition}}: {{when}}",

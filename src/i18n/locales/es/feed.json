@@ -149,7 +149,10 @@
     "ENROLLMENT_CLOSE_BLOCKED_NO_HANDICAP_other": "{{count}} jugadores sin hándicap en {{competition}}: pónselo y cierra",
     "ENROLLMENT_CLOSE_BLOCKED": "No se han podido cerrar las inscripciones de {{competition}}",
     "TEAMS_UNDONE_BY_ENTRY": "{{player}} ha entrado en {{competition}}: los equipos se han deshecho y hay que volver a formarlos",
-    "INVITATION_ACCEPTABLE_AGAIN": "Se han reabierto las inscripciones de {{competition}}: ya puedes aceptar tu invitación"
+    "INVITATION_ACCEPTABLE_AGAIN": "Se han reabierto las inscripciones de {{competition}}: ya puedes aceptar tu invitación",
+    "QUICK_MATCH_REOPENED": "{{player}} ha reabierto la partida en {{course}}",
+    "QUICK_MATCH_REOPENED_NoCourse": "{{player}} ha reabierto vuestra partida rápida",
+    "QUICK_MATCH_REOPENED_detail": "Se reabrió para corregir la tarjeta"
   },
   "teeTime": {
     "group": "Ya tienes salida en {{competition}}: {{when}}",

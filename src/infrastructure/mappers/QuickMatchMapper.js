@@ -122,6 +122,14 @@ class QuickMatchMapper {
       createdAt: apiData.created_at && instanteDeLaApi(apiData.created_at),
       updatedAt: apiData.updated_at && instanteDeLaApi(apiData.updated_at),
       playedAt: instanteSiEsValido(apiData.played_at),
+      // Reabrir (web #146; API ADR-065). Las fechas se leen aquí, como
+      // `playedAt`; qué vale como «puede» lo decide la entidad
+      finishedAt: instanteSiEsValido(apiData.finished_at),
+      reopenedAt: instanteSiEsValido(apiData.reopened_at),
+      reopenUntil: instanteSiEsValido(apiData.reopen_until),
+      canReopen: apiData.can_reopen,
+      reopensLeft: apiData.reopens_left,
+      canCancel: apiData.can_cancel,
     });
   }
 

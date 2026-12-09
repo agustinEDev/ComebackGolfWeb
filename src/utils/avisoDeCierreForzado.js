@@ -184,6 +184,7 @@ const TRAMOS_FIJOS = new Set([
   'reject',
   'reject-update',
   'remove',
+  'reopen',
   'reopen-enrollments',
   'reorder',
   'report',
