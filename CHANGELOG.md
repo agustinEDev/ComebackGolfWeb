@@ -7,8 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **The official «Download on the App Store» badge on the landing**, under «Empezar» in the hero and
+  again in the closing block, linking to the app's App Store page in a new tab
+  (`noopener noreferrer`). Spanish or English badge by language; black on a light background and
+  white on a dark one, by theme and by surface (the closing block inverts with the theme; like the
+  logo, the CSS hides the other ink, and both load lazily so the hidden one is not downloaded).
+  Served from our own domain (the CSP only allows our images), 40 px tall with its size set so the
+  page does not jump. Shown on iPhone, iPad, desktop and the web added to the home screen; not on
+  Android, also with «desktop site» (it cannot install it and Google Play is not public yet), nor in
+  the store app.
+
 ### Changed
 
+- **On iPhone and iPad the web points to the App Store instead of adding the web to the home
+  screen**, since the store app has notifications and the icon badge: the landing no longer offers
+  «Instalar» there, and the install notice at the bottom of every page now says «Descarga la app de
+  Comeback Golf en el App Store» with the white badge (the notice is dark in both themes). It also
+  shows in the web already added to the home screen (not in the store app), and it has its own
+  dismissal: whoever dismissed the old notice sees this one once, and dismissing it hides it for
+  30 days. Desktop Safari keeps its «Archivo → Añadir al Dock» guide, and Android and desktop Chrome
+  their «Instalar» button.
 - **Dependencies (December Dependabot updates, one grouped change)**: `@sentry/react` 11.16.0 → 11.22.0,
   `i18next` 27.2.5 → 27.2.10, `lucide-react` 1.78.0 → 1.86.0, `maplibre-gl` 6.19.0 → 6.20.0,
   `react-router` 8.5.2 → 8.5.3; for development `vite` 8.3.8 → 8.4.1, `@vitejs/plugin-react` 6.3.0 →
@@ -21,6 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Transitively, `maplibre-gl` 6.20 brings `@maplibre/geojson-vt` 7 (major; it processes the hole-map
   GeoJSON layers — check the hole review map on a phone before the release) and `vite` 8.4 brings
   `rolldown` 1.3. The `vitest` range moves to `^5.1.2` to match `@vitest/coverage-v8`.
+
+### Removed
+
+- **The step-by-step guide to add the web to the home screen on iPhone and iPad** (FE #332, #335):
+  the phone diagram, the Safari, iPad and other-browser routes (`iosInstallRoute`) and their texts.
+  The guide stays only for desktop Safari; the install notice no longer downloads it on iOS.
 
 ### Fixed
 

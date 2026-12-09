@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { BarChart3, Download, Share, Trophy, Users, Zap } from 'lucide-react';
+import { BarChart3, Download, Trophy, Users, Zap } from 'lucide-react';
 import CabeceraDePaginaPublica from '../components/layout/CabeceraDePaginaPublica';
 import Footer from '../components/layout/Footer';
 import { useInstallPrompt } from '../hooks/useInstallPrompt';
@@ -12,6 +12,8 @@ import FullScreenLoader from '../components/ui/FullScreenLoader';
 import { laPantallaEstaLista } from '../utils/cortinaDeArranque';
 import InstallInstructionsModal from '../components/ui/InstallInstructionsModal';
 import TituloDeLaPortada from '../components/landing/TituloDeLaPortada';
+import InsigniaDeLaAppStore from '../components/ui/InsigniaDeLaAppStore';
+import { seOfreceLaAppStore } from '../utils/tiendaDeApple';
 import { useEntryMotion } from '../hooks/useEntryMotion';
 import {
   fadeInUp,
@@ -27,21 +29,25 @@ import {
   SECUNDARIO,
 } from '../components/ui/clasesDeBoton';
 import CapturaDeLaApp from '../components/ui/CapturaDeLaApp';
-import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
+import {
+  DESDE_LA_PORTADA_DE_LAS_APPS,
+  esLaAppDeLasTiendas,
+} from '../utils/standalone';
 
 const Landing = () => {
   const { t, ready: textosListos } = useTranslation('landing');
   const { t: tCommon, ready: textosComunesListos } = useTranslation('common');
   const navigate = useNavigate();
-  const {
-    canInstall,
-    isIOS,
-    iosInstallRoute,
-    isDesktopSafari,
-    isInstalled,
-    install,
-  } = useInstallPrompt();
+  const { canInstall, isIOS, isDesktopSafari, isInstalled, install } =
+    useInstallPrompt();
   const esAplicacionInstalada = useStandalone();
+  // La insignia de la App Store (Agustín, 9 dic 2026): en iPhone y iPad ocupa
+  // el sitio de «Instalar», que allí solo explicaba cómo añadir la web a la
+  // pantalla de inicio; la app de la tienda trae avisos y número en el icono
+  // También en la web instalada en la pantalla de inicio, como el aviso: solo
+  // la app de la tienda la tiene ya
+  const ofreceLaAppStore = seOfreceLaAppStore(esLaAppDeLasTiendas());
+  const ofreceInstalar = !esAplicacionInstalada && !isIOS;
   // Dentro de la app el inicio es siempre la portada de las apps, y a esta
   // pantalla solo se llega por su enlace «Qué es Comeback Golf» (Agustín, 1 dic
   // 2026). Cualquier otro camino —abrir la app en `/`, el logo de la cabecera
@@ -164,7 +170,6 @@ const Landing = () => {
     >
       <InstallInstructionsModal
         isOpen={showInstallModal}
-        route={isDesktopSafari ? 'desktop-safari' : iosInstallRoute}
         onClose={() => setShowInstallModal(false)}
       />
       <div className="layout-container flex h-full grow flex-col">
@@ -241,15 +246,16 @@ const Landing = () => {
 
                   {/* Dentro de la aplicacion no se ofrece instalarla otra vez: en la
                       de las tiendas el boton no llevaba a nada, y en la instalada
-                      desde la web solo decia que ya lo estaba */}
-                  {!esAplicacionInstalada && (
+                      desde la web solo decia que ya lo estaba. En iPhone y iPad
+                      tampoco: alli se ofrece la App Store, debajo */}
+                  {ofreceInstalar && (
                     <div className="flex flex-col gap-2">
                       <button
                         onClick={() => {
                           // Donde no hay instalacion programatica, los pasos son
                           // la funcionalidad: merecen un modal, no una linea de
                           // texto gris bajo el boton (FE #335)
-                          if (isIOS || isDesktopSafari) {
+                          if (isDesktopSafari) {
                             setShowInstallModal(true);
                           } else if (!canInstall) {
                             setShowInstallHint((h) => !h);
@@ -259,26 +265,25 @@ const Landing = () => {
                         }}
                         className={`flex items-center justify-center gap-2 px-8 py-4 text-base ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
                       >
-                        {isIOS ? (
-                          <Share className="w-5 h-5" />
-                        ) : (
-                          <Download className="w-5 h-5" />
-                        )}
+                        <Download className="w-5 h-5" />
                         {tCommon('installBanner.install')}
                       </button>
-                      {showInstallHint &&
-                        !isIOS &&
-                        !isDesktopSafari &&
-                        !canInstall && (
-                          <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-4 py-2 border border-gray-200">
-                            {isInstalled
-                              ? tCommon('installBanner.alreadyInstalled')
-                              : tCommon('installBanner.genericHint')}
-                          </p>
-                        )}
+                      {showInstallHint && !isDesktopSafari && !canInstall && (
+                        <p className="text-sm text-gray-600 bg-gray-50 rounded-lg px-4 py-2 border border-gray-200">
+                          {isInstalled
+                            ? tCommon('installBanner.alreadyInstalled')
+                            : tCommon('installBanner.genericHint')}
+                        </p>
+                      )}
                     </div>
                   )}
                 </motion.div>
+
+                {ofreceLaAppStore && (
+                  <motion.div variants={slideUp}>
+                    <InsigniaDeLaAppStore />
+                  </motion.div>
+                )}
 
                 {/* Stats */}
                 <motion.div
@@ -542,6 +547,11 @@ const Landing = () => {
                   {t('cta.learnMore')}
                 </button>
               </div>
+              {ofreceLaAppStore && (
+                <div className="mt-8 flex justify-center">
+                  <InsigniaDeLaAppStore fondo="invertido" />
+                </div>
+              )}
             </div>
           </motion.div>
         </section>

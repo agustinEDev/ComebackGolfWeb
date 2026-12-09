@@ -45,12 +45,65 @@ describe('useInstallPrompt', () => {
     setStandalone(undefined);
   });
 
-  it('detects iOS platform even when the banner was previously dismissed', () => {
+  it('H4: on iOS the App Store notice ignores a dismissal of the old «Add to Home Screen» one', () => {
     localStorage.setItem('pwa_install_dismissed', String(Date.now()));
 
     const { result } = renderHook(() => useInstallPrompt());
 
     expect(result.current.isIOS).toBe(true);
+    expect(result.current.canInstall).toBe(true);
+  });
+
+  it('H5: dismissing it on iOS keeps it away for 30 days, under its own key', () => {
+    const { result, unmount } = renderHook(() => useInstallPrompt());
+
+    act(() => result.current.dismiss());
+
+    expect(result.current.canInstall).toBe(false);
+    expect(localStorage.getItem('app_store_notice_dismissed')).not.toBeNull();
+    expect(localStorage.getItem('pwa_install_dismissed')).toBeNull();
+    unmount();
+    expect(renderHook(() => useInstallPrompt()).result.current.canInstall).toBe(
+      false,
+    );
+  });
+
+  it('H5: if saving the dismissal fails, the notice still closes (CodeRabbit, #160)', () => {
+    const { result } = renderHook(() => useInstallPrompt());
+    const guardar = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+
+    try {
+      act(() => result.current.dismiss());
+    } finally {
+      localStorage.setItem = guardar;
+    }
+
+    expect(result.current.canInstall).toBe(false);
+  });
+
+  it('H5: after 30 days the App Store notice comes back', () => {
+    const hace31Dias = Date.now() - 31 * 24 * 60 * 60 * 1000;
+    localStorage.setItem('app_store_notice_dismissed', String(hace31Dias));
+
+    expect(renderHook(() => useInstallPrompt()).result.current.canInstall).toBe(
+      true,
+    );
+  });
+
+  it('H6: off iOS, the old dismissal still counts', () => {
+    setUserAgent(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
+    );
+    window.matchMedia = () => ({ matches: false });
+    localStorage.setItem('pwa_install_dismissed', String(Date.now()));
+    localStorage.setItem('app_store_notice_dismissed', String(Date.now()));
+
+    const { result } = renderHook(() => useInstallPrompt());
+
+    expect(result.current.isIOS).toBe(false);
     expect(result.current.canInstall).toBe(false);
   });
 
@@ -61,14 +114,16 @@ describe('useInstallPrompt', () => {
     expect(result.current.canInstall).toBe(true);
   });
 
-  it('reports isInstalled and not isIOS when running standalone on iOS', () => {
+  it('H2: the web installed on the iPhone home screen still gets the App Store notice', () => {
+    // La app de la tienda trae avisos y número en el icono, que la web
+    // instalada no tiene (Agustín, 9 dic 2026)
     setStandalone(true);
 
     const { result } = renderHook(() => useInstallPrompt());
 
     expect(result.current.isInstalled).toBe(true);
-    expect(result.current.isIOS).toBe(false);
-    expect(result.current.canInstall).toBe(false);
+    expect(result.current.isIOS).toBe(true);
+    expect(result.current.canInstall).toBe(true);
   });
 
   it('caso 15: inside the iOS store app it offers no «Add to Home Screen» steps', () => {
@@ -119,91 +174,34 @@ describe('useInstallPrompt', () => {
 });
 
 /**
- * Ruta de instalacion en iOS (FE #332).
- *
- * No hay forma programatica de instalar en iOS, asi que las instrucciones son
- * lo unico que hay — y el sitio del boton cambia con el navegador y el aparato.
+ * En iOS el aviso lleva a la App Store (9 dic 2026): vale para cualquier
+ * navegador, así que todos cuentan como iOS y el aviso sale en todos.
  */
-describe('useInstallPrompt iOS install route', () => {
+describe('useInstallPrompt en iOS', () => {
   const SAFARI_IPHONE =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
   const SAFARI_IPAD =
     'Mozilla/5.0 (iPad; CPU OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
   const CHROME_IOS =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/150.0.7871.51 Mobile/15E148 Safari/604.1';
-  const FIREFOX_IOS =
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/140.0 Mobile/15E148 Safari/605.1.15';
-  const EDGE_IOS =
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) EdgiOS/140.0 Mobile/15E148 Safari/605.1.15';
+  const UNKNOWN_IOS_BROWSER =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) SomeNewBrowser/3.2 Mobile/15E148 Safari/605.1.15';
 
   beforeEach(() => {
     localStorage.clear();
     setStandalone(undefined);
   });
 
-  it('points to the bottom bar in Safari on iPhone', () => {
-    setUserAgent(SAFARI_IPHONE);
-
-    expect(
-      renderHook(() => useInstallPrompt()).result.current.iosInstallRoute,
-    ).toBe('safari-iphone');
-  });
-
-  it('points to the top bar in Safari on iPad', () => {
-    setUserAgent(SAFARI_IPAD);
-
-    expect(
-      renderHook(() => useInstallPrompt()).result.current.iosInstallRoute,
-    ).toBe('safari-ipad');
-  });
-
-  const DUCKDUCKGO_IOS =
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 DuckDuckGo/7 Safari/605.1.15';
-  const UNKNOWN_IOS_BROWSER =
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) SomeNewBrowser/3.2 Mobile/15E148 Safari/605.1.15';
-
   it.each([
+    ['Safari en iPhone', SAFARI_IPHONE],
+    ['Safari en iPad', SAFARI_IPAD],
     ['Chrome', CHROME_IOS],
-    ['Firefox', FIREFOX_IOS],
-    ['Edge', EDGE_IOS],
-    ['DuckDuckGo', DUCKDUCKGO_IOS],
-    // Encontrado por CodeRabbit: descartar una lista de tokens conocidos deja a
-    // cualquier navegador nuevo con las instrucciones de Safari
-    ['an unknown browser', UNKNOWN_IOS_BROWSER],
-  ])('does not claim a position for %s on iOS', (_name, ua) => {
-    // Todos arrastran "Safari" en el UA por ser WebKit: reconocerlos por su
-    // propio token es lo unico que los distingue
+    ['un navegador desconocido', UNKNOWN_IOS_BROWSER],
+  ])('%s cuenta como iOS y el aviso sale', (_nombre, ua) => {
     setUserAgent(ua);
-
-    expect(
-      renderHook(() => useInstallPrompt()).result.current.iosInstallRoute,
-    ).toBe('other-browser');
-  });
-
-  it('still treats every iOS browser as installable', () => {
-    // La ruta cambia el texto, no si se ofrece instalar
-    setUserAgent(CHROME_IOS);
 
     const { result } = renderHook(() => useInstallPrompt());
     expect(result.current.isIOS).toBe(true);
     expect(result.current.canInstall).toBe(true);
-  });
-  it('keeps an iPhone on iPhone instructions even if platform reports MacIntel', () => {
-    // Encontrado probando en navegador: la regla de iPadOS-como-MacIntel se
-    // imponia sobre un UA que decia iPhone, y mandaba al usuario a buscar el
-    // boton en la barra de arriba, donde no esta
-    setUserAgent(SAFARI_IPHONE);
-    Object.defineProperty(navigator, 'platform', {
-      value: 'MacIntel',
-      configurable: true,
-    });
-    Object.defineProperty(navigator, 'maxTouchPoints', {
-      value: 5,
-      configurable: true,
-    });
-
-    expect(
-      renderHook(() => useInstallPrompt()).result.current.iosInstallRoute,
-    ).toBe('safari-iphone');
   });
 });
