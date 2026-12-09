@@ -16,10 +16,14 @@ export function seOfreceLaAppStore(enLaApp, agente = navigator.userAgent) {
 }
 
 /**
- * La insignia oficial de Apple en el idioma de la web: la española o, como el
- * resto de la web con un idioma sin traducción, la inglesa.
+ * La insignia oficial de Apple en el idioma de la web (la española o, como el
+ * resto de la web con un idioma sin traducción, la inglesa) y en su tinta: la
+ * negra para el tema claro y la blanca para el oscuro.
+ *
+ * @param {string} idioma
+ * @param {'negra'|'blanca'} tinta
  */
-export function insigniaDeLaAppStore(idioma) {
+export function insigniaDeLaAppStore(idioma, tinta) {
   const sufijo = idioma?.startsWith('es') ? 'es' : 'en';
-  return `/images/tiendas/app-store-${sufijo}.svg`;
+  return `/images/tiendas/app-store-${tinta}-${sufijo}.svg`;
 }

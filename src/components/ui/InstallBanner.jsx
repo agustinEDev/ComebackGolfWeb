@@ -6,8 +6,9 @@ import { cargarConReintento } from '../../utils/lazyWithRetry';
 import { AL_PULSAR_BOTON, PRINCIPAL } from './clasesDeBoton';
 import InsigniaDeLaAppStore from './InsigniaDeLaAppStore';
 
-// Fuera del arranque (presupuesto, 23 nov 2026): se pide en cuanto sale el
-// aviso, no al pulsar, así que al tocar «cómo instalar» ya está. Con su
+// Fuera del arranque (presupuesto, 23 nov 2026): solo hace falta en Safari del
+// Mac, y allí se pide en cuanto sale el aviso, no al pulsar, así que al tocar
+// «cómo instalar» ya está. Con su
 // reintento; y si aun así no llega, no se pinta nada (el aviso no puede tirar
 // la aplicación entera) y queda marcada para pedirla otra vez al pulsar: `lazy`
 // guarda lo que resolvió, y sin una nueva el botón no haría nada en toda la

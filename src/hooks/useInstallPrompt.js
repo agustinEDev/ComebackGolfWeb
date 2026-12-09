@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { detectStandalone } from './useStandalone';
+import { esLaAppDeLasTiendas } from '../utils/standalone';
 import {
   getCapturedInstallPrompt,
   onInstallPromptCaptured,
@@ -7,10 +8,13 @@ import {
 } from '../utils/installPromptCapture';
 
 const DISMISSED_KEY = 'pwa_install_dismissed';
+// El de la App Store guarda su propio cierre: quien cerró el viejo («Añadir a
+// pantalla de inicio») ve el nuevo una vez (Agustín, 9 dic 2026)
+const APP_STORE_DISMISSED_KEY = 'app_store_notice_dismissed';
 const DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-function isDismissed() {
-  const raw = localStorage.getItem(DISMISSED_KEY);
+function isDismissed(key = DISMISSED_KEY) {
+  const raw = localStorage.getItem(key);
   if (!raw) return false;
   try {
     const ts = parseInt(raw, 10);
@@ -21,6 +25,12 @@ function isDismissed() {
   }
 }
 
+/**
+ * iPhone o iPad fuera de la app de las tiendas: en una pestaña o con la web
+ * instalada en la pantalla de inicio. A los dos se les ofrece la App Store,
+ * que trae avisos y número en el icono (Agustín, 9 dic 2026); dentro de la app
+ * de la tienda, nada.
+ */
 function detectIOS() {
   const ua = navigator.userAgent;
   const isIOS = /iphone|ipad|ipod/i.test(ua);
@@ -28,12 +38,7 @@ function detectIOS() {
   const isIPadOS =
     (/macintosh/i.test(ua) || navigator.platform === 'MacIntel') &&
     navigator.maxTouchPoints > 1;
-  // On iOS, detectStandalone only trusts navigator.standalone: matchMedia('display-mode:
-  // standalone') is unreliable in WebView-based browsers (e.g. Chrome iOS) and falsely
-  // reports true in regular tabs, which would wrongly hide the "Add to Home Screen"
-  // instructions. It also recognises the store app, where navigator.standalone is false.
-  const isStandalone = detectStandalone();
-  return (isIOS || isIPadOS) && !isStandalone;
+  return (isIOS || isIPadOS) && !esLaAppDeLasTiendas();
 }
 
 function detectDesktopSafari() {
@@ -53,12 +58,11 @@ export function useInstallPrompt() {
     () => !detectIOS() && detectDesktopSafari(),
   );
   const [isInstalled, setIsInstalled] = useState(() => detectStandalone());
-  const [canInstall, setCanInstall] = useState(
-    () =>
-      !isDismissed() &&
-      (detectIOS() ||
-        detectDesktopSafari() ||
-        getCapturedInstallPrompt() !== null),
+  const [canInstall, setCanInstall] = useState(() =>
+    detectIOS()
+      ? !isDismissed(APP_STORE_DISMISSED_KEY)
+      : !isDismissed() &&
+        (detectDesktopSafari() || getCapturedInstallPrompt() !== null),
   );
 
   useEffect(() => {
@@ -90,7 +94,10 @@ export function useInstallPrompt() {
   };
 
   const dismiss = () => {
-    localStorage.setItem(DISMISSED_KEY, String(Date.now()));
+    localStorage.setItem(
+      isIOS ? APP_STORE_DISMISSED_KEY : DISMISSED_KEY,
+      String(Date.now()),
+    );
     setCanInstall(false);
   };
 

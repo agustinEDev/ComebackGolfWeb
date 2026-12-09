@@ -8,10 +8,14 @@ import InsigniaDeLaAppStore from './InsigniaDeLaAppStore';
  *   #   qué se mira          | qué tiene que pasar
  *   ----|---------------------|-----------------------------------------------
  *   I1  el enlace            | a la ficha de la App Store, en otra pestaña y
- *                            | sin dar acceso a esta (`noopener noreferrer`)
- *   I2  el idioma            | la insignia y su texto alternativo, en el suyo
+ *                            | sin dar acceso a esta (`noopener noreferrer`);
+ *                            | se anuncia una vez, con el texto de la insignia
+ *   I2  el idioma            | la insignia en el suyo
  *   I3  mientras carga       | ancho y alto fijos (40 px de alto, el mínimo
  *                            | de Apple): la página no salta
+ *   I4  el tema              | negra en claro y blanca en oscuro; el CSS
+ *                            | esconde la que no toca (`solo-claro`,
+ *                            | `solo-oscuro`), como el logo
  */
 let idioma = 'es';
 vi.mock('react-i18next', () => ({
@@ -26,6 +30,8 @@ vi.mock('react-i18next', () => ({
     i18n: { language: idioma },
   }),
 }));
+
+const imagenes = (container) => [...container.querySelectorAll('img')];
 
 describe('InsigniaDeLaAppStore', () => {
   beforeEach(() => {
@@ -46,28 +52,50 @@ describe('InsigniaDeLaAppStore', () => {
     expect(enlace).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('I2: en español, la insignia española', () => {
-    render(<InsigniaDeLaAppStore />);
+  it('I1: las imágenes no se anuncian por su cuenta: lo dice el enlace, una vez', () => {
+    const { container } = render(<InsigniaDeLaAppStore />);
 
-    expect(
-      screen.getByRole('img', { name: 'Consíguelo en el App Store' }),
-    ).toHaveAttribute('src', '/images/tiendas/app-store-es.svg');
+    expect(screen.queryAllByRole('img')).toHaveLength(0);
+    imagenes(container).forEach((img) => {
+      expect(img).toHaveAttribute('alt', '');
+    });
   });
 
-  it('I2: en inglés, la inglesa', () => {
+  it('I2 e I4: en español, la negra para el tema claro y la blanca para el oscuro', () => {
+    const { container } = render(<InsigniaDeLaAppStore />);
+
+    const [negra, blanca] = imagenes(container);
+    expect(negra).toHaveAttribute(
+      'src',
+      '/images/tiendas/app-store-negra-es.svg',
+    );
+    expect(negra).toHaveClass('solo-claro');
+    expect(blanca).toHaveAttribute(
+      'src',
+      '/images/tiendas/app-store-blanca-es.svg',
+    );
+    expect(blanca).toHaveClass('solo-oscuro');
+  });
+
+  it('I2: en inglés, las inglesas', () => {
     idioma = 'en';
-    render(<InsigniaDeLaAppStore />);
+    const { container } = render(<InsigniaDeLaAppStore />);
 
-    expect(
-      screen.getByRole('img', { name: 'Download on the App Store' }),
-    ).toHaveAttribute('src', '/images/tiendas/app-store-en.svg');
+    expect(screen.getByRole('link')).toHaveAccessibleName(
+      'Download on the App Store',
+    );
+    expect(imagenes(container).map((img) => img.getAttribute('src'))).toEqual([
+      '/images/tiendas/app-store-negra-en.svg',
+      '/images/tiendas/app-store-blanca-en.svg',
+    ]);
   });
 
-  it('I3: la imagen trae su tamaño, 40 px de alto', () => {
-    render(<InsigniaDeLaAppStore />);
+  it('I3: cada imagen trae su tamaño, 40 px de alto', () => {
+    const { container } = render(<InsigniaDeLaAppStore />);
 
-    const imagen = screen.getByRole('img');
-    expect(imagen).toHaveAttribute('height', '40');
-    expect(imagen).toHaveAttribute('width');
+    imagenes(container).forEach((img) => {
+      expect(img).toHaveAttribute('height', '40');
+      expect(img).toHaveAttribute('width', '120');
+    });
   });
 });

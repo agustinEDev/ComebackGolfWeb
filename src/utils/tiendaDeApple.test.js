@@ -15,7 +15,7 @@ import {
  *   C3  ordenador                          | sí: quien tiene iPhone la ve aquí
  *   C4  Android en el navegador            | no: no puede instalarla
  *   C5  dentro de la app (tiendas o PWA)   | no: ya la tiene
- *   C6  el idioma                          | la insignia española o la inglesa
+ *   C6  el idioma y el tema                | española o inglesa; negra o blanca
  */
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1';
@@ -55,18 +55,24 @@ describe('seOfreceLaAppStore', () => {
 });
 
 describe('insigniaDeLaAppStore', () => {
-  it('C6: en español, la insignia española', () => {
-    expect(insigniaDeLaAppStore('es')).toBe('/images/tiendas/app-store-es.svg');
-    expect(insigniaDeLaAppStore('es-ES')).toBe(
-      '/images/tiendas/app-store-es.svg',
+  it('C6: en español, las insignias españolas, la negra y la blanca', () => {
+    expect(insigniaDeLaAppStore('es', 'negra')).toBe(
+      '/images/tiendas/app-store-negra-es.svg',
+    );
+    expect(insigniaDeLaAppStore('es-ES', 'blanca')).toBe(
+      '/images/tiendas/app-store-blanca-es.svg',
     );
   });
 
-  it('C6: en inglés o en un idioma sin traducción, la inglesa (como el resto de la web)', () => {
-    expect(insigniaDeLaAppStore('en')).toBe('/images/tiendas/app-store-en.svg');
-    expect(insigniaDeLaAppStore('fr')).toBe('/images/tiendas/app-store-en.svg');
-    expect(insigniaDeLaAppStore(undefined)).toBe(
-      '/images/tiendas/app-store-en.svg',
+  it('C6: en inglés o en un idioma sin traducción, las inglesas (como el resto de la web)', () => {
+    expect(insigniaDeLaAppStore('en', 'negra')).toBe(
+      '/images/tiendas/app-store-negra-en.svg',
+    );
+    expect(insigniaDeLaAppStore('fr', 'blanca')).toBe(
+      '/images/tiendas/app-store-blanca-en.svg',
+    );
+    expect(insigniaDeLaAppStore(undefined, 'negra')).toBe(
+      '/images/tiendas/app-store-negra-en.svg',
     );
   });
 });

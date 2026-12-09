@@ -32,9 +32,9 @@ vi.mock('./InstallInstructionsModal', () => {
  *   B1  iOS (Safari, iPad, otros)          | «descarga la app» y la insignia de
  *       |                                  | la App Store; sin «cómo instalar»
  *   B2  iOS                                | no descarga la guía: no le sirve
- *   B4  iOS: cerrarlo                      | se cierra, como siempre
- *   B5  Safari en el Mac                   | su guía de siempre
- *   B6  Android y Chrome en el ordenador   | su botón «Instalar» de siempre
+ *   B3  iOS: cerrarlo                      | se cierra, como siempre
+ *   B4  Safari en el Mac                   | su guía de siempre
+ *   B5  Android y Chrome en el ordenador   | su botón «Instalar» de siempre
  */
 const estado = (cambios) => {
   hookState.current = {
@@ -78,7 +78,7 @@ describe('InstallBanner · en iOS, la App Store', () => {
     expect(pedidasDeLaGuia.n).toBe(0);
   });
 
-  it('B4: en iOS se puede cerrar', () => {
+  it('B3: en iOS se puede cerrar', () => {
     estado({ isIOS: true });
     render(<InstallBanner />);
 
@@ -89,22 +89,26 @@ describe('InstallBanner · en iOS, la App Store', () => {
     expect(hookState.current.dismiss).toHaveBeenCalledTimes(1);
   });
 
-  it('B5: en Safari del Mac, su guía de siempre', () => {
+  it('B4: en Safari del Mac, su guía de siempre', () => {
     estado({ isDesktopSafari: true });
     render(<InstallBanner />);
 
     expect(
       screen.getByRole('button', { name: 'installModal.howTo' }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'appStore.badgeAlt' })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
+    ).toBeNull();
   });
 
-  it('B6: en Android o Chrome del ordenador, su botón «Instalar»', () => {
+  it('B5: en Android o Chrome del ordenador, su botón «Instalar»', () => {
     render(<InstallBanner />);
 
     expect(
       screen.getByRole('button', { name: 'installBanner.install' }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'appStore.badgeAlt' })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
+    ).toBeNull();
   });
 });

@@ -45,12 +45,49 @@ describe('useInstallPrompt', () => {
     setStandalone(undefined);
   });
 
-  it('detects iOS platform even when the banner was previously dismissed', () => {
+  it('H4: on iOS the App Store notice ignores a dismissal of the old «Add to Home Screen» one', () => {
     localStorage.setItem('pwa_install_dismissed', String(Date.now()));
 
     const { result } = renderHook(() => useInstallPrompt());
 
     expect(result.current.isIOS).toBe(true);
+    expect(result.current.canInstall).toBe(true);
+  });
+
+  it('H5: dismissing it on iOS keeps it away for 30 days, under its own key', () => {
+    const { result, unmount } = renderHook(() => useInstallPrompt());
+
+    act(() => result.current.dismiss());
+
+    expect(result.current.canInstall).toBe(false);
+    expect(localStorage.getItem('app_store_notice_dismissed')).not.toBeNull();
+    expect(localStorage.getItem('pwa_install_dismissed')).toBeNull();
+    unmount();
+    expect(renderHook(() => useInstallPrompt()).result.current.canInstall).toBe(
+      false,
+    );
+  });
+
+  it('H5: after 30 days the App Store notice comes back', () => {
+    const hace31Dias = Date.now() - 31 * 24 * 60 * 60 * 1000;
+    localStorage.setItem('app_store_notice_dismissed', String(hace31Dias));
+
+    expect(renderHook(() => useInstallPrompt()).result.current.canInstall).toBe(
+      true,
+    );
+  });
+
+  it('H6: off iOS, the old dismissal still counts', () => {
+    setUserAgent(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
+    );
+    window.matchMedia = () => ({ matches: false });
+    localStorage.setItem('pwa_install_dismissed', String(Date.now()));
+    localStorage.setItem('app_store_notice_dismissed', String(Date.now()));
+
+    const { result } = renderHook(() => useInstallPrompt());
+
+    expect(result.current.isIOS).toBe(false);
     expect(result.current.canInstall).toBe(false);
   });
 
@@ -61,14 +98,16 @@ describe('useInstallPrompt', () => {
     expect(result.current.canInstall).toBe(true);
   });
 
-  it('reports isInstalled and not isIOS when running standalone on iOS', () => {
+  it('H2: the web installed on the iPhone home screen still gets the App Store notice', () => {
+    // La app de la tienda trae avisos y número en el icono, que la web
+    // instalada no tiene (Agustín, 9 dic 2026)
     setStandalone(true);
 
     const { result } = renderHook(() => useInstallPrompt());
 
     expect(result.current.isInstalled).toBe(true);
-    expect(result.current.isIOS).toBe(false);
-    expect(result.current.canInstall).toBe(false);
+    expect(result.current.isIOS).toBe(true);
+    expect(result.current.canInstall).toBe(true);
   });
 
   it('caso 15: inside the iOS store app it offers no «Add to Home Screen» steps', () => {
