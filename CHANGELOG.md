@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Dependencies (December Dependabot updates, one grouped change)**: `@sentry/react` 11.16.0 → 11.22.0,
+  `i18next` 27.2.5 → 27.2.10, `lucide-react` 1.78.0 → 1.86.0, `maplibre-gl` 6.19.0 → 6.20.0,
+  `react-router` 8.5.2 → 8.5.3; for development `vite` 8.3.8 → 8.4.1, `@vitejs/plugin-react` 6.3.0 →
+  6.3.1, `vitest` and `@vitest/coverage-v8` 5.1.1 → 5.1.2, `@playwright/test` 1.65.1 → 1.65.2,
+  `@types/react` 19.3.0 → 19.3.3, `axe-core` 4.14.0 → 4.14.1, `eslint-config-prettier` 10.1.8 → 10.1.9
+  and `postcss` 8.5.33 → 8.5.34. CI actions, pinned by SHA: `actions/setup-node` 7.1.0 → 7.2.0,
+  `github/codeql-action/upload-sarif` 4.39.4 → 4.39.5 and `amannn/action-semantic-pull-request` 6.1.3 →
+  6.1.4; the `nginx:alpine` image of the Dockerfile moves to its current digest. Startup JS grows
+  990 bytes gzip (277.5 → 278.4 KB, 1.6 KB below the 280 KB budget), mostly Sentry.
+  Transitively, `maplibre-gl` 6.20 brings `@maplibre/geojson-vt` 7 (major; it processes the hole-map
+  GeoJSON layers — check the hole review map on a phone before the release) and `vite` 8.4 brings
+  `rolldown` 1.3. The `vitest` range moves to `^5.1.2` to match `@vitest/coverage-v8`.
+
 ### Fixed
 
 - **`/.well-known/assetlinks.json` lists the new Google Play upload key** (`97:13:…:EA:3D`, accepted by
