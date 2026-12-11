@@ -40,6 +40,11 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *   Q15 | se ocupa el último hueco con «Sacar otro»     | el modal sigue hasta que se cierra
  *       | abierto                                       |
  *   Q16 | se libera en otro sitio con «Liberar» abierto | el modal sigue hasta que se cierra
+ *   F1  | liberado y quitada su fila                    | el foco, a la línea de plegar
+ *   F2  | el foco se había movido                       | se respeta
+ *   F3  | cancelar                                      | el foco vuelve a su «Liberar»
+ *   F4  | «Liberar» abierto / cerrado                   | avisa true / false a la página
+ *   F5  | «Sacar otro» abierto                          | avisa true
  *   E1  | dos equipos en vuelo; acaba el segundo        | el primero sigue desactivado
  *   K1  | pendiente sin huecos libres                   | el enlace se pide al desplegar, no antes
  *   K2  | con huecos libres                             | se pide al entrar, una sola vez aunque
@@ -276,6 +281,117 @@ describe('HuecosDeLaPartida', () => {
     expect(
       screen.queryByTestId('liberar-hueco-confirmar'),
     ).not.toBeInTheDocument();
+  });
+
+  it('F1: liberado y quitada su fila, el foco va a la línea de plegar', async () => {
+    casos.release.mockResolvedValue(undefined);
+    const { rerender } = pinta(partida({ participants: [yo, libre, ocupado] }));
+    desplegar();
+    const suBoton = liberarDe();
+    suBoton.focus();
+    fireEvent.click(suBoton);
+    confirmarLiberar();
+    await waitFor(() => expect(refetch).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId('liberar-hueco-confirmar'),
+      ).not.toBeInTheDocument(),
+    );
+    rerender(
+      <HuecosDeLaPartida
+        quickMatch={partida({ participants: [yo, libre] })}
+        courseName="El Saler"
+        refetch={refetch}
+        ahora={AHORA}
+      />,
+    );
+    await waitFor(() => expect(plegable()).toHaveFocus());
+  });
+
+  it('F2: si el foco se movió a otro sitio, se respeta', async () => {
+    casos.release.mockResolvedValue(undefined);
+    const fuera = document.createElement('button');
+    document.body.appendChild(fuera);
+    try {
+      const { rerender } = pinta(
+        partida({ participants: [yo, libre, ocupado] }),
+      );
+      desplegar();
+      fireEvent.click(liberarDe());
+      confirmarLiberar();
+      await waitFor(() => expect(refetch).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(
+          screen.queryByTestId('liberar-hueco-confirmar'),
+        ).not.toBeInTheDocument(),
+      );
+      fuera.focus();
+      rerender(
+        <HuecosDeLaPartida
+          quickMatch={partida({ participants: [yo, libre] })}
+          courseName="El Saler"
+          refetch={refetch}
+          ahora={AHORA}
+        />,
+      );
+      await act(async () => {});
+      expect(fuera).toHaveFocus();
+    } finally {
+      fuera.remove();
+    }
+  });
+
+  it('F3: al cancelar, el foco vuelve al botón que la abrió', async () => {
+    pinta(partida({ participants: [yo, ocupado] }));
+    desplegar();
+    const suBoton = liberarDe();
+    suBoton.focus();
+    fireEvent.click(suBoton);
+    fireEvent.click(
+      within(confirmar()).getByRole('button', {
+        name: 'organiser.confirm.cancel',
+      }),
+    );
+    await waitFor(() => expect(suBoton).toHaveFocus());
+  });
+
+  it('F4: avisa de si hay una confirmación abierta (para las discrepancias)', async () => {
+    const aviso = vi.fn();
+    render(
+      <HuecosDeLaPartida
+        quickMatch={partida({ participants: [yo, ocupado] })}
+        courseName="El Saler"
+        refetch={refetch}
+        ahora={AHORA}
+        alCambiarLaConfirmacion={aviso}
+      />,
+    );
+    desplegar();
+    fireEvent.click(liberarDe());
+    await waitFor(() => expect(aviso).toHaveBeenLastCalledWith(true));
+    fireEvent.click(
+      within(confirmar()).getByRole('button', {
+        name: 'organiser.confirm.cancel',
+      }),
+    );
+    await waitFor(() => expect(aviso).toHaveBeenLastCalledWith(false));
+  });
+
+  it('F5: también con «Sacar otro» abierto', async () => {
+    const aviso = vi.fn();
+    render(
+      <HuecosDeLaPartida
+        quickMatch={partida()}
+        courseName="El Saler"
+        refetch={refetch}
+        ahora={AHORA}
+        alCambiarLaConfirmacion={aviso}
+      />,
+    );
+    desplegar();
+    await compartirVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'organiser.rotate' }));
+    await waitFor(() => expect(aviso).toHaveBeenLastCalledWith(true));
   });
 
   it('Q7: fuera de plazo, el aviso dentro y sin releer', async () => {

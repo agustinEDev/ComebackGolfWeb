@@ -126,7 +126,8 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
    * Cambia la aprobación. Si se sacó otro en otro sitio (encenderla da 409
    * REVOKED; apagarla vale en uno que ya no vale y su respuesta no lo dice,
    * así que se pregunta por el vivo), enseña el vivo con un aviso. Devuelve
-   * `null` si no cambió nada (409) o si la respuesta llega superada.
+   * `null` si no cambió nada (409); si la respuesta llega superada, solo
+   * `{approvedCount, superada: true}`.
    */
   const cambiarLaAprobacion = async (valor) => {
     const id = actual.current.id;
@@ -135,9 +136,11 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
       esDelDeAhora(id) && turno === ultimaAprobacion.current;
     try {
       const resultado = await setInviteLinkApprovalUseCase.execute(id, valor);
-      // Superada (otro enlace u otra aprobación después): ni se pinta ni
-      // cuenta, para que nadie relea ni diga cuántas entraron
-      if (!sigueSiendoEsta()) return null;
+      // Superada (otro enlace u otra aprobación después): no se pinta ni
+      // pisa nada, pero se dice cuántas entraron (`superada`): si entró
+      // alguien, la ficha se relee igual
+      if (!sigueSiendoEsta())
+        return { approvedCount: resultado.approvedCount, superada: true };
       ponElEnlace(resultado);
       if (!valor) await comprobarQueSigueVivo(id, sigueSiendoEsta);
       return resultado;

@@ -66,9 +66,15 @@ vi.mock('../../components/scoring/mapa/VentanaDelMapa', () => ({
 }));
 // Lo del enlace de WhatsApp tiene sus tests; aquí, solo si la página lo pinta
 vi.mock('../../components/invite_link/HuecosDeLaPartida', () => ({
-  default: ({ quickMatch, courseName }) => (
+  default: ({ quickMatch, courseName, alCambiarLaConfirmacion }) => (
     <div data-testid="huecos-de-la-partida">
       {quickMatch.id}|{courseName}
+      <button type="button" onClick={() => alCambiarLaConfirmacion(true)}>
+        abre-confirmacion-de-huecos
+      </button>
+      <button type="button" onClick={() => alCambiarLaConfirmacion(false)}>
+        cierra-confirmacion-de-huecos
+      </button>
     </div>
   ),
 }));
@@ -1778,6 +1784,19 @@ describe('QuickMatchScoringPage · lo que quedó sin enviar (FE #515, tabla D)',
     expect(aviso).toBeInTheDocument();
     expect(aviso.className).toContain('error');
     expect(aviso.textContent).toContain('4');
+  });
+
+  // Con «Liberar» o «Sacar otro» abiertos (el enlace de WhatsApp), la
+  // discrepancia espera, como con reabrir: no se apilan dos diálogos
+  it('con una confirmación de los huecos abierta, la discrepancia espera', () => {
+    pinta({ discrepancias: [unaDiscrepancia()], isCreator: true });
+    expect(screen.getByTestId('quick-match-discrepancia')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('abre-confirmacion-de-huecos'));
+    expect(
+      screen.queryByTestId('quick-match-discrepancia'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('cierra-confirmacion-de-huecos'));
+    expect(screen.getByTestId('quick-match-discrepancia')).toBeInTheDocument();
   });
 
   it('una anotación distinta abre el modal con los dos resultados', () => {

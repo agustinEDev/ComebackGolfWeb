@@ -57,15 +57,18 @@ export const discrepanciaEnPantalla = ({
   showCancelConfirm,
   showFinishConfirm,
   showReopenConfirm = false,
+  showSlotsConfirm = false,
   t,
 }) => {
   const discrepancia = discrepancias?.[0] ?? null;
-  // También espera al de reabrir (web #146): si no, se apilaba encima de él
+  // También espera al de reabrir (web #146) y a los de los huecos del enlace
+  // («Liberar», «Sacar otro»): si no, se apilaba encima de ellos
   const hayDiscrepancia =
     discrepancia != null &&
     !showCancelConfirm &&
     !showFinishConfirm &&
-    !showReopenConfirm;
+    !showReopenConfirm &&
+    !showSlotsConfirm;
   const jugadorEnDisputa = discrepancia
     ? quickMatch?.participants?.find(
         (p) => p.participantId === discrepancia.participantId,

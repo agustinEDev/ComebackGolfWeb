@@ -12,7 +12,7 @@ import { claveDelFallo } from './useEnlaceDelCreador';
  * @param {Object} props
  * @param {boolean} props.encendida
  * @param {number} props.pendientesPorEnlace - Las pedidas por el enlace, antes
- * @param {(valor: boolean) => Promise<{approvedCount: number}|null>} props.cambiar
+ * @param {(valor: boolean) => Promise<{approvedCount: number, superada?: boolean}|null>} props.cambiar
  * @param {(n: number) => void} [props.alApagar]
  */
 const AprobarCadaEntrada = ({
@@ -36,11 +36,16 @@ const AprobarCadaEntrada = ({
     setResultado(null);
     try {
       const enlace = await cambiar(valor);
-      // Se sacó otro en otro sitio (lo dice el panel), o llegó superada: no
-      // cambió nada
+      // Se sacó otro en otro sitio (lo dice el panel): no cambió nada
       if (enlace === null) return;
       if (!valor) {
-        const entraron = enlace?.approvedCount ?? 0;
+        const entraron = enlace.approvedCount ?? 0;
+        // Superada: lo que se pinta es de otro enlace, pero si entró alguien
+        // la ficha se relee igual
+        if (enlace.superada) {
+          if (entraron > 0) alApagar?.(entraron);
+          return;
+        }
         if (antes > 0 || entraron > 0)
           setResultado({ entraron, quedan: antes > entraron });
         alApagar?.(entraron);

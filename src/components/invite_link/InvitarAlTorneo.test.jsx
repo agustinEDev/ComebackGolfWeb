@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+} from '@testing-library/react';
 
 /**
  * «Invitar por WhatsApp» en la ficha del torneo (W1, W2).
@@ -16,6 +22,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
  *   T6  | encendido                                  | la pista de aprobar
  *   T7  | equipos formados o plazo vencido           | nada (ni se pide el enlace)
  *   T4b | visibilidad que no es PRIVATE              | sin interruptor
+ *   T8  | el plazo vence con la ficha abierta        | el panel se va (se vuelve a mirar al
+ *       |                                            | vencer)
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -138,6 +146,27 @@ describe('InvitarAlTorneo', () => {
   ])('T7b: con %s, sí', async (_, extra) => {
     pinta({ competition: torneo(extra) });
     await screen.findByRole('button', { name: 'organiser.share' });
+  });
+
+  it('T8: si el plazo vence con la ficha abierta, el panel se va', async () => {
+    vi.useFakeTimers({
+      toFake: ['Date', 'setTimeout', 'clearTimeout'],
+      shouldAdvanceTime: true,
+    });
+    try {
+      const dentro = new Date(Date.now() + 5000).toISOString();
+      pinta({
+        competition: torneo({
+          enrollmentDeadlineApplies: true,
+          enrollmentDeadline: dentro,
+        }),
+      });
+      await screen.findByRole('button', { name: 'organiser.share' });
+      await act(() => vi.advanceTimersByTimeAsync(6000));
+      expect(screen.queryByTestId('invitar-por-whatsapp')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([[undefined], ['OTRA']])(

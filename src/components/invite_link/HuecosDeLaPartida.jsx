@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import { AL_PASAR } from '../ui/clasesDeComportamiento';
@@ -53,12 +53,15 @@ const textoDelFallo = (t) => (error) => {
  * @param {string|null} props.courseName
  * @param {() => void} props.refetch
  * @param {Date} [props.ahora]
+ * @param {(abierta: boolean) => void} [props.alCambiarLaConfirmacion] - Si hay
+ *   una confirmación abierta, para que la página no apile otro diálogo
  */
 const HuecosDeLaPartida = ({
   quickMatch,
   courseName,
   refetch,
   ahora = new Date(),
+  alCambiarLaConfirmacion,
 }) => {
   const { t } = useTranslation('invitations');
   const idContenido = useId();
@@ -89,6 +92,33 @@ const HuecosDeLaPartida = ({
   if (invitar && !conEnlace && (libres.length > 0 || desplegada))
     setConEnlace(true);
   const conInvitar = invitar || confirmandoEnlace;
+
+  // Si hay una confirmación abierta («Liberar» o «Sacar otro»): la página
+  // aplaza las discrepancias hasta que se cierre
+  const hayConfirmacion = confirmacion.abierta || confirmandoEnlace;
+  const avisar = useEffectEvent((abierta) =>
+    alCambiarLaConfirmacion?.(abierta),
+  );
+  useEffect(() => {
+    avisar(hayConfirmacion);
+  }, [hayConfirmacion]);
+  useEffect(() => () => avisar(false), []);
+
+  // Liberado un hueco, su fila desaparece al releer: si el foco seguía en su
+  // botón (y con él se ha ido al `body`), pasa a la línea de plegar. Si quien
+  // usa la página lo movió a otro sitio, no se toca
+  const plegableRef = useRef(null);
+  const focoTrasLiberar = useRef(null);
+  const idsOcupados = ocupados.map((p) => p.participantId).join('|');
+  useEffect(() => {
+    const id = focoTrasLiberar.current;
+    if (!id || idsOcupados.split('|').includes(id)) return;
+    focoTrasLiberar.current = null;
+    const activo = document.activeElement;
+    if (!activo || activo === document.body)
+      plegableRef.current?.focus({ preventScroll: true });
+  }, [idsOcupados]);
+
   if (
     !conInvitar &&
     ocupados.length === 0 &&
@@ -114,6 +144,7 @@ const HuecosDeLaPartida = ({
       }, textoDelFallo(t))
       .then((bien) => {
         if (!bien) return;
+        focoTrasLiberar.current = jugador.participantId;
         if (!yaEstabaLibre) customToast.success(t('organiser.slots.released'));
         refetch();
       });
@@ -159,6 +190,7 @@ const HuecosDeLaPartida = ({
     <div className="mb-4" data-testid="huecos-de-la-partida">
       <button
         type="button"
+        ref={plegableRef}
         aria-expanded={abierto}
         aria-controls={idContenido}
         onClick={() => {

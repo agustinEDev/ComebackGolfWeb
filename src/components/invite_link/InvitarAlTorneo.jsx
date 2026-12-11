@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { torneoAbiertoAlEnlace } from '../../domain/services/torneoAbiertoAlEnlace';
 import EnrollmentStatus from '../../domain/value_objects/EnrollmentStatus';
@@ -18,6 +19,9 @@ import InvitarPorWhatsApp from './InvitarPorWhatsApp';
  * @param {Array} props.enrollments
  * @param {() => void} props.alCambiarLasInscripciones - Releer la ficha
  */
+// Lo más que espera `setTimeout` (2^31 - 1 ms)
+const ESPERA_MAXIMA = 2147483647;
+
 const InvitarAlTorneo = ({
   competition,
   isCreator,
@@ -25,6 +29,25 @@ const InvitarAlTorneo = ({
   alCambiarLasInscripciones,
 }) => {
   const { t } = useTranslation('invitations');
+  // Si el plazo vence con la ficha abierta, se vuelve a mirar entonces: el
+  // panel se va y no queda un botón que ya no vale. Uno que no se aplica
+  // (reabierto a mano) no espera nada
+  const [vueltas, setVueltas] = useState(0);
+  const plazo =
+    competition?.enrollmentDeadlineApplies === true
+      ? new Date(competition.enrollmentDeadline ?? '').getTime()
+      : Number.NaN;
+  useEffect(() => {
+    const falta = plazo - Date.now();
+    if (Number.isNaN(falta) || falta < 0) return undefined;
+    // `setTimeout` no espera más de ~24 días: si falta más, se vuelve a armar
+    const id = setTimeout(
+      () => setVueltas((n) => n + 1),
+      Math.min(falta + 1, ESPERA_MAXIMA),
+    );
+    return () => clearTimeout(id);
+  }, [plazo, vueltas]);
+
   if (!isCreator || !torneoAbiertoAlEnlace(competition, new Date()))
     return null;
   const privado = competition.visibility === Visibility.PRIVATE;

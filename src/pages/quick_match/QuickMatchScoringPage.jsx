@@ -55,6 +55,9 @@ const QuickMatchScoringPage = () => {
   const { user, loading: isLoadingUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState('input');
+  // «Liberar» o «Sacar otro» abiertos (el enlace de WhatsApp): la
+  // discrepancia espera a que se cierren
+  const [confirmandoHuecos, setConfirmandoHuecos] = useState(false);
   // Terminar y anular: abiertos o no, y la clave del fallo de cada uno
   const dialogos = useDialogosDeCierreRapida();
   const {
@@ -143,6 +146,7 @@ const QuickMatchScoringPage = () => {
     showCancelConfirm,
     showFinishConfirm,
     showReopenConfirm: reapertura.abierto,
+    showSlotsConfirm: confirmandoHuecos,
     t,
   });
 
@@ -312,6 +316,7 @@ const QuickMatchScoringPage = () => {
             quickMatch={quickMatch}
             courseName={courseName}
             refetch={refetch}
+            alCambiarLaConfirmacion={setConfirmandoHuecos}
           />
         )}
 
