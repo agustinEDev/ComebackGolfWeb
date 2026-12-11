@@ -1,12 +1,14 @@
 /**
- * La entrada por un enlace de invitación que quedó a medias (W7, ADR-066 del
- * backend): quien abre el enlace sin sesión y pulsa «Crear cuenta», «Iniciar
- * sesión» o elige su hueco lo deja apuntado, y al volver con sesión la página
- * del enlace completa la entrada sola.
+ * La vuelta a un enlace de invitación tras entrar o crear la cuenta (W7,
+ * ADR-066 del backend): quien abre el enlace sin sesión y pulsa «Crear cuenta»
+ * o «Iniciar sesión» (en la página o en la cabecera) deja apuntado el enlace, y
+ * al terminar vuelve a `/i/<token>` (login, registro, Google, Apple y completar
+ * el perfil). Allí NO entra solo: pulsa «Entrar» o «Pedir entrar» (Agustín,
+ * 11 dic 2026); la página gasta lo apuntado al verla con sesión.
  *
  * - En `sessionStorage`: solo esa pestaña, y se pierde al cerrarla.
- * - Caduca a los 30 minutos: en un móvil compartido, quien entre mucho después
- *   en esa pestaña no acaba dentro de un torneo ajeno.
+ * - Caduca a los 30 minutos, y cerrar sesión a propósito lo olvida: en un móvil
+ *   compartido, quien entre después no acaba en un enlace ajeno.
  * - Solo un token con la forma de uno: la ruta de vuelta es siempre `/i/<token>`,
  *   propia, sin redirecciones abiertas.
  */
@@ -26,36 +28,26 @@ export const olvidaLaEntradaPorEnlace = () => {
 
 /**
  * La apunta, sustituyendo a la que hubiera; con un token sin forma, solo borra.
- * @param {{token: string, participantId?: string|null}} entrada
+ * @param {{token: string}} entrada
  * @param {number} [ahora]
  */
-export const guardaLaEntradaPorEnlace = (
-  { token, participantId = null },
-  ahora = Date.now(),
-) => {
+export const guardaLaEntradaPorEnlace = ({ token }, ahora = Date.now()) => {
   olvidaLaEntradaPorEnlace();
   if (!esUnTokenDeEnlace(token)) return;
   try {
     globalThis.sessionStorage.setItem(
       CLAVE,
-      JSON.stringify({
-        token,
-        participantId:
-          typeof participantId === 'string' && participantId
-            ? participantId
-            : null,
-        hasta: ahora + CADUCIDAD_DE_LA_ENTRADA_MS,
-      }),
+      JSON.stringify({ token, hasta: ahora + CADUCIDAD_DE_LA_ENTRADA_MS }),
     );
   } catch {
-    // Sin almacenamiento, quien vuelva pulsa «Entrar» a mano
+    // Sin almacenamiento, se vuelve al panel como siempre
   }
 };
 
 /**
  * La apuntada, sin gastarla, o null (y se borra) si caducó o no vale.
  * @param {number} [ahora]
- * @returns {{token: string, participantId: string|null}|null}
+ * @returns {{token: string}|null}
  */
 export const miraLaEntradaPorEnlace = (ahora = Date.now()) => {
   let crudo;
@@ -75,22 +67,20 @@ export const miraLaEntradaPorEnlace = (ahora = Date.now()) => {
     entrada !== null &&
     typeof entrada === 'object' &&
     esUnTokenDeEnlace(entrada.token) &&
-    (entrada.participantId === null ||
-      typeof entrada.participantId === 'string') &&
     typeof entrada.hasta === 'number' &&
     ahora < entrada.hasta;
   if (!vale) {
     olvidaLaEntradaPorEnlace();
     return null;
   }
-  return { token: entrada.token, participantId: entrada.participantId };
+  return { token: entrada.token };
 };
 
 /**
  * La de este token, gastándola; la de otro token se queda donde está.
  * @param {string} token
  * @param {number} [ahora]
- * @returns {{token: string, participantId: string|null}|null}
+ * @returns {{token: string}|null}
  */
 export const tomaLaEntradaPorEnlace = (token, ahora = Date.now()) => {
   const entrada = miraLaEntradaPorEnlace(ahora);

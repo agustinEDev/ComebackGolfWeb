@@ -59,6 +59,37 @@ describe('sentry', () => {
     expect(nombres).not.toContain('Feedback');
   });
 
+  it('R1: en la página de un enlace de invitación, las trazas ya; Replay, al salir de ella', async () => {
+    vi.useFakeTimers();
+    try {
+      window.history.replaceState(
+        null,
+        '',
+        '/i/AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_',
+      );
+      await import('./sentry');
+      const nombres = () =>
+        sentry.addIntegration.mock.calls.map(([i]) => i.name);
+      expect(nombres()).toContain('BrowserTracing');
+      expect(nombres()).not.toContain('Replay');
+      window.history.replaceState(null, '', '/competitions/7');
+      vi.advanceTimersByTime(1000);
+      expect(nombres()).toContain('Replay');
+    } finally {
+      window.history.replaceState(null, '', '/');
+      vi.useRealTimers();
+    }
+  });
+
+  it('R2: fuera de ella, Replay se añade ya', async () => {
+    window.history.replaceState(null, '', '/dashboard');
+    await import('./sentry');
+    expect(sentry.addIntegration.mock.calls.map(([i]) => i.name)).toContain(
+      'Replay',
+    );
+    window.history.replaceState(null, '', '/');
+  });
+
   it('N8 (FE #647): con el seguimiento ya añadido, instrumenta el router de la aplicación', async () => {
     sentry.addIntegration.mockImplementation((integracion) => {
       // Lo que importa es el orden: el router, DESPUÉS de tener el seguimiento

@@ -75,8 +75,20 @@ const secretoQueSeQueda = () => {
   );
 };
 
-const addressBarHasSecrets = () =>
-  cleanAddressBar().cambia || secretoQueSeQueda();
+const addressBarHasSecrets = () => cleanAddressBar().cambia;
+
+/** Espera, comprobando cada poco, a que `listo()` sea cierto; si ya lo es, al momento. */
+const cuandoSea = (listo, callback) => {
+  if (listo()) {
+    callback();
+    return;
+  }
+  const id = setInterval(() => {
+    if (!listo()) return;
+    clearInterval(id);
+    callback();
+  }, WAIT_INTERVAL_MS);
+};
 
 export const stripSecretsFromAddressBar = () => {
   const { limpia, cambia, quitados } = cleanAddressBar();
@@ -127,14 +139,16 @@ export const forgetStrippedSecret = (nombre) => {
  *
  * @param {() => void} callback
  */
-export const whenAddressBarIsClean = (callback) => {
-  if (!addressBarHasSecrets()) {
-    callback();
-    return;
-  }
-  const id = setInterval(() => {
-    if (addressBarHasSecrets()) return;
-    clearInterval(id);
-    callback();
-  }, WAIT_INTERVAL_MS);
-};
+export const whenAddressBarIsClean = (callback) =>
+  cuandoSea(() => !addressBarHasSecrets(), callback);
+
+/**
+ * Llama a `callback` cuando Replay pueda empezar a grabar: fuera de la página de
+ * un enlace de invitación, que se queda con su token en la barra (ADR-066) y
+ * Replay graba el href al empezar sin pasar por ningún gancho. Solo frena a
+ * Replay: las trazas y los errores salen ya, con el token tapado (`scrubUrl`).
+ *
+ * @param {() => void} callback
+ */
+export const whenReplayCanRecord = (callback) =>
+  cuandoSea(() => !secretoQueSeQueda(), callback);

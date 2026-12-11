@@ -63,19 +63,21 @@ const destinoDe = ({ targetKind, targetId }) => {
  * volver (no entra sola). En una partida con huecos reservados, con sesión,
  * primero «¿Eres…?».
  */
-const InviteLinkPage = () => {
+const PaginaDelEnlace = ({ token }) => {
   const { t } = useTranslation(['invitations', 'common']);
-  const { token } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const { user, loading, refetch } = useAuth();
   const grupo = useId();
 
+  const quienMira = user?.id ?? null;
   // La vista previa, o su problema
   const [lectura, setLectura] = useState({ vista: null, problema: null });
   const { cargando, recargar } = useCargaCancelableEffect(
     () => previewInviteLinkUseCase.execute(token),
-    [token],
+    // Y otra vez cuando se sabe quién mira: con sesión, la API dice si ya estaba
+    // invitado (entra directo, sin aprobación); la primera puede salir anónima
+    [token, quienMira],
     {
       alCargar: (datos) => setLectura({ vista: datos, problema: null }),
       // Una recarga silenciosa (tras SLOT_TAKEN) que falla deja la ficha que había
@@ -184,10 +186,10 @@ const InviteLinkPage = () => {
         handicap: valor,
       });
     }
-    await entra(huecoPendiente.current);
-    // Para que la sesión sepa el dato nuevo; al terminar, como el perfil, y sin
-    // que un fallo al refrescar estropee la entrada
+    // Para que la sesión sepa el dato nuevo, como el perfil, y sin que un fallo
+    // al refrescar estropee la entrada
     Promise.resolve(refetch?.()).catch(() => {});
+    await entra(huecoPendiente.current);
   };
 
   const sinEleccion = hayQueElegir && eleccion === null;
@@ -387,6 +389,15 @@ const InviteLinkPage = () => {
       </div>
     </div>
   );
+};
+
+/**
+ * Una instancia por enlace: de `/i/A` a `/i/B` en la misma pestaña no queda nada
+ * de A (su ficha, lo elegido, su token para entrar).
+ */
+const InviteLinkPage = () => {
+  const { token } = useParams();
+  return <PaginaDelEnlace key={token} token={token} />;
 };
 
 export default InviteLinkPage;

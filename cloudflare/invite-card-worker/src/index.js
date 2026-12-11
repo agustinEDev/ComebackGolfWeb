@@ -86,11 +86,29 @@ const leeConTope = async (respuesta) => {
 };
 
 /** La tarjeta de la API, o null si no vale. */
-const pideLaTarjeta = async (origen, token) => {
+// Una IPv4 o una IPv6, sin más: lo que no tenga esa forma no se reenvía
+const FORMA_DE_IP = /^(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9A-Fa-f:]{2,39})$/;
+
+/**
+ * La IP de quien pide la tarjeta (el robot), como la pone Cloudflare en
+ * `CF-Connecting-IP` (no la puede escribir el cliente). Va en `X-Real-IP`: en una
+ * petición del Worker a la MISMA zona, Cloudflare pone ese valor en el
+ * `CF-Connecting-IP` que recibe la API, que con el secreto de origen la cree
+ * (ADR-041) y cuenta su límite por la red del robot. Sin ella, todas las tarjetas
+ * contarían como una sola red. A otra zona, Cloudflare pone su IP fija de Workers.
+ * @param {Request} request
+ * @returns {Record<string, string>}
+ */
+const ipDeQuienPide = (request) => {
+  const ip = (request.headers.get('CF-Connecting-IP') ?? '').trim();
+  return FORMA_DE_IP.test(ip) ? { 'X-Real-IP': ip } : {};
+};
+
+const pideLaTarjeta = async (origen, token, request) => {
   let respuesta;
   try {
     respuesta = await fetch(`${origen}/api/v1/invite-links/${token}/card`, {
-      headers: { Accept: 'text/html' },
+      headers: { Accept: 'text/html', ...ipDeQuienPide(request) },
       redirect: 'manual',
       signal: AbortSignal.timeout(TOPE_MS),
     });
@@ -128,6 +146,6 @@ export default {
     const token = new URL(request.url).pathname.match(PAGINA_DEL_ENLACE)?.[1];
     const origen = origenDeLaApi(env);
     if (!token || !origen) return alOrigen();
-    return (await pideLaTarjeta(origen, token)) ?? alOrigen();
+    return (await pideLaTarjeta(origen, token, request)) ?? alOrigen();
   },
 };

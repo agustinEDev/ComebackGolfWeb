@@ -15,7 +15,7 @@ import {
  *
  *   #   | caso                                         | resultado
  *   ----|----------------------------------------------|-----------------------------
- *   G1  | guardar y mirar                              | token y hueco (o null)
+ *   G1  | guardar y mirar                              | solo el token
  *   G2  | guardar otra                                 | sustituye a la anterior
  *   G3  | token sin forma de uno                       | no se guarda; borra la anterior
  *   G4  | a los 30 min                                 | ya no vale y se borra; justo
@@ -34,26 +34,18 @@ describe('la entrada por enlace pendiente', () => {
   beforeEach(() => sessionStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
 
-  it('G1: guarda el token y el hueco', () => {
-    guardaLaEntradaPorEnlace({ token: A, participantId: 'p1' }, T0);
-    expect(miraLaEntradaPorEnlace(T0)).toEqual({
-      token: A,
-      participantId: 'p1',
-    });
+  it('G1: guarda el token, y solo el token', () => {
     guardaLaEntradaPorEnlace({ token: A }, T0);
-    expect(miraLaEntradaPorEnlace(T0)).toEqual({
-      token: A,
-      participantId: null,
-    });
+    expect(miraLaEntradaPorEnlace(T0)).toEqual({ token: A });
+    expect(
+      Object.keys(JSON.parse(sessionStorage.getItem('entrada_por_enlace'))),
+    ).toEqual(['token', 'hasta']);
   });
 
   it('G2: guardar otra sustituye', () => {
     guardaLaEntradaPorEnlace({ token: A }, T0);
-    guardaLaEntradaPorEnlace({ token: B, participantId: 'p2' }, T0);
-    expect(miraLaEntradaPorEnlace(T0)).toEqual({
-      token: B,
-      participantId: 'p2',
-    });
+    guardaLaEntradaPorEnlace({ token: B }, T0);
+    expect(miraLaEntradaPorEnlace(T0)).toEqual({ token: B });
   });
 
   it('G3: un token sin forma no se guarda, y la anterior se borra', () => {
@@ -76,21 +68,15 @@ describe('la entrada por enlace pendiente', () => {
   });
 
   it('G5: tomarla con su token la da y la gasta', () => {
-    guardaLaEntradaPorEnlace({ token: A, participantId: 'p1' }, T0);
-    expect(tomaLaEntradaPorEnlace(A, T0)).toEqual({
-      token: A,
-      participantId: 'p1',
-    });
+    guardaLaEntradaPorEnlace({ token: A }, T0);
+    expect(tomaLaEntradaPorEnlace(A, T0)).toEqual({ token: A });
     expect(miraLaEntradaPorEnlace(T0)).toBeNull();
   });
 
   it('G6: con otro token no da nada y deja la suya', () => {
     guardaLaEntradaPorEnlace({ token: A }, T0);
     expect(tomaLaEntradaPorEnlace(B, T0)).toBeNull();
-    expect(miraLaEntradaPorEnlace(T0)).toEqual({
-      token: A,
-      participantId: null,
-    });
+    expect(miraLaEntradaPorEnlace(T0)).toEqual({ token: A });
   });
 
   it('G7: sin sessionStorage no rompe', () => {
@@ -116,7 +102,6 @@ describe('la entrada por enlace pendiente', () => {
     ['no es JSON'],
     [JSON.stringify({ token: '//evil.com', hasta: T0 + 1000 })],
     [JSON.stringify({ token: A, hasta: 'mañana' })],
-    [JSON.stringify({ token: A, participantId: 7, hasta: T0 + 1000 })],
     [JSON.stringify(null)],
   ])('G8: %s no vale y se borra', (crudo) => {
     sessionStorage.setItem('entrada_por_enlace', crudo);

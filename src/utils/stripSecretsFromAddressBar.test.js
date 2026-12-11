@@ -4,6 +4,7 @@ import {
   readStrippedSecret,
   forgetStrippedSecret,
   whenAddressBarIsClean,
+  whenReplayCanRecord,
 } from './stripSecretsFromAddressBar';
 
 /**
@@ -26,7 +27,9 @@ import {
  *   W2  Replay con un secreto en la barra                 | espera a que la página lo quite
  *   W3  lat/lon en la barra                               | no son secretos de la barra: no espera
  *   W4  /i/<token> (enlace de invitación)                 | se queda en la barra (la página lo
- *       |                                                  | necesita); Replay espera a que se salga
+ *       |                                                  | necesita); trazas y carga por error, ya
+ *   W5  Replay en /i/<token>                              | espera a que se salga de la página
+ *   W6  Replay fuera de ella                              | ya
  *   N1  una query que el navegador reescribiría (%20, ?flag) | no es un secreto: ni se toca ni espera
  *   N2  un secreto junto a esa query                      | se quita solo el secreto
  *   (CodeRabbit, #772: comparar la URL reconstruida daba secretos donde no los había)
@@ -119,26 +122,41 @@ describe('stripSecretsFromAddressBar', () => {
     }
   });
 
-  it('W4: en la página de un enlace, la barra se queda y Replay espera', () => {
+  it('W4: en la página de un enlace, la barra se queda; el resto de Sentry no espera', () => {
+    const token = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
+    ir(`/i/${token}`);
+    // La página necesita el token en la barra: no se quita
+    stripSecretsFromAddressBar();
+    expect(barra()).toBe(`/i/${token}`);
+    // Las trazas y la carga por error no esperan: el saneado ya tapa el token
+    const cargar = vi.fn();
+    whenAddressBarIsClean(cargar);
+    expect(cargar).toHaveBeenCalledTimes(1);
+  });
+
+  it('W5: Replay sí espera a que se salga de la página del enlace', () => {
     vi.useFakeTimers();
     try {
-      const token = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
-      ir(`/i/${token}`);
-      // La página necesita el token en la barra: no se quita
-      stripSecretsFromAddressBar();
-      expect(barra()).toBe(`/i/${token}`);
-      const cargar = vi.fn();
-      whenAddressBarIsClean(cargar);
+      ir('/i/AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_');
+      const grabar = vi.fn();
+      whenReplayCanRecord(grabar);
       vi.advanceTimersByTime(5000);
-      expect(cargar).not.toHaveBeenCalled();
-
-      // Al salir de ella (ya dentro del torneo), Replay se carga
+      expect(grabar).not.toHaveBeenCalled();
       ir('/competitions/7');
       vi.advanceTimersByTime(1000);
-      expect(cargar).toHaveBeenCalledTimes(1);
+      expect(grabar).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(5000);
+      expect(grabar).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('W6: Replay, fuera de la página del enlace, se pone ya', () => {
+    ir('/i');
+    const grabar = vi.fn();
+    whenReplayCanRecord(grabar);
+    expect(grabar).toHaveBeenCalledTimes(1);
   });
 
   it('N1: una query sin secretos que se escribe de otra forma no es un secreto', () => {

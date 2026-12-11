@@ -1,4 +1,4 @@
-/* global Request, Response, DOMException, ReadableStream */
+/* global Request, Response, DOMException, ReadableStream, Headers */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import worker, { esUnRobotDeVistaPrevia, origenDeLaApi } from './index.js';
 
@@ -25,6 +25,10 @@ import worker, { esUnRobotDeVistaPrevia, origenDeLaApi } from './index.js';
  *   W10 | la API dice que manda más de 64 KB             | al origen sin leerla
  *   W11 | la API manda más de 64 KB sin decirlo          | deja de leer al pasarse y al origen
  *   W12 | la CSP                                         | la de la API, tal cual
+ *   W13 | la IP de quien pide (CF-Connecting-IP de        | va como X-Real-IP: en la misma zona
+ *       | Cloudflare, IPv4 o IPv6)                        | Cloudflare la pone en el
+ *       |                                                | CF-Connecting-IP que ve la API
+ *   W14 | sin esa cabecera, o con algo que no es una IP  | no se manda X-Real-IP
  */
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
 const ENV = { API_ORIGIN: 'https://api.ejemplo.test' };
@@ -34,10 +38,10 @@ const IPHONE =
 const TARJETA =
   '<!doctype html><html><head><title>Ana te invita</title></head></html>';
 
-const peticion = (ruta, ua, metodo = 'GET') =>
+const peticion = (ruta, ua, metodo = 'GET', extra = {}) =>
   new Request(`https://www.ejemplo.test${ruta}`, {
     method: metodo,
-    headers: { 'User-Agent': ua },
+    headers: { 'User-Agent': ua, ...extra },
   });
 
 const html = (cuerpo = TARJETA, extra = {}) =>
@@ -94,6 +98,28 @@ describe('el Worker de la tarjeta', () => {
     expect(r.headers.get('Content-Security-Policy')).toBe(
       "default-src 'none'; img-src https:",
     );
+  });
+
+  it.each([['203.0.113.7'], ['2001:db8::1']])(
+    'W13: la IP del robot (%s) va como X-Real-IP',
+    async (ip) => {
+      await worker.fetch(
+        peticion(`/i/${TOKEN}`, WHATSAPP, 'GET', { 'CF-Connecting-IP': ip }),
+        ENV,
+      );
+      const [{ opciones }] = llamadasALaApi();
+      expect(new Headers(opciones.headers).get('X-Real-IP')).toBe(ip);
+    },
+  );
+
+  it.each([
+    [{}],
+    [{ 'CF-Connecting-IP': 'no es una ip' }],
+    [{ 'CF-Connecting-IP': '1.2.3.4, 5.6.7.8' }],
+  ])('W14: sin una IP de Cloudflare (%o), sin X-Real-IP', async (extra) => {
+    await worker.fetch(peticion(`/i/${TOKEN}`, WHATSAPP, 'GET', extra), ENV);
+    const [{ opciones }] = llamadasALaApi();
+    expect(new Headers(opciones.headers).get('X-Real-IP')).toBeNull();
   });
 
   it('W2: a una persona, la web, sin tocar la API', async () => {

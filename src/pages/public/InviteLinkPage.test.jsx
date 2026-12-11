@@ -6,7 +6,13 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
+import {
+  MemoryRouter,
+  Routes,
+  Route,
+  useLocation,
+  useNavigate,
+} from 'react-router';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 import { InviteLinkError } from '../../domain/value_objects/InviteLink';
 import {
@@ -53,7 +59,8 @@ import {
  *   C10 | 429 al entrar                               | «Inténtalo más tarde»
  *   C11 | falta el género y, tras darlo, el hándicap  | el campo del hándicap sale vacío (no
  *       |                                             | arrastra el género) y se entra al final
- *   C12 | tras guardar el dato y entrar               | se refresca el usuario de la sesión
+ *   C12 | tras guardar el dato                        | se refresca el usuario de la sesión,
+ *       |                                             | ANTES de volver a entrar
  *   C13 | guardar el dato: sin red o 403              | «No se ha podido guardar», no «revisa
  *       |                                             | el dato»; un 400/422 sí es el dato
  *   C14 | 401 al entrar (sesión caducada)             | su aviso e «Iniciar sesión», que vuelve
@@ -72,6 +79,10 @@ import {
  *   E3  | con sesión y sin nada apuntado              | no entra sola
  *   E4  | otra cuenta en esa pestaña, con la entrada  | ningún POST
  *   F1  | mientras se sabe si hay sesión              | ni «Entrar» ni «Crear cuenta»
+ *   S1  | la sesión se resuelve tras la primera vista | se vuelve a pedir la vista: quien ya
+ *       | (anónima, con aprobación)                   | estaba invitado ve «Entrar»
+ *   S2  | de /i/A a /i/B en la misma pestaña          | nada de A (ni su ficha ni entrar con
+ *       |                                             | su token)
  *   X1  | accesibilidad                               | axe sin nada en los estados principales
  */
 
@@ -175,6 +186,25 @@ const abrir = (token = TOKEN) =>
     </MemoryRouter>,
   );
 
+const IrA = ({ ruta }) => {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(ruta)}>
+      ir-a
+    </button>
+  );
+};
+
+const arbol = (token = TOKEN, otra = null) => (
+  <MemoryRouter initialEntries={[`/i/${token}`]}>
+    {otra && <IrA ruta={`/i/${otra}`} />}
+    <Routes>
+      <Route path="/i/:token" element={<InviteLinkPage />} />
+      <Route path="/competitions/:id" element={<p>torneo</p>} />
+    </Routes>
+  </MemoryRouter>
+);
+
 const boton = (nombre) => screen.getByRole('button', { name: nombre });
 const sinBoton = (nombre) =>
   expect(
@@ -273,10 +303,7 @@ describe('InviteLinkPage', () => {
         }),
       );
       expect(await screen.findByText('registro')).toBeInTheDocument();
-      expect(miraLaEntradaPorEnlace()).toEqual({
-        token: TOKEN,
-        participantId: null,
-      });
+      expect(miraLaEntradaPorEnlace()).toEqual({ token: TOKEN });
     });
 
     it('B3: «Iniciar sesión» apunta la entrada y vuelve aquí', async () => {
@@ -589,7 +616,11 @@ describe('InviteLinkPage', () => {
       );
       fireEvent.click(boton('inviteLink.missing.save'));
       expect(await screen.findByText('torneo')).toBeInTheDocument();
-      await waitFor(() => expect(sesion.actual.refetch).toHaveBeenCalled());
+      expect(sesion.actual.refetch).toHaveBeenCalledTimes(1);
+      // Antes del segundo intento de entrar
+      expect(sesion.actual.refetch.mock.invocationCallOrder[0]).toBeLessThan(
+        casos.join.mock.invocationCallOrder[1],
+      );
     });
 
     it.each([
@@ -718,10 +749,7 @@ describe('InviteLinkPage', () => {
       expect(boton('inviteLink.actions.signUp')).toBeEnabled();
       fireEvent.click(boton('inviteLink.actions.signIn'));
       expect(await screen.findByText('login')).toBeInTheDocument();
-      expect(miraLaEntradaPorEnlace()).toEqual({
-        token: TOKEN,
-        participantId: null,
-      });
+      expect(miraLaEntradaPorEnlace()).toEqual({ token: TOKEN });
     });
 
     it('D2: con sesión, ocupa el suyo', async () => {
@@ -796,7 +824,7 @@ describe('InviteLinkPage', () => {
     });
 
     it('E4: otra cuenta en esa pestaña: ningún POST', async () => {
-      guardaLaEntradaPorEnlace({ token: TOKEN, participantId: 'p1' });
+      guardaLaEntradaPorEnlace({ token: TOKEN });
       sesion.actual = {
         user: { id: 'otra-cuenta', first_name: 'Otro' },
         loading: false,
@@ -840,6 +868,44 @@ describe('InviteLinkPage', () => {
     ).toBeInTheDocument();
     sinBoton('inviteLink.actions.join');
     sinBoton('inviteLink.actions.signUp');
+  });
+
+  it('S1: al resolverse la sesión se vuelve a pedir la vista', async () => {
+    sesion.actual = { user: null, loading: true, refetch: vi.fn() };
+    casos.preview
+      .mockResolvedValueOnce(vista({ requiresApproval: true }))
+      .mockResolvedValue(vista({ requiresApproval: false }));
+    const { rerender } = render(arbol());
+    expect(
+      await screen.findByText('inviteLink.requiresApproval'),
+    ).toBeInTheDocument();
+    conSesion();
+    rerender(arbol());
+    expect(
+      await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('inviteLink.requiresApproval'),
+    ).not.toBeInTheDocument();
+    expect(casos.preview).toHaveBeenCalledTimes(2);
+  });
+
+  it('S2: de un enlace a otro no queda nada del primero', async () => {
+    conSesion();
+    casos.preview.mockImplementation((t) =>
+      t === TOKEN
+        ? Promise.resolve(vista({ targetName: 'Copa A' }))
+        : new Promise(() => {}),
+    );
+    render(arbol(TOKEN, CANONICO));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Copa A' }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'ir-a' }));
+    await waitFor(() => expect(casos.preview).toHaveBeenCalledWith(CANONICO));
+    expect(screen.queryByText('Copa A')).not.toBeInTheDocument();
+    sinBoton('inviteLink.actions.join');
+    expect(casos.join).not.toHaveBeenCalled();
   });
 
   describe('X1: accesibilidad', () => {

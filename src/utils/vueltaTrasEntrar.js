@@ -233,10 +233,6 @@ export const vueltaTrasEntrar = (
   const guardada = esSuya ? leeLaVueltaTrasEntrar() : null;
   olvidaLaVueltaTrasEntrar();
   if (from == null && guardada === null) {
-    // Quien abrió un enlace de invitación sin sesión y pulsó entrar o crear cuenta:
-    // de vuelta a él, también tras registrarse o entrar con Google o Apple (W7)
-    const enlace = rutaDeLaEntradaPorEnlace();
-    if (enlace) return enlace;
     const anotacion = leeLaAnotacionEnCurso({ cuenta });
     // La lista cerrada ya la filtra; `rutaPropia`, por si acaso, como toda vuelta
     const ruta = anotacion ? rutaPropia(anotacion.ruta) : null;
@@ -244,6 +240,11 @@ export const vueltaTrasEntrar = (
       if (arranque) avisaDeLaVueltaALaAnotacion(anotacion);
       return ruta;
     }
+    // Quien abrió un enlace de invitación sin sesión y pulsó entrar o crear cuenta:
+    // de vuelta a él, también tras registrarse o entrar con Google o Apple (W7).
+    // Después de la anotación en curso, que es de esa cuenta y no se puede perder
+    const enlace = rutaDeLaEntradaPorEnlace();
+    if (enlace) return enlace;
   }
   return rutaDeVuelta(from ?? guardada ?? undefined);
 };

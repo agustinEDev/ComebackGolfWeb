@@ -133,7 +133,6 @@ const Header = ({ soloMonograma = false }) => {
           <Link
             to="/register"
             onClick={apuntaLaVuelta}
-
             className={`flex min-w-[84px] max-w-[480px] items-center justify-center overflow-hidden h-10 px-4 text-sm leading-normal tracking-wide ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
           >
             <span className="truncate">{t('header.register')}</span>
@@ -160,7 +159,6 @@ const Header = ({ soloMonograma = false }) => {
         <Link
           to="/register"
           onClick={apuntaLaVuelta}
-
           className={`flex items-center justify-center h-10 px-3 text-sm tracking-wide ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
         >
           {t('header.register')}
@@ -222,7 +220,6 @@ const Header = ({ soloMonograma = false }) => {
             >
               <Link
                 to="/register"
-
                 onClick={() => {
                   apuntaLaVuelta();
                   setIsMobileMenuOpen(false);
