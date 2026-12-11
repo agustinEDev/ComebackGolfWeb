@@ -19,6 +19,9 @@ import {
  *   E6  | 400 con otro código                            | UNKNOWN
  *   E7  | 429 (de slowapi, sin código)                   | TOO_MANY_REQUESTS
  *   E8  | 500, sin red (sin status), null                | UNKNOWN
+ *   E9  | 401 (la sesión caducó y no se pudo renovar)    | SESSION_EXPIRED
+ *   E10 | 403 (CSRF que no se recuperó)                  | RELOAD
+ *   E11 | 422 (validación)                               | UNKNOWN
  */
 const deLaApi = (status, data = {}) =>
   Object.assign(new Error('x'), {
@@ -87,6 +90,20 @@ describe('aVistaPrevia', () => {
         .requiresApproval,
     ).toBe(false);
   });
+});
+
+it('aVistaPrevia ignora los huecos nulos o sin id', () => {
+  expect(
+    aVistaPrevia({
+      state: 'OPEN',
+      token: 't',
+      reserved_slots: [
+        null,
+        { name: 'Sin id' },
+        { participant_id: 'p1', name: 'Juan P.' },
+      ],
+    }).reservedSlots,
+  ).toEqual([{ participantId: 'p1', name: 'Juan P.' }]);
 });
 
 describe('aResultadoDeEntrada', () => {
@@ -165,6 +182,20 @@ describe('problemaDelError', () => {
 
   it('E7: 429', () => {
     expect(problemaDelError(deLaApi(429))).toBe('TOO_MANY_REQUESTS');
+  });
+
+  it('E9: 401', () => {
+    expect(problemaDelError(deLaApi(401))).toBe('SESSION_EXPIRED');
+  });
+
+  it('E10: 403', () => {
+    expect(
+      problemaDelError(deLaApi(403, { error_code: 'CSRF_TOKEN_INVALID' })),
+    ).toBe('RELOAD');
+  });
+
+  it('E11: 422', () => {
+    expect(problemaDelError(deLaApi(422))).toBe('UNKNOWN');
   });
 
   it.each([[deLaApi(500)], [new Error('red')], [null]])('E8: %o', (e) => {

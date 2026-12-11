@@ -17,10 +17,12 @@ export const aVistaPrevia = (api) => ({
   state: api?.state ?? null,
   token: api?.token ?? null,
   requiresApproval: api?.requires_approval === true,
-  reservedSlots: (api?.reserved_slots ?? []).map((hueco) => ({
-    participantId: hueco.participant_id,
-    name: hueco.name,
-  })),
+  reservedSlots: (api?.reserved_slots ?? [])
+    .filter((hueco) => hueco?.participant_id)
+    .map((hueco) => ({
+      participantId: hueco.participant_id,
+      name: hueco.name,
+    })),
 });
 
 /** Dónde se ha entrado, si ya se estaba y si es una solicitud. */
@@ -58,6 +60,8 @@ export const problemaDelError = (error) => {
   const codigo = error?.errorCode ?? null;
   if (status === 404 && error?.deLaApi) return InviteLinkProblem.NOT_FOUND;
   if (status === 429) return InviteLinkProblem.TOO_MANY_REQUESTS;
+  if (status === 401) return InviteLinkProblem.SESSION_EXPIRED;
+  if (status === 403) return InviteLinkProblem.RELOAD;
   if (status === 409 && codigo === 'INVITE_LINK_NOT_AVAILABLE') {
     const motivo = error?.data?.reason;
     if (MOTIVOS_DEL_409.has(motivo)) return motivo;

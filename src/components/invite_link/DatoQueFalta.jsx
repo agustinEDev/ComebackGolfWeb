@@ -5,6 +5,15 @@ import { Gender } from '../../domain/value_objects/Gender';
 import { InviteLinkProblem } from '../../domain/value_objects/InviteLink';
 import { AL_PULSAR_BOTON, PRINCIPAL } from '../ui/clasesDeBoton';
 
+/**
+ * Si el fallo es del dato (la API lo rechaza con 400/422, o el caso de uso lo
+ * rechaza antes de mandarlo) y no de la red, del CSRF o del servidor.
+ */
+const esElDato = (error) =>
+  error?.status === 400 ||
+  error?.status === 422 ||
+  (error?.status === undefined && !error?.sinConexion);
+
 const CAMPO =
   'w-full rounded-lg border border-borde bg-fondo px-3 py-3 text-base text-tinta focus:outline-none focus-visible:border-tinta';
 
@@ -18,7 +27,8 @@ const CAMPO =
 const DatoQueFalta = ({ falta, enviando, onGuardar }) => {
   const { t } = useTranslation('invitations');
   const [valor, setValor] = useState('');
-  const [error, setError] = useState(false);
+  // `invalid`: el dato no vale; `notSaved`: no se pudo guardar (red, 403, 500)
+  const [error, setError] = useState(null);
   const campo = useId();
   const delError = useId();
   const esGenero = falta === InviteLinkProblem.GENDER_REQUIRED;
@@ -26,11 +36,11 @@ const DatoQueFalta = ({ falta, enviando, onGuardar }) => {
   const guarda = async (e) => {
     e.preventDefault();
     if (!valor || enviando) return;
-    setError(false);
+    setError(null);
     try {
       await onGuardar(valor);
-    } catch {
-      setError(true);
+    } catch (e) {
+      setError(esElDato(e) ? 'invalid' : 'notSaved');
     }
   };
 
@@ -94,7 +104,7 @@ const DatoQueFalta = ({ falta, enviando, onGuardar }) => {
       </div>
       {error && (
         <p id={delError} role="alert" className="mt-2 text-sm text-error">
-          {t('inviteLink.missing.invalid')}
+          {t(`inviteLink.missing.${error}`)}
         </p>
       )}
       <button

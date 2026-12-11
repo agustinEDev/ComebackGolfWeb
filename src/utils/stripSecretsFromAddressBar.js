@@ -16,7 +16,10 @@
  * entrar una version nueva- dejaba el enlace inservible. El code y el state de
  * Google y el ticket de Apple no se guardan: son de un solo uso.
  */
-import { SENSITIVE_PATH_PREFIXES } from './scrubUrl';
+import {
+  ADDRESS_BAR_PATH_PREFIXES,
+  KEPT_IN_ADDRESS_BAR_PATH_PREFIXES,
+} from './scrubUrl';
 
 /** Los secretos que pueden venir en la barra; lat/lon no lo son. */
 const ADDRESS_BAR_PARAMS = ['token', 'code', 'state', 'ticket'];
@@ -49,7 +52,7 @@ const cleanAddressBar = () => {
 
   let ruta = pathname;
   let quitaRuta = false;
-  const prefijo = SENSITIVE_PATH_PREFIXES.find((p) => pathname.startsWith(p));
+  const prefijo = ADDRESS_BAR_PATH_PREFIXES.find((p) => pathname.startsWith(p));
   const [enLaRuta] = prefijo ? pathname.slice(prefijo.length).split('/') : [];
   if (enLaRuta) {
     quitados.token = decodeURIComponent(enLaRuta);
@@ -64,7 +67,16 @@ const cleanAddressBar = () => {
   };
 };
 
-const addressBarHasSecrets = () => cleanAddressBar().cambia;
+/** Un secreto que la página necesita y se queda en la barra (el enlace de invitación). */
+const secretoQueSeQueda = () => {
+  const { pathname } = window.location;
+  return KEPT_IN_ADDRESS_BAR_PATH_PREFIXES.some(
+    (p) => pathname.startsWith(p) && pathname.length > p.length,
+  );
+};
+
+const addressBarHasSecrets = () =>
+  cleanAddressBar().cambia || secretoQueSeQueda();
 
 export const stripSecretsFromAddressBar = () => {
   const { limpia, cambia, quitados } = cleanAddressBar();

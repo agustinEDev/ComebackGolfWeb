@@ -51,16 +51,26 @@ import {
  *       |                                             | vuelve a entrar
  *   C9  | guardar el dato falla                       | su aviso, sin volver a entrar
  *   C10 | 429 al entrar                               | «Inténtalo más tarde»
- *   D1  | huecos, sin sesión                          | «¿Eres…?» con cada hueco y «otra
- *       |                                             | persona»; los botones, apagados hasta
- *       |                                             | elegir; lo elegido se apunta
+ *   C11 | falta el género y, tras darlo, el hándicap  | el campo del hándicap sale vacío (no
+ *       |                                             | arrastra el género) y se entra al final
+ *   C12 | tras guardar el dato y entrar               | se refresca el usuario de la sesión
+ *   C13 | guardar el dato: sin red o 403              | «No se ha podido guardar», no «revisa
+ *       |                                             | el dato»; un 400/422 sí es el dato
+ *   C14 | 401 al entrar (sesión caducada)             | su aviso e «Iniciar sesión», que vuelve
+ *       |                                             | aquí
+ *   C15 | 403 al entrar                               | «Recarga la página»
+ *   A4  | 401 al verlo                                | su aviso e «Iniciar sesión»
+ *   B8  | un estado que no se conoce, o sin él        | el genérico, sin botones
+ *   D1  | huecos, sin sesión                          | sin «¿Eres…?» (se elige al volver);
+ *       |                                             | los botones, activos
  *   D2  | huecos, con sesión, elige el suyo           | ocupa ese hueco
  *   D3  | huecos y el enlace ya no deja entrar nuevos | solo los huecos
  *   D4  | elige «otra persona»                        | entra sin hueco
- *   E1  | vuelve con sesión y su entrada apuntada     | entra sola, una vez, con su hueco; la
- *       |                                             | entrada se gasta
- *   E2  | la apuntada es de otro enlace               | no entra sola
+ *   E1  | vuelve con sesión y su entrada apuntada     | NO entra sola (Agustín, 11 dic): pulsa
+ *       |                                             | «Entrar»; la entrada se gasta
+ *   E2  | la apuntada es de otro enlace               | no entra sola y no se gasta
  *   E3  | con sesión y sin nada apuntado              | no entra sola
+ *   E4  | otra cuenta en esa pestaña, con la entrada  | ningún POST
  *   F1  | mientras se sabe si hay sesión              | ni «Entrar» ni «Crear cuenta»
  *   X1  | accesibilidad                               | axe sin nada en los estados principales
  */
@@ -535,6 +545,153 @@ describe('InviteLinkPage', () => {
     });
   });
 
+  describe('C: más casos al entrar', () => {
+    beforeEach(conSesion);
+
+    const pulsaEntrar = async () =>
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+
+    it('C11: género y luego hándicap: el campo sale vacío', async () => {
+      casos.join
+        .mockRejectedValueOnce(fallo('GENDER_REQUIRED'))
+        .mockRejectedValueOnce(fallo('HANDICAP_REQUIRED'));
+      abrir();
+      await pulsaEntrar();
+      fireEvent.change(
+        await screen.findByLabelText('inviteLink.missing.genderLabel'),
+        { target: { value: 'FEMALE' } },
+      );
+      fireEvent.click(boton('inviteLink.missing.save'));
+      const handicap = await screen.findByLabelText(
+        'inviteLink.missing.handicapLabel',
+      );
+      expect(handicap).toHaveValue('');
+      expect(boton('inviteLink.missing.save')).toBeDisabled();
+      fireEvent.change(handicap, { target: { value: '8' } });
+      fireEvent.click(boton('inviteLink.missing.save'));
+      expect(await screen.findByText('torneo')).toBeInTheDocument();
+      expect(casos.handicap).toHaveBeenCalledWith({
+        userId: 'u-1',
+        handicap: '8',
+      });
+      expect(casos.join).toHaveBeenCalledTimes(3);
+    });
+
+    it('C12: tras guardar el dato y entrar, se refresca el usuario', async () => {
+      casos.join.mockRejectedValueOnce(fallo('GENDER_REQUIRED'));
+      abrir();
+      await pulsaEntrar();
+      fireEvent.change(
+        await screen.findByLabelText('inviteLink.missing.genderLabel'),
+        { target: { value: 'MALE' } },
+      );
+      fireEvent.click(boton('inviteLink.missing.save'));
+      expect(await screen.findByText('torneo')).toBeInTheDocument();
+      await waitFor(() => expect(sesion.actual.refetch).toHaveBeenCalled());
+    });
+
+    it.each([
+      ['sin red', Object.assign(new TypeError('red'), { sinConexion: true })],
+      ['un 403', Object.assign(new Error('csrf'), { status: 403 })],
+      ['un 500', Object.assign(new Error('x'), { status: 500 })],
+    ])(
+      'C13: guardar el dato con %s: «no se ha podido guardar»',
+      async (_, e) => {
+        casos.join.mockRejectedValueOnce(fallo('HANDICAP_REQUIRED'));
+        casos.handicap.mockRejectedValue(e);
+        abrir();
+        await pulsaEntrar();
+        fireEvent.change(
+          await screen.findByLabelText('inviteLink.missing.handicapLabel'),
+          { target: { value: '12' } },
+        );
+        fireEvent.click(boton('inviteLink.missing.save'));
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'inviteLink.missing.notSaved',
+        );
+      },
+    );
+
+    it.each([[400], [422]])(
+      'C13: guardar el dato con un %s: revisa el dato',
+      async (status) => {
+        casos.join.mockRejectedValueOnce(fallo('HANDICAP_REQUIRED'));
+        casos.handicap.mockRejectedValue(
+          Object.assign(new Error('mal'), { status }),
+        );
+        abrir();
+        await pulsaEntrar();
+        fireEvent.change(
+          await screen.findByLabelText('inviteLink.missing.handicapLabel'),
+          { target: { value: '12' } },
+        );
+        fireEvent.click(boton('inviteLink.missing.save'));
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'inviteLink.missing.invalid',
+        );
+      },
+    );
+
+    it('C14: 401 al entrar: iniciar sesión, volviendo aquí', async () => {
+      casos.join.mockRejectedValue(fallo('SESSION_EXPIRED'));
+      abrir();
+      await pulsaEntrar();
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'inviteLink.problems.SESSION_EXPIRED',
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'inviteLink.actions.signIn' }),
+      );
+      expect(await screen.findByText('login')).toBeInTheDocument();
+      expect(screen.getByTestId('vuelta')).toHaveTextContent(`/i/${TOKEN}`);
+      expect(miraLaEntradaPorEnlace()?.token).toBe(TOKEN);
+    });
+
+    it('C15: 403 al entrar: recargar', async () => {
+      casos.join.mockRejectedValue(fallo('RELOAD'));
+      abrir();
+      await pulsaEntrar();
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'inviteLink.problems.RELOAD',
+      );
+    });
+  });
+
+  it('A4: 401 al verlo: su aviso e «Iniciar sesión»', async () => {
+    casos.preview.mockRejectedValue(fallo('SESSION_EXPIRED'));
+    abrir();
+    expect(
+      await screen.findByText('inviteLink.problems.SESSION_EXPIRED'),
+    ).toBeInTheDocument();
+    fireEvent.click(boton('inviteLink.actions.signIn'));
+    expect(await screen.findByText('login')).toBeInTheDocument();
+    expect(screen.getByTestId('vuelta')).toHaveTextContent(`/i/${TOKEN}`);
+  });
+
+  it.each([[null], ['RARO']])(
+    'B8: estado %p: el genérico, sin botones',
+    async (state) => {
+      conSesion();
+      casos.preview.mockResolvedValue(
+        vista({
+          state,
+          reservedSlots: [{ participantId: 'p1', name: 'Juan P.' }],
+        }),
+      );
+      abrir();
+      expect(
+        await screen.findByText('inviteLink.problems.UNKNOWN'),
+      ).toBeInTheDocument();
+      sinBoton('inviteLink.actions.join');
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/inviteLink.freePlaces/),
+      ).not.toBeInTheDocument();
+    },
+  );
+
   describe('D: los huecos reservados', () => {
     const conHuecos = (extra = {}) =>
       casos.preview.mockResolvedValue(
@@ -549,23 +706,21 @@ describe('InviteLinkPage', () => {
         }),
       );
 
-    it('D1: sin sesión, elegir antes; lo elegido se apunta', async () => {
+    it('D1: sin sesión, sin elegir aún; los botones activos', async () => {
       conHuecos();
       abrir();
-      const grupo = await screen.findByRole('radiogroup', {
-        name: 'inviteLink.slots.legend',
-      });
-      expect(within(grupo).getAllByRole('radio')).toHaveLength(3);
-      expect(boton('inviteLink.actions.signUp')).toBeDisabled();
-      expect(boton('inviteLink.actions.signIn')).toBeDisabled();
-      fireEvent.click(
-        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Juan P.' }),
-      );
+      expect(
+        await screen.findByRole('button', {
+          name: 'inviteLink.actions.signIn',
+        }),
+      ).toBeEnabled();
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+      expect(boton('inviteLink.actions.signUp')).toBeEnabled();
       fireEvent.click(boton('inviteLink.actions.signIn'));
       expect(await screen.findByText('login')).toBeInTheDocument();
       expect(miraLaEntradaPorEnlace()).toEqual({
         token: TOKEN,
-        participantId: 'p1',
+        participantId: null,
       });
     });
 
@@ -624,19 +779,36 @@ describe('InviteLinkPage', () => {
   });
 
   describe('E: de vuelta con sesión', () => {
-    it('E1: con su entrada apuntada, entra sola una vez', async () => {
-      guardaLaEntradaPorEnlace({ token: TOKEN, participantId: 'p1' });
+    it('E1: con su entrada apuntada, NO entra sola: pulsa «Entrar»', async () => {
+      guardaLaEntradaPorEnlace({ token: TOKEN });
       conSesion();
       abrir();
+      const entrar = await screen.findByRole('button', {
+        name: 'inviteLink.actions.join',
+      });
+      // Se deja pasar un momento: lo que entraba solo lo hacía tras un microtask
+      await new Promise((r) => setTimeout(r, 50));
+      expect(casos.join).not.toHaveBeenCalled();
+      expect(miraLaEntradaPorEnlace()).toBeNull();
+      fireEvent.click(entrar);
       expect(await screen.findByText('torneo')).toBeInTheDocument();
       expect(casos.join).toHaveBeenCalledTimes(1);
-      expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-        participantId: 'p1',
-      });
-      expect(miraLaEntradaPorEnlace()).toBeNull();
     });
 
-    it('E2: la apuntada es de otro enlace: no entra sola', async () => {
+    it('E4: otra cuenta en esa pestaña: ningún POST', async () => {
+      guardaLaEntradaPorEnlace({ token: TOKEN, participantId: 'p1' });
+      sesion.actual = {
+        user: { id: 'otra-cuenta', first_name: 'Otro' },
+        loading: false,
+        refetch: vi.fn(),
+      };
+      abrir();
+      await screen.findByRole('button', { name: 'inviteLink.actions.join' });
+      await new Promise((r) => setTimeout(r, 50));
+      expect(casos.join).not.toHaveBeenCalled();
+    });
+
+    it('E2: la apuntada es de otro enlace: no entra sola ni se gasta', async () => {
       guardaLaEntradaPorEnlace({ token: CANONICO });
       conSesion();
       abrir();
@@ -644,6 +816,7 @@ describe('InviteLinkPage', () => {
         await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
       ).toBeInTheDocument();
       expect(casos.join).not.toHaveBeenCalled();
+      expect(miraLaEntradaPorEnlace()?.token).toBe(CANONICO);
     });
 
     it('E3: sin nada apuntado: no entra sola', async () => {
@@ -678,7 +851,7 @@ describe('InviteLinkPage', () => {
         }),
       );
       const { container } = abrir();
-      await screen.findByRole('radiogroup');
+      await screen.findByRole('button', { name: 'inviteLink.actions.signIn' });
       expect(await violacionesDeAccesibilidad(container)).toEqual([]);
     });
 

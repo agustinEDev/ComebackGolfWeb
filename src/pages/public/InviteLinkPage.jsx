@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import Header from '../../components/layout/Header';
@@ -45,6 +38,8 @@ import customToast from '../../utils/toast';
 // «Soy otra persona»: entrar sin ocupar un hueco
 const NUEVO = '__nuevo__';
 
+const ESTADOS_CONOCIDOS = Object.values(InviteLinkState);
+
 const FALTA_EN_EL_PERFIL = [
   InviteLinkProblem.GENDER_REQUIRED,
   InviteLinkProblem.HANDICAP_REQUIRED,
@@ -63,16 +58,17 @@ const destinoDe = ({ targetKind, targetId }) => {
 /**
  * La página de un enlace de invitación por WhatsApp, `/i/:token` (W6-W9,
  * ADR-066 del backend). Pública: sin sesión enseña la ficha con «Crear cuenta»
- * e «Iniciar sesión», y apunta la entrada para completarla sola al volver
- * (`utils/entradaPorEnlace`); con sesión, «Entrar». En una partida con huecos
- * reservados, primero «¿Eres…?».
+ * e «Iniciar sesión», y apunta la entrada para volver aquí al terminar
+ * (`utils/entradaPorEnlace`); con sesión, «Entrar», que se pulsa también al
+ * volver (no entra sola). En una partida con huecos reservados, con sesión,
+ * primero «¿Eres…?».
  */
 const InviteLinkPage = () => {
   const { t } = useTranslation(['invitations', 'common']);
   const { token } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, loading } = useAuth();
+  const { user, loading, refetch } = useAuth();
   const grupo = useId();
 
   // La vista previa, o su problema
@@ -97,12 +93,18 @@ const InviteLinkPage = () => {
   const [falta, setFalta] = useState(null);
   const [solicitudEnviada, setSolicitudEnviada] = useState(false);
   const huecoPendiente = useRef(null);
-  const yaEntroSola = useRef(false);
 
   const huecos = vista?.reservedSlots ?? [];
+  // Un estado que no se conoce (o sin él) no deja hacer nada: el aviso genérico
+  const estadoConocido = ESTADOS_CONOCIDOS.includes(vista?.state);
   const admiteNuevos = vista?.state === InviteLinkState.OPEN;
-  const puedeEntrar = Boolean(vista) && (admiteNuevos || huecos.length > 0);
-  const hayQueElegir = huecos.length > 0;
+  const puedeEntrar =
+    Boolean(vista) &&
+    estadoConocido &&
+    vista.state !== InviteLinkState.REVOKED &&
+    (admiteNuevos || huecos.length > 0);
+  // El hueco se elige con sesión: sin ella, se elige al volver
+  const hayQueElegir = Boolean(user) && huecos.length > 0;
   const participantIdElegido = eleccion && eleccion !== NUEVO ? eleccion : null;
 
   const entra = useCallback(
@@ -149,23 +151,29 @@ const InviteLinkPage = () => {
     [vista, t, navigate, recargar],
   );
 
-  // De vuelta con sesión tras crear la cuenta o entrar: la entrada apuntada de
-  // este enlace se completa sola, una vez (W7)
-  const entraSola = useEffectEvent((participantId) => entra(participantId));
+  // De vuelta con sesión tras crear la cuenta o entrar, la entrada apuntada de
+  // este enlace ya ha servido para volver aquí: se gasta, y NO entra sola (Agustín,
+  // 11 dic 2026): quien vuelve pulsa «Entrar» o «Pedir entrar»
   useEffect(() => {
-    if (!vista || loading || !user || yaEntroSola.current) return;
-    yaEntroSola.current = true;
-    const apuntada = tomaLaEntradaPorEnlace(token);
-    // Fuera del cuerpo del efecto: entrar pone su estado (enviando) al momento
-    if (apuntada && puedeEntrar) {
-      globalThis.queueMicrotask(() => entraSola(apuntada.participantId));
-    }
-  }, [vista, loading, user, token, puedeEntrar]);
+    if (!loading && user) tomaLaEntradaPorEnlace(token);
+  }, [loading, user, token]);
 
   const vaA = (ruta, opciones) => {
-    guardaLaEntradaPorEnlace({ token, participantId: participantIdElegido });
+    guardaLaEntradaPorEnlace({ token });
     navigate(ruta, opciones);
   };
+  // Iniciar sesión volviendo aquí: también si la sesión caducó al ver o al entrar
+  const iniciaSesion = () =>
+    vaA('/login', { state: estadoParaElLogin(location) });
+  const botonDeIniciarSesion = (
+    <button
+      type="button"
+      onClick={iniciaSesion}
+      className={`mt-4 w-full px-5 py-3 ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
+    >
+      {t('inviteLink.actions.signIn')}
+    </button>
+  );
 
   const guardaLoQueFalta = async (valor) => {
     if (falta === InviteLinkProblem.GENDER_REQUIRED) {
@@ -177,6 +185,9 @@ const InviteLinkPage = () => {
       });
     }
     await entra(huecoPendiente.current);
+    // Para que la sesión sepa el dato nuevo; al terminar, como el perfil, y sin
+    // que un fallo al refrescar estropee la entrada
+    Promise.resolve(refetch?.()).catch(() => {});
   };
 
   const sinEleccion = hayQueElegir && eleccion === null;
@@ -198,6 +209,8 @@ const InviteLinkPage = () => {
                   {t('inviteLink.problems.NOT_FOUND_HINT')}
                 </p>
               )}
+              {problemaAlVer === InviteLinkProblem.SESSION_EXPIRED &&
+                botonDeIniciarSesion}
               {problemaAlVer === InviteLinkProblem.UNKNOWN && (
                 <button
                   type="button"
@@ -214,7 +227,9 @@ const InviteLinkPage = () => {
 
               {!puedeEntrar && (
                 <p className="rounded-tarjeta border border-contorno bg-tarjeta p-5 font-semibold text-tinta">
-                  {t(`inviteLink.problems.${vista.state}`)}
+                  {t(
+                    `inviteLink.problems.${estadoConocido ? vista.state : InviteLinkProblem.UNKNOWN}`,
+                  )}
                 </p>
               )}
 
@@ -295,6 +310,8 @@ const InviteLinkPage = () => {
 
                     {falta && user ? (
                       <DatoQueFalta
+                        // Un campo nuevo para cada dato: el género no pasa al hándicap
+                        key={falta}
                         falta={falta}
                         enviando={enviando}
                         onGuardar={guardaLoQueFalta}
@@ -326,7 +343,6 @@ const InviteLinkPage = () => {
                             </p>
                             <button
                               type="button"
-                              disabled={sinEleccion}
                               onClick={() => vaA('/register')}
                               className={`w-full px-5 py-3 ${PRINCIPAL} ${AL_PULSAR_BOTON}`}
                             >
@@ -334,12 +350,7 @@ const InviteLinkPage = () => {
                             </button>
                             <button
                               type="button"
-                              disabled={sinEleccion}
-                              onClick={() =>
-                                vaA('/login', {
-                                  state: estadoParaElLogin(location),
-                                })
-                              }
+                              onClick={iniciaSesion}
                               className={`w-full px-5 py-3 ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
                             >
                               {t('inviteLink.actions.signIn')}
@@ -358,12 +369,16 @@ const InviteLinkPage = () => {
               )}
 
               {problemaAlEntrar && (
-                <p
-                  role="alert"
-                  className="rounded-lg bg-error-suave px-3 py-2 text-sm text-error"
-                >
-                  {t(`inviteLink.problems.${problemaAlEntrar}`)}
-                </p>
+                <div>
+                  <p
+                    role="alert"
+                    className="rounded-lg bg-error-suave px-3 py-2 text-sm text-error"
+                  >
+                    {t(`inviteLink.problems.${problemaAlEntrar}`)}
+                  </p>
+                  {problemaAlEntrar === InviteLinkProblem.SESSION_EXPIRED &&
+                    botonDeIniciarSesion}
+                </div>
               )}
             </div>
           )}

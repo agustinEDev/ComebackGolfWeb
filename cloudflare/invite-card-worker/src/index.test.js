@@ -1,4 +1,4 @@
-/* global Request, Response, DOMException */
+/* global Request, Response, DOMException, ReadableStream */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import worker, { esUnRobotDeVistaPrevia, origenDeLaApi } from './index.js';
 
@@ -19,6 +19,12 @@ import worker, { esUnRobotDeVistaPrevia, origenDeLaApi } from './index.js';
  *   W6  | robot, pero no es GET                          | al origen
  *   W7  | los robots de la lista; los navegadores no     |
  *   W8  | /i/<token>/ (barra final) y con ?búsqueda      | la tarjeta
+ *   W9  | navegadores dentro de apps (Viber, Instagram,  | personas: a la web
+ *       | Telegram, LinkedIn, Slack, Discord, Facebook)  |
+ *       | y Applebot (buscador, no vista previa)         |
+ *   W10 | la API dice que manda más de 64 KB             | al origen sin leerla
+ *   W11 | la API manda más de 64 KB sin decirlo          | deja de leer al pasarse y al origen
+ *   W12 | la CSP                                         | la de la API, tal cual
  */
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
 const ENV = { API_ORIGIN: 'https://api.ejemplo.test' };
@@ -75,9 +81,6 @@ describe('el Worker de la tarjeta', () => {
     expect(r.headers.get('X-Robots-Tag')).toBe('noindex');
     expect(r.headers.get('Referrer-Policy')).toBe('no-referrer');
     expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
-    expect(r.headers.get('Content-Security-Policy')).toMatch(
-      /default-src 'none'/,
-    );
   });
 
   it('W1: conserva la CSP de la API si la trae', async () => {
@@ -200,9 +203,6 @@ describe('el Worker de la tarjeta', () => {
     [
       'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)',
     ],
-    [
-      'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15 (Applebot/0.1)',
-    ],
     ['Mozilla/5.0 (Windows NT 6.1; WOW64) SkypeUriPreview Preview/0.5'],
   ])('W7: %s es un robot de vista previa', (ua) => {
     expect(esUnRobotDeVistaPrevia(ua)).toBe(true);
@@ -216,10 +216,94 @@ describe('el Worker de la tarjeta', () => {
     [
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 [FBAN/FBIOS;FBAV/490.0]',
     ],
+    [
+      'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15 (Applebot/0.1)',
+    ],
     [''],
     [null],
   ])('W7: %s no lo es', (ua) => {
     expect(esUnRobotDeVistaPrevia(ua)).toBe(false);
+  });
+
+  it.each([
+    [
+      'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 Viber/22.4.1.0',
+    ],
+    [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 357.0.0.25.101 (iPhone15,2; iOS 18_1)',
+    ],
+    [
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 Telegram-Android/11.4.2 (Google Pixel 8; Android 14; SDK 34; HIGH)',
+    ],
+    [
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 [LinkedInApp]/9.30.2',
+    ],
+    [
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Slack/4.41.105 Chrome/130.0 Electron/33.2.0 Safari/537.36 Sonic Slack_SSB/4.41.105',
+    ],
+    [
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/1.0.9171 Chrome/128.0 Electron/32.2.7 Safari/537.36',
+    ],
+    [
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/489.0.0.66.81;]',
+    ],
+    [
+      'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15 (Applebot/0.1)',
+    ],
+  ])(
+    'W9: una persona en el navegador de una app va a la web (%s)',
+    async (ua) => {
+      const r = await worker.fetch(peticion(`/i/${TOKEN}`, ua), ENV);
+      expect(r).toBe(DEL_ORIGEN);
+      expect(llamadasALaApi()).toHaveLength(0);
+    },
+  );
+
+  it('W10: si la API dice que manda más de 64 KB, ni se lee', async () => {
+    let leida = false;
+    respuestaDeLaApi = () => {
+      const r = html(TARJETA, { 'Content-Length': String(70_000) });
+      const text = r.text.bind(r);
+      r.text = () => {
+        leida = true;
+        return text();
+      };
+      return Promise.resolve(r);
+    };
+    const res = await worker.fetch(peticion(`/i/${TOKEN}`, WHATSAPP), ENV);
+    expect(res).toBe(DEL_ORIGEN);
+    expect(leida).toBe(false);
+  });
+
+  it('W11: si manda más de 64 KB sin decirlo, deja de leer y va a la web', async () => {
+    let trozosLeidos = 0;
+    let cancelado = false;
+    const trozo = new Uint8Array(16 * 1024).fill(120);
+    respuestaDeLaApi = () =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            pull(controlador) {
+              trozosLeidos += 1;
+              // Un cuerpo sin fin: solo para si quien lee corta
+              controlador.enqueue(trozo);
+            },
+            cancel() {
+              cancelado = true;
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'text/html' } },
+        ),
+      );
+    const res = await worker.fetch(peticion(`/i/${TOKEN}`, WHATSAPP), ENV);
+    expect(res).toBe(DEL_ORIGEN);
+    expect(cancelado).toBe(true);
+    expect(trozosLeidos).toBeLessThan(10);
+  });
+
+  it('W12: sin CSP de la API, no se inventa una', async () => {
+    const r = await worker.fetch(peticion(`/i/${TOKEN}`, WHATSAPP), ENV);
+    expect(r.headers.get('Content-Security-Policy')).toBeNull();
   });
 
   it.each([[`/i/${TOKEN}/`], [`/i/${TOKEN}?utm=wa`]])(

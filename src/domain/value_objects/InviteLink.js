@@ -42,6 +42,10 @@ export const InviteLinkProblem = Object.freeze({
   GENDER_REQUIRED: 'GENDER_REQUIRED',
   HANDICAP_REQUIRED: 'HANDICAP_REQUIRED',
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
+  // 401 que no se pudo renovar: volver a iniciar sesión
+  SESSION_EXPIRED: 'SESSION_EXPIRED',
+  // 403 (un CSRF que no se recuperó): recargar la página
+  RELOAD: 'RELOAD',
   UNKNOWN: 'UNKNOWN',
 });
 

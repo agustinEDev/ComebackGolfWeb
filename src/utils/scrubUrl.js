@@ -41,9 +41,24 @@ const SENSITIVE_QUERY_PARAMS = [
  * del correo de restablecimiento es `/reset-password/<token>` (App.jsx), y la
  * pagina lo valida con `/api/v1/auth/validate-reset-token/<token>`.
  */
-export const SENSITIVE_PATH_PREFIXES = [
+export const ADDRESS_BAR_PATH_PREFIXES = [
   '/reset-password/',
   '/auth/validate-reset-token/',
+];
+
+/**
+ * El enlace de invitación por WhatsApp (ADR-066): `/i/<token>` en la barra y,
+ * en la API, las rutas de los enlaces (`invite-links`) con el token detrás. Su
+ * página necesita el token en la barra (con él se entra), así que no se quita
+ * de ahí: solo se tapa hacia Sentry, y Replay espera a que se salga de la
+ * página (`stripSecretsFromAddressBar`).
+ */
+export const KEPT_IN_ADDRESS_BAR_PATH_PREFIXES = ['/i/'];
+
+export const SENSITIVE_PATH_PREFIXES = [
+  ...ADDRESS_BAR_PATH_PREFIXES,
+  ...KEPT_IN_ADDRESS_BAR_PATH_PREFIXES,
+  '/invite-links/',
 ];
 
 // Compiladas una vez: esto se pasa por todo el texto de cada evento.

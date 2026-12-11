@@ -7,5 +7,6 @@ compatibility_date = "2026-11-01"
 workers_dev = false
 
 [vars]
-# El origen de la API que sirve la tarjeta (público): https, sin ruta
+# El origen de la API que sirve la tarjeta (público): https, sin ruta.
+# CAMBIA en la migración a comebackgolf.com: la API de ese dominio
 API_ORIGIN = "https://api.rydercupfriends.com"

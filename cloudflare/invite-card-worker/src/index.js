@@ -1,4 +1,4 @@
-/* global Response, URL, AbortSignal */
+/* global Response, URL, AbortSignal, TextDecoder */
 /**
  * La tarjeta de WhatsApp de los enlaces de invitación (W11, ADR-066 del backend).
  *
@@ -19,17 +19,14 @@ const TOPE_MS = 3000;
 // La tarjeta ocupa ~1 KB: lo que pase de aquí no es una tarjeta
 const TOPE_DE_BYTES = 64 * 1024;
 
-// Los robots de vista previa. Los navegadores dentro de una app (Facebook,
-// Instagram: «FBAN») son personas y no entran
+// Los robots de vista previa. Los navegadores dentro de una app (Viber,
+// Instagram, Telegram, LinkedIn, Facebook) son personas y no entran; Applebot es
+// el buscador de Apple (iMessage pide la vista previa como facebookexternalhit)
 const ROBOTS =
-  /whatsapp|facebookexternalhit|facebot|telegrambot|twitterbot|slackbot|discordbot|linkedinbot|applebot|skypeuripreview|pinterestbot|redditbot|embedly|viber/i;
+  /whatsapp|facebookexternalhit|facebot|telegrambot|twitterbot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterestbot|redditbot|embedly/i;
 
 // `/i/` y un token: dos partes de 22 en base64url (con o sin barra final)
 const PAGINA_DEL_ENLACE = /^\/i\/([A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22})\/?$/;
-
-// Sin script ni nada de fuera salvo la imagen: si la API no manda la suya
-const CSP_POR_DEFECTO =
-  "default-src 'none'; img-src https:; style-src 'unsafe-inline'";
 
 /**
  * @param {string|null|undefined} userAgent
@@ -64,6 +61,30 @@ export const origenDeLaApi = (env) => {
   return valida ? url.origin : null;
 };
 
+/**
+ * El cuerpo como texto, o null si pasa de `TOPE_DE_BYTES`: deja de leer en cuanto
+ * se pasa (y cancela el resto), sin fiarse de lo que diga la cabecera.
+ */
+const leeConTope = async (respuesta) => {
+  const largo = Number(respuesta.headers.get('Content-Length'));
+  if (largo > TOPE_DE_BYTES) return null;
+  if (!respuesta.body) return '';
+  const lector = respuesta.body.getReader();
+  const decodificador = new TextDecoder();
+  let bytes = 0;
+  let texto = '';
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) return texto + decodificador.decode();
+    bytes += value.byteLength;
+    if (bytes > TOPE_DE_BYTES) {
+      await lector.cancel();
+      return null;
+    }
+    texto += decodificador.decode(value, { stream: true });
+  }
+};
+
 /** La tarjeta de la API, o null si no vale. */
 const pideLaTarjeta = async (origen, token) => {
   let respuesta;
@@ -76,20 +97,19 @@ const pideLaTarjeta = async (origen, token) => {
     if (respuesta.status !== 200) return null;
     const tipo = respuesta.headers.get('Content-Type') ?? '';
     if (!tipo.toLowerCase().startsWith('text/html')) return null;
-    const cuerpo = await respuesta.text();
-    if (cuerpo.length > TOPE_DE_BYTES) return null;
-    return new Response(cuerpo, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'X-Robots-Tag': 'noindex',
-        'Referrer-Policy': 'no-referrer',
-        'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy':
-          respuesta.headers.get('Content-Security-Policy') ?? CSP_POR_DEFECTO,
-      },
-    });
+    const cuerpo = await leeConTope(respuesta);
+    if (cuerpo === null) return null;
+    const cabeceras = {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex',
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+    };
+    // La de la API, tal cual (la suya no deja cargar nada)
+    const csp = respuesta.headers.get('Content-Security-Policy');
+    if (csp) cabeceras['Content-Security-Policy'] = csp;
+    return new Response(cuerpo, { status: 200, headers: cabeceras });
   } catch {
     return null;
   }

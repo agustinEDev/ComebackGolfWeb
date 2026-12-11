@@ -22,6 +22,13 @@ export const PAGINAS_DEL_SITEMAP = Object.freeze([
   '/legal',
 ]);
 
+/**
+ * Pantallas fuera del sitemap que NO se bloquean: el enlace de invitación por
+ * WhatsApp. Twitterbot y LinkedInBot leen robots.txt antes de pedir la tarjeta
+ * (el Worker se la da con `noindex`), y un buscador no la indexa (ADR-066).
+ */
+export const RUTAS_QUE_SE_RASTREAN = Object.freeze(['/i/:token']);
+
 /** Sin la barra final, salvo la portada. */
 const sinBarraFinal = (ruta) =>
   ruta.length > 1 ? ruta.replace(/\/+$/, '') : ruta;
@@ -32,25 +39,15 @@ export const canonicaDe = (pathname) => {
   return PAGINAS_DEL_SITEMAP.includes(ruta) ? `${SITIO}${ruta}` : null;
 };
 
-/**
- * El tramo fijo de una pantalla. Con un parámetro obligatorio y sin pantalla propia en
- * ese tramo, con su barra: `/i/:token` bloquea `/i/`, no `/icons` ni `/images`.
- */
-const prefijoDe = (ruta) => {
-  const [prefijo] = ruta.split('/:');
-  const obligatorio = ruta !== prefijo && !ruta.endsWith('?');
-  return obligatorio && !RUTAS_DE_LA_APLICACION.includes(prefijo)
-    ? `${prefijo}/`
-    : prefijo;
-};
-
 /** El tramo fijo de cada pantalla fuera del sitemap, sin los que ya cubre otro. */
 const prefijosBloqueados = () => {
   const prefijos = [
     ...new Set(
       RUTAS_DE_LA_APLICACION.filter(
-        (r) => !PAGINAS_DEL_SITEMAP.includes(r),
-      ).map(prefijoDe),
+        (r) =>
+          !PAGINAS_DEL_SITEMAP.includes(r) &&
+          !RUTAS_QUE_SE_RASTREAN.includes(r),
+      ).map((r) => r.split('/:')[0]),
     ),
   ];
   return prefijos
