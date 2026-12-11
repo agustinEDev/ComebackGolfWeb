@@ -90,7 +90,15 @@ const PaginaDelEnlace = ({ token }) => {
   // Lo que pide la API para entrar, y con qué hueco se intentaba
   const [falta, setFalta] = useState(null);
   const [solicitudEnviada, setSolicitudEnviada] = useState(false);
-  const huecoPendiente = useRef(null);
+  // Si la página sigue montada: al cambiar de enlace (otra instancia) o salir, una
+  // entrada que acabe tarde no avisa ni navega
+  const montada = useRef(true);
+  useEffect(() => {
+    montada.current = true;
+    return () => {
+      montada.current = false;
+    };
+  }, []);
 
   const huecos = vista?.reservedSlots ?? [];
   // Un estado que no se conoce (o sin él) no deja hacer nada: el aviso genérico
@@ -110,11 +118,11 @@ const PaginaDelEnlace = ({ token }) => {
       if (!vista) return;
       setEnviando(true);
       setProblemaAlEntrar(null);
-      huecoPendiente.current = participantId;
       try {
         const resultado = await joinByInviteLinkUseCase.execute(vista.token, {
           participantId,
         });
+        if (!montada.current) return;
         setFalta(null);
         // Una solicitud no es estar dentro (W9): se queda aquí diciéndolo
         if (resultado.pendingApproval) {
@@ -130,6 +138,7 @@ const PaginaDelEnlace = ({ token }) => {
         );
         navigate(destinoDe(resultado), { replace: true });
       } catch (error) {
+        if (!montada.current) return;
         const problema = problemaDe(error);
         if (esUnDatoQueFaltaEnElPerfil(problema)) {
           setFalta(problema);
@@ -185,7 +194,8 @@ const PaginaDelEnlace = ({ token }) => {
     // Para que la sesión sepa el dato nuevo, como el perfil, y sin que un fallo
     // al refrescar estropee la entrada
     Promise.resolve(refetch?.()).catch(() => {});
-    await entra(huecoPendiente.current);
+    // Con el hueco elegido ahora, aunque se cambiara mientras se completaba el perfil
+    await entra(participantIdElegido);
   };
 
   const sinEleccion = hayQueElegir && eleccion === null;
@@ -380,6 +390,16 @@ const PaginaDelEnlace = ({ token }) => {
                   </p>
                   {problemaAlEntrar === InviteLinkProblem.SESSION_EXPIRED &&
                     botonDeIniciarSesion}
+                  {problemaAlEntrar === InviteLinkProblem.TERMS_PENDING && (
+                    // Al aceptarlos, de vuelta aquí
+                    <Link
+                      to="/accept-terms"
+                      state={{ from: location }}
+                      className={`mt-4 block w-full px-5 py-3 ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
+                    >
+                      {t('inviteLink.actions.acceptTerms')}
+                    </Link>
+                  )}
                 </div>
               )}
             </div>

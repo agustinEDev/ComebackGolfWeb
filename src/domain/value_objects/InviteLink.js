@@ -46,6 +46,8 @@ export const InviteLinkProblem = Object.freeze({
   SESSION_EXPIRED: 'SESSION_EXPIRED',
   // 403 (un CSRF que no se recuperó): recargar la página
   RELOAD: 'RELOAD',
+  // 403 TERMS_NOT_ACCEPTED: aceptar los Términos y volver
+  TERMS_PENDING: 'TERMS_PENDING',
   UNKNOWN: 'UNKNOWN',
 });
 

@@ -126,7 +126,11 @@ export const estadoParaElLogin = (location) => ({
     pathname: location.pathname,
     search: location.search ?? '',
     hash: location.hash ?? '',
-    cuenta: ultimaCuentaDeEstaPestana(),
+    // La de un enlace de invitación no se ata a la cuenta: allí no se entra solo,
+    // así que volver a él con otra cuenta es seguro (y lo que se busca)
+    cuenta: esLaPaginaDeUnEnlace(location.pathname)
+      ? null
+      : ultimaCuentaDeEstaPestana(),
   },
 });
 
@@ -149,8 +153,9 @@ export const guardaLaVueltaTrasEntrar = ({ cuenta = null } = {}) => {
   const pagina = globalThis.location?.pathname ?? '';
   if (esRutaPublica(pagina) && !esLaPaginaDeUnEnlace(pagina)) return;
   try {
-    // La cuenta primero: si escribir la página falla, no queda una página sin su cuenta
-    const id = aIdDeCuenta(cuenta);
+    // La cuenta primero: si escribir la página falla, no queda una página sin su cuenta.
+    // La de un enlace de invitación, sin cuenta: vale para quien entre (no entra solo)
+    const id = esLaPaginaDeUnEnlace(pagina) ? null : aIdDeCuenta(cuenta);
     if (id !== null) globalThis.sessionStorage.setItem(CLAVE_DE_LA_CUENTA, id);
     globalThis.sessionStorage.setItem(CLAVE, ruta);
   } catch {

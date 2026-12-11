@@ -53,7 +53,9 @@ export const ADDRESS_BAR_PATH_PREFIXES = [
  * de ahí: solo se tapa hacia Sentry, y Replay espera a que se salga de la
  * página (`stripSecretsFromAddressBar`).
  */
-export const KEPT_IN_ADDRESS_BAR_PATH_PREFIXES = ['/i/'];
+// `/I/`, `/%69/` y `/%49/` son la misma página para el router (las mayúsculas ya
+// las cubre la `i` de las expresiones)
+export const KEPT_IN_ADDRESS_BAR_PATH_PREFIXES = ['/i/', '/%69/', '/%49/'];
 
 export const SENSITIVE_PATH_PREFIXES = [
   ...ADDRESS_BAR_PATH_PREFIXES,

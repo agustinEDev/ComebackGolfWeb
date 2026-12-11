@@ -45,6 +45,15 @@ describe('la página de un enlace de invitación', () => {
     expect(esRutaDesconocida('/i/tok')).toBe(false);
   });
 
+  it.each([['/I/tok'], ['/%69/tok'], ['/%49/tok'], ['/i/%74ok']])(
+    'R7: %s es la misma página para el router',
+    (r) => {
+      expect(esLaPaginaDeUnEnlace(r)).toBe(true);
+      expect(esRutaPublica(r)).toBe(true);
+      expect(tokenDeLaPaginaDeUnEnlace(r)).toBe('tok');
+    },
+  );
+
   it('R6: el token de la página, con o sin barra final; si no lo es, null', () => {
     expect(tokenDeLaPaginaDeUnEnlace('/i/tok')).toBe('tok');
     expect(tokenDeLaPaginaDeUnEnlace('/i/tok/')).toBe('tok');

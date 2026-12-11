@@ -16,10 +16,8 @@
  * entrar una version nueva- dejaba el enlace inservible. El code y el state de
  * Google y el ticket de Apple no se guardan: son de un solo uso.
  */
-import {
-  ADDRESS_BAR_PATH_PREFIXES,
-  KEPT_IN_ADDRESS_BAR_PATH_PREFIXES,
-} from './scrubUrl';
+import { ADDRESS_BAR_PATH_PREFIXES } from './scrubUrl';
+import { esLaPaginaDeUnEnlace } from './rutasPublicas';
 
 /** Los secretos que pueden venir en la barra; lat/lon no lo son. */
 const ADDRESS_BAR_PARAMS = ['token', 'code', 'state', 'ticket'];
@@ -68,12 +66,7 @@ const cleanAddressBar = () => {
 };
 
 /** Un secreto que la página necesita y se queda en la barra (el enlace de invitación). */
-const secretoQueSeQueda = () => {
-  const { pathname } = window.location;
-  return KEPT_IN_ADDRESS_BAR_PATH_PREFIXES.some(
-    (p) => pathname.startsWith(p) && pathname.length > p.length,
-  );
-};
+const secretoQueSeQueda = () => esLaPaginaDeUnEnlace(window.location.pathname);
 
 const addressBarHasSecrets = () => cleanAddressBar().cambia;
 

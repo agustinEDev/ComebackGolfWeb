@@ -194,6 +194,29 @@ describe('problemaDelError', () => {
     ).toBe('RELOAD');
   });
 
+  it('E12: el status puede venir en error.response', () => {
+    expect(problemaDelError({ response: { status: 429 }, deLaApi: true })).toBe(
+      'TOO_MANY_REQUESTS',
+    );
+    expect(problemaDelError({ response: { status: 401 } })).toBe(
+      'SESSION_EXPIRED',
+    );
+  });
+
+  it('E13: el error de CSRF de apiRequest, sin status', () => {
+    const e = Object.assign(new Error('CSRF validation failed.'), {
+      errorCode: 'CSRF_VALIDATION_FAILED',
+      mensajeTecnico: true,
+    });
+    expect(problemaDelError(e)).toBe('RELOAD');
+  });
+
+  it('E14: 403 por los Términos sin aceptar', () => {
+    expect(
+      problemaDelError(deLaApi(403, { error_code: 'TERMS_NOT_ACCEPTED' })),
+    ).toBe('TERMS_PENDING');
+  });
+
   it('E11: 422', () => {
     expect(problemaDelError(deLaApi(422))).toBe('UNKNOWN');
   });

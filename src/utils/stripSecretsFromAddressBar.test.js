@@ -152,6 +152,22 @@ describe('stripSecretsFromAddressBar', () => {
     }
   });
 
+  it.each([['/I/'], ['/%69/']])(
+    'W7: Replay también espera en %s<token> (la misma página para el router)',
+    (prefijo) => {
+      vi.useFakeTimers();
+      try {
+        ir(`${prefijo}AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_`);
+        const grabar = vi.fn();
+        whenReplayCanRecord(grabar);
+        vi.advanceTimersByTime(1000);
+        expect(grabar).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it('W6: Replay, fuera de la página del enlace, se pone ya', () => {
     ir('/i');
     const grabar = vi.fn();

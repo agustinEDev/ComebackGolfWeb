@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
+  anotaLaCuentaDeEstaPestana,
+  estadoParaElLogin,
+  redirigeAlLogin,
   guardaLaVueltaTrasEntrar,
   olvidaLaCuentaDeEstaPestana,
   vueltaTrasEntrar,
@@ -23,6 +26,10 @@ import { olvidaElAvisoDeLaVuelta } from './avisoDeVueltaALaAnotacion';
  *   L6  | desde otra pública (la portada)                 | sigue sin guardarse
  *   L7  | la anotación en curso de esa cuenta y la        | la anotación (manda; iOS
  *       | entrada pendiente                               | cerró la app anotando)
+ *   L8  | ir a entrar desde /i/<token> con una cuenta     | la vuelta no se ata a esa cuenta:
+ *       | anotada en la pestaña, y entra OTRA             | vuelve al enlace (no entra sola)
+ *   L9  | lo mismo por una redirección dura               | igual
+ *   L10 | una ruta protegida, y entra otra cuenta         | sigue atada: al panel
  */
 const A = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
 
@@ -110,5 +117,44 @@ describe('la vuelta tras entrar con un enlace de invitación', () => {
     en('/login');
     guardaLaEntradaPorEnlace({ token: A });
     expect(vueltaTrasEntrar(undefined, { cuenta: 'u1' })).toBe(anotacion);
+  });
+
+  it('L8: la vuelta al enlace no se ata a la cuenta de antes', () => {
+    anotaLaCuentaDeEstaPestana('u-antes');
+    const estado = estadoParaElLogin({
+      pathname: `/i/${A}`,
+      search: '',
+      hash: '',
+    });
+    expect(estado.from.cuenta).toBeNull();
+    en('/login');
+    expect(vueltaTrasEntrar(estado.from, { cuenta: 'u-otra' })).toBe(`/i/${A}`);
+  });
+
+  it('L9: tampoco por una redirección dura desde el enlace', () => {
+    vi.stubGlobal('location', {
+      ...globalThis.location,
+      pathname: `/i/${A}`,
+      search: '',
+      hash: '',
+      origin: 'http://localhost:3000',
+      href: '',
+    });
+    redirigeAlLogin({ cuenta: 'u-antes' });
+    en('/login');
+    expect(vueltaTrasEntrar(undefined, { cuenta: 'u-otra' })).toBe(`/i/${A}`);
+  });
+
+  it('L10: una ruta protegida sigue atada a su cuenta', () => {
+    anotaLaCuentaDeEstaPestana('u-antes');
+    const estado = estadoParaElLogin({
+      pathname: '/competitions/7',
+      search: '',
+      hash: '',
+    });
+    expect(estado.from.cuenta).toBe('u-antes');
+    expect(vueltaTrasEntrar(estado.from, { cuenta: 'u-otra' })).toBe(
+      '/dashboard',
+    );
   });
 });

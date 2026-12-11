@@ -77,6 +77,7 @@ describe('los valores del contrato', () => {
         'REVOKED',
         'SESSION_EXPIRED',
         'SLOT_TAKEN',
+        'TERMS_PENDING',
         'TOO_MANY_REQUESTS',
         'UNKNOWN',
       ].sort(),

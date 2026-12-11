@@ -2,7 +2,10 @@ import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { FileText } from 'lucide-react';
 import { useTerminosPendientes } from '../../hooks/useTerminosPendientes';
-import { esLaClasificacionCompartida } from '../../utils/rutasPublicas';
+import {
+  esLaClasificacionCompartida,
+  esLaPaginaDeUnEnlace,
+} from '../../utils/rutasPublicas';
 
 /**
  * Los Términos pendientes, avisados en la clasificación compartida (hotfix
@@ -23,8 +26,11 @@ const AvisoTerminosPendientes = () => {
   const location = useLocation();
   const pendientes = useTerminosPendientes({ soloConfirmados: true });
 
-  if (!pendientes || !esLaClasificacionCompartida(location.pathname))
-    return null;
+  const dondeAvisa =
+    esLaClasificacionCompartida(location.pathname) ||
+    // Y en el enlace de invitación: con ellos pendientes no se puede entrar (ADR-066)
+    esLaPaginaDeUnEnlace(location.pathname);
+  if (!pendientes || !dondeAvisa) return null;
 
   return (
     <div

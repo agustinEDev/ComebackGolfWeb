@@ -150,6 +150,19 @@ describe('useLogout · salir deja el dispositivo limpio (FE #531)', () => {
     expect(rutaDeLaEntradaPorEnlace()).toBeNull();
   });
 
+  it('una entrada por enlace apuntada durante la espera al servidor tampoco queda', async () => {
+    logoutUseCase.execute.mockImplementation(async () => {
+      guardaLaEntradaPorEnlace({
+        token: 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_',
+      });
+    });
+    const { result } = renderHook(() => useLogout(), { wrapper: envoltorio });
+    await act(async () => {
+      await result.current.logout({ recargarEn: '/' });
+    });
+    expect(rutaDeLaEntradaPorEnlace()).toBeNull();
+  });
+
   it('cerrar sesión con el botón olvida el aviso de un cierre forzado que quedara guardado', async () => {
     const { guardaElAvisoDelCierre, tomaElAvisoDelCierre } =
       await import('../utils/avisoTrasElCierre');

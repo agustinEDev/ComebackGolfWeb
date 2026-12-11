@@ -162,10 +162,11 @@
       "requestJoin": "Ask to join",
       "signUp": "Create account",
       "signIn": "Sign in",
-      "signInHint": "Create your account or sign in and you will join straight away.",
+      "signInHint": "Create your account or sign in; when you are done you come back to the invitation to continue.",
       "retry": "Try again",
       "goHome": "Go to home",
-      "sending": "Joining..."
+      "sending": "Joining...",
+      "acceptTerms": "Accept the Terms"
     },
     "done": {
       "joined": "You are in",
@@ -186,7 +187,8 @@
       "TOO_MANY_REQUESTS": "Too many attempts. Please try again later.",
       "UNKNOWN": "It could not be completed. Please try again.",
       "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
-      "RELOAD": "Reload the page and try again."
+      "RELOAD": "Reload the page and try again.",
+      "TERMS_PENDING": "To join, first accept the updated Terms."
     },
     "missing": {
       "genderTitle": "To join, tell us your gender",

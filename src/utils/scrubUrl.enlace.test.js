@@ -30,6 +30,15 @@ describe('scrubUrl · enlaces de invitación', () => {
     );
   });
 
+  it.each([['/I/'], ['/%69/'], ['/%49/']])(
+    'S8: %s<token>, que el router trata como /i/',
+    (prefijo) => {
+      expect(scrubUrl(`https://www.comebackgolf.com${prefijo}${TOKEN}`)).toBe(
+        `https://www.comebackgolf.com${prefijo}[REDACTED]`,
+      );
+    },
+  );
+
   it('S3: entrar con el enlace', () => {
     expect(scrubUrl(`/api/v1/invite-links/${TOKEN}/join`)).toBe(
       '/api/v1/invite-links/[REDACTED]/join',

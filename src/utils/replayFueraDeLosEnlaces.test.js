@@ -141,6 +141,14 @@ describe('paraReplayEnLosEnlaces', () => {
     expect(replay.startBuffering).toHaveBeenCalledTimes(1);
   });
 
+  it('RP8: también en /I/<token>, que el router trata igual', () => {
+    const { replay } = unReplay('buffer');
+    const router = unRouter();
+    paraReplayEnLosEnlaces(replay, router);
+    router.ve(`/I/${TOKEN}`);
+    expect(replay.stop).toHaveBeenCalledTimes(1);
+  });
+
   it('RP7: si ya está en un enlace al empezar, se para ya', () => {
     const { replay } = unReplay('buffer');
     paraReplayEnLosEnlaces(replay, unRouter(`/i/${TOKEN}`));

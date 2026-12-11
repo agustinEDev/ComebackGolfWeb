@@ -83,6 +83,10 @@ import {
  *       | (anónima, con aprobación)                   | estaba invitado ve «Entrar»
  *   S2  | de /i/A a /i/B en la misma pestaña          | nada de A (ni su ficha ni entrar con
  *       |                                             | su token)
+ *   C16 | 403 por los Términos sin aceptar            | su aviso y «Aceptarlos», que vuelve aquí
+ *   C17 | doble toque en «Guardar y entrar»           | se guarda y se entra una sola vez
+ *   C18 | cambia de hueco mientras completa el perfil | se entra con el hueco elegido ahora
+ *   C19 | se cambia de enlace mientras se entraba     | ni «Ya estás dentro» ni navegar
  *   N1  | mientras la página está montada             | `<meta name="robots" content="noindex">`
  *       |                                             | en el head, también cargando o con
  *       |                                             | error; al salir, se quita
@@ -203,6 +207,7 @@ const arbol = (token = TOKEN, otra = null) => (
     {otra && <IrA ruta={`/i/${otra}`} />}
     <Routes>
       <Route path="/i/:token" element={<InviteLinkPage />} />
+      <Route path="/accept-terms" element={<Donde texto="aceptar" />} />
       <Route path="/competitions/:id" element={<p>torneo</p>} />
     </Routes>
   </MemoryRouter>
@@ -689,6 +694,119 @@ describe('InviteLinkPage', () => {
       await pulsaEntrar();
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'inviteLink.problems.RELOAD',
+      );
+    });
+  });
+
+  describe('C: Términos, doble toque, hueco y cambio de enlace', () => {
+    beforeEach(conSesion);
+
+    it('C16: 403 por los Términos: aviso y «Aceptarlos», volviendo aquí', async () => {
+      casos.join.mockRejectedValue(fallo('TERMS_PENDING'));
+      render(arbol());
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'inviteLink.problems.TERMS_PENDING',
+      );
+      fireEvent.click(
+        screen.getByRole('link', { name: 'inviteLink.actions.acceptTerms' }),
+      );
+      expect(await screen.findByText('aceptar')).toBeInTheDocument();
+      expect(screen.getByTestId('vuelta')).toHaveTextContent(`/i/${TOKEN}`);
+    });
+
+    it('C17: doble toque en guardar: una sola vez', async () => {
+      casos.join.mockRejectedValueOnce(fallo('GENDER_REQUIRED'));
+      let suelta;
+      casos.perfil.mockImplementation(() => new Promise((r) => (suelta = r)));
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      fireEvent.change(
+        await screen.findByLabelText('inviteLink.missing.genderLabel'),
+        { target: { value: 'MALE' } },
+      );
+      const guardar = boton('inviteLink.missing.save');
+      fireEvent.click(guardar);
+      fireEvent.click(guardar);
+      expect(guardar).toBeDisabled();
+      // Y aunque el formulario se envíe por otro lado (Intro), tampoco
+      fireEvent.submit(guardar.closest('form'));
+      suelta({});
+      expect(await screen.findByText('torneo')).toBeInTheDocument();
+      expect(casos.perfil).toHaveBeenCalledTimes(1);
+      expect(casos.join).toHaveBeenCalledTimes(2);
+    });
+
+    it('C18: con el hueco elegido ahora', async () => {
+      casos.preview.mockResolvedValue(
+        vista({
+          targetKind: 'QUICK_MATCH',
+          reservedSlots: [
+            { participantId: 'p1', name: 'Juan P.' },
+            { participantId: 'p2', name: 'Luis G.' },
+          ],
+        }),
+      );
+      casos.join
+        .mockRejectedValueOnce(fallo('HANDICAP_REQUIRED'))
+        .mockResolvedValue({
+          targetKind: 'QUICK_MATCH',
+          targetId: 'q1',
+          alreadyIn: false,
+          pendingApproval: false,
+        });
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('radio', {
+          name: 'inviteLink.slots.slot:Juan P.',
+        }),
+      );
+      fireEvent.click(boton('inviteLink.actions.join'));
+      const campo = await screen.findByLabelText(
+        'inviteLink.missing.handicapLabel',
+      );
+      fireEvent.click(
+        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Luis G.' }),
+      );
+      fireEvent.change(campo, { target: { value: '10' } });
+      fireEvent.click(boton('inviteLink.missing.save'));
+      expect(await screen.findByText('anotación')).toBeInTheDocument();
+      expect(casos.join).toHaveBeenLastCalledWith(CANONICO, {
+        participantId: 'p2',
+      });
+    });
+
+    it('C19: cambiar de enlace mientras se entraba: ni aviso ni navegar', async () => {
+      let suelta;
+      casos.join.mockImplementation(() => new Promise((r) => (suelta = r)));
+      casos.preview.mockImplementation((t) =>
+        t === TOKEN
+          ? Promise.resolve(vista())
+          : Promise.resolve(vista({ targetName: 'Copa B' })),
+      );
+      render(arbol(TOKEN, CANONICO));
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'ir-a' }));
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Copa B' }),
+      ).toBeInTheDocument();
+      suelta({
+        targetKind: 'COMPETITION',
+        targetId: 'c1',
+        alreadyIn: false,
+        pendingApproval: false,
+      });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(screen.queryByText('torneo')).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+        'Copa B',
       );
     });
   });

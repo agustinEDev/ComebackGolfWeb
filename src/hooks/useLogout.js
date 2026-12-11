@@ -128,6 +128,8 @@ export const useLogout = () => {
       // Otra vez tras limpiar: un guardado que llegara durante la espera la habría vuelto a
       // anotar (revisión, FE #1064)
       olvidaLaUltimaCuenta();
+      // Y la entrada por un enlace, por lo mismo
+      olvidaLaEntradaPorEnlace();
       clearUserContext();
       // El número de Actividad y el del icono son de esta cuenta (FE-1)
       olvidaLasNovedades();

@@ -2,6 +2,7 @@ import {
   InviteLinkProblem,
   esUnDatoQueFaltaEnElPerfil,
 } from '../../domain/value_objects/InviteLink';
+import { TERMINOS_NO_ACEPTADOS } from '../../domain/services/aceptacionDeTerminos';
 
 /**
  * La respuesta de la API de los enlaces de invitación (ADR-066), a camelCase, y
@@ -53,11 +54,15 @@ const MOTIVOS_DEL_409 = new Set([
  * @returns {string} Un valor de `InviteLinkProblem`
  */
 export const problemaDelError = (error) => {
-  const status = error?.status;
+  const status = error?.status ?? error?.response?.status;
   const codigo = error?.errorCode ?? null;
+  // El de CSRF que cierra la sesión sale de apiRequest sin estado, con su código
+  if (codigo === 'CSRF_VALIDATION_FAILED') return InviteLinkProblem.RELOAD;
   if (status === 404 && error?.deLaApi) return InviteLinkProblem.NOT_FOUND;
   if (status === 429) return InviteLinkProblem.TOO_MANY_REQUESTS;
   if (status === 401) return InviteLinkProblem.SESSION_EXPIRED;
+  if (status === 403 && codigo === TERMINOS_NO_ACEPTADOS)
+    return InviteLinkProblem.TERMS_PENDING;
   if (status === 403) return InviteLinkProblem.RELOAD;
   if (status === 409 && codigo === 'INVITE_LINK_NOT_AVAILABLE') {
     const motivo = error?.data?.reason;

@@ -1,3 +1,4 @@
+import { matchRoutes } from 'react-router';
 import { esRutaDesconocida } from './rutasDeLaAplicacion';
 import { VUELTA_DE_APPLE, VUELTA_DE_APPLE_EN_LA_APP } from './rutasDeApple';
 
@@ -38,7 +39,7 @@ const CLASIFICACION_COMPARTIDA = /^\/competitions\/[^/]+\/leaderboard$/;
 
 /** La página de un enlace de invitación por WhatsApp (ADR-066 del backend): se abre
  *  sin sesión, y con ella entra directo. Un solo tramo tras `/i/`. */
-const PAGINA_DE_UN_ENLACE = /^\/i\/[^/]+$/;
+const PAGINA_DE_UN_ENLACE = [{ path: '/i/:token' }];
 
 /** Las publicas que llevan algo variable dentro. Anclados a proposito: con una
  *  subcadena, `/admin/leaderboard` o `/competitions/1/leaderboard/print` habrian
@@ -49,7 +50,6 @@ const PATRONES_PUBLICOS = [
   // dejaba de serlo al anclar
   /^\/reset-password(\/[^/]*)?$/,
   CLASIFICACION_COMPARTIDA,
-  PAGINA_DE_UN_ENLACE,
 ];
 
 /** Quita la barra final, que llega sola desde enlaces copiados y correos:
@@ -90,18 +90,24 @@ export const esLaClasificacionCompartida = (ruta) =>
 
 /** Si es la página de un enlace de invitación; con o sin barra final. */
 export const esLaPaginaDeUnEnlace = (ruta) =>
-  PAGINA_DE_UN_ENLACE.test(normalizar(ruta));
+  tokenDeLaPaginaDeUnEnlace(ruta) !== null;
 
 /** El token de la página de un enlace de invitación, o null si no lo es. */
-export const tokenDeLaPaginaDeUnEnlace = (ruta) =>
-  esLaPaginaDeUnEnlace(ruta) ? normalizar(ruta).slice('/i/'.length) : null;
+// Con el emparejador del router: `/I/<t>`, `/%69/<t>` o `/i/<t>/` son la misma
+// página para él (sin distinguir mayúsculas, decodificada), y aquí también
+export function tokenDeLaPaginaDeUnEnlace(ruta) {
+  return (
+    matchRoutes(PAGINA_DE_UN_ENLACE, ruta ?? '')?.[0]?.params.token ?? null
+  );
+}
 
 /** Si una ruta concreta es publica. */
 export const esRutaPublica = (ruta) => {
   const limpia = normalizar(ruta);
   return (
     RUTAS_PUBLICAS.includes(limpia) ||
-    PATRONES_PUBLICOS.some((p) => p.test(limpia))
+    PATRONES_PUBLICOS.some((p) => p.test(limpia)) ||
+    esLaPaginaDeUnEnlace(ruta)
   );
 };
 

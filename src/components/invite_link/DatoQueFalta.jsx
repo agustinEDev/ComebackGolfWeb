@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CampoDeHandicap from '../ui/CampoDeHandicap';
 import { Gender } from '../../domain/value_objects/Gender';
@@ -29,18 +29,27 @@ const DatoQueFalta = ({ falta, enviando, onGuardar }) => {
   const [valor, setValor] = useState('');
   // `invalid`: el dato no vale; `notSaved`: no se pudo guardar (red, 403, 500)
   const [error, setError] = useState(null);
+  // Mientras se guarda (y se vuelve a entrar), un segundo toque no hace nada: la ref
+  // para dos toques en el mismo pintado, el estado para apagar el botón
+  const [guardando, setGuardando] = useState(false);
+  const enCurso = useRef(false);
   const campo = useId();
   const delError = useId();
   const esGenero = falta === InviteLinkProblem.GENDER_REQUIRED;
 
   const guarda = async (e) => {
     e.preventDefault();
-    if (!valor || enviando) return;
+    if (!valor || enviando || enCurso.current) return;
+    enCurso.current = true;
+    setGuardando(true);
     setError(null);
     try {
       await onGuardar(valor);
     } catch (e) {
       setError(esElDato(e) ? 'invalid' : 'notSaved');
+    } finally {
+      enCurso.current = false;
+      setGuardando(false);
     }
   };
 
@@ -109,7 +118,7 @@ const DatoQueFalta = ({ falta, enviando, onGuardar }) => {
       )}
       <button
         type="submit"
-        disabled={!valor || enviando}
+        disabled={!valor || enviando || guardando}
         className={`mt-4 w-full px-5 py-3 ${PRINCIPAL} ${AL_PULSAR_BOTON}`}
       >
         {t('inviteLink.missing.save')}

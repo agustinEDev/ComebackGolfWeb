@@ -162,10 +162,11 @@
       "requestJoin": "Pedir entrar",
       "signUp": "Crear cuenta",
       "signIn": "Iniciar sesión",
-      "signInHint": "Crea tu cuenta o inicia sesión y entrarás directamente.",
+      "signInHint": "Crea tu cuenta o inicia sesión; al terminar vuelves a la invitación para continuar.",
       "retry": "Reintentar",
       "goHome": "Ir al inicio",
-      "sending": "Entrando..."
+      "sending": "Entrando...",
+      "acceptTerms": "Aceptar los Términos"
     },
     "done": {
       "joined": "Ya estás dentro",
@@ -186,7 +187,8 @@
       "TOO_MANY_REQUESTS": "Demasiados intentos. Inténtalo más tarde.",
       "UNKNOWN": "No se ha podido completar. Inténtalo de nuevo.",
       "SESSION_EXPIRED": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
-      "RELOAD": "Recarga la página e inténtalo de nuevo."
+      "RELOAD": "Recarga la página e inténtalo de nuevo.",
+      "TERMS_PENDING": "Para entrar, acepta antes los Términos actualizados."
     },
     "missing": {
       "genderTitle": "Para entrar, indica tu género",
