@@ -152,7 +152,18 @@
     "INVITATION_ACCEPTABLE_AGAIN": "Se han reabierto las inscripciones de {{competition}}: ya puedes aceptar tu invitación",
     "QUICK_MATCH_REOPENED": "{{player}} ha reabierto la partida en {{course}}",
     "QUICK_MATCH_REOPENED_NoCourse": "{{player}} ha reabierto vuestra partida rápida",
-    "QUICK_MATCH_REOPENED_detail": "Se reabrió para corregir la tarjeta"
+    "QUICK_MATCH_REOPENED_detail": "Se reabrió para corregir la tarjeta",
+    "INVITE_LINK_JOINED": "{{player}} se ha unido a {{competition}} con tu enlace",
+    "INVITE_LINK_JOINED_QuickMatch": "{{player}} se ha unido a tu partida en {{course}} con tu enlace",
+    "INVITE_LINK_JOINED_QuickMatchNoCourse": "{{player}} se ha unido a tu partida con tu enlace",
+    "INVITE_LINK_SLOT_CLAIMED": "{{player}} ha ocupado su hueco en tu partida en {{course}}",
+    "INVITE_LINK_SLOT_CLAIMED_NoCourse": "{{player}} ha ocupado su hueco en tu partida",
+    "INVITE_LINK_SLOT_CLAIMED_detail": "Era el hueco de «{{slot}}»",
+    "INVITE_LINK_ENTRY_REQUESTED": "{{player}} pide entrar en {{competition}}",
+    "INVITE_LINK_ENTRY_REQUESTED_detail_one": "Apruébalo o recházalo en el torneo",
+    "INVITE_LINK_ENTRY_REQUESTED_detail_other": "Apruébalos o recházalos en el torneo",
+    "INVITE_LINK_ENTRY_REQUESTED_group_one": "{{player}} y otra persona piden entrar en {{competition}}",
+    "INVITE_LINK_ENTRY_REQUESTED_group_other": "{{player}} y {{count}} personas más piden entrar en {{competition}}"
   },
   "teeTime": {
     "group": "Ya tienes salida en {{competition}}: {{when}}",

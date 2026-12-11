@@ -67,10 +67,12 @@ describe('los valores del contrato', () => {
     expect(Object.keys(InviteLinkProblem).sort()).toEqual(
       [
         'ALREADY_PLAYING',
+        'APPROVAL_NOT_SUPPORTED',
         'CLOSED',
         'FULL',
         'GENDER_REQUIRED',
         'HANDICAP_REQUIRED',
+        'LIMIT_REACHED',
         'NOT_FOUND',
         'OWN_LINK',
         'RELOAD',

@@ -12,6 +12,7 @@ import { peticionDelBorrador } from './peticionDelBorrador';
  *   P4  invitado                                      | GUEST con nombre, hándicap y barra
  *   P5  nombre en blanco                              | el sugerido; sin sugerido, null
  *   P6  sin campo                                     | lanza (el envío lo trata como fallo)
+ *   P7  hueco reservado para el enlace                | GUEST con reservedForLink, sin apellidos
  */
 const yo = {
   participantId: 'u1',
@@ -118,6 +119,32 @@ describe('peticionDelBorrador', () => {
         team: null,
         teeColor: 'white',
         teeGender: null,
+      },
+    ]);
+  });
+
+  it('P7: un hueco reservado viaja marcado y sin apellidos', () => {
+    const hueco = {
+      ...invitado,
+      firstName: 'Juan',
+      lastName: null,
+      handicap: null,
+      reservedForLink: true,
+    };
+    const peticion = peticionDelBorrador({
+      ...base,
+      participants: [yo, hueco],
+    });
+    expect(peticion.participants).toEqual([
+      {
+        kind: 'GUEST',
+        firstName: 'Juan',
+        lastName: null,
+        handicap: null,
+        team: null,
+        teeColor: 'white',
+        teeGender: null,
+        reservedForLink: true,
       },
     ]);
   });

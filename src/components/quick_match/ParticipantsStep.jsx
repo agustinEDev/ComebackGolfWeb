@@ -46,6 +46,8 @@ const ParticipantsStep = ({
   guestForm,
   onGuestFirstNameChange,
   onGuestLastNameChange,
+  // Un hueco que ocupará con el enlace de WhatsApp: basta el nombre (ADR-066)
+  onGuestReservedChange = () => {},
   onAddGuest,
   onOpenGuestHandicapPanel,
   guestTeeKey,
@@ -106,7 +108,11 @@ const ParticipantsStep = ({
                   )}
                   {p.isGuest && (
                     <span className="text-xs border border-current text-tinta-suave px-1.5 py-0.5 rounded flex-shrink-0">
-                      {t('create.participants.guestBadge')}
+                      {t(
+                        p.reservedForLink
+                          ? 'create.participants.reservedBadge'
+                          : 'create.participants.guestBadge',
+                      )}
                     </span>
                   )}
                   {isTeamFormat && p.team && (
@@ -262,14 +268,33 @@ const ParticipantsStep = ({
                 />
                 <input
                   type="text"
-                  required
+                  required={!guestForm.reserved}
                   value={guestForm.lastName}
                   onChange={(e) => onGuestLastNameChange(e.target.value)}
                   data-testid="quick-match-guest-last-name"
-                  placeholder={t('create.participants.guestLastName')}
+                  placeholder={t(
+                    guestForm.reserved
+                      ? 'create.participants.guestLastNameOptional'
+                      : 'create.participants.guestLastName',
+                  )}
                   className="bg-fondo px-3 py-2 border border-borde rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-tinta"
                 />
               </div>
+              <label className="flex min-h-11 items-center gap-2 text-sm text-tinta">
+                <input
+                  type="checkbox"
+                  checked={guestForm.reserved === true}
+                  onChange={(e) => onGuestReservedChange(e.target.checked)}
+                  data-testid="quick-match-guest-reserved"
+                  className="size-4 shrink-0 accent-tinta"
+                />
+                {t('create.participants.reservedLabel')}
+              </label>
+              {guestForm.reserved && (
+                <p className="text-xs text-tinta-suave">
+                  {t('create.participants.reservedHint')}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={onOpenGuestHandicapPanel}
@@ -300,7 +325,11 @@ const ParticipantsStep = ({
                 data-testid="quick-match-add-guest"
                 className="w-full px-4 py-2 text-sm font-medium text-sobre-contraste bg-contraste rounded-boton disabled:opacity-50 transition-opacity hover:opacity-90"
               >
-                {t('create.participants.addGuest')}
+                {t(
+                  guestForm.reserved
+                    ? 'create.participants.addReserved'
+                    : 'create.participants.addGuest',
+                )}
               </button>
             </PanelDePestana>
           </GrupoDePestanas>

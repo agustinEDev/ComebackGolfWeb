@@ -42,6 +42,10 @@ export const InviteLinkProblem = Object.freeze({
   GENDER_REQUIRED: 'GENDER_REQUIRED',
   HANDICAP_REQUIRED: 'HANDICAP_REQUIRED',
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
+  // 429 INVITE_LINK_LIMIT_REACHED: el creador ya sacó los 100 enlaces del día
+  LIMIT_REACHED: 'LIMIT_REACHED',
+  // 422: aprobar cada entrada solo en el enlace de un torneo privado
+  APPROVAL_NOT_SUPPORTED: 'APPROVAL_NOT_SUPPORTED',
   // 401 que no se pudo renovar: volver a iniciar sesión
   SESSION_EXPIRED: 'SESSION_EXPIRED',
   // 403 (un CSRF que no se recuperó): recargar la página

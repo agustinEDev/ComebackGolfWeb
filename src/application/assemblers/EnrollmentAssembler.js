@@ -52,6 +52,9 @@ class EnrollmentAssembler {
     simpleDTO.fixedHandicap =
       extras?.fixedHandicap != null ? Number(extras.fixedHandicap) : null;
     simpleDTO.category = extras?.category ?? null;
+    // Si entró (o pidió entrar) con el enlace de WhatsApp: solo lo ve quien
+    // organiza (ADR-066)
+    simpleDTO.joinedViaLink = extras?.joinedViaLink === true;
 
     // If extra fields available, include them (joins)
     // Nested extras.user takes precedence over flat fields

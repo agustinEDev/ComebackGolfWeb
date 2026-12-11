@@ -206,5 +206,79 @@
       "invalid": "Revisa el dato: no se ha podido guardar.",
       "notSaved": "No se ha podido guardar. Comprueba la conexión e inténtalo de nuevo."
     }
+  },
+  "organiser": {
+    "title": "Invitar por WhatsApp",
+    "hint": "Quien entre con el enlace queda dentro directamente, también si se lo reenvían.",
+    "hintApproval": "Quien entre con el enlace deja su solicitud, y tú decides si entra.",
+    "hintMatch": "Cada uno elige su hueco al entrar y anota desde ahí, con lo que ya se haya anotado.",
+    "loading": "Preparando el enlace…",
+    "share": "Invitar por WhatsApp",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "copyFailed": "No se ha podido copiar: selecciónalo y cópialo a mano.",
+    "rotate": "Sacar otro enlace",
+    "linkLabel": "Tu enlace",
+    "retry": "Reintentar",
+    "message": {
+      "COMPETITION": "Te invito a {{name}} en Comeback Golf. Entra con este enlace:",
+      "QUICK_MATCH": "Te invito a mi partida en {{course}} en Comeback Golf. Entra con este enlace:",
+      "QUICK_MATCH_NoCourse": "Te invito a mi partida de golf en Comeback Golf. Entra con este enlace:"
+    },
+    "confirm": {
+      "rotateTitle": "¿Sacar otro enlace?",
+      "rotateBody": "El que has compartido dejará de valer: quien lo tenga ya no podrá entrar. Los que entraron siguen dentro.",
+      "rotate": "Sacar otro",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "stillGoes": "Se terminará aunque cierres."
+    },
+    "approval": {
+      "label": "Aprobar cada entrada",
+      "hint": "Quien entre con el enlace deja su solicitud: la apruebas o la rechazas en las solicitudes de abajo.",
+      "approved_one": "Ha entrado {{count}} jugador.",
+      "approved_other": "Han entrado {{count}} jugadores.",
+      "restPending": "Las demás siguen pendientes.",
+      "allPending": "Las solicitudes siguen pendientes."
+    },
+    "errors": {
+      "LIMIT_REACHED": "Has creado muchos enlaces hoy. Usa el que tienes o vuelve a probar mañana.",
+      "TOO_MANY_REQUESTS": "Demasiados intentos. Espera un momento e inténtalo otra vez.",
+      "APPROVAL_NOT_SUPPORTED": "Aprobar cada entrada solo se puede en un torneo privado.",
+      "SESSION_EXPIRED": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+      "RELOAD": "Recarga la página e inténtalo de nuevo.",
+      "generic": "No se ha podido completar. Inténtalo de nuevo.",
+      "offline": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura."
+    },
+    "slots": {
+      "free_one": "Hueco libre: {{names}}",
+      "free_other": "Huecos libres: {{names}}",
+      "claimedTitle": "Han ocupado su hueco",
+      "claimedRow": "{{name}} ocupó el hueco de {{slot}}",
+      "release": "Liberar",
+      "releaseAria": "Liberar el hueco de {{slot}}",
+      "confirmTitle": "¿Liberar el hueco de {{slot}}?",
+      "confirmBody": "{{name}} sale de la partida y el hueco vuelve a quedar libre, con lo que se haya anotado.",
+      "confirm": "Liberar",
+      "released": "Hueco liberado",
+      "noTeamTitle": "Sin equipo",
+      "noTeamHint": "Entraron con el enlace: ponles equipo para poder empezar.",
+      "teamA": "Equipo A",
+      "teamB": "Equipo B",
+      "teamAria": "Poner a {{name}} en el {{team}}",
+      "errors": {
+        "windowClosed": "Ya no se puede: han pasado 7 días desde que terminó la partida.",
+        "offline": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura.",
+        "generic": "No se ha podido completar. Inténtalo de nuevo."
+      },
+      "inviteAction": "Invitar",
+      "claimedSummary_one": "{{count}} hueco ocupado",
+      "claimedSummary_other": "{{count}} huecos ocupados",
+      "noTeamSummary_one": "{{count}} sin equipo",
+      "noTeamSummary_other": "{{count}} sin equipo"
+    },
+    "renewed": "Ese enlace se había anulado: aquí tienes el nuevo.",
+    "shareFailed": "No se ha podido abrir para compartir.",
+    "openWhatsApp": "Abrir WhatsApp"
   }
 }

@@ -28,7 +28,10 @@ export const jugadorRegistrado = ({
   teeGender,
 });
 
-/** Sin cuenta: un id solo del borrador, que no viaja. */
+/**
+ * Sin cuenta: un id solo del borrador, que no viaja. Un hueco reservado para
+ * el enlace de WhatsApp (ADR-066) basta con el nombre.
+ */
 export const jugadorInvitado = ({
   firstName,
   lastName,
@@ -36,10 +39,12 @@ export const jugadorInvitado = ({
   team = null,
   color = null,
   teeGender = null,
+  reservedForLink = false,
 }) => ({
   participantId: `invitado-${idAleatorio()}`,
   userId: null,
-  name: `${firstName} ${lastName}`,
+  name: lastName ? `${firstName} ${lastName}` : firstName,
+  ...(reservedForLink && { reservedForLink: true }),
   firstName,
   lastName,
   handicap,

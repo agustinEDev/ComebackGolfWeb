@@ -42,6 +42,13 @@ import { borradorParaRepetir } from './borradorParaRepetir';
  *   C2   quien no llevaba barra, en un campo que    | aviso «sinBarra», no «la barra ya
  *        | ahora tiene                               | no existe»
  *   C3   cada aviso                                 | dice en qué paso se arregla
+ *
+ * Huecos del enlace de WhatsApp (Agustín, 11 dic 2026):
+ *
+ *   W1   un hueco que nadie ocupó («Juan», solo     | vuelve a ser hueco reservado,
+ *        | nombre)                                   | sin aviso de «invitado»
+ *   W2   un hueco que ocupó alguien con cuenta      | se repite esa persona, como
+ *        |                                           | cualquier jugador (si es amigo)
  */
 
 const tee = (color, gender = 'MALE') => ({ color, gender });
@@ -460,5 +467,50 @@ describe('borradorParaRepetir', () => {
         paso: 2,
       },
     ]);
+  });
+
+  it('W1: un hueco sin ocupar vuelve a ser hueco reservado, sin aviso', () => {
+    const b = repite({
+      partida: partida({
+        participants: [
+          jugador('u-yo'),
+          jugador('u-ana', { color: 'RED', teeGender: 'FEMALE' }),
+          invitado({
+            participantId: 'p-juan',
+            name: 'Juan',
+            firstName: 'Juan',
+            lastName: null,
+            handicap: null,
+            reservedForLink: true,
+          }),
+        ],
+      }),
+    });
+    expect(b.avisos).toEqual([]);
+    const juan = b.inicial.participants[2];
+    expect(juan.participantId).toMatch(/^invitado-/);
+    expect(juan).toMatchObject({
+      name: 'Juan',
+      firstName: 'Juan',
+      lastName: null,
+      isGuest: true,
+      reservedForLink: true,
+    });
+  });
+
+  it('W2: un hueco ocupado por alguien con cuenta repite a esa persona', () => {
+    const b = repite({
+      partida: partida({
+        participants: [
+          jugador('u-yo'),
+          jugador('u-ana', { color: 'RED', teeGender: 'FEMALE' }),
+          jugador('u-luis', { claimed: true, slotName: 'Luis P.' }),
+        ],
+      }),
+    });
+    expect(b.avisos).toEqual([]);
+    const luis = b.inicial.participants[2];
+    expect(luis).toMatchObject({ userId: 'u-luis', isGuest: false });
+    expect(luis.reservedForLink).toBeUndefined();
   });
 });

@@ -122,6 +122,43 @@ describe('ApiQuickMatchRepository', () => {
     });
   });
 
+  // Un hueco reservado para el enlace (ADR-066): basta el nombre
+  it('createAndStart manda el hueco reservado sin apellidos', async () => {
+    apiRequest.mockResolvedValue({
+      ...mockQuickMatchApi,
+      status: 'IN_PROGRESS',
+    });
+    await repo.createAndStart({
+      quickMatchId: 'id-1',
+      golfCourseId: 'course-1',
+      scoringFormat: 'MEDAL',
+      participants: [
+        {
+          kind: 'GUEST',
+          firstName: 'Juan',
+          lastName: null,
+          handicap: null,
+          team: null,
+          teeColor: 'WHITE',
+          teeGender: 'MALE',
+          reservedForLink: true,
+        },
+      ],
+      scorerUserIds: ['user-1'],
+    });
+    const cuerpo = JSON.parse(apiRequest.mock.calls[0][1].body);
+    expect(cuerpo.participants[0]).toEqual({
+      kind: 'GUEST',
+      first_name: 'Juan',
+      last_name: null,
+      handicap: null,
+      team: null,
+      tee_color: 'WHITE',
+      tee_gender: 'MALE',
+      reserved_for_link: true,
+    });
+  });
+
   describe('hide', () => {
     it('should POST to /quick-matches/{id}/hide with no body', async () => {
       apiRequest.mockResolvedValue({

@@ -1,6 +1,7 @@
 import IInviteLinkRepository from '../../domain/repositories/IInviteLinkRepository';
 import { InviteLinkError } from '../../domain/value_objects/InviteLink';
 import {
+  aEnlaceDelCreador,
   aResultadoDeEntrada,
   aVistaPrevia,
   problemaDelError,
@@ -15,6 +16,11 @@ import { segmento } from '../http/api';
  * - GET  /api/v1/invite-links/{token}
  * - POST /api/v1/invite-links/{token}/join
  * - POST /api/v1/invite-links/{token}/claim  {participant_id}
+ *
+ * Y las del creador:
+ * - POST /api/v1/invite-links  {target_kind, target_id}
+ * - POST /api/v1/invite-links/{id}/rotate
+ * - POST /api/v1/invite-links/{id}/approval  {requires_approval}
  */
 class ApiInviteLinkRepository extends IInviteLinkRepository {
   async #pide(llamada) {
@@ -49,6 +55,41 @@ class ApiInviteLinkRepository extends IInviteLinkRepository {
         apiRequest(`/api/v1/invite-links/${segmento(token)}/claim`, {
           method: 'POST',
           body: JSON.stringify({ participant_id: participantId }),
+        }),
+      ),
+    );
+  }
+
+  async getMine(targetKind, targetId) {
+    return aEnlaceDelCreador(
+      await this.#pide(() =>
+        apiRequest('/api/v1/invite-links', {
+          method: 'POST',
+          body: JSON.stringify({
+            target_kind: targetKind,
+            target_id: targetId,
+          }),
+        }),
+      ),
+    );
+  }
+
+  async rotate(linkId) {
+    return aEnlaceDelCreador(
+      await this.#pide(() =>
+        apiRequest(`/api/v1/invite-links/${segmento(linkId)}/rotate`, {
+          method: 'POST',
+        }),
+      ),
+    );
+  }
+
+  async setApproval(linkId, requiresApproval) {
+    return aEnlaceDelCreador(
+      await this.#pide(() =>
+        apiRequest(`/api/v1/invite-links/${segmento(linkId)}/approval`, {
+          method: 'POST',
+          body: JSON.stringify({ requires_approval: requiresApproval }),
         }),
       ),
     );

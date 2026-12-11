@@ -23,4 +23,10 @@ describe('rutas de lo de un amigo (release social 2)', () => {
       '/competitions/c-1/groups/g-7?jugador=u2',
     );
   });
+
+  it('el id de la competición va codificado (FE #150)', () => {
+    expect(rutaEnSuFila('c 1?x', 'u2')).toBe(
+      '/competitions/c%201%3Fx/leaderboard?jugador=u2',
+    );
+  });
 });

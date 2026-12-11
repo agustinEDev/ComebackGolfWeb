@@ -37,6 +37,21 @@ export const aResultadoDeEntrada = (api) => ({
   pendingApproval: api?.pending_approval === true,
 });
 
+/**
+ * El enlace visto por su creador: para compartirlo (`url`), sacar otro (`id`)
+ * y la aprobación de cada entrada; al apagarla, cuántas solicitudes entraron
+ * (`approvedCount`, 0 en lo demás). Nada más: el token suelto no se guarda.
+ */
+export const aEnlaceDelCreador = (api) => ({
+  id: api?.id ?? null,
+  url: api?.url ?? null,
+  requiresApproval: api?.requires_approval === true,
+  approvedCount:
+    Number.isInteger(api?.approved_count) && api.approved_count > 0
+      ? api.approved_count
+      : 0,
+});
+
 // Los motivos de un 409 INVITE_LINK_NOT_AVAILABLE
 const MOTIVOS_DEL_409 = new Set([
   InviteLinkProblem.CLOSED,
@@ -59,7 +74,12 @@ export const problemaDelError = (error) => {
   // El de CSRF que cierra la sesión sale de apiRequest sin estado, con su código
   if (codigo === 'CSRF_VALIDATION_FAILED') return InviteLinkProblem.RELOAD;
   if (status === 404 && error?.deLaApi) return InviteLinkProblem.NOT_FOUND;
-  if (status === 429) return InviteLinkProblem.TOO_MANY_REQUESTS;
+  if (status === 429)
+    return codigo === 'INVITE_LINK_LIMIT_REACHED'
+      ? InviteLinkProblem.LIMIT_REACHED
+      : InviteLinkProblem.TOO_MANY_REQUESTS;
+  if (status === 422 && codigo === 'INVITE_LINK_APPROVAL_NOT_SUPPORTED')
+    return InviteLinkProblem.APPROVAL_NOT_SUPPORTED;
   if (status === 401) return InviteLinkProblem.SESSION_EXPIRED;
   if (status === 403 && codigo === TERMINOS_NO_ACEPTADOS)
     return InviteLinkProblem.TERMS_PENDING;

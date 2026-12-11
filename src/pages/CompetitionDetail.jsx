@@ -19,6 +19,7 @@ import { useReleerHandicaps } from '../hooks/useReleerHandicaps';
 import CompetitionGolfCoursesSection from '../components/competition/CompetitionGolfCoursesSection';
 import EnrollmentRequestModal from '../components/enrollment/EnrollmentRequestModal';
 import InvitacionEnLaFicha from '../components/invitation/InvitacionEnLaFicha';
+import InvitarAlTorneo from '../components/invite_link/InvitarAlTorneo';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import DialogosDeLaFicha from '../components/competition/detail/DialogosDeLaFicha';
 import ResumenDeLaCompeticion from '../components/competition/detail/ResumenDeLaCompeticion';
@@ -470,6 +471,18 @@ const CompetitionDetail = () => {
                 t={t}
               />
             )}
+
+            {/* Invitar por WhatsApp: solo quien lo creó, con el torneo abierto
+                (ADR-066). Al apagar «Aprobar cada entrada» entran las que
+                quepan: la ficha se relee sin la espera */}
+            <InvitarAlTorneo
+              competition={competition}
+              isCreator={isCreator}
+              enrollments={enrollments}
+              alCambiarLasInscripciones={() =>
+                loadCompetition({ sinEspera: true })
+              }
+            />
 
             <AccesosDelJugador
               {...ficha}

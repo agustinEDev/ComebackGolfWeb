@@ -72,6 +72,8 @@ class ApiQuickMatchRepository extends IQuickMatchRepository {
                 team: p.team ?? null,
                 tee_color: p.teeColor ?? null,
                 tee_gender: p.teeGender ?? null,
+                // Un hueco para el enlace (ADR-066): basta el nombre
+                ...(p.reservedForLink && { reserved_for_link: true }),
               },
         ),
         scorer_user_ids: peticion.scorerUserIds,
