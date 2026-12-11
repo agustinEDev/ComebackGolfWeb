@@ -9,7 +9,8 @@ import {
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 
 /**
- * Lo del enlace en la partida rápida, para su creador (W3-W5; ADR-066).
+ * Lo del enlace en la partida rápida, para su creador (W3-W5; ADR-066),
+ * plegado bajo la cabecera.
  *
  *   #   | situación                                     | qué se ve / qué pasa
  *   ----|-----------------------------------------------|-----------------------------------
@@ -22,12 +23,22 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *   Q6  | liberar, confirmado                           | release(partida, jugador); «liberado»;
  *       |                                               | se relee
  *   Q7  | liberar fuera de plazo (409)                  | su aviso en el modal; no se relee
- *   Q8  | liberar uno que ya no estaba ocupado          | se relee
+ *   Q8  | liberar uno que ya no estaba ocupado          | se cierra, se relee, sin error ni
+ *       |                                               | «liberado»
  *   Q9  | pendiente, alguien sin equipo                 | «Sin equipo» y A / B; poner B → team(B);
  *       |                                               | se relee
  *   Q10 | en juego, alguien sin equipo (no puede pasar) | sin la sección de equipos
  *   Q11 | poner equipo falla sin red                    | aviso flotante de sin conexión
  *   Q12 | partida sin campo                             | el mensaje sin campo
+ *   P1  | al entrar                                     | plegado: una línea «Huecos libres: Juan
+ *       |                                               | · Invitar», aria-expanded false; lo de
+ *       |                                               | dentro, oculto pero ya pidiendo el enlace
+ *   P2  | tocar la línea                                | se despliega (aria-expanded true) y se pliega
+ *   Q13 | pendiente y llena, sin huecos libres          | no se ofrece invitar (nada)
+ *   Q14 | pendiente y llena con un hueco libre          | sí, por el hueco
+ *   Q15 | se ocupa el último hueco con «Sacar otro»     | el modal sigue hasta que se cierra
+ *       | abierto                                       |
+ *   Q16 | se libera en otro sitio con «Liberar» abierto | el modal sigue hasta que se cierra
  *   X1  | accesibilidad                                 | axe, sin nada
  */
 
@@ -58,13 +69,13 @@ vi.mock('../../utils/compartirEnlace', () => compartir);
 
 const casos = vi.hoisted(() => ({
   getMine: vi.fn(),
+  rotate: vi.fn(),
   release: vi.fn(),
   team: vi.fn(),
 }));
 vi.mock('../../composition/enlacesDeInvitacion', () => ({
   getMyInviteLinkUseCase: { execute: (...a) => casos.getMine(...a) },
-  rotateInviteLinkUseCase: { execute: vi.fn() },
-  revokeInviteLinkUseCase: { execute: vi.fn() },
+  rotateInviteLinkUseCase: { execute: (...a) => casos.rotate(...a) },
   setInviteLinkApprovalUseCase: { execute: vi.fn() },
   releaseReservedSlotUseCase: { execute: (...a) => casos.release(...a) },
   setQuickMatchParticipantTeamUseCase: {
@@ -116,6 +127,19 @@ const pinta = (qm, courseName = 'El Saler') =>
 
 const confirmar = () => screen.getByTestId('liberar-hueco-confirmar');
 
+const plegable = () => screen.getByTestId('huecos-de-la-partida-plegable');
+const desplegar = () => fireEvent.click(plegable());
+const compartirVisible = () =>
+  screen.findByRole('button', { name: 'organiser.share' });
+const liberarDe = () =>
+  screen.getByRole('button', { name: /organiser\.slots\.releaseAria/ });
+const confirmarLiberar = () =>
+  fireEvent.click(
+    within(confirmar()).getByRole('button', {
+      name: 'organiser.slots.confirm',
+    }),
+  );
+
 describe('HuecosDeLaPartida', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -126,13 +150,36 @@ describe('HuecosDeLaPartida', () => {
     });
   });
 
+  it('P1: plegado al entrar, con el enlace ya pedido', async () => {
+    pinta(partida());
+    expect(plegable()).toHaveAttribute('aria-expanded', 'false');
+    expect(plegable()).toHaveTextContent(
+      'organiser.slots.free|1|Juan · organiser.slots.inviteAction',
+    );
+    await waitFor(() =>
+      expect(casos.getMine).toHaveBeenCalledWith('QUICK_MATCH', 'q1'),
+    );
+    expect(
+      screen.queryByRole('button', { name: 'organiser.share' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('P2: tocar la línea despliega y pliega', async () => {
+    pinta(partida());
+    desplegar();
+    expect(plegable()).toHaveAttribute('aria-expanded', 'true');
+    await compartirVisible();
+    desplegar();
+    expect(plegable()).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByRole('button', { name: 'organiser.share' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('Q1: con huecos libres, invitar a la partida', async () => {
     pinta(partida());
-    await screen.findByRole('button', { name: 'organiser.share' });
-    expect(casos.getMine).toHaveBeenCalledWith('QUICK_MATCH', 'q1');
-    expect(
-      screen.getByText(/organiser\.slots\.free\|1\|Juan/),
-    ).toBeInTheDocument();
+    desplegar();
+    await compartirVisible();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
@@ -153,21 +200,47 @@ describe('HuecosDeLaPartida', () => {
     expect(casos.getMine).not.toHaveBeenCalled();
   });
 
-  it('Q4: pendiente sin huecos, invitar', async () => {
+  it('Q4: pendiente sin huecos y con sitio, invitar', async () => {
     pinta(partida({ status: 'PENDING', participants: [yo] }));
-    await screen.findByRole('button', { name: 'organiser.share' });
+    expect(plegable()).toHaveTextContent('organiser.title');
+    desplegar();
+    await compartirVisible();
+  });
+
+  it('Q13: pendiente y llena, sin huecos libres, nada que invitar', () => {
+    const { container } = pinta(
+      partida({
+        status: 'PENDING',
+        matchFormat: 'SINGLES',
+        participants: [yo, { participantId: 'u9', userId: 'u9', name: 'Eva' }],
+      }),
+    );
+    expect(container).toBeEmptyDOMElement();
+    expect(casos.getMine).not.toHaveBeenCalled();
+  });
+
+  it('Q14: pendiente y llena con un hueco libre, invitar por el hueco', async () => {
+    pinta(
+      partida({
+        status: 'PENDING',
+        matchFormat: 'SINGLES',
+        participants: [yo, libre],
+      }),
+    );
+    desplegar();
+    await compartirVisible();
   });
 
   it('Q5: un hueco ocupado, con «Liberar»', () => {
     pinta(partida({ participants: [yo, ocupado] }));
+    expect(plegable()).toHaveTextContent('organiser.slots.claimedSummary|1');
+    desplegar();
     expect(
       screen.getByText('organiser.slots.claimedRow|Pedro Gil|Pedro G.'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', {
-        name: 'organiser.slots.releaseAria|Pedro G.',
-      }),
-    ).toBeInTheDocument();
+    expect(liberarDe()).toHaveAccessibleName(
+      'organiser.slots.releaseAria|Pedro G.',
+    );
     // Sin huecos libres no se invita
     expect(casos.getMine).not.toHaveBeenCalled();
   });
@@ -181,17 +254,12 @@ describe('HuecosDeLaPartida', () => {
         participants: [yo, ocupado],
       }),
     );
-    fireEvent.click(
-      screen.getByRole('button', { name: /organiser\.slots\.releaseAria/ }),
-    );
+    desplegar();
+    fireEvent.click(liberarDe());
     expect(
       within(confirmar()).getByText('organiser.slots.confirmBody|Pedro Gil'),
     ).toBeInTheDocument();
-    fireEvent.click(
-      within(confirmar()).getByRole('button', {
-        name: 'organiser.slots.confirm',
-      }),
-    );
+    confirmarLiberar();
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('organiser.slots.released'),
     );
@@ -210,21 +278,16 @@ describe('HuecosDeLaPartida', () => {
       }),
     );
     pinta(partida({ participants: [yo, ocupado] }));
-    fireEvent.click(
-      screen.getByRole('button', { name: /organiser\.slots\.releaseAria/ }),
-    );
-    fireEvent.click(
-      within(confirmar()).getByRole('button', {
-        name: 'organiser.slots.confirm',
-      }),
-    );
+    desplegar();
+    fireEvent.click(liberarDe());
+    confirmarLiberar();
     expect(await within(confirmar()).findByRole('alert')).toHaveTextContent(
       'organiser.slots.errors.windowClosed',
     );
     expect(refetch).not.toHaveBeenCalled();
   });
 
-  it('Q8: ya no estaba ocupado, se relee', async () => {
+  it('Q8: ya no estaba ocupado: se cierra y se relee, sin error', async () => {
     casos.release.mockRejectedValue(
       Object.assign(new Error('x'), {
         status: 409,
@@ -232,20 +295,23 @@ describe('HuecosDeLaPartida', () => {
       }),
     );
     pinta(partida({ participants: [yo, ocupado] }));
-    fireEvent.click(
-      screen.getByRole('button', { name: /organiser\.slots\.releaseAria/ }),
-    );
-    fireEvent.click(
-      within(confirmar()).getByRole('button', {
-        name: 'organiser.slots.confirm',
-      }),
-    );
+    desplegar();
+    fireEvent.click(liberarDe());
+    confirmarLiberar();
     await waitFor(() => expect(refetch).toHaveBeenCalled());
+    expect(
+      screen.queryByTestId('liberar-hueco-confirmar'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('Q9: pendiente, poner equipo a quien entró sin él', async () => {
     casos.team.mockResolvedValue(undefined);
     pinta(partida({ status: 'PENDING', participants: [yo, sinEquipo] }));
+    expect(plegable()).toHaveTextContent('organiser.slots.noTeamSummary|1');
+    desplegar();
     expect(screen.getByText('organiser.slots.noTeamTitle')).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', {
@@ -264,6 +330,7 @@ describe('HuecosDeLaPartida', () => {
   it('Q11: sin red al poner equipo, aviso flotante', async () => {
     casos.team.mockRejectedValue(new TypeError('Failed to fetch'));
     pinta(partida({ status: 'PENDING', participants: [yo, sinEquipo] }));
+    desplegar();
     fireEvent.click(
       screen.getByRole('button', {
         name: 'organiser.slots.teamAria|Eva|organiser.slots.teamA',
@@ -282,13 +349,58 @@ describe('HuecosDeLaPartida', () => {
     [null, 'organiser.message.QUICK_MATCH_NoCourse'],
   ])('Q12: con campo %p, su mensaje', async (campo, mensaje) => {
     pinta(partida(), campo);
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'organiser.share' }),
-    );
+    desplegar();
+    fireEvent.click(await compartirVisible());
     expect(compartir.compartirEnlace).toHaveBeenCalledWith({
       texto: mensaje,
       url: 'https://x/i/uno',
     });
+  });
+
+  it('Q15: se ocupa el último hueco con «Sacar otro» abierto', async () => {
+    const { rerender } = pinta(partida());
+    desplegar();
+    await compartirVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'organiser.rotate' }));
+    const lleno = partida({ participants: [yo, ocupado] });
+    rerender(
+      <HuecosDeLaPartida
+        quickMatch={{ ...lleno, participants: [yo] }}
+        courseName="El Saler"
+        refetch={refetch}
+        ahora={AHORA}
+      />,
+    );
+    const modal = screen.getByTestId('invitar-por-whatsapp-confirmar');
+    fireEvent.click(
+      within(modal).getByRole('button', { name: 'organiser.confirm.cancel' }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId('huecos-de-la-partida')).toBeNull(),
+    );
+  });
+
+  it('Q16: se libera en otro sitio con «Liberar» abierto', async () => {
+    const { rerender } = pinta(partida({ participants: [yo, ocupado] }));
+    desplegar();
+    fireEvent.click(liberarDe());
+    rerender(
+      <HuecosDeLaPartida
+        quickMatch={partida({ participants: [yo] })}
+        courseName="El Saler"
+        refetch={refetch}
+        ahora={AHORA}
+      />,
+    );
+    expect(confirmar()).toBeInTheDocument();
+    fireEvent.click(
+      within(confirmar()).getByRole('button', {
+        name: 'organiser.confirm.cancel',
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId('huecos-de-la-partida')).toBeNull(),
+    );
   });
 
   it('X1: accesible', async () => {
@@ -298,7 +410,9 @@ describe('HuecosDeLaPartida', () => {
         participants: [yo, libre, ocupado, sinEquipo],
       }),
     );
-    await screen.findByRole('button', { name: 'organiser.share' });
+    expect(await violacionesDeAccesibilidad(container)).toEqual([]);
+    desplegar();
+    await compartirVisible();
     expect(await violacionesDeAccesibilidad(container)).toEqual([]);
   });
 });

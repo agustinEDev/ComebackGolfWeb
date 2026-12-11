@@ -19,7 +19,7 @@ import { segmento } from '../http/api';
  *
  * Y las del creador:
  * - POST /api/v1/invite-links  {target_kind, target_id}
- * - POST /api/v1/invite-links/{id}/rotate | /revoke
+ * - POST /api/v1/invite-links/{id}/rotate
  * - POST /api/v1/invite-links/{id}/approval  {requires_approval}
  */
 class ApiInviteLinkRepository extends IInviteLinkRepository {
@@ -81,14 +81,6 @@ class ApiInviteLinkRepository extends IInviteLinkRepository {
           method: 'POST',
         }),
       ),
-    );
-  }
-
-  async revoke(linkId) {
-    await this.#pide(() =>
-      apiRequest(`/api/v1/invite-links/${segmento(linkId)}/revoke`, {
-        method: 'POST',
-      }),
     );
   }
 

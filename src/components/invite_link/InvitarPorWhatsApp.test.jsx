@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
+  act,
   render,
+  renderHook,
   screen,
   fireEvent,
   waitFor,
@@ -22,10 +24,15 @@ import { InviteLinkError } from '../../domain/value_objects/InviteLink';
  *   I5  | «Sacar otro» y confirmar                    | rotate con su id; se cierra; el nuevo
  *   I6  | sacar otro falla con el modal abierto       | el fallo dentro; el modal sigue
  *   I7  | se cierra con la petición en vuelo          | «Cerrar» y que sigue; luego el fallo, flotando
- *   I8  | «Anular» y confirmar                        | revoke; «Has anulado…»; «Sacar otro» sin
- *       |                                             | preguntar devuelve uno nuevo
+ *   I8  | sin «Anular» (decisión del 11 dic)           | no hay botón de anular
  *   I9  | Escape en la confirmación                   | se cierra sin hacer nada
  *   I10 | sin `conAprobacion`                         | sin interruptor
+ *   I11 | la hoja de compartir falla                  | «Abrir WhatsApp», un enlace a wa.me con
+ *       |                                             | el mensaje (otro toque: no se bloquea)
+ *   I12 | pedirlo falla sin red                       | «Sin conexión»
+ *   A7  | la aprobación de un enlace ya cambiado      | no pisa el nuevo
+ *   A8  | dos aprobaciones que llegan al revés        | se queda la última pedida
+ *   A9  | 409 REVOKED (anulado en otra pestaña)       | pide el vivo, lo enseña y lo dice
  *   A1  | encender «Aprobar cada entrada»             | approval(id, true); encendido
  *   A2  | apagar con 3 pedidas, entran 2              | «Han entrado 2» y «Las demás siguen
  *       |                                             | pendientes»; avisa con 2
@@ -54,23 +61,23 @@ vi.mock('../../utils/toast', () => ({ default: toast }));
 const compartir = vi.hoisted(() => ({
   compartirEnlace: vi.fn(),
   copiarEnlace: vi.fn(),
+  direccionDeWhatsApp: vi.fn(),
 }));
 vi.mock('../../utils/compartirEnlace', () => compartir);
 
 const casos = vi.hoisted(() => ({
   getMine: vi.fn(),
   rotate: vi.fn(),
-  revoke: vi.fn(),
   approval: vi.fn(),
 }));
 vi.mock('../../composition/enlacesDeInvitacion', () => ({
   getMyInviteLinkUseCase: { execute: (...a) => casos.getMine(...a) },
   rotateInviteLinkUseCase: { execute: (...a) => casos.rotate(...a) },
-  revokeInviteLinkUseCase: { execute: (...a) => casos.revoke(...a) },
   setInviteLinkApprovalUseCase: { execute: (...a) => casos.approval(...a) },
 }));
 
 const { default: InvitarPorWhatsApp } = await import('./InvitarPorWhatsApp');
+const { useEnlaceDelCreador } = await import('./useEnlaceDelCreador');
 
 const enlace = (extra = {}) => ({
   id: 'l1',
@@ -225,43 +232,61 @@ describe('InvitarPorWhatsApp', () => {
     );
   });
 
-  it('I8: anular, y sacar otro sin preguntar', async () => {
-    casos.revoke.mockResolvedValue(undefined);
-    casos.rotate.mockResolvedValue(
-      enlace({ id: 'l2', url: 'https://www.comebackgolf.com/i/dos' }),
-    );
+  it('I8: no hay «Anular»', async () => {
     pinta();
     await listo();
-    fireEvent.click(boton('organiser.revoke'));
-    fireEvent.click(
-      within(dialogo()).getByRole('button', {
-        name: 'organiser.confirm.revoke',
-      }),
-    );
-    expect(await screen.findByText('organiser.revoked')).toBeInTheDocument();
-    expect(casos.revoke).toHaveBeenCalledWith('l1');
     expect(
-      screen.queryByRole('button', { name: 'organiser.share' }),
-    ).not.toBeInTheDocument();
-    fireEvent.click(boton('organiser.rotate'));
-    await listo();
-    expect(casos.rotate).toHaveBeenCalledWith('l1');
-    expect(
-      screen.queryByTestId('invitar-por-whatsapp-confirmar'),
+      screen.queryByRole('button', { name: /revoke/ }),
     ).not.toBeInTheDocument();
   });
 
   it('I9: Escape cierra la confirmación sin hacer nada', async () => {
     pinta();
     await listo();
-    fireEvent.click(boton('organiser.revoke'));
+    fireEvent.click(boton('organiser.rotate'));
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() =>
       expect(
         screen.queryByTestId('invitar-por-whatsapp-confirmar'),
       ).not.toBeInTheDocument(),
     );
-    expect(casos.revoke).not.toHaveBeenCalled();
+    expect(casos.rotate).not.toHaveBeenCalled();
+  });
+
+  it('I11: si la hoja falla, «Abrir WhatsApp» con otro toque', async () => {
+    compartir.compartirEnlace.mockResolvedValue('fallo');
+    compartir.direccionDeWhatsApp.mockReturnValue('https://wa.me/?text=x');
+    pinta();
+    fireEvent.click(await listo());
+    const abrir = await screen.findByRole('link', {
+      name: 'organiser.openWhatsApp',
+    });
+    expect(abrir).toHaveAttribute('href', 'https://wa.me/?text=x');
+    expect(abrir).toHaveAttribute('target', '_blank');
+    expect(abrir).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(compartir.direccionDeWhatsApp).toHaveBeenCalledWith(
+      'Te invito a la Copa',
+      'https://www.comebackgolf.com/i/uno',
+    );
+  });
+
+  it('I11b: si se comparte, no hay alternativa', async () => {
+    pinta();
+    fireEvent.click(await listo());
+    await waitFor(() => expect(compartir.compartirEnlace).toHaveBeenCalled());
+    expect(
+      screen.queryByRole('link', { name: 'organiser.openWhatsApp' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('I12: sin red, «Sin conexión»', async () => {
+    casos.getMine.mockRejectedValueOnce(
+      new InviteLinkError('UNKNOWN', { cause: new TypeError('fetch') }),
+    );
+    pinta();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'organiser.errors.offline',
+    );
   });
 
   it('I10: sin aprobación, sin interruptor', async () => {
@@ -335,6 +360,102 @@ describe('InvitarPorWhatsApp', () => {
         'organiser.errors.APPROVAL_NOT_SUPPORTED',
       );
       expect(interruptor()).toHaveAttribute('aria-checked', 'false');
+    });
+  });
+
+  describe('respuestas de la aprobación', () => {
+    it('A7: la de un enlace que ya se cambió no pisa el nuevo', async () => {
+      let responde;
+      casos.approval.mockReturnValue(
+        new Promise((r) => {
+          responde = r;
+        }),
+      );
+      casos.rotate.mockResolvedValue(
+        enlace({ id: 'l2', url: 'https://www.comebackgolf.com/i/dos' }),
+      );
+      pinta({ conAprobacion: true });
+      await listo();
+      fireEvent.click(interruptor());
+      fireEvent.click(boton('organiser.rotate'));
+      fireEvent.click(
+        within(dialogo()).getByRole('button', {
+          name: 'organiser.confirm.rotate',
+        }),
+      );
+      expect(
+        await screen.findByText('https://www.comebackgolf.com/i/dos'),
+      ).toBeInTheDocument();
+      responde(enlace({ requiresApproval: true }));
+      await waitFor(() => expect(interruptor()).not.toBeDisabled());
+      expect(
+        screen.getByText('https://www.comebackgolf.com/i/dos'),
+      ).toBeInTheDocument();
+      expect(interruptor()).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('A8: dos que llegan al revés: se queda la última pedida', async () => {
+      const respuestas = [];
+      casos.approval.mockImplementation(
+        () =>
+          new Promise((r) => {
+            respuestas.push(r);
+          }),
+      );
+      const { result } = renderHook(() =>
+        useEnlaceDelCreador({ targetKind: 'COMPETITION', targetId: 'c1' }),
+      );
+      await waitFor(() => expect(result.current.enlace).not.toBeNull());
+      let primera;
+      let segunda;
+      act(() => {
+        primera = result.current.cambiarLaAprobacion(true);
+        segunda = result.current.cambiarLaAprobacion(false);
+      });
+      await act(async () => {
+        respuestas[1](enlace({ requiresApproval: false }));
+        await segunda;
+        respuestas[0](enlace({ requiresApproval: true }));
+        await primera;
+      });
+      expect(result.current.enlace.requiresApproval).toBe(false);
+    });
+
+    it('A9b: al apagarla en uno anulado, no dice cuántas entraron', async () => {
+      casos.getMine.mockResolvedValue(enlace({ requiresApproval: true }));
+      casos.approval.mockRejectedValue(new InviteLinkError('REVOKED'));
+      const alApagar = vi.fn();
+      pinta({
+        conAprobacion: true,
+        pendientesPorEnlace: 1,
+        alApagarLaAprobacion: alApagar,
+      });
+      await listo();
+      fireEvent.click(interruptor());
+      expect(await screen.findByText('organiser.renewed')).toBeInTheDocument();
+      expect(screen.queryByText(/Pending|approved/)).toBeNull();
+      expect(alApagar).not.toHaveBeenCalled();
+    });
+
+    it('A9: anulado en otra pestaña: pide el vivo y lo dice', async () => {
+      casos.approval.mockRejectedValue(new InviteLinkError('REVOKED'));
+      pinta({ conAprobacion: true });
+      await listo();
+      casos.getMine.mockResolvedValue(
+        enlace({
+          id: 'l3',
+          url: 'https://www.comebackgolf.com/i/tres',
+          requiresApproval: true,
+        }),
+      );
+      fireEvent.click(interruptor());
+      expect(
+        await screen.findByText('https://www.comebackgolf.com/i/tres'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('organiser.renewed')).toBeInTheDocument();
+      expect(casos.getMine).toHaveBeenCalledTimes(2);
+      expect(interruptor()).toHaveAttribute('aria-checked', 'true');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
   });
 

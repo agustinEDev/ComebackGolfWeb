@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   VENTANA_DE_LOS_HUECOS_MS,
+  cabeAlguienMas,
   huecosLibres,
   huecosOcupados,
   sinEquipo,
@@ -18,7 +19,8 @@ const hace = (ms) => new Date(AHORA.getTime() - ms).toISOString();
  *   ----|------------------------------------------|---------
  *   H1  | pendiente o en juego                     | abierta
  *   H2  | terminada hace menos de 7 días           | abierta
- *   H3  | terminada hace 7 días justos o más       | cerrada
+ *   H3  | terminada hace 7 días justos             | abierta (como el servidor)
+ *   H3b | terminada hace más de 7 días             | cerrada
  *   H4  | terminada sin `finishedAt` (antigua)     | cerrada
  *   H5  | anulada, o sin partida                   | cerrada
  *   H6  | `finishedAt` que no es una fecha         | cerrada
@@ -37,7 +39,10 @@ describe('ventanaDeLosHuecosAbierta', () => {
     ).toBe(true);
   });
 
-  it.each([[0], [1]])('H3: terminada hace 7 días + %i ms, cerrada', (extra) => {
+  it.each([
+    [0, true],
+    [1, false],
+  ])('H3: terminada hace 7 días + %i ms: %s', (extra, abierta) => {
     expect(
       ventanaDeLosHuecosAbierta(
         {
@@ -46,7 +51,7 @@ describe('ventanaDeLosHuecosAbierta', () => {
         },
         AHORA,
       ),
-    ).toBe(false);
+    ).toBe(abierta);
   });
 
   it('H4: terminada sin fecha de fin, cerrada', () => {
@@ -102,5 +107,25 @@ describe('los jugadores de los huecos', () => {
     expect(huecosLibres(lista)).toEqual([]);
     expect(huecosOcupados(lista)).toEqual([]);
     expect(sinEquipo(lista)).toEqual([]);
+  });
+});
+
+describe('cabeAlguienMas', () => {
+  const con = (n) =>
+    Array.from({ length: n }, (_, i) => ({ participantId: `p${i}` }));
+  it.each([
+    ['SINGLES', 1, true],
+    ['SINGLES', 2, false],
+    ['FOURBALL', 3, true],
+    ['FOURBALL', 4, false],
+    ['FOURSOMES', 4, false],
+    [null, 3, true],
+    [null, 4, false],
+  ])('%s con %i: %s', (matchFormat, n, cabe) => {
+    expect(cabeAlguienMas({ matchFormat, participants: con(n) })).toBe(cabe);
+  });
+
+  it('sin jugadores, cabe', () => {
+    expect(cabeAlguienMas({ matchFormat: 'SINGLES' })).toBe(true);
   });
 });

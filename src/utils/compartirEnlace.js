@@ -5,7 +5,9 @@
  * mensaje ya escrito (`wa.me` sin número). Sin API de WhatsApp Business.
  *
  * `share` se llama sin esperar nada antes: Safari exige que salga del mismo
- * toque, y por eso la pantalla tiene ya el enlace cuando se pulsa.
+ * toque, y por eso la pantalla tiene ya el enlace cuando se pulsa. Si la hoja
+ * falla, no se abre WhatsApp desde aquí: tras esperar, el navegador lo
+ * bloquearía. Se devuelve `'fallo'` y la pantalla ofrece el enlace a mano.
  */
 
 /** La dirección de WhatsApp con el mensaje y el enlace. */
@@ -25,7 +27,7 @@ export const usaLaHojaDeCompartir = (
 
 /**
  * @param {{texto: string, url: string, nav?: Navigator, ventana?: Window}} opciones
- * @returns {Promise<'compartido'|'cancelado'|'whatsapp'>}
+ * @returns {Promise<'compartido'|'cancelado'|'whatsapp'|'fallo'>}
  */
 export const compartirEnlace = ({
   texto,
@@ -45,8 +47,8 @@ export const compartirEnlace = ({
     return Promise.resolve(abreWhatsApp());
   return nav.share({ text: texto, url }).then(
     () => 'compartido',
-    // Cerrar la hoja no es un fallo; otro fallo, WhatsApp Web
-    (error) => (error?.name === 'AbortError' ? 'cancelado' : abreWhatsApp()),
+    // Cerrar la hoja no es un fallo
+    (error) => (error?.name === 'AbortError' ? 'cancelado' : 'fallo'),
   );
 };
 

@@ -205,7 +205,6 @@ const TRAMOS_FIJOS = new Set([
   'reveal',
   'revert-status',
   'revert-to-in-progress',
-  'revoke',
   'roles',
   'rotate',
   'rounds',

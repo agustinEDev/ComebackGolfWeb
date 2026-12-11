@@ -74,10 +74,11 @@
       "errorGuestName": "Enter the guest's first and last name.",
       "tabsLabel": "How to add players",
       "reservedLabel": "They will take it with the WhatsApp link",
-      "reservedHint": "A first name is enough. Once the match starts, share the link from it: when they join, the spot becomes theirs with what has been scored.",
+      "reservedHint": "A first name is enough. Share the link from the match, before or during play (and up to 7 days after it finishes): when they join, the spot becomes theirs with what has been scored.",
       "guestLastNameOptional": "Last name (optional)",
       "reservedBadge": "Via WhatsApp",
-      "addReserved": "Reserve spot"
+      "addReserved": "Reserve spot",
+      "errorReservedName": "Type the name of the person who will take the spot."
     },
     "scorers": {
       "heading": "Choose scorers",

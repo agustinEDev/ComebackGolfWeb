@@ -20,6 +20,7 @@ import { useJugadoresDelBorrador } from './useJugadoresDelBorrador';
  *   J10 2 → 3 → 2 rápido y las lecturas llegan al revés         | se queda la última
  *   J11 hueco para el enlace con solo el nombre                | entra reservado, con su nombre
  *   J12 invitado normal sin apellidos                          | aviso de nombre, como siempre
+ *   J13 hueco para el enlace sin nombre                        | pide solo el nombre
  */
 const mockLeeTodosLosAmigos = vi.fn();
 vi.mock('./leeTodosLosAmigos', () => ({
@@ -253,6 +254,17 @@ describe('useJugadoresDelBorrador', () => {
     expect(result.current.participants[1]).toEqual(
       expect.objectContaining({ lastName: 'P.', name: 'Juan P.' }),
     );
+  });
+
+  it('J13: un hueco sin nombre pide solo el nombre', () => {
+    const { result } = renderHook(() => useConJugadores());
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.handleGuestFirstNameChange('  '));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(result.current.error).toBe('create.participants.errorReservedName');
+    expect(result.current.participants).toHaveLength(1);
   });
 
   it('J12: un invitado normal sin apellidos sigue sin entrar', () => {

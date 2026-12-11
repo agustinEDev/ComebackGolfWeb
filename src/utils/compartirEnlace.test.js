@@ -24,7 +24,8 @@ const ventana = ({ tactil = true } = {}) => ({
  *   S2  | ordenador (puntero fino), aunque haya share  | abre wa.me con texto y enlace
  *   S3  | móvil sin `share`                            | wa.me
  *   S4  | quien cierra la hoja (AbortError)            | nada más: «cancelado»
- *   S5  | la hoja falla por otra cosa                  | wa.me como alternativa
+ *   S5  | la hoja falla por otra cosa                  | «fallo», sin abrir nada (tras
+ *       |                                              | esperar, el navegador lo bloquea)
  *   S6  | sin matchMedia                               | wa.me
  *   S7  | la dirección de wa.me                        | texto y enlace codificados
  *   S8  | copiar con portapapeles                      | writeText(url): true
@@ -77,13 +78,13 @@ describe('compartirEnlace', () => {
     expect(v.open).not.toHaveBeenCalled();
   });
 
-  it('S5: si la hoja falla, WhatsApp Web', async () => {
+  it('S5: si la hoja falla, «fallo» y no se abre nada', async () => {
     const nav = { share: vi.fn().mockRejectedValue(new Error('NotAllowed')) };
     const v = ventana();
     await expect(
       compartirEnlace({ texto: TEXTO, url: URL, nav, ventana: v }),
-    ).resolves.toBe('whatsapp');
-    expect(v.open).toHaveBeenCalledTimes(1);
+    ).resolves.toBe('fallo');
+    expect(v.open).not.toHaveBeenCalled();
   });
 
   it('S6: sin matchMedia, WhatsApp Web', async () => {

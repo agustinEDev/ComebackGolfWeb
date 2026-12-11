@@ -4,7 +4,6 @@ import PreviewInviteLinkUseCase from '../application/use_cases/invite_link/Previ
 import JoinByInviteLinkUseCase from '../application/use_cases/invite_link/JoinByInviteLinkUseCase';
 import GetMyInviteLinkUseCase from '../application/use_cases/invite_link/GetMyInviteLinkUseCase';
 import RotateInviteLinkUseCase from '../application/use_cases/invite_link/RotateInviteLinkUseCase';
-import RevokeInviteLinkUseCase from '../application/use_cases/invite_link/RevokeInviteLinkUseCase';
 import SetInviteLinkApprovalUseCase from '../application/use_cases/invite_link/SetInviteLinkApprovalUseCase';
 import ReleaseReservedSlotUseCase from '../application/use_cases/quick_match/ReleaseReservedSlotUseCase';
 import SetQuickMatchParticipantTeamUseCase from '../application/use_cases/quick_match/SetQuickMatchParticipantTeamUseCase';
@@ -26,14 +25,11 @@ export const joinByInviteLinkUseCase = new JoinByInviteLinkUseCase({
   inviteLinkRepository,
 });
 
-// Los del creador: su enlace, sacar otro, anularlo y aprobar cada entrada
+// Los del creador: su enlace, sacar otro y aprobar cada entrada
 export const getMyInviteLinkUseCase = new GetMyInviteLinkUseCase({
   inviteLinkRepository,
 });
 export const rotateInviteLinkUseCase = new RotateInviteLinkUseCase({
-  inviteLinkRepository,
-});
-export const revokeInviteLinkUseCase = new RevokeInviteLinkUseCase({
   inviteLinkRepository,
 });
 export const setInviteLinkApprovalUseCase = new SetInviteLinkApprovalUseCase({

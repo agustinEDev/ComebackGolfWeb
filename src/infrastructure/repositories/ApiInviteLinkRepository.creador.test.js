@@ -20,7 +20,7 @@ const RESPUESTA = {
 
 /**
  * Las llamadas del creador del enlace (ADR-066): obtenerlo (o crearlo), sacar
- * otro, anularlo y la aprobación de cada entrada.
+ * otro y la aprobación de cada entrada.
  */
 describe('ApiInviteLinkRepository (creador)', () => {
   let repo;
@@ -47,14 +47,6 @@ describe('ApiInviteLinkRepository (creador)', () => {
       { method: 'POST' },
     );
     expect(enlace.id).toBe('l2');
-  });
-
-  it('anular es un POST a /revoke, sin nada que devolver', async () => {
-    apiRequest.mockResolvedValue(null);
-    await expect(repo.revoke('l1')).resolves.toBeUndefined();
-    expect(apiRequest).toHaveBeenCalledWith('/api/v1/invite-links/l1/revoke', {
-      method: 'POST',
-    });
   });
 
   it('la aprobación manda su valor y devuelve cuántas entraron', async () => {

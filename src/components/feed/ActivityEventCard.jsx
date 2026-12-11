@@ -171,7 +171,7 @@ const contenidoDelEnlace = (tarjeta, payload, t) => {
       frase: fraseCon(
         t,
         otros > 0
-          ? 'feed:cards.INVITE_LINK_ENTRY_REQUESTED_many'
+          ? 'feed:cards.INVITE_LINK_ENTRY_REQUESTED_group'
           : 'feed:cards.INVITE_LINK_ENTRY_REQUESTED',
         { player, competition, count: otros },
       ),

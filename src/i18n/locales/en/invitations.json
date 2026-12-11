@@ -218,9 +218,7 @@
     "copied": "Link copied",
     "copyFailed": "It could not be copied: select it and copy it by hand.",
     "rotate": "Get a new link",
-    "revoke": "Cancel link",
     "linkLabel": "Your link",
-    "revoked": "You cancelled the link: nobody can join with it.",
     "retry": "Try again",
     "message": {
       "COMPETITION": "Join me in {{name}} on Comeback Golf. Use this link:",
@@ -231,9 +229,6 @@
       "rotateTitle": "Get a new link?",
       "rotateBody": "The one you shared will stop working: whoever has it will not be able to join. Those who joined stay in.",
       "rotate": "Get a new one",
-      "revokeTitle": "Cancel the link?",
-      "revokeBody": "Nobody else will be able to join with it. Those who joined stay in.",
-      "revoke": "Cancel link",
       "cancel": "Keep it",
       "close": "Close",
       "stillGoes": "It will finish even if you close this."
@@ -250,10 +245,10 @@
       "LIMIT_REACHED": "You have created a lot of links today. Use the one you have or try again tomorrow.",
       "TOO_MANY_REQUESTS": "Too many attempts. Wait a moment and try again.",
       "APPROVAL_NOT_SUPPORTED": "Approving each entry only works in a private tournament.",
-      "REVOKED": "The link is cancelled: get a new one first.",
       "SESSION_EXPIRED": "Your session has expired. Sign in again.",
       "RELOAD": "Reload the page and try again.",
-      "generic": "It could not be completed. Please try again."
+      "generic": "It could not be completed. Please try again.",
+      "offline": "No connection. Try again when you have coverage."
     },
     "slots": {
       "free_one": "Free spot: {{names}}",
@@ -275,7 +270,15 @@
         "windowClosed": "Not possible any more: 7 days have passed since the match finished.",
         "offline": "No connection. Try again when you have coverage.",
         "generic": "It could not be completed. Please try again."
-      }
-    }
+      },
+      "inviteAction": "Invite",
+      "claimedSummary_one": "{{count}} spot taken",
+      "claimedSummary_other": "{{count}} spots taken",
+      "noTeamSummary_one": "{{count}} without a team",
+      "noTeamSummary_other": "{{count}} without a team"
+    },
+    "renewed": "That link had been cancelled: here is the new one.",
+    "shareFailed": "The share sheet could not be opened.",
+    "openWhatsApp": "Open WhatsApp"
   }
 }

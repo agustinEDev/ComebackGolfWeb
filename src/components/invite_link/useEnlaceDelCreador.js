@@ -1,48 +1,62 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getMyInviteLinkUseCase,
-  revokeInviteLinkUseCase,
   rotateInviteLinkUseCase,
   setInviteLinkApprovalUseCase,
 } from '../../composition/enlacesDeInvitacion';
 import { InviteLinkProblem } from '../../domain/value_objects/InviteLink';
+import { esFalloDeRed } from '../../utils/sinCobertura';
 
 // Lo que tiene su texto en `organiser.errors`; lo demás, el genérico
 const CON_SU_TEXTO = new Set([
   InviteLinkProblem.LIMIT_REACHED,
   InviteLinkProblem.TOO_MANY_REQUESTS,
   InviteLinkProblem.APPROVAL_NOT_SUPPORTED,
-  InviteLinkProblem.REVOKED,
   InviteLinkProblem.SESSION_EXPIRED,
   InviteLinkProblem.RELOAD,
 ]);
 
 /**
- * La clave del texto de un fallo del enlace del creador.
- * @param {unknown} error
+ * La clave del texto de un fallo del enlace del creador. Sin red, se dice
+ * así (el error del repositorio lleva el de `apiRequest` en `cause`).
+ * @param {any} error
  * @returns {string}
  */
-export const claveDelFallo = (error) =>
-  CON_SU_TEXTO.has(error?.problem)
-    ? `organiser.errors.${error.problem}`
-    : 'organiser.errors.generic';
+export const claveDelFallo = (error) => {
+  if (CON_SU_TEXTO.has(error?.problem))
+    return `organiser.errors.${error.problem}`;
+  if (esFalloDeRed(error) || esFalloDeRed(error?.cause))
+    return 'organiser.errors.offline';
+  return 'organiser.errors.generic';
+};
 
 /**
  * El enlace de invitación del creador de un torneo o una partida (ADR-066):
  * se pide al montar (la API lo crea si no hay) para tenerlo ya cuando se pulse
  * «Invitar por WhatsApp», que la hoja de compartir sale del mismo toque. Y
- * sacar otro, anularlo y la aprobación de cada entrada.
+ * sacar otro y la aprobación de cada entrada.
  *
- * Lo que llega de un destino que ya no es el de la pantalla no se pinta.
+ * Una respuesta solo se pinta si sigue hablando del enlace de la pantalla:
+ * la de la aprobación de uno que ya se cambió por otro (o una más vieja que
+ * otra aprobación posterior) no pisa nada.
  *
  * @param {{targetKind: string, targetId: string}} destino
  */
 export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
   const [enlace, setEnlace] = useState(null);
-  const [anulado, setAnulado] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [falloAlCargar, setFalloAlCargar] = useState(null);
+  // Un aviso corto: el enlace se había anulado en otro sitio y hay otro
+  const [aviso, setAviso] = useState(null);
   const vigente = useRef(0);
+  // El enlace de la pantalla, para comparar lo que llega con él
+  const actual = useRef(null);
+  const ultimaAprobacion = useRef(0);
+
+  const ponElEnlace = (nuevo) => {
+    actual.current = nuevo;
+    setEnlace(nuevo);
+  };
 
   // Pedirlo: el estado solo cambia al llegar la respuesta, y solo si sigue
   // siendo lo de la pantalla
@@ -54,8 +68,8 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
       .then(
         (mio) => {
           if (!vale()) return;
+          actual.current = mio;
           setEnlace(mio);
-          setAnulado(false);
         },
         (error) => {
           if (vale()) setFalloAlCargar(claveDelFallo(error));
@@ -81,49 +95,50 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
     pedir();
   };
 
-  // Las acciones devuelven lo que pasó; el fallo lo trata quien llama (en
-  // el modal, si sigue abierto; si no, flotando)
-  const delMismoDestino =
-    (accion) =>
-    async (...args) => {
-      const turno = vigente.current;
-      const resultado = await accion(...args);
-      return { resultado, sigue: turno === vigente.current };
-    };
+  // Si lo que llega es del enlace que sigue en pantalla
+  const esDelDeAhora = (id) => actual.current?.id === id;
 
-  const rotar = delMismoDestino(async () => {
-    const nuevo = await rotateInviteLinkUseCase.execute(enlace.id);
+  const rotar = async () => {
+    const id = actual.current.id;
+    const nuevo = await rotateInviteLinkUseCase.execute(id);
+    if (esDelDeAhora(id)) {
+      ponElEnlace(nuevo);
+      setAviso(null);
+    }
     return nuevo;
-  });
-  const anular = delMismoDestino(() =>
-    revokeInviteLinkUseCase.execute(enlace.id),
-  );
-  const aprobar = delMismoDestino((valor) =>
-    setInviteLinkApprovalUseCase.execute(enlace.id, valor),
-  );
+  };
+
+  /**
+   * Cambia la aprobación. Si el enlace estaba anulado (otra pestaña), pide
+   * el vivo, lo enseña con un aviso y devuelve `null`: no cambió nada.
+   */
+  const cambiarLaAprobacion = async (valor) => {
+    const id = actual.current.id;
+    const turno = ++ultimaAprobacion.current;
+    const sigueSiendoEsta = () =>
+      esDelDeAhora(id) && turno === ultimaAprobacion.current;
+    try {
+      const resultado = await setInviteLinkApprovalUseCase.execute(id, valor);
+      if (sigueSiendoEsta()) ponElEnlace(resultado);
+      return resultado;
+    } catch (error) {
+      if (error?.problem !== InviteLinkProblem.REVOKED) throw error;
+      const vivo = await getMyInviteLinkUseCase.execute(targetKind, targetId);
+      if (sigueSiendoEsta()) {
+        ponElEnlace(vivo);
+        setAviso('organiser.renewed');
+      }
+      return null;
+    }
+  };
 
   return {
     enlace,
-    anulado,
     cargando,
     falloAlCargar,
+    aviso,
     cargar,
-    rotar: async () => {
-      const { resultado, sigue } = await rotar();
-      if (sigue) {
-        setEnlace(resultado);
-        setAnulado(false);
-      }
-      return resultado;
-    },
-    anular: async () => {
-      const { sigue } = await anular();
-      if (sigue) setAnulado(true);
-    },
-    cambiarLaAprobacion: async (valor) => {
-      const { resultado, sigue } = await aprobar(valor);
-      if (sigue) setEnlace(resultado);
-      return resultado;
-    },
+    rotar,
+    cambiarLaAprobacion,
   };
 };

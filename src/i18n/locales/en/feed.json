@@ -160,9 +160,10 @@
     "INVITE_LINK_SLOT_CLAIMED_NoCourse": "{{player}} took their spot in your match",
     "INVITE_LINK_SLOT_CLAIMED_detail": "It was the spot for “{{slot}}”",
     "INVITE_LINK_ENTRY_REQUESTED": "{{player}} wants to join {{competition}}",
-    "INVITE_LINK_ENTRY_REQUESTED_many": "{{player}} and {{count}} more want to join {{competition}}",
     "INVITE_LINK_ENTRY_REQUESTED_detail_one": "Approve or reject it in the tournament",
-    "INVITE_LINK_ENTRY_REQUESTED_detail_other": "Approve or reject them in the tournament"
+    "INVITE_LINK_ENTRY_REQUESTED_detail_other": "Approve or reject them in the tournament",
+    "INVITE_LINK_ENTRY_REQUESTED_group_one": "{{player}} and 1 other person want to join {{competition}}",
+    "INVITE_LINK_ENTRY_REQUESTED_group_other": "{{player}} and {{count}} others want to join {{competition}}"
   },
   "teeTime": {
     "group": "You have a tee time in {{competition}}: {{when}}",

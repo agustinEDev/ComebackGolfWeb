@@ -213,6 +213,9 @@ export const useJugadoresDelBorrador = ({
   // Por qué no se puede añadir al invitado, o `null`
   const faltaEnElInvitado = (firstName, lastName) => {
     // Solo espacios pasan el `required` del navegador: se dice, no se calla
+    // Un hueco solo necesita el nombre: el aviso pide solo eso
+    if (guestForm.reserved && !firstName)
+      return 'create.participants.errorReservedName';
     if (!firstName || (!lastName && !guestForm.reserved))
       return 'create.participants.errorGuestName';
     if (courseTees.length > 0 && guestTeeKey === NO_TEE_KEY)

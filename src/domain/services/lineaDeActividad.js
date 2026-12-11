@@ -50,12 +50,13 @@ const TIPOS_DE_ACTIVIDAD = new Set([
   'INVITE_LINK_ENTRY_REQUESTED',
 ]);
 
-// Las solicitudes por el enlace de un mismo torneo van en una tarjeta: «Juan y
-// 2 más piden entrar» (el backend manda una por jugador)
+// Las solicitudes por el enlace de un mismo torneo y un mismo día van en una
+// tarjeta: «Juan y 2 personas más piden entrar» (el backend manda una por
+// jugador). Las de otro día, en la suya, que cae en su día
 const claveDeLaTarjeta = (evento) =>
   evento.type === 'INVITE_LINK_ENTRY_REQUESTED' &&
   evento.payload?.competition_id
-    ? `pide-entrar:${evento.payload.competition_id}`
+    ? `pide-entrar:${evento.payload.competition_id}:${diaDe(evento)}`
     : evento.groupKey || evento.id;
 
 // El backend cuenta con tope de 99, que va tal cual al icono de la
@@ -90,6 +91,12 @@ const inicioDelDia = (fecha) =>
 
 const claveDelDia = (fecha) =>
   `${fecha.getFullYear()}-${fecha.getMonth()}-${fecha.getDate()}`;
+
+// El día en que llegó; sin fecha válida, el del propio evento (no se junta)
+const diaDe = (evento) => {
+  const fecha = instanteDe(evento);
+  return valida(fecha) ? claveDelDia(fecha) : evento.id;
+};
 
 // Días naturales entre dos fechas, contando por calendario y no por 24 h: el
 // cambio de hora no puede hacer de ayer «hoy»

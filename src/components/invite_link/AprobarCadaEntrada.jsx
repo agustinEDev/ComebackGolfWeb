@@ -12,7 +12,7 @@ import { claveDelFallo } from './useEnlaceDelCreador';
  * @param {Object} props
  * @param {boolean} props.encendida
  * @param {number} props.pendientesPorEnlace - Las pedidas por el enlace, antes
- * @param {(valor: boolean) => Promise<{approvedCount: number}>} props.cambiar
+ * @param {(valor: boolean) => Promise<{approvedCount: number}|null>} props.cambiar
  * @param {(n: number) => void} [props.alApagar]
  */
 const AprobarCadaEntrada = ({
@@ -36,6 +36,8 @@ const AprobarCadaEntrada = ({
     setResultado(null);
     try {
       const enlace = await cambiar(valor);
+      // Estaba anulado y ya hay otro (lo dice el panel): no cambió nada
+      if (enlace === null) return;
       if (!valor) {
         const entraron = enlace?.approvedCount ?? 0;
         if (antes > 0 || entraron > 0)

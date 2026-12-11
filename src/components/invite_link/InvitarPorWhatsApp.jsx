@@ -1,9 +1,13 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Link2Off, RefreshCw, Share2 } from 'lucide-react';
+import { Copy, RefreshCw, Share2 } from 'lucide-react';
 import { AL_PASAR } from '../ui/clasesDeComportamiento';
 import customToast from '../../utils/toast';
-import { compartirEnlace, copiarEnlace } from '../../utils/compartirEnlace';
+import {
+  compartirEnlace,
+  copiarEnlace,
+  direccionDeWhatsApp,
+} from '../../utils/compartirEnlace';
 import { useEnlaceDelCreador, claveDelFallo } from './useEnlaceDelCreador';
 import { useConfirmacion } from './useConfirmacion';
 import ConfirmacionDelEnlace from './ConfirmacionDelEnlace';
@@ -14,9 +18,10 @@ const SECUNDARIO = `inline-flex min-h-11 items-center justify-center gap-2 px-3 
 /**
  * «Invitar por WhatsApp» (W1, ADR-066 del backend): solo para quien creó el
  * torneo o la partida. El enlace se pide al montar; el botón abre la hoja de
- * compartir en el móvil y WhatsApp Web en el ordenador. Al lado, copiar el
- * enlace, sacar otro (el de antes deja de valer) y anularlo, los dos con
- * confirmación. En un torneo privado, el interruptor de aprobar cada entrada.
+ * compartir en el móvil y WhatsApp Web en el ordenador (si la hoja falla, se
+ * ofrece abrir WhatsApp con otro toque). Al lado, copiar el enlace y sacar
+ * otro (el de antes deja de valer), con confirmación. En un torneo privado,
+ * el interruptor de aprobar cada entrada.
  *
  * @param {Object} props
  * @param {string} props.targetKind - Un valor de `InviteTargetKind`
@@ -27,6 +32,8 @@ const SECUNDARIO = `inline-flex min-h-11 items-center justify-center gap-2 px-3 
  * @param {boolean} [props.conAprobacion] - Ofrecer «Aprobar cada entrada»
  * @param {number} [props.pendientesPorEnlace] - Solicitudes por el enlace
  * @param {(n: number) => void} [props.alApagarLaAprobacion] - Cuántas entraron
+ * @param {(abierta: boolean) => void} [props.alCambiarLaConfirmacion] - Para
+ *   que quien la contiene no la desmonte con la confirmación abierta
  * @param {string} [props.margen] - El margen de la tarjeta en su pantalla
  */
 const InvitarPorWhatsApp = ({
@@ -38,17 +45,23 @@ const InvitarPorWhatsApp = ({
   conAprobacion = false,
   pendientesPorEnlace = 0,
   alApagarLaAprobacion,
+  alCambiarLaConfirmacion,
   margen = 'mx-4 my-2',
 }) => {
   const { t } = useTranslation('invitations');
   const titulo = useId();
   const creador = useEnlaceDelCreador({ targetKind, targetId });
-  const { enlace, anulado, cargando, falloAlCargar } = creador;
-  const confirmacion = useConfirmacion();
-  // Sacar otro desde uno anulado, que no deja nada a medias: sin preguntar
-  const [rotandoAnulado, setRotandoAnulado] = useState(false);
+  const { enlace, cargando, falloAlCargar, aviso } = creador;
+  const confirmacion = useConfirmacion(alCambiarLaConfirmacion);
+  // La hoja de compartir falló: WhatsApp, con un toque propio
+  const [sinHoja, setSinHoja] = useState(false);
 
-  const compartir = () => compartirEnlace({ texto: mensaje, url: enlace.url });
+  const compartir = () => {
+    setSinHoja(false);
+    compartirEnlace({ texto: mensaje, url: enlace.url }).then((como) =>
+      setSinHoja(como === 'fallo'),
+    );
+  };
 
   const copiar = async () => {
     if (await copiarEnlace(enlace.url))
@@ -56,22 +69,8 @@ const InvitarPorWhatsApp = ({
     else customToast.error(t('organiser.copyFailed'));
   };
 
-  const confirmar = () => {
-    const accion =
-      confirmacion.datos === 'rotate' ? creador.rotar : creador.anular;
-    confirmacion.ejecutar(accion, (error) => t(claveDelFallo(error)));
-  };
-
-  const sacarOtroDelAnulado = async () => {
-    setRotandoAnulado(true);
-    try {
-      await creador.rotar();
-    } catch (error) {
-      customToast.error(t(claveDelFallo(error)));
-    } finally {
-      setRotandoAnulado(false);
-    }
-  };
+  const confirmar = () =>
+    confirmacion.ejecutar(creador.rotar, (error) => t(claveDelFallo(error)));
 
   return (
     <section
@@ -103,22 +102,7 @@ const InvitarPorWhatsApp = ({
         </div>
       )}
 
-      {enlace && anulado && (
-        <div className="mt-3 flex flex-col gap-3">
-          <p className="text-sm text-tinta">{t('organiser.revoked')}</p>
-          <button
-            type="button"
-            onClick={sacarOtroDelAnulado}
-            disabled={rotandoAnulado}
-            className={`${SECUNDARIO} self-start`}
-          >
-            <RefreshCw aria-hidden="true" className="size-4" />
-            {t('organiser.rotate')}
-          </button>
-        </div>
-      )}
-
-      {enlace && !anulado && (
+      {enlace && (
         <div className="mt-3 flex flex-col gap-3">
           <button
             type="button"
@@ -129,6 +113,24 @@ const InvitarPorWhatsApp = ({
             <Share2 aria-hidden="true" className="size-4" />
             {t('organiser.share')}
           </button>
+          {sinHoja && (
+            <p role="status" className="text-sm text-tinta">
+              {t('organiser.shareFailed')}{' '}
+              <a
+                href={direccionDeWhatsApp(mensaje, enlace.url)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold underline"
+              >
+                {t('organiser.openWhatsApp')}
+              </a>
+            </p>
+          )}
+          {aviso && (
+            <p role="status" className="text-sm text-tinta">
+              {t(aviso)}
+            </p>
+          )}
           <p className="min-w-0 text-xs text-tinta-suave">
             <span className="font-semibold">{t('organiser.linkLabel')}: </span>
             <span className="break-all select-all text-tinta">
@@ -148,14 +150,6 @@ const InvitarPorWhatsApp = ({
               <RefreshCw aria-hidden="true" className="size-4" />
               {t('organiser.rotate')}
             </button>
-            <button
-              type="button"
-              onClick={() => confirmacion.abrir('revoke')}
-              className={`${SECUNDARIO} border-error text-error`}
-            >
-              <Link2Off aria-hidden="true" className="size-4" />
-              {t('organiser.revoke')}
-            </button>
           </div>
           {conAprobacion && (
             <AprobarCadaEntrada
@@ -171,9 +165,9 @@ const InvitarPorWhatsApp = ({
       {confirmacion.abierta && (
         <ConfirmacionDelEnlace
           abierto
-          titulo={t(`organiser.confirm.${confirmacion.datos}Title`)}
-          cuerpo={t(`organiser.confirm.${confirmacion.datos}Body`)}
-          confirmar={t(`organiser.confirm.${confirmacion.datos}`)}
+          titulo={t('organiser.confirm.rotateTitle')}
+          cuerpo={t('organiser.confirm.rotateBody')}
+          confirmar={t('organiser.confirm.rotate')}
           enviando={confirmacion.enviando}
           fallo={confirmacion.fallo}
           onConfirmar={confirmar}

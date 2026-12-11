@@ -51,15 +51,6 @@ class IInviteLinkRepository {
   }
 
   /**
-   * Anular el enlace.
-   * @param {string} linkId
-   * @returns {Promise<void>}
-   */
-  async revoke(linkId) {
-    throw new Error('Method not implemented: revoke');
-  }
-
-  /**
    * Aprobar (o no) cada entrada por el enlace de un torneo privado.
    * @param {string} linkId
    * @param {boolean} requiresApproval

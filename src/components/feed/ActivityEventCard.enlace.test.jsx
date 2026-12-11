@@ -22,7 +22,9 @@ import { armaLaLineaDeActividad } from '../../domain/services/lineaDeActividad';
  *   L4 ocupa su hueco                       | «Juan ha ocupado su hueco en tu partida en El Saler» | la partida
  *       con el nombre del hueco             | debajo «Era el hueco de Juan P.»                  |
  *   L5 pide entrar                          | «Juan pide entrar en Copa»; debajo apruébalo      | /competitions/c1
- *   L6 varios piden entrar al mismo torneo  | una tarjeta: «Juan y 2 más piden entrar en Copa»  |
+ *   L6 varios piden entrar al mismo torneo  | una tarjeta: «Juan y 2 personas más piden…»       |
+ *       el mismo día; con uno, «y otra persona» |                                                   |
+ *   L6c otro día                            | otra tarjeta                                      |
  *   L7 sin el nombre de quien entra         | «Un jugador …»                                    |
  *   L8 sin el id del destino                | no lleva a ningún sitio                           |
  *   L9 en inglés                            | sus frases                                        |
@@ -169,11 +171,11 @@ describe('ActivityEventCard — avisos del enlace de WhatsApp', () => {
     );
     expect(tarjetas).toHaveLength(2);
     pinta(tarjetas[0]);
-    expect(frase()).toBe('Juan y 2 más piden entrar en Copa');
+    expect(frase()).toBe('Juan y 2 personas más piden entrar en Copa');
     expect(debajo().textContent).toBe('Apruébalos o recházalos en el torneo');
   });
 
-  it('L6b: «y 1 más»', () => {
+  it('L6b: con uno más, «y otra persona»', () => {
     const [t] = tarjetaDe(
       evento('INVITE_LINK_ENTRY_REQUESTED', AL_TORNEO),
       evento('INVITE_LINK_ENTRY_REQUESTED', {
@@ -183,7 +185,21 @@ describe('ActivityEventCard — avisos del enlace de WhatsApp', () => {
       }),
     );
     pinta(t);
-    expect(frase()).toBe('Juan y 1 más piden entrar en Copa');
+    expect(frase()).toBe('Juan y otra persona piden entrar en Copa');
+  });
+
+  it('L6c: las de otro día van en otra tarjeta', () => {
+    const tarjetas = tarjetaDe(
+      evento('INVITE_LINK_ENTRY_REQUESTED', AL_TORNEO),
+      evento(
+        'INVITE_LINK_ENTRY_REQUESTED',
+        { ...AL_TORNEO, player_id: 'u3', player_name: 'Eva' },
+        { publishedAt: new Date(2026, 11, 10, 9, 0) },
+      ),
+    );
+    expect(tarjetas).toHaveLength(2);
+    pinta(tarjetas[0]);
+    expect(frase()).toBe('Juan pide entrar en Copa');
   });
 
   it('L7: sin el nombre de quien entra, «Un jugador»', () => {
@@ -226,7 +242,7 @@ describe('ActivityEventCard — avisos del enlace de WhatsApp', () => {
       }),
     );
     pinta(t3, 'en');
-    expect(frase()).toBe('Juan and 1 more want to join Copa');
+    expect(frase()).toBe('Juan and 1 other person want to join Copa');
   });
 
   it('L10: un id raro va codificado en la ruta', () => {

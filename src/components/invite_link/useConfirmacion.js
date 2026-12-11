@@ -7,7 +7,11 @@ import customToast from '../../utils/toast';
  * después no cierra ni toca OTRA confirmación abierta entretanto, y un fallo
  * con la suya ya cerrada sale flotando (decisión del 4 oct 2026).
  */
-export const useConfirmacion = () => {
+/**
+ * @param {(abierta: boolean) => void} [alCambiar] - Para quien tenga que
+ *   seguir pintándola mientras está abierta
+ */
+export const useConfirmacion = (alCambiar) => {
   const [abierta, setAbierta] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState(null);
@@ -17,12 +21,14 @@ export const useConfirmacion = () => {
   const abrir = (datos) => {
     actual.current = { datos };
     setAbierta(actual.current);
+    alCambiar?.(true);
     setEnviando(false);
     setFallo(null);
   };
 
   const cerrar = () => {
     actual.current = null;
+    alCambiar?.(false);
     setAbierta(null);
     setEnviando(false);
     setFallo(null);
