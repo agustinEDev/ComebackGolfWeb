@@ -143,3 +143,96 @@ describe('ParticipantsStep · anillo de foco (22 oct)', () => {
     expect(boton().className).not.toMatch(/(^|\s)focus:ring/);
   });
 });
+
+/**
+ * El hueco para el enlace de WhatsApp (ADR-066), en la pestaña del invitado:
+ *
+ *   #   caso                              | qué se ve
+ *   ----|---------------------------------|------------------------------------
+ *   W1  casilla sin marcar                | apellidos obligatorios, «Añadir invitado»
+ *   W2  marcar la casilla                 | avisa con `true`
+ *   W3  casilla marcada                   | apellidos opcionales, «Reservar hueco», la pista
+ *   W4  un hueco en la lista              | «Por WhatsApp» en vez de «Invitado»
+ */
+describe('ParticipantsStep · hueco para el enlace', () => {
+  const casilla = () => screen.getByTestId('quick-match-guest-reserved');
+  const apellidos = () => screen.getByTestId('quick-match-guest-last-name');
+
+  it('W1: sin marcar, un invitado de siempre', () => {
+    render(<Paso handicap="" />);
+    expect(casilla()).not.toBeChecked();
+    expect(apellidos()).toBeRequired();
+    expect(screen.getByTestId('quick-match-add-guest')).toHaveTextContent(
+      'create.participants.addGuest',
+    );
+    expect(
+      screen.queryByText('create.participants.reservedHint'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('W2: marcarla avisa', () => {
+    const onGuestReservedChange = vi.fn();
+    render(<Paso handicap="" onGuestReservedChange={onGuestReservedChange} />);
+    fireEvent.click(casilla());
+    expect(onGuestReservedChange).toHaveBeenCalledWith(true);
+  });
+
+  it('W3: marcada, basta el nombre', () => {
+    render(
+      <Paso
+        handicap=""
+        guestForm={{
+          firstName: 'Juan',
+          lastName: '',
+          handicap: '',
+          reserved: true,
+        }}
+      />,
+    );
+    expect(casilla()).toBeChecked();
+    expect(apellidos()).not.toBeRequired();
+    expect(apellidos()).toHaveAttribute(
+      'placeholder',
+      'create.participants.guestLastNameOptional',
+    );
+    expect(screen.getByTestId('quick-match-add-guest')).toHaveTextContent(
+      'create.participants.addReserved',
+    );
+    expect(
+      screen.getByText('create.participants.reservedHint'),
+    ).toBeInTheDocument();
+  });
+
+  it('W4: un hueco en la lista dice «Por WhatsApp»', () => {
+    render(
+      <Paso
+        handicap=""
+        participants={[
+          {
+            participantId: 'invitado-1',
+            userId: null,
+            name: 'Juan',
+            isGuest: true,
+            reservedForLink: true,
+          },
+          {
+            participantId: 'invitado-2',
+            userId: null,
+            name: 'Ana Gil',
+            isGuest: true,
+          },
+        ]}
+      />,
+    );
+    const filas = screen.getAllByRole('listitem');
+    expect(
+      within(filas[0]).getByText('create.participants.reservedBadge'),
+    ).toBeInTheDocument();
+    expect(
+      within(filas[0]).queryByText('create.participants.guestBadge'),
+    ).not.toBeInTheDocument();
+    expect(
+      within(filas[1]).getByText('create.participants.guestBadge'),
+    ).toBeInTheDocument();
+  });
+});

@@ -204,10 +204,17 @@ export const useJugadoresDelBorrador = ({
     setGuestForm((g) => ({ ...g, lastName: value }));
   };
 
+  // Un hueco para el enlace (ADR-066): basta el nombre, como en la API
+  const handleGuestReservedChange = (reserved) => {
+    setError(null);
+    setGuestForm((g) => ({ ...g, reserved }));
+  };
+
   // Por qué no se puede añadir al invitado, o `null`
   const faltaEnElInvitado = (firstName, lastName) => {
     // Solo espacios pasan el `required` del navegador: se dice, no se calla
-    if (!firstName || !lastName) return 'create.participants.errorGuestName';
+    if (!firstName || (!lastName && !guestForm.reserved))
+      return 'create.participants.errorGuestName';
     if (courseTees.length > 0 && guestTeeKey === NO_TEE_KEY)
       return 'create.participants.errorTeeRequired';
     if (teamIsFull()) return 'create.participants.errorTeamFull';
@@ -229,11 +236,12 @@ export const useJugadoresDelBorrador = ({
       ...prev,
       jugadorInvitado({
         firstName,
-        lastName,
+        lastName: lastName || null,
         handicap: guestForm.handicap.trim() ? Number(guestForm.handicap) : null,
         team: isTeamFormat ? selectedTeam : null,
         color,
         teeGender,
+        reservedForLink: guestForm.reserved,
       }),
     ]);
     setGuestForm(initialGuestForm);
@@ -296,6 +304,7 @@ export const useJugadoresDelBorrador = ({
     handleAddFriend,
     handleGuestFirstNameChange,
     handleGuestLastNameChange,
+    handleGuestReservedChange,
     handleAddGuest,
     handleRemoveParticipant,
     handleBackToCourse,

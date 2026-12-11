@@ -76,7 +76,53 @@ describe('QuickMatchMapper', () => {
         isGuest: false,
         color: null,
         teeGender: null,
+        reservedForLink: false,
+        claimed: false,
+        slotName: null,
+        teamPending: false,
       });
+    });
+
+    // Los huecos del enlace de WhatsApp (ADR-066): el reservado sin ocupar,
+    // el que alguien ocupó (con el nombre del hueco) y quien entró sin equipo
+    it('lleva lo de los huecos reservados y el equipo pendiente', () => {
+      const quickMatch = QuickMatchMapper.toDomain({
+        ...baseApiData(),
+        participants: [
+          {
+            participant_id: 'p-2',
+            name: 'Juan',
+            first_name: 'Juan',
+            is_guest: true,
+            reserved_for_link: true,
+          },
+          {
+            participant_id: 'p-3',
+            user_id: 'user-3',
+            name: 'Juan Pérez',
+            claimed: true,
+            slot_name: 'Juan P.',
+          },
+          {
+            participant_id: 'p-4',
+            user_id: 'user-4',
+            name: 'Eva',
+            team_pending: true,
+          },
+        ],
+      });
+      expect(
+        quickMatch.participants.map((p) => [
+          p.reservedForLink,
+          p.claimed,
+          p.slotName,
+          p.teamPending,
+        ]),
+      ).toEqual([
+        [true, false, null, false],
+        [false, true, 'Juan P.', false],
+        [false, false, null, true],
+      ]);
     });
 
     it('should convert detail-only fields (hole_scores, standing, scoring_assignments)', () => {

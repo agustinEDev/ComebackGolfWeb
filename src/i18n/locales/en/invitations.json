@@ -206,5 +206,76 @@
       "invalid": "Check the value: it could not be saved.",
       "notSaved": "It could not be saved. Check your connection and try again."
     }
+  },
+  "organiser": {
+    "title": "Invite via WhatsApp",
+    "hint": "Anyone who taps the link is in straight away, even if it was forwarded to them.",
+    "hintApproval": "Anyone who taps the link leaves a request, and you decide whether they are in.",
+    "hintMatch": "Each one picks their spot when joining and scores from there, keeping what has already been scored.",
+    "loading": "Getting the link ready…",
+    "share": "Invite via WhatsApp",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "copyFailed": "It could not be copied: select it and copy it by hand.",
+    "rotate": "Get a new link",
+    "revoke": "Cancel link",
+    "linkLabel": "Your link",
+    "revoked": "You cancelled the link: nobody can join with it.",
+    "retry": "Try again",
+    "message": {
+      "COMPETITION": "Join me in {{name}} on Comeback Golf. Use this link:",
+      "QUICK_MATCH": "Join my round at {{course}} on Comeback Golf. Use this link:",
+      "QUICK_MATCH_NoCourse": "Join my round of golf on Comeback Golf. Use this link:"
+    },
+    "confirm": {
+      "rotateTitle": "Get a new link?",
+      "rotateBody": "The one you shared will stop working: whoever has it will not be able to join. Those who joined stay in.",
+      "rotate": "Get a new one",
+      "revokeTitle": "Cancel the link?",
+      "revokeBody": "Nobody else will be able to join with it. Those who joined stay in.",
+      "revoke": "Cancel link",
+      "cancel": "Keep it",
+      "close": "Close",
+      "stillGoes": "It will finish even if you close this."
+    },
+    "approval": {
+      "label": "Approve each entry",
+      "hint": "Anyone who taps the link leaves a request: approve or reject it in the requests below.",
+      "approved_one": "{{count}} player is now in.",
+      "approved_other": "{{count}} players are now in.",
+      "restPending": "The rest are still pending.",
+      "allPending": "The requests are still pending."
+    },
+    "errors": {
+      "LIMIT_REACHED": "You have created a lot of links today. Use the one you have or try again tomorrow.",
+      "TOO_MANY_REQUESTS": "Too many attempts. Wait a moment and try again.",
+      "APPROVAL_NOT_SUPPORTED": "Approving each entry only works in a private tournament.",
+      "REVOKED": "The link is cancelled: get a new one first.",
+      "SESSION_EXPIRED": "Your session has expired. Sign in again.",
+      "RELOAD": "Reload the page and try again.",
+      "generic": "It could not be completed. Please try again."
+    },
+    "slots": {
+      "free_one": "Free spot: {{names}}",
+      "free_other": "Free spots: {{names}}",
+      "claimedTitle": "They took their spot",
+      "claimedRow": "{{name}} took the spot for {{slot}}",
+      "release": "Release",
+      "releaseAria": "Release the spot for {{slot}}",
+      "confirmTitle": "Release the spot for {{slot}}?",
+      "confirmBody": "{{name}} leaves the match and the spot is free again, keeping what has been scored.",
+      "confirm": "Release",
+      "released": "Spot released",
+      "noTeamTitle": "No team",
+      "noTeamHint": "They joined with the link: give them a team so the match can start.",
+      "teamA": "Team A",
+      "teamB": "Team B",
+      "teamAria": "Put {{name}} in {{team}}",
+      "errors": {
+        "windowClosed": "Not possible any more: 7 days have passed since the match finished.",
+        "offline": "No connection. Try again when you have coverage.",
+        "generic": "It could not be completed. Please try again."
+      }
+    }
   }
 }

@@ -55,6 +55,12 @@ class QuickMatchMapper {
       // slope, course rating ni allowance.
       color: p.tee_color ?? null,
       teeGender: p.tee_gender ?? null,
+      // Los huecos del enlace de WhatsApp (ADR-066): reservado sin ocupar, el
+      // que alguien ocupó (y cómo se llamaba) y quien entró sin equipo
+      reservedForLink: !!p.reserved_for_link,
+      claimed: !!p.claimed,
+      slotName: p.slot_name ?? null,
+      teamPending: !!p.team_pending,
     }));
 
     const holeScores = (apiData.hole_scores || []).map((hs) => ({

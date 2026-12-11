@@ -21,6 +21,7 @@ import PestanaDeAnotarRapida from '../../components/quick_match/PestanaDeAnotarR
 import CabeceraDePartidaRapida from '../../components/quick_match/CabeceraDePartidaRapida';
 import PestanaDeClasificacionRapida from '../../components/quick_match/PestanaDeClasificacionRapida';
 import QuickMatchScorecardTable from '../../components/quick_match/QuickMatchScorecardTable';
+import HuecosDeLaPartida from '../../components/invite_link/HuecosDeLaPartida';
 import BlockLoader from '../../components/ui/BlockLoader';
 import {
   GrupoDePestanas,
@@ -304,6 +305,15 @@ const QuickMatchScoringPage = () => {
           quickMatch={quickMatch}
           courseName={courseName}
         />
+
+        {/* El enlace de WhatsApp y sus huecos, para quien la creó (ADR-066) */}
+        {isCreator && quickMatch && (
+          <HuecosDeLaPartida
+            quickMatch={quickMatch}
+            courseName={courseName}
+            refetch={refetch}
+          />
+        )}
 
         <GrupoDePestanas actual={activeTab} onElegir={setActiveTab}>
           {/* Su pestaña abierta recibe el foco al cerrarse un aviso cuyo botón ya no existe */}

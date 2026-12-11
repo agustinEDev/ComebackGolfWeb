@@ -72,7 +72,12 @@
       "guestFallbackName": "el invitado",
       "errorTeamFull": "Ese equipo ya está completo: elige el otro.",
       "errorGuestName": "Escribe el nombre y los apellidos del invitado.",
-      "tabsLabel": "Cómo añadir jugadores"
+      "tabsLabel": "Cómo añadir jugadores",
+      "reservedLabel": "Lo ocupará con el enlace de WhatsApp",
+      "reservedHint": "Basta el nombre. Cuando empiece la partida, comparte el enlace desde ella: al entrar, el hueco pasa a ser suyo con lo anotado.",
+      "guestLastNameOptional": "Apellidos (opcional)",
+      "reservedBadge": "Por WhatsApp",
+      "addReserved": "Reservar hueco"
     },
     "scorers": {
       "heading": "Elegir anotadores",

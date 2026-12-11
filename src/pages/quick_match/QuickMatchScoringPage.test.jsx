@@ -64,6 +64,14 @@ vi.mock('../../components/scoring/mapa/VentanaDelMapa', () => ({
     return null;
   },
 }));
+// Lo del enlace de WhatsApp tiene sus tests; aquí, solo si la página lo pinta
+vi.mock('../../components/invite_link/HuecosDeLaPartida', () => ({
+  default: ({ quickMatch, courseName }) => (
+    <div data-testid="huecos-de-la-partida">
+      {quickMatch.id}|{courseName}
+    </div>
+  ),
+}));
 vi.mock('../../hooks/useQuickMatchScoring', () => ({
   useQuickMatchScoring: (...args) => {
     const estado = mockUseQuickMatchScoring(...args);
@@ -235,6 +243,25 @@ describe('QuickMatchScoringPage', () => {
     ).toHaveAttribute('tabindex', '0');
     fireEvent.keyDown(tarjeta, { key: 'ArrowRight' });
     expect(anotar).toHaveAttribute('aria-selected', 'true');
+  });
+
+  // El enlace de WhatsApp y sus huecos (ADR-066): solo a quien la creó
+  it.each([
+    [true, true],
+    [false, false],
+  ])('con isCreator %s, los huecos del enlace: %s', (isCreator, se) => {
+    mockUseQuickMatchScoring.mockReturnValue({
+      ...baseHookState,
+      isCreator,
+      setCurrentHole: vi.fn(),
+      submitScore: vi.fn(),
+      completeMatch: vi.fn(),
+      refetch: vi.fn(),
+    });
+    renderPage();
+    const huecos = screen.queryByTestId('huecos-de-la-partida');
+    if (se) expect(huecos).toHaveTextContent('qm-1|Real Club de Golf');
+    else expect(huecos).not.toBeInTheDocument();
   });
 
   it('should show the golf course the match was played on', () => {

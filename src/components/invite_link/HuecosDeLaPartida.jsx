@@ -1,0 +1,246 @@
+import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AL_PASAR } from '../ui/clasesDeComportamiento';
+import customToast from '../../utils/toast';
+import { esFalloDeRed } from '../../utils/sinCobertura';
+import {
+  releaseReservedSlotUseCase,
+  setQuickMatchParticipantTeamUseCase,
+} from '../../composition/enlacesDeInvitacion';
+import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
+import { Team } from '../../domain/value_objects/Team';
+import QuickMatchStatus from '../../domain/value_objects/QuickMatchStatus';
+import {
+  huecosLibres,
+  huecosOcupados,
+  sinEquipo,
+  ventanaDeLosHuecosAbierta,
+} from '../../domain/services/huecosDeLaPartida';
+import InvitarPorWhatsApp from './InvitarPorWhatsApp';
+import ConfirmacionDelEnlace from './ConfirmacionDelEnlace';
+import { useConfirmacion } from './useConfirmacion';
+
+const BOTON = `inline-flex min-h-11 items-center justify-center px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton disabled:opacity-50 ${AL_PASAR}`;
+
+// Lo que dice la API al liberar o poner equipo, en palabras
+const textoDelFallo = (t) => (error) => {
+  if (error?.errorCode === 'SLOT_CLAIM_WINDOW_CLOSED')
+    return t('organiser.slots.errors.windowClosed');
+  if (esFalloDeRed(error)) return t('organiser.slots.errors.offline');
+  return t('organiser.slots.errors.generic');
+};
+
+/**
+ * Lo del enlace de WhatsApp en la partida rápida, para su creador (W3-W5,
+ * ADR-066): el botón de invitar mientras queden huecos libres (o la partida no
+ * haya empezado), liberar el hueco que alguien ocupó (con confirmación) y
+ * poner equipo a quien entró sin él. Todo hasta 7 días después de terminar;
+ * después no se pinta nada. Tras cada cambio, la partida se relee.
+ *
+ * @param {Object} props
+ * @param {Object} props.quickMatch - El DTO de la partida
+ * @param {string|null} props.courseName
+ * @param {() => void} props.refetch
+ * @param {Date} [props.ahora]
+ */
+const HuecosDeLaPartida = ({
+  quickMatch,
+  courseName,
+  refetch,
+  ahora = new Date(),
+}) => {
+  const { t } = useTranslation('invitations');
+  const tituloDeOcupados = useId();
+  const tituloSinEquipo = useId();
+  const confirmacion = useConfirmacion();
+  const [poniendoEquipo, setPoniendoEquipo] = useState(null);
+
+  if (!ventanaDeLosHuecosAbierta(quickMatch, ahora)) return null;
+  const jugadores = quickMatch.participants ?? [];
+  const libres = huecosLibres(jugadores);
+  const ocupados = huecosOcupados(jugadores);
+  const pendiente = quickMatch.status === QuickMatchStatus.PENDING;
+  const sinSuEquipo = pendiente ? sinEquipo(jugadores) : [];
+  const invitar = libres.length > 0 || pendiente;
+  if (!invitar && ocupados.length === 0 && sinSuEquipo.length === 0)
+    return null;
+
+  const liberar = () => {
+    const jugador = confirmacion.datos;
+    confirmacion
+      .ejecutar(
+        () =>
+          releaseReservedSlotUseCase.execute(
+            quickMatch.id,
+            jugador.participantId,
+          ),
+        (error) => {
+          // Ya lo liberó otro (u otra pestaña): se relee y no es un fallo
+          if (error?.errorCode === 'SLOT_NOT_CLAIMED') refetch();
+          return textoDelFallo(t)(error);
+        },
+      )
+      .then((bien) => {
+        if (!bien) return;
+        customToast.success(t('organiser.slots.released'));
+        refetch();
+      });
+  };
+
+  const ponerEquipo = async (jugador, equipo) => {
+    setPoniendoEquipo(jugador.participantId);
+    try {
+      await setQuickMatchParticipantTeamUseCase.execute(
+        quickMatch.id,
+        jugador.participantId,
+        equipo,
+      );
+      refetch();
+    } catch (error) {
+      customToast.error(textoDelFallo(t)(error));
+    } finally {
+      setPoniendoEquipo(null);
+    }
+  };
+
+  const nombresLibres = libres.map((p) => p.name).join(', ');
+
+  return (
+    <div
+      className="mb-4 flex flex-col gap-3"
+      data-testid="huecos-de-la-partida"
+    >
+      {invitar && (
+        <InvitarPorWhatsApp
+          key={quickMatch.id}
+          margen=""
+          targetKind={InviteTargetKind.QUICK_MATCH}
+          targetId={quickMatch.id}
+          mensaje={
+            courseName
+              ? t('organiser.message.QUICK_MATCH', { course: courseName })
+              : t('organiser.message.QUICK_MATCH_NoCourse')
+          }
+          pista={[
+            libres.length > 0 &&
+              t('organiser.slots.free', {
+                count: libres.length,
+                names: nombresLibres,
+              }),
+            t('organiser.hintMatch'),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        />
+      )}
+
+      {ocupados.length > 0 && (
+        <section
+          aria-labelledby={tituloDeOcupados}
+          className="rounded-tarjeta border border-contorno bg-tarjeta p-4"
+        >
+          <h2
+            id={tituloDeOcupados}
+            className="text-base font-semibold text-tinta"
+          >
+            {t('organiser.slots.claimedTitle')}
+          </h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {ocupados.map((p) => (
+              <li
+                key={p.participantId}
+                className="flex items-center justify-between gap-3"
+              >
+                <span className="min-w-0 text-sm text-tinta break-words">
+                  {t('organiser.slots.claimedRow', {
+                    name: p.name,
+                    slot: p.slotName ?? p.name,
+                  })}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => confirmacion.abrir(p)}
+                  aria-label={t('organiser.slots.releaseAria', {
+                    slot: p.slotName ?? p.name,
+                  })}
+                  className={`${BOTON} shrink-0`}
+                >
+                  {t('organiser.slots.release')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {sinSuEquipo.length > 0 && (
+        <section
+          aria-labelledby={tituloSinEquipo}
+          className="rounded-tarjeta border border-aviso bg-aviso-suave p-4"
+        >
+          <h2
+            id={tituloSinEquipo}
+            className="text-base font-semibold text-tinta"
+          >
+            {t('organiser.slots.noTeamTitle')}
+          </h2>
+          <p className="text-sm text-tinta-suave">
+            {t('organiser.slots.noTeamHint')}
+          </p>
+          <ul className="mt-2 flex flex-col gap-2">
+            {sinSuEquipo.map((p) => (
+              <li
+                key={p.participantId}
+                className="flex flex-wrap items-center justify-between gap-2"
+              >
+                <span className="min-w-0 text-sm font-medium text-tinta break-words">
+                  {p.name}
+                </span>
+                <span className="flex gap-2">
+                  {[Team.A, Team.B].map((equipo) => {
+                    const nombre = t(`organiser.slots.team${equipo}`);
+                    return (
+                      <button
+                        key={equipo}
+                        type="button"
+                        disabled={poniendoEquipo === p.participantId}
+                        onClick={() => ponerEquipo(p, equipo)}
+                        aria-label={t('organiser.slots.teamAria', {
+                          name: p.name,
+                          team: nombre,
+                        })}
+                        className={BOTON}
+                      >
+                        {nombre}
+                      </button>
+                    );
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {confirmacion.abierta && (
+        <ConfirmacionDelEnlace
+          abierto
+          titulo={t('organiser.slots.confirmTitle', {
+            slot: confirmacion.datos.slotName ?? confirmacion.datos.name,
+          })}
+          cuerpo={t('organiser.slots.confirmBody', {
+            name: confirmacion.datos.name,
+          })}
+          confirmar={t('organiser.slots.confirm')}
+          enviando={confirmacion.enviando}
+          fallo={confirmacion.fallo}
+          onConfirmar={liberar}
+          onCerrar={confirmacion.cerrar}
+          testId="liberar-hueco-confirmar"
+        />
+      )}
+    </div>
+  );
+};
+
+export default HuecosDeLaPartida;

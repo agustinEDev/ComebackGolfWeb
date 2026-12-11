@@ -72,7 +72,12 @@
       "guestFallbackName": "the guest",
       "errorTeamFull": "That team is already full: pick the other one.",
       "errorGuestName": "Enter the guest's first and last name.",
-      "tabsLabel": "How to add players"
+      "tabsLabel": "How to add players",
+      "reservedLabel": "They will take it with the WhatsApp link",
+      "reservedHint": "A first name is enough. Once the match starts, share the link from it: when they join, the spot becomes theirs with what has been scored.",
+      "guestLastNameOptional": "Last name (optional)",
+      "reservedBadge": "Via WhatsApp",
+      "addReserved": "Reserve spot"
     },
     "scorers": {
       "heading": "Choose scorers",

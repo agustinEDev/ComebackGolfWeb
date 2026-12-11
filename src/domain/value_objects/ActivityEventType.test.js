@@ -32,6 +32,10 @@ const DEL_BACKEND = [
   'TEAMS_UNDONE_BY_ENTRY',
   // Partida rápida reabierta (web #146; API ADR-065)
   'QUICK_MATCH_REOPENED',
+  // El enlace de WhatsApp, a quien lo creó (ADR-066)
+  'INVITE_LINK_JOINED',
+  'INVITE_LINK_SLOT_CLAIMED',
+  'INVITE_LINK_ENTRY_REQUESTED',
   'TEAMS_CHANGED',
 ];
 

@@ -74,6 +74,9 @@ const ICONOS = {
   [ActivityEventType.INVITATION_ACCEPTABLE_AGAIN]: Mail,
   [ActivityEventType.TEAMS_UNDONE_BY_ENTRY]: UserPlus,
   [ActivityEventType.QUICK_MATCH_REOPENED]: RotateCcw,
+  [ActivityEventType.INVITE_LINK_JOINED]: UserPlus,
+  [ActivityEventType.INVITE_LINK_SLOT_CLAIMED]: UserPlus,
+  [ActivityEventType.INVITE_LINK_ENTRY_REQUESTED]: Mail,
 };
 
 const TONOS = {
@@ -122,6 +125,94 @@ const TONOS = {
   [ActivityEventType.TEAMS_UNDONE_BY_ENTRY]: 'border border-current text-aviso',
   [ActivityEventType.QUICK_MATCH_REOPENED]:
     'border border-linea bg-fondo text-tinta',
+  [ActivityEventType.INVITE_LINK_JOINED]: 'border border-current text-exito',
+  [ActivityEventType.INVITE_LINK_SLOT_CLAIMED]:
+    'border border-current text-exito',
+  [ActivityEventType.INVITE_LINK_ENTRY_REQUESTED]:
+    'border border-current text-aviso',
+};
+
+// Un id en una ruta, codificado: son UUID del servidor, pero así un valor raro
+// no cambia la navegación (FE #150)
+const seg = encodeURIComponent;
+
+// Los avisos del enlace de WhatsApp (ADR-066): llegan a quien lo creó, con
+// quien entró en el payload
+const AVISOS_DEL_ENLACE = new Set([
+  ActivityEventType.INVITE_LINK_JOINED,
+  ActivityEventType.INVITE_LINK_SLOT_CLAIMED,
+  ActivityEventType.INVITE_LINK_ENTRY_REQUESTED,
+]);
+
+// Adónde lleva: el torneo (donde se aprueba lo pedido) o la partida, que su
+// creador jugó. Su `sourceMatchId` no es la partida: el destino va en el payload
+const destinoDelEnlace = (payload) => {
+  if (payload.competition_id)
+    return { ruta: `/competitions/${seg(payload.competition_id)}` };
+  if (payload.quick_match_id)
+    return { ruta: `/quick-matches/${seg(payload.quick_match_id)}/scoring` };
+  return { ruta: null };
+};
+
+/**
+ * «Juan se ha unido a Copa con tu enlace», «Juan ha ocupado su hueco en tu
+ * partida en El Saler» y «Juan y 2 más piden entrar en Copa» (las solicitudes
+ * de un torneo van en una tarjeta, `lineaDeActividad`).
+ */
+const contenidoDelEnlace = (tarjeta, payload, t) => {
+  const player = payload.player_name || t('feed:cards.aPlayer');
+  const course = payload.course_name;
+  if (tarjeta.tipo === ActivityEventType.INVITE_LINK_ENTRY_REQUESTED) {
+    const otros =
+      new Set(tarjeta.eventos.map((e) => e.payload?.player_id ?? e.id)).size -
+      1;
+    const competition = nombreDelTorneo(payload, t);
+    return {
+      frase: fraseCon(
+        t,
+        otros > 0
+          ? 'feed:cards.INVITE_LINK_ENTRY_REQUESTED_many'
+          : 'feed:cards.INVITE_LINK_ENTRY_REQUESTED',
+        { player, competition, count: otros },
+      ),
+      detalles: [
+        t('feed:cards.INVITE_LINK_ENTRY_REQUESTED_detail', {
+          count: otros + 1,
+        }),
+      ],
+    };
+  }
+  if (tarjeta.tipo === ActivityEventType.INVITE_LINK_SLOT_CLAIMED) {
+    return {
+      frase: fraseCon(
+        t,
+        course
+          ? 'feed:cards.INVITE_LINK_SLOT_CLAIMED'
+          : 'feed:cards.INVITE_LINK_SLOT_CLAIMED_NoCourse',
+        { player, course },
+      ),
+      detalles: payload.slot_name
+        ? [
+            t('feed:cards.INVITE_LINK_SLOT_CLAIMED_detail', {
+              slot: payload.slot_name,
+            }),
+          ]
+        : [],
+    };
+  }
+  let clave = 'feed:cards.INVITE_LINK_JOINED';
+  if (!payload.competition_id)
+    clave = course
+      ? 'feed:cards.INVITE_LINK_JOINED_QuickMatch'
+      : 'feed:cards.INVITE_LINK_JOINED_QuickMatchNoCourse';
+  return {
+    frase: fraseCon(t, clave, {
+      player,
+      course,
+      competition: nombreDelTorneo(payload, t),
+    }),
+    detalles: [],
+  };
 };
 
 const LOGROS = new Set([
@@ -304,12 +395,12 @@ const jugoLaPartida = (tarjeta, yoId) => {
 const destinoDePartidaRapida = (quickMatchId, jugo, tarjeta, autores) => {
   if (jugo)
     return {
-      ruta: quickMatchId ? `/quick-matches/${quickMatchId}/scoring` : null,
+      ruta: quickMatchId ? `/quick-matches/${seg(quickMatchId)}/scoring` : null,
     };
   const perfil = personaDe(tarjeta.autorId, autores, () => '').enlace;
   if (!perfil || !quickMatchId) return { ruta: perfil };
   return {
-    ruta: `/quick-matches/${quickMatchId}/shared`,
+    ruta: `/quick-matches/${seg(quickMatchId)}/shared`,
     estado: { perfilDe: tarjeta.autorId },
   };
 };
@@ -332,12 +423,12 @@ const jugoElLogroDeTorneo = (evento, tarjeta, yoId, jugoSegunLoDeAntes) => {
 const deUnAmigo = (competitionId, kind, groupId, matchId, autorId) => {
   if (kind === 'TEE_GROUP' && groupId)
     return conJugador(
-      `/competitions/${competitionId}/groups/${groupId}`,
+      `/competitions/${seg(competitionId)}/groups/${seg(groupId)}`,
       autorId,
     );
   if (kind === 'MATCH' && matchId)
     return conJugador(
-      `/competitions/${competitionId}/matches/${matchId}`,
+      `/competitions/${seg(competitionId)}/matches/${seg(matchId)}`,
       autorId,
     );
   return rutaEnSuFila(competitionId, autorId);
@@ -360,7 +451,7 @@ const destinoDeLogroDeTorneo = (evento, jugo, autorId) => {
     kind,
     group_id: groupId,
   } = evento.payload;
-  const ficha = `/competitions/${competitionId}`;
+  const ficha = `/competitions/${seg(competitionId)}`;
   // De un amigo, sin haberla jugado: su tarjeta, en solo lectura; sin saber
   // cuál, la clasificación en su fila (release social 2, F4)
   if (!jugo)
@@ -427,7 +518,7 @@ const destinoDe = (tarjeta, yoId, autores) => {
       return { ruta: personaDe(tarjeta.autorId, autores, () => '').enlace };
     return {
       ruta: primero.sourceMatchId
-        ? `/player/matches/${primero.sourceMatchId}/scoring`
+        ? `/player/matches/${seg(primero.sourceMatchId)}/scoring`
         : null,
     };
   }
@@ -439,12 +530,13 @@ const destinoDe = (tarjeta, yoId, autores) => {
       autores,
     );
   }
+  if (AVISOS_DEL_ENLACE.has(tarjeta.tipo)) return destinoDelEnlace(payload);
   // Reabierta (web #146): solo llega a quien la juega (SELF), y la abre en su
   // anotación, que es adonde lleva también el aviso del móvil
   if (tarjeta.tipo === ActivityEventType.QUICK_MATCH_REOPENED) {
     return {
       ruta: primero.sourceMatchId
-        ? `/quick-matches/${primero.sourceMatchId}/scoring`
+        ? `/quick-matches/${seg(primero.sourceMatchId)}/scoring`
         : null,
     };
   }
@@ -452,7 +544,7 @@ const destinoDe = (tarjeta, yoId, autores) => {
   if (tarjeta.tipo === ActivityEventType.TOURNAMENT_MATCH_RESULT) {
     return {
       ruta: primero.sourceMatchId
-        ? `/player/matches/${primero.sourceMatchId}/scoring`
+        ? `/player/matches/${seg(primero.sourceMatchId)}/scoring`
         : null,
     };
   }
@@ -466,7 +558,7 @@ const destinoDe = (tarjeta, yoId, autores) => {
     payload.competition_id
   )
     return {
-      ruta: `/competitions/${payload.competition_id}`,
+      ruta: `/competitions/${seg(payload.competition_id)}`,
       estado: { verHandicaps: true },
     };
   // La posición final de un amigo: la clasificación, en su fila (F5)
@@ -479,7 +571,7 @@ const destinoDe = (tarjeta, yoId, autores) => {
   }
   return {
     ruta: payload.competition_id
-      ? `/competitions/${payload.competition_id}`
+      ? `/competitions/${seg(payload.competition_id)}`
       : null,
   };
 };
@@ -837,6 +929,9 @@ const contenidoDe = (tarjeta, { t, idioma, autores, campos, yoId, ahora }) => {
       detalles,
     };
   }
+
+  if (AVISOS_DEL_ENLACE.has(tarjeta.tipo))
+    return contenidoDelEnlace(tarjeta, payload, t);
 
   // «Pedro ha reabierto la partida en El Saler» (web #146). El creador viene
   // en el payload con su nombre; el campo, también, o de los ya conocidos

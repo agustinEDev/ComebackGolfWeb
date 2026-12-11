@@ -44,7 +44,19 @@ const TIPOS_DE_ACTIVIDAD = new Set([
   'TEAMS_UNDONE_BY_ENTRY',
   // Partida rápida reabierta por su creador (web #146; API ADR-065)
   'QUICK_MATCH_REOPENED',
+  // El enlace de WhatsApp, al creador (ADR-066)
+  'INVITE_LINK_JOINED',
+  'INVITE_LINK_SLOT_CLAIMED',
+  'INVITE_LINK_ENTRY_REQUESTED',
 ]);
+
+// Las solicitudes por el enlace de un mismo torneo van en una tarjeta: «Juan y
+// 2 más piden entrar» (el backend manda una por jugador)
+const claveDeLaTarjeta = (evento) =>
+  evento.type === 'INVITE_LINK_ENTRY_REQUESTED' &&
+  evento.payload?.competition_id
+    ? `pide-entrar:${evento.payload.competition_id}`
+    : evento.groupKey || evento.id;
 
 // El backend cuenta con tope de 99, que va tal cual al icono de la
 // aplicación; el botón no pinta más de una cifra
@@ -119,14 +131,15 @@ export const haceCuanto = (fecha, ahora) => {
 
 /**
  * Las tarjetas: los logros de una misma vuelta comparten `groupKey` y van en
- * una sola; cada aviso lleva la suya. Se agrupa sobre todo lo cargado, no por
+ * una sola, como las solicitudes por el enlace de un torneo; cada aviso lleva
+ * la suya. Se agrupa sobre todo lo cargado, no por
  * página: el cursor puede partir una vuelta entre dos páginas.
  */
 const agrupa = (eventos) => {
   const porClave = new Map();
   for (const evento of eventos) {
     if (!TIPOS_DE_ACTIVIDAD.has(evento.type)) continue;
-    const clave = evento.groupKey || evento.id;
+    const clave = claveDeLaTarjeta(evento);
     const tarjeta = porClave.get(clave);
     if (tarjeta) {
       tarjeta.eventos.push(evento);

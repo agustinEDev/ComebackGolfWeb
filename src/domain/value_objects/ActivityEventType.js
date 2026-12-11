@@ -39,5 +39,10 @@ export const ActivityEventType = Object.freeze({
   TEAMS_UNDONE_BY_ENTRY: 'TEAMS_UNDONE_BY_ENTRY',
   // Su creador reabrió una partida rápida que jugaste (web #146; API ADR-065)
   QUICK_MATCH_REOPENED: 'QUICK_MATCH_REOPENED',
+  // El enlace de WhatsApp, a quien lo creó (ADR-066): alguien entró, ocupó su
+  // hueco o pide entrar
+  INVITE_LINK_JOINED: 'INVITE_LINK_JOINED',
+  INVITE_LINK_SLOT_CLAIMED: 'INVITE_LINK_SLOT_CLAIMED',
+  INVITE_LINK_ENTRY_REQUESTED: 'INVITE_LINK_ENTRY_REQUESTED',
   TEAMS_CHANGED: 'TEAMS_CHANGED',
 });
