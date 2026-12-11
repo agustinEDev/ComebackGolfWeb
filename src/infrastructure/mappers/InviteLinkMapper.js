@@ -1,4 +1,7 @@
-import { InviteLinkProblem } from '../../domain/value_objects/InviteLink';
+import {
+  InviteLinkProblem,
+  esUnDatoQueFaltaEnElPerfil,
+} from '../../domain/value_objects/InviteLink';
 
 /**
  * La respuesta de la API de los enlaces de invitación (ADR-066), a camelCase, y
@@ -43,12 +46,6 @@ const MOTIVOS_DEL_409 = new Set([
   InviteLinkProblem.ALREADY_PLAYING,
 ]);
 
-// Lo que le falta al perfil para entrar (400)
-const FALTA_EN_EL_PERFIL = new Set([
-  InviteLinkProblem.GENDER_REQUIRED,
-  InviteLinkProblem.HANDICAP_REQUIRED,
-]);
-
 /**
  * El problema de un error de `apiRequest`. Un 404 solo es «no existe» si lo dice
  * la API: el de un proxy o un portal cautivo no ha llegado a preguntar.
@@ -66,6 +63,6 @@ export const problemaDelError = (error) => {
     const motivo = error?.data?.reason;
     if (MOTIVOS_DEL_409.has(motivo)) return motivo;
   }
-  if (status === 400 && FALTA_EN_EL_PERFIL.has(codigo)) return codigo;
+  if (status === 400 && esUnDatoQueFaltaEnElPerfil(codigo)) return codigo;
   return InviteLinkProblem.UNKNOWN;
 };

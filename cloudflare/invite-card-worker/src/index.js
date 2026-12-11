@@ -25,8 +25,12 @@ const TOPE_DE_BYTES = 64 * 1024;
 const ROBOTS =
   /whatsapp|facebookexternalhit|facebot|telegrambot|twitterbot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterestbot|redditbot|embedly/i;
 
-// `/i/` y un token: dos partes de 22 en base64url (con o sin barra final)
-const PAGINA_DEL_ENLACE = /^\/i\/([A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22})\/?$/;
+// El token: dos partes de 22 en base64url. La misma forma que en la web
+// (`src/domain/value_objects/InviteLinkToken.js`; lo vigila un test)
+export const FORMA_DEL_TOKEN = /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}$/;
+const TOKEN = FORMA_DEL_TOKEN.source.slice(1, -1);
+// `/i/` y un token (con o sin barra final)
+const PAGINA_DEL_ENLACE = new RegExp(`^/i/(${TOKEN})/?$`);
 
 /**
  * @param {string|null|undefined} userAgent
@@ -85,7 +89,6 @@ const leeConTope = async (respuesta) => {
   }
 };
 
-/** La tarjeta de la API, o null si no vale. */
 // Una IPv4 o una IPv6, sin más: lo que no tenga esa forma no se reenvía
 const FORMA_DE_IP = /^(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9A-Fa-f:]{2,39})$/;
 
@@ -104,6 +107,7 @@ const ipDeQuienPide = (request) => {
   return FORMA_DE_IP.test(ip) ? { 'X-Real-IP': ip } : {};
 };
 
+/** La tarjeta de la API, o null si no vale. */
 const pideLaTarjeta = async (origen, token, request) => {
   let respuesta;
   try {
@@ -133,19 +137,37 @@ const pideLaTarjeta = async (origen, token, request) => {
   }
 };
 
+/**
+ * La respuesta del origen (la web). En `/i/*`, con `X-Robots-Tag: noindex`: la página
+ * del enlace no se indexa (robots.txt la deja rastrear para que los robots de vista
+ * previa pidan la tarjeta). Copiada sin leerla: el cuerpo sigue en streaming y el
+ * resto de cabeceras, igual.
+ * @param {Request} request
+ */
+const alOrigen = async (request) => {
+  const respuesta = await fetch(request);
+  if (!new URL(request.url).pathname.startsWith('/i/')) return respuesta;
+  const conNoindex = new Response(respuesta.body, respuesta);
+  conNoindex.headers.set('X-Robots-Tag', 'noindex');
+  return conNoindex;
+};
+
 export default {
   /**
    * @param {Request} request
    * @param {{API_ORIGIN?: string}} env
+   * @param {{passThroughOnException?: () => void}} [ctx]
    */
-  async fetch(request, env) {
-    const alOrigen = () => fetch(request);
-    if (request.method !== 'GET') return alOrigen();
+  async fetch(request, env, ctx) {
+    // Si algo de aquí lanza, Cloudflare pasa la petición al origen: nunca un error
+    ctx?.passThroughOnException?.();
+    const web = () => alOrigen(request);
+    if (request.method !== 'GET') return web();
     if (!esUnRobotDeVistaPrevia(request.headers.get('User-Agent')))
-      return alOrigen();
+      return web();
     const token = new URL(request.url).pathname.match(PAGINA_DEL_ENLACE)?.[1];
     const origen = origenDeLaApi(env);
-    if (!token || !origen) return alOrigen();
-    return (await pideLaTarjeta(origen, token, request)) ?? alOrigen();
+    if (!token || !origen) return web();
+    return (await pideLaTarjeta(origen, token, request)) ?? web();
   },
 };

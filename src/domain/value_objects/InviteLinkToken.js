@@ -4,7 +4,7 @@
  * Aparte de `InviteLink.js` porque la usa la vuelta tras entrar, que va en el
  * arranque, y el resto solo la página del enlace.
  */
-const FORMA_DEL_TOKEN = /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}$/;
+export const FORMA_DEL_TOKEN = /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}$/;
 
 /**
  * Si un texto tiene la forma de un token de enlace. Lo que no la tiene no se le

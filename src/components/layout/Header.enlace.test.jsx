@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import Header from './Header';
-import { miraLaEntradaPorEnlace } from '../../utils/entradaPorEnlace';
+import { rutaDeLaEntradaPorEnlace } from '../../utils/entradaPorEnlace';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -66,7 +66,7 @@ describe('Header · en la página de un enlace de invitación', () => {
       }
       fireEvent.click(screen.getAllByRole('link', { name: nombre })[i]);
       expect(await screen.findByText(destino)).toBeInTheDocument();
-      expect(miraLaEntradaPorEnlace()?.token).toBe(TOKEN);
+      expect(rutaDeLaEntradaPorEnlace()).toBe(`/i/${TOKEN}`);
       if (destino === 'login') {
         expect(screen.getByTestId('vuelta')).toHaveTextContent(`/i/${TOKEN}`);
       }
@@ -77,7 +77,7 @@ describe('Header · en la página de un enlace de invitación', () => {
     abrir('/');
     fireEvent.click(screen.getAllByRole('link', { name: 'header.signIn' })[0]);
     expect(await screen.findByText('login')).toBeInTheDocument();
-    expect(miraLaEntradaPorEnlace()).toBeNull();
+    expect(rutaDeLaEntradaPorEnlace()).toBeNull();
     expect(screen.getByTestId('vuelta')).toHaveTextContent('');
   });
 });

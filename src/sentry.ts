@@ -25,6 +25,8 @@ import { sentryScrubbing } from './utils/sentryScrubbing';
 import { instrumentarRouterEnSentry } from './utils/navegacionesEnSentry';
 import { sentrySampleRates } from './utils/sentrySampleRates';
 import { whenReplayCanRecord } from './utils/stripSecretsFromAddressBar';
+import { paraReplayEnLosEnlaces } from './utils/replayFueraDeLosEnlaces';
+import { routerRegistrado } from './utils/routerParaSentry';
 
 // ============================================
 // CONFIGURACIÓN DE VARIABLES DE ENTORNO
@@ -127,7 +129,11 @@ if (!SENTRY_CONFIG.dsn) {
     // El router de la aplicación ya existe: con el seguimiento puesto, Sentry
     // lo instrumenta ahora (FE #647; antes lo hacía `withSentryReactRouterV7Routing`)
     instrumentarRouterEnSentry();
-    whenReplayCanRecord(() => existingClient.addIntegration(replay));
+    whenReplayCanRecord(() => {
+      existingClient.addIntegration(replay);
+      // Y se para si luego se navega a un enlace de invitación (y vuelve al salir)
+      paraReplayEnLosEnlaces(replay, routerRegistrado()?.router ?? null);
+    });
   } else {
     // Sin cliente (main.jsx no lo creó) no hay nada a lo que añadir integraciones
     console.warn('Sentry: no client, the heavy integrations were not added');

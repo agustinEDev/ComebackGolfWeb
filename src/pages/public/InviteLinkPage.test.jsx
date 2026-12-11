@@ -17,7 +17,7 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
 import { InviteLinkError } from '../../domain/value_objects/InviteLink';
 import {
   guardaLaEntradaPorEnlace,
-  miraLaEntradaPorEnlace,
+  rutaDeLaEntradaPorEnlace,
 } from '../../utils/entradaPorEnlace';
 
 /**
@@ -83,6 +83,9 @@ import {
  *       | (anónima, con aprobación)                   | estaba invitado ve «Entrar»
  *   S2  | de /i/A a /i/B en la misma pestaña          | nada de A (ni su ficha ni entrar con
  *       |                                             | su token)
+ *   N1  | mientras la página está montada             | `<meta name="robots" content="noindex">`
+ *       |                                             | en el head, también cargando o con
+ *       |                                             | error; al salir, se quita
  *   X1  | accesibilidad                               | axe sin nada en los estados principales
  */
 
@@ -303,7 +306,7 @@ describe('InviteLinkPage', () => {
         }),
       );
       expect(await screen.findByText('registro')).toBeInTheDocument();
-      expect(miraLaEntradaPorEnlace()).toEqual({ token: TOKEN });
+      expect(rutaDeLaEntradaPorEnlace()).toBe(`/i/${TOKEN}`);
     });
 
     it('B3: «Iniciar sesión» apunta la entrada y vuelve aquí', async () => {
@@ -315,7 +318,7 @@ describe('InviteLinkPage', () => {
       );
       expect(await screen.findByText('login')).toBeInTheDocument();
       expect(screen.getByTestId('vuelta')).toHaveTextContent(`/i/${TOKEN}`);
-      expect(miraLaEntradaPorEnlace()?.token).toBe(TOKEN);
+      expect(rutaDeLaEntradaPorEnlace()).toBe(`/i/${TOKEN}`);
     });
 
     it('B4: con aprobación, lo dice; con sesión, «Pedir entrar»', async () => {
@@ -677,7 +680,7 @@ describe('InviteLinkPage', () => {
       );
       expect(await screen.findByText('login')).toBeInTheDocument();
       expect(screen.getByTestId('vuelta')).toHaveTextContent(`/i/${TOKEN}`);
-      expect(miraLaEntradaPorEnlace()?.token).toBe(TOKEN);
+      expect(rutaDeLaEntradaPorEnlace()).toBe(`/i/${TOKEN}`);
     });
 
     it('C15: 403 al entrar: recargar', async () => {
@@ -749,7 +752,7 @@ describe('InviteLinkPage', () => {
       expect(boton('inviteLink.actions.signUp')).toBeEnabled();
       fireEvent.click(boton('inviteLink.actions.signIn'));
       expect(await screen.findByText('login')).toBeInTheDocument();
-      expect(miraLaEntradaPorEnlace()).toEqual({ token: TOKEN });
+      expect(rutaDeLaEntradaPorEnlace()).toBe(`/i/${TOKEN}`);
     });
 
     it('D2: con sesión, ocupa el suyo', async () => {
@@ -817,7 +820,7 @@ describe('InviteLinkPage', () => {
       // Se deja pasar un momento: lo que entraba solo lo hacía tras un microtask
       await new Promise((r) => setTimeout(r, 50));
       expect(casos.join).not.toHaveBeenCalled();
-      expect(miraLaEntradaPorEnlace()).toBeNull();
+      expect(rutaDeLaEntradaPorEnlace()).toBeNull();
       fireEvent.click(entrar);
       expect(await screen.findByText('torneo')).toBeInTheDocument();
       expect(casos.join).toHaveBeenCalledTimes(1);
@@ -844,7 +847,7 @@ describe('InviteLinkPage', () => {
         await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
       ).toBeInTheDocument();
       expect(casos.join).not.toHaveBeenCalled();
-      expect(miraLaEntradaPorEnlace()?.token).toBe(CANONICO);
+      expect(rutaDeLaEntradaPorEnlace()).toBe(`/i/${CANONICO}`);
     });
 
     it('E3: sin nada apuntado: no entra sola', async () => {
@@ -906,6 +909,35 @@ describe('InviteLinkPage', () => {
     expect(screen.queryByText('Copa A')).not.toBeInTheDocument();
     sinBoton('inviteLink.actions.join');
     expect(casos.join).not.toHaveBeenCalled();
+  });
+
+  describe('N1: noindex', () => {
+    const robots = () =>
+      document.head
+        .querySelector('meta[name="robots"]')
+        ?.getAttribute('content');
+
+    it('con la ficha, y al salir se quita', async () => {
+      const { unmount } = abrir();
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Copa de Invierno',
+      });
+      expect(robots()).toBe('noindex');
+      unmount();
+      expect(robots()).toBeUndefined();
+    });
+
+    it('cargando y con el enlace que no existe', async () => {
+      casos.preview.mockReturnValueOnce(new Promise(() => {}));
+      const { unmount } = abrir();
+      expect(robots()).toBe('noindex');
+      unmount();
+      casos.preview.mockRejectedValue(fallo('NOT_FOUND'));
+      abrir();
+      await screen.findByText('inviteLink.problems.NOT_FOUND');
+      expect(robots()).toBe('noindex');
+    });
   });
 
   describe('X1: accesibilidad', () => {

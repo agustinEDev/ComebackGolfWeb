@@ -15,7 +15,7 @@
 import { esUnTokenDeEnlace } from '../domain/value_objects/InviteLinkToken';
 
 const CLAVE = 'entrada_por_enlace';
-export const CADUCIDAD_DE_LA_ENTRADA_MS = 30 * 60 * 1000;
+const CADUCIDAD_DE_LA_ENTRADA_MS = 30 * 60 * 1000;
 
 /** La olvida. */
 export const olvidaLaEntradaPorEnlace = () => {
@@ -49,7 +49,7 @@ export const guardaLaEntradaPorEnlace = ({ token }, ahora = Date.now()) => {
  * @param {number} [ahora]
  * @returns {{token: string}|null}
  */
-export const miraLaEntradaPorEnlace = (ahora = Date.now()) => {
+const miraLaEntradaPorEnlace = (ahora = Date.now()) => {
   let crudo;
   try {
     crudo = globalThis.sessionStorage.getItem(CLAVE);

@@ -27,6 +27,7 @@ import {
   InviteLinkProblem,
   InviteLinkState,
   InviteTargetKind,
+  esUnDatoQueFaltaEnElPerfil,
 } from '../../domain/value_objects/InviteLink';
 import {
   guardaLaEntradaPorEnlace,
@@ -39,11 +40,6 @@ import customToast from '../../utils/toast';
 const NUEVO = '__nuevo__';
 
 const ESTADOS_CONOCIDOS = Object.values(InviteLinkState);
-
-const FALTA_EN_EL_PERFIL = [
-  InviteLinkProblem.GENDER_REQUIRED,
-  InviteLinkProblem.HANDICAP_REQUIRED,
-];
 
 const problemaDe = (error) => error?.problem ?? InviteLinkProblem.UNKNOWN;
 
@@ -135,7 +131,7 @@ const PaginaDelEnlace = ({ token }) => {
         navigate(destinoDe(resultado), { replace: true });
       } catch (error) {
         const problema = problemaDe(error);
-        if (FALTA_EN_EL_PERFIL.includes(problema)) {
+        if (esUnDatoQueFaltaEnElPerfil(problema)) {
           setFalta(problema);
           return;
         }
@@ -197,6 +193,10 @@ const PaginaDelEnlace = ({ token }) => {
   return (
     <div className="relative flex h-auto min-h-screen w-full flex-col bg-fondo">
       <div className="layout-container flex h-full grow flex-col">
+        {/* Que no se indexe: robots.txt deja rastrear /i/ para que los robots de
+            vista previa pidan la tarjeta (el Worker también manda noindex). React 19
+            lo lleva al <head> mientras la página está montada */}
+        <meta name="robots" content="noindex" />
         {user ? <HeaderAuth user={user} /> : <Header />}
         <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-8 pb-[calc(3rem+env(safe-area-inset-bottom))]">
           {cargando && !vista ? (

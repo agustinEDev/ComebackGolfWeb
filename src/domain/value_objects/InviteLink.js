@@ -49,6 +49,21 @@ export const InviteLinkProblem = Object.freeze({
   UNKNOWN: 'UNKNOWN',
 });
 
+// Lo que le falta al perfil para entrar (400): se pide en la misma página
+/** @type {Set<string>} */
+const DATOS_QUE_FALTAN_EN_EL_PERFIL = new Set([
+  InviteLinkProblem.GENDER_REQUIRED,
+  InviteLinkProblem.HANDICAP_REQUIRED,
+]);
+
+/**
+ * Si el problema es un dato que le falta al perfil (el género o el hándicap).
+ * @param {string|undefined} problem
+ * @returns {boolean}
+ */
+export const esUnDatoQueFaltaEnElPerfil = (problem) =>
+  DATOS_QUE_FALTAN_EN_EL_PERFIL.has(problem);
+
 // La forma del token, aparte: la usa también lo que va en el arranque
 export { esUnTokenDeEnlace } from './InviteLinkToken';
 

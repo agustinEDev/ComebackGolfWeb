@@ -92,6 +92,10 @@ export const esLaClasificacionCompartida = (ruta) =>
 export const esLaPaginaDeUnEnlace = (ruta) =>
   PAGINA_DE_UN_ENLACE.test(normalizar(ruta));
 
+/** El token de la página de un enlace de invitación, o null si no lo es. */
+export const tokenDeLaPaginaDeUnEnlace = (ruta) =>
+  esLaPaginaDeUnEnlace(ruta) ? normalizar(ruta).slice('/i/'.length) : null;
+
 /** Si una ruta concreta es publica. */
 export const esRutaPublica = (ruta) => {
   const limpia = normalizar(ruta);

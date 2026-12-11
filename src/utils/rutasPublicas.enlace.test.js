@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  tokenDeLaPaginaDeUnEnlace,
   esLaPaginaDeUnEnlace,
   esRutaPublica,
   sinSesionEnRutaPublica,
@@ -42,5 +43,13 @@ describe('la página de un enlace de invitación', () => {
 
   it('R5: es una ruta de la aplicación', () => {
     expect(esRutaDesconocida('/i/tok')).toBe(false);
+  });
+
+  it('R6: el token de la página, con o sin barra final; si no lo es, null', () => {
+    expect(tokenDeLaPaginaDeUnEnlace('/i/tok')).toBe('tok');
+    expect(tokenDeLaPaginaDeUnEnlace('/i/tok/')).toBe('tok');
+    expect(tokenDeLaPaginaDeUnEnlace('/i/')).toBeNull();
+    expect(tokenDeLaPaginaDeUnEnlace('/i/a/b')).toBeNull();
+    expect(tokenDeLaPaginaDeUnEnlace('/login')).toBeNull();
   });
 });

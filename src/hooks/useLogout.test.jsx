@@ -21,7 +21,7 @@ import {
 import { useAuth } from './useAuth';
 import {
   guardaLaEntradaPorEnlace,
-  miraLaEntradaPorEnlace,
+  rutaDeLaEntradaPorEnlace,
 } from '../utils/entradaPorEnlace';
 
 vi.mock('../composition', () => ({
@@ -147,7 +147,7 @@ describe('useLogout · salir deja el dispositivo limpio (FE #531)', () => {
       await result.current.logout({ recargarEn: '/' });
     });
 
-    expect(miraLaEntradaPorEnlace()).toBeNull();
+    expect(rutaDeLaEntradaPorEnlace()).toBeNull();
   });
 
   it('cerrar sesión con el botón olvida el aviso de un cierre forzado que quedara guardado', async () => {

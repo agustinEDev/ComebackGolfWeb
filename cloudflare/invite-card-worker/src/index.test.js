@@ -1,6 +1,11 @@
 /* global Request, Response, DOMException, ReadableStream, Headers */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import worker, { esUnRobotDeVistaPrevia, origenDeLaApi } from './index.js';
+import worker, {
+  FORMA_DEL_TOKEN as FORMA_DEL_TOKEN_DEL_WORKER,
+  esUnRobotDeVistaPrevia,
+  origenDeLaApi,
+} from './index.js';
+import { FORMA_DEL_TOKEN } from '../../../src/domain/value_objects/InviteLinkToken.js';
 
 /**
  * El Worker de la tarjeta de WhatsApp (W11, ADR-066 del backend), en `www…/i/*`.
@@ -29,6 +34,12 @@ import worker, { esUnRobotDeVistaPrevia, origenDeLaApi } from './index.js';
  *       | Cloudflare, IPv4 o IPv6)                        | Cloudflare la pone en el
  *       |                                                | CF-Connecting-IP que ve la API
  *   W14 | sin esa cabecera, o con algo que no es una IP  | no se manda X-Real-IP
+ *   W15 | la web en /i/* (personas, y cuando la API      | con `X-Robots-Tag: noindex`, y lo demás
+ *       | falla)                                         | igual: estado, cuerpo, cabeceras
+ *   W16 | fuera de /i/ (no debería llegar)               | tal cual, sin noindex
+ *   W17 | si el Worker lanza                             | Cloudflare pasa la petición al origen
+ *       |                                                | (`passThroughOnException`)
+ *   W18 | el token que reconoce                          | la misma forma que el dominio de la web
  */
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
 const ENV = { API_ORIGIN: 'https://api.ejemplo.test' };
@@ -52,14 +63,24 @@ const html = (cuerpo = TARJETA, extra = {}) =>
 
 let llamadas;
 let respuestaDeLaApi;
-const DEL_ORIGEN = new Response('la web', { status: 200 });
+// Lo que devuelve el origen (la web): uno nuevo cada vez, con su marca
+const delOrigen = () =>
+  new Response('la web', {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html',
+      'X-Origen': 'web',
+      'Cache-Control': 'max-age=60',
+    },
+  });
+const esLaWeb = (r) => expect(r.headers.get('X-Origen')).toBe('web');
 
 beforeEach(() => {
   llamadas = [];
   respuestaDeLaApi = () => Promise.resolve(html());
   vi.stubGlobal('fetch', (entrada, opciones) => {
     llamadas.push({ entrada, opciones });
-    if (entrada instanceof Request) return Promise.resolve(DEL_ORIGEN);
+    if (entrada instanceof Request) return Promise.resolve(delOrigen());
     return respuestaDeLaApi();
   });
 });
@@ -122,10 +143,42 @@ describe('el Worker de la tarjeta', () => {
     expect(new Headers(opciones.headers).get('X-Real-IP')).toBeNull();
   });
 
+  it('W15: la web en /i/* lleva noindex y lo demás igual', async () => {
+    const r = await worker.fetch(peticion(`/i/${TOKEN}`, IPHONE), ENV);
+    expect(r.headers.get('X-Robots-Tag')).toBe('noindex');
+    expect(r.status).toBe(200);
+    expect(r.headers.get('Cache-Control')).toBe('max-age=60');
+    expect(r.headers.get('Content-Type')).toBe('text/html');
+    expect(await r.text()).toBe('la web');
+  });
+
+  it('W15: también cuando la API falla y el robot recibe la web', async () => {
+    respuestaDeLaApi = () => Promise.reject(new TypeError('red'));
+    const r = await worker.fetch(peticion(`/i/${TOKEN}`, WHATSAPP), ENV);
+    esLaWeb(r);
+    expect(r.headers.get('X-Robots-Tag')).toBe('noindex');
+  });
+
+  it('W16: fuera de /i/, tal cual', async () => {
+    const r = await worker.fetch(peticion('/', IPHONE), ENV);
+    esLaWeb(r);
+    expect(r.headers.get('X-Robots-Tag')).toBeNull();
+  });
+
+  it('W17: pide a Cloudflare que pase al origen si el Worker lanza', async () => {
+    const ctx = { passThroughOnException: vi.fn() };
+    await worker.fetch(peticion(`/i/${TOKEN}`, IPHONE), ENV, ctx);
+    expect(ctx.passThroughOnException).toHaveBeenCalledTimes(1);
+  });
+
+  it('W18: el token tiene la misma forma que en la web', () => {
+    expect(FORMA_DEL_TOKEN_DEL_WORKER.source).toBe(FORMA_DEL_TOKEN.source);
+  });
+
   it('W2: a una persona, la web, sin tocar la API', async () => {
     const p = peticion(`/i/${TOKEN}`, IPHONE);
     const r = await worker.fetch(p, ENV);
-    expect(r).toBe(DEL_ORIGEN);
+    esLaWeb(r);
     expect(llamadas).toEqual([{ entrada: p, opciones: undefined }]);
   });
 
@@ -137,7 +190,7 @@ describe('el Worker de la tarjeta', () => {
     [`/x/i/${TOKEN}`],
   ])('W3: un robot en %s va al origen', async (ruta) => {
     const r = await worker.fetch(peticion(ruta, WHATSAPP), ENV);
-    expect(r).toBe(DEL_ORIGEN);
+    esLaWeb(r);
     expect(llamadasALaApi()).toHaveLength(0);
   });
 
@@ -182,7 +235,7 @@ describe('el Worker de la tarjeta', () => {
   ])('W4: con %s, al origen', async (_, api) => {
     respuestaDeLaApi = api;
     const r = await worker.fetch(peticion(`/i/${TOKEN}`, WHATSAPP), ENV);
-    expect(r).toBe(DEL_ORIGEN);
+    esLaWeb(r);
   });
 
   it.each([
@@ -194,7 +247,7 @@ describe('el Worker de la tarjeta', () => {
     [{ API_ORIGIN: 'https://usuario:clave@api.ejemplo.test' }],
   ])('W5: con %o, al origen sin preguntar', async (env) => {
     const r = await worker.fetch(peticion(`/i/${TOKEN}`, WHATSAPP), env);
-    expect(r).toBe(DEL_ORIGEN);
+    esLaWeb(r);
     expect(llamadasALaApi()).toHaveLength(0);
   });
 
@@ -212,7 +265,7 @@ describe('el Worker de la tarjeta', () => {
       peticion(`/i/${TOKEN}`, WHATSAPP, metodo),
       ENV,
     );
-    expect(r).toBe(DEL_ORIGEN);
+    esLaWeb(r);
     expect(llamadasALaApi()).toHaveLength(0);
   });
 
@@ -280,7 +333,7 @@ describe('el Worker de la tarjeta', () => {
     'W9: una persona en el navegador de una app va a la web (%s)',
     async (ua) => {
       const r = await worker.fetch(peticion(`/i/${TOKEN}`, ua), ENV);
-      expect(r).toBe(DEL_ORIGEN);
+      esLaWeb(r);
       expect(llamadasALaApi()).toHaveLength(0);
     },
   );
@@ -297,7 +350,7 @@ describe('el Worker de la tarjeta', () => {
       return Promise.resolve(r);
     };
     const res = await worker.fetch(peticion(`/i/${TOKEN}`, WHATSAPP), ENV);
-    expect(res).toBe(DEL_ORIGEN);
+    esLaWeb(res);
     expect(leida).toBe(false);
   });
 
@@ -322,7 +375,7 @@ describe('el Worker de la tarjeta', () => {
         ),
       );
     const res = await worker.fetch(peticion(`/i/${TOKEN}`, WHATSAPP), ENV);
-    expect(res).toBe(DEL_ORIGEN);
+    esLaWeb(res);
     expect(cancelado).toBe(true);
     expect(trozosLeidos).toBeLessThan(10);
   });

@@ -1,10 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  CADUCIDAD_DE_LA_ENTRADA_MS,
   guardaLaEntradaPorEnlace,
-  miraLaEntradaPorEnlace,
-  olvidaLaEntradaPorEnlace,
   rutaDeLaEntradaPorEnlace,
+  olvidaLaEntradaPorEnlace,
   tomaLaEntradaPorEnlace,
 } from './entradaPorEnlace';
 
@@ -29,6 +27,7 @@ import {
 const A = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
 const B = 'ZyXwVuTsRqPoNmLkJiHgFe.ZyXwVuTsRqPoNmLkJiHgFe';
 const T0 = 1_000_000;
+const TREINTA_MINUTOS = 30 * 60 * 1000;
 
 describe('la entrada por enlace pendiente', () => {
   beforeEach(() => sessionStorage.clear());
@@ -36,7 +35,7 @@ describe('la entrada por enlace pendiente', () => {
 
   it('G1: guarda el token, y solo el token', () => {
     guardaLaEntradaPorEnlace({ token: A }, T0);
-    expect(miraLaEntradaPorEnlace(T0)).toEqual({ token: A });
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBe(`/i/${A}`);
     expect(
       Object.keys(JSON.parse(sessionStorage.getItem('entrada_por_enlace'))),
     ).toEqual(['token', 'hasta']);
@@ -45,7 +44,7 @@ describe('la entrada por enlace pendiente', () => {
   it('G2: guardar otra sustituye', () => {
     guardaLaEntradaPorEnlace({ token: A }, T0);
     guardaLaEntradaPorEnlace({ token: B }, T0);
-    expect(miraLaEntradaPorEnlace(T0)).toEqual({ token: B });
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBe(`/i/${B}`);
   });
 
   it('G3: un token sin forma no se guarda, y la anterior se borra', () => {
@@ -53,30 +52,27 @@ describe('la entrada por enlace pendiente', () => {
     guardaLaEntradaPorEnlace({ token: '../evil' }, T0);
     // Ni se escribe: no solo se descarta al leer
     expect(sessionStorage.getItem('entrada_por_enlace')).toBeNull();
-    expect(miraLaEntradaPorEnlace(T0)).toBeNull();
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
     expect(sessionStorage.length).toBe(0);
   });
 
   it('G4: caduca a los 30 minutos', () => {
-    expect(CADUCIDAD_DE_LA_ENTRADA_MS).toBe(30 * 60 * 1000);
     guardaLaEntradaPorEnlace({ token: A }, T0);
-    expect(
-      miraLaEntradaPorEnlace(T0 + CADUCIDAD_DE_LA_ENTRADA_MS - 1),
-    ).not.toBeNull();
-    expect(miraLaEntradaPorEnlace(T0 + CADUCIDAD_DE_LA_ENTRADA_MS)).toBeNull();
+    expect(rutaDeLaEntradaPorEnlace(T0 + TREINTA_MINUTOS - 1)).not.toBeNull();
+    expect(rutaDeLaEntradaPorEnlace(T0 + TREINTA_MINUTOS)).toBeNull();
     expect(sessionStorage.length).toBe(0);
   });
 
   it('G5: tomarla con su token la da y la gasta', () => {
     guardaLaEntradaPorEnlace({ token: A }, T0);
     expect(tomaLaEntradaPorEnlace(A, T0)).toEqual({ token: A });
-    expect(miraLaEntradaPorEnlace(T0)).toBeNull();
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
   });
 
   it('G6: con otro token no da nada y deja la suya', () => {
     guardaLaEntradaPorEnlace({ token: A }, T0);
     expect(tomaLaEntradaPorEnlace(B, T0)).toBeNull();
-    expect(miraLaEntradaPorEnlace(T0)).toEqual({ token: A });
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBe(`/i/${A}`);
   });
 
   it('G7: sin sessionStorage no rompe', () => {
@@ -92,7 +88,7 @@ describe('la entrada por enlace pendiente', () => {
       },
     });
     expect(() => guardaLaEntradaPorEnlace({ token: A }, T0)).not.toThrow();
-    expect(miraLaEntradaPorEnlace(T0)).toBeNull();
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
     expect(tomaLaEntradaPorEnlace(A, T0)).toBeNull();
     expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
     expect(() => olvidaLaEntradaPorEnlace()).not.toThrow();
@@ -105,7 +101,7 @@ describe('la entrada por enlace pendiente', () => {
     [JSON.stringify(null)],
   ])('G8: %s no vale y se borra', (crudo) => {
     sessionStorage.setItem('entrada_por_enlace', crudo);
-    expect(miraLaEntradaPorEnlace(T0)).toBeNull();
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
     expect(sessionStorage.length).toBe(0);
   });
 
@@ -118,6 +114,6 @@ describe('la entrada por enlace pendiente', () => {
   it('olvidarla la borra', () => {
     guardaLaEntradaPorEnlace({ token: A }, T0);
     olvidaLaEntradaPorEnlace();
-    expect(miraLaEntradaPorEnlace(T0)).toBeNull();
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
   });
 });

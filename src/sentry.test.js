@@ -22,6 +22,17 @@ vi.mock('./utils/navegacionesEnSentry', () => ({
   instrumentarRouterEnSentry: navegaciones.instrumentar,
 }));
 
+const vigilaReplay = vi.hoisted(() => ({ para: vi.fn() }));
+vi.mock('./utils/replayFueraDeLosEnlaces', () => ({
+  paraReplayEnLosEnlaces: vigilaReplay.para,
+}));
+const registro = vi.hoisted(() => ({ router: null }));
+vi.mock('./utils/routerParaSentry', async (original) => ({
+  ...(await original()),
+  routerRegistrado: () =>
+    registro.router ? { router: registro.router } : null,
+}));
+
 const cliente = vi.hoisted(() => ({ hay: true }));
 vi.mock('@sentry/react', () => ({
   init: vi.fn(),
@@ -87,6 +98,18 @@ describe('sentry', () => {
     expect(sentry.addIntegration.mock.calls.map(([i]) => i.name)).toContain(
       'Replay',
     );
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('R3: con Replay añadido, vigila las navegaciones al enlace con el router de la app', async () => {
+    registro.router = { subscribe: vi.fn() };
+    window.history.replaceState(null, '', '/dashboard');
+    await import('./sentry');
+    expect(vigilaReplay.para).toHaveBeenCalledTimes(1);
+    const [replay, router] = vigilaReplay.para.mock.calls[0];
+    expect(replay.name).toBe('Replay');
+    expect(router).toBe(registro.router);
+    registro.router = null;
     window.history.replaceState(null, '', '/');
   });
 

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  esUnDatoQueFaltaEnElPerfil,
   InviteLinkProblem,
   InviteLinkState,
   InviteTargetKind,
@@ -83,5 +84,14 @@ describe('los valores del contrato', () => {
     expect(Object.isFrozen(InviteLinkProblem)).toBe(true);
     expect(Object.isFrozen(InviteLinkState)).toBe(true);
     expect(Object.isFrozen(InviteTargetKind)).toBe(true);
+  });
+});
+
+describe('esUnDatoQueFaltaEnElPerfil', () => {
+  it('el género y el hándicap, y nada más', () => {
+    expect(
+      Object.values(InviteLinkProblem).filter(esUnDatoQueFaltaEnElPerfil),
+    ).toEqual(['GENDER_REQUIRED', 'HANDICAP_REQUIRED']);
+    expect(esUnDatoQueFaltaEnElPerfil(undefined)).toBe(false);
   });
 });

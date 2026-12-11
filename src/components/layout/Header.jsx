@@ -5,7 +5,7 @@ import LanguageSwitcher from '../ui/LanguageSwitcher';
 import ConmutadorDeTema from '../ui/ConmutadorDeTema';
 import MarcaDeCabecera from './MarcaDeCabecera';
 import { AL_PULSAR_ENLACE, PRINCIPAL, SECUNDARIO } from '../ui/clasesDeBoton';
-import { esLaPaginaDeUnEnlace } from '../../utils/rutasPublicas';
+import { tokenDeLaPaginaDeUnEnlace } from '../../utils/rutasPublicas';
 import { guardaLaEntradaPorEnlace } from '../../utils/entradaPorEnlace';
 import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 
@@ -27,13 +27,13 @@ const Header = ({ soloMonograma = false }) => {
 
   // En la página de un enlace de invitación, entrar o registrarse desde aquí
   // vuelve al enlace, como los botones de la página (ADR-066)
-  const enUnEnlace = esLaPaginaDeUnEnlace(location.pathname);
+  const tokenDelEnlace = tokenDeLaPaginaDeUnEnlace(location.pathname);
   const apuntaLaVuelta = () => {
-    if (enUnEnlace) {
-      guardaLaEntradaPorEnlace({ token: location.pathname.split('/')[2] });
-    }
+    if (tokenDelEnlace) guardaLaEntradaPorEnlace({ token: tokenDelEnlace });
   };
-  const vueltaAlEnlace = enUnEnlace ? estadoParaElLogin(location) : undefined;
+  const vueltaAlEnlace = tokenDelEnlace
+    ? estadoParaElLogin(location)
+    : undefined;
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
