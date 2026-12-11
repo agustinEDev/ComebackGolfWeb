@@ -68,7 +68,14 @@ const HuecosDeLaPartida = ({
   // La confirmación de «Sacar otro», que vive dentro de la tarjeta de invitar
   const [confirmandoEnlace, setConfirmandoEnlace] = useState(false);
   const confirmacion = useConfirmacion();
-  const [poniendoEquipo, setPoniendoEquipo] = useState(null);
+  // Los jugadores con su equipo en vuelo: uno que acaba no reactiva otro
+  const [poniendoEquipo, setPoniendoEquipo] = useState(() => new Set());
+  // Si ya se desplegó alguna vez: una partida sin huecos libres no pide el
+  // enlace hasta entonces
+  const [desplegada, setDesplegada] = useState(false);
+  // Pedido el enlace, la tarjeta de invitar se queda montada aunque la
+  // relectura de cada 10 s cambie los huecos: no se vuelve a pedir
+  const [conEnlace, setConEnlace] = useState(false);
 
   const enPlazo = ventanaDeLosHuecosAbierta(quickMatch, ahora);
   const jugadores = quickMatch.participants ?? [];
@@ -78,6 +85,9 @@ const HuecosDeLaPartida = ({
   const sinSuEquipo = enPlazo && pendiente ? sinEquipo(jugadores) : [];
   const cabe = cabeAlguienMas(quickMatch);
   const invitar = enPlazo && (libres.length > 0 || (pendiente && cabe));
+  // Se pide con huecos libres al entrar; sin ellos, al desplegar
+  if (invitar && !conEnlace && (libres.length > 0 || desplegada))
+    setConEnlace(true);
   const conInvitar = invitar || confirmandoEnlace;
   if (
     !conInvitar &&
@@ -109,8 +119,16 @@ const HuecosDeLaPartida = ({
       });
   };
 
+  const enVuelo = (id, si) =>
+    setPoniendoEquipo((antes) => {
+      const ahora = new Set(antes);
+      if (si) ahora.add(id);
+      else ahora.delete(id);
+      return ahora;
+    });
+
   const ponerEquipo = async (jugador, equipo) => {
-    setPoniendoEquipo(jugador.participantId);
+    enVuelo(jugador.participantId, true);
     try {
       await setQuickMatchParticipantTeamUseCase.execute(
         quickMatch.id,
@@ -121,7 +139,7 @@ const HuecosDeLaPartida = ({
     } catch (error) {
       customToast.error(textoDelFallo(t)(error));
     } finally {
-      setPoniendoEquipo(null);
+      enVuelo(jugador.participantId, false);
     }
   };
 
@@ -143,7 +161,10 @@ const HuecosDeLaPartida = ({
         type="button"
         aria-expanded={abierto}
         aria-controls={idContenido}
-        onClick={() => setAbierto((a) => !a)}
+        onClick={() => {
+          setAbierto((a) => !a);
+          setDesplegada(true);
+        }}
         data-testid="huecos-de-la-partida-plegable"
         className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-tarjeta border border-contorno bg-tarjeta px-3 py-2 text-left text-sm text-tinta ${AL_PASAR}`}
       >
@@ -159,20 +180,22 @@ const HuecosDeLaPartida = ({
         hidden={!abierto}
         className="mt-2 flex flex-col gap-3"
       >
-        {conInvitar && (
-          <InvitarPorWhatsApp
-            key={quickMatch.id}
-            margen=""
-            targetKind={InviteTargetKind.QUICK_MATCH}
-            targetId={quickMatch.id}
-            mensaje={
-              courseName
-                ? t('organiser.message.QUICK_MATCH', { course: courseName })
-                : t('organiser.message.QUICK_MATCH_NoCourse')
-            }
-            pista={t('organiser.hintMatch')}
-            alCambiarLaConfirmacion={setConfirmandoEnlace}
-          />
+        {conEnlace && (enPlazo || confirmandoEnlace) && (
+          <div hidden={!conInvitar}>
+            <InvitarPorWhatsApp
+              key={quickMatch.id}
+              margen=""
+              targetKind={InviteTargetKind.QUICK_MATCH}
+              targetId={quickMatch.id}
+              mensaje={
+                courseName
+                  ? t('organiser.message.QUICK_MATCH', { course: courseName })
+                  : t('organiser.message.QUICK_MATCH_NoCourse')
+              }
+              pista={t('organiser.hintMatch')}
+              alCambiarLaConfirmacion={setConfirmandoEnlace}
+            />
+          </div>
         )}
 
         {ocupados.length > 0 && (
@@ -244,7 +267,7 @@ const HuecosDeLaPartida = ({
                         <button
                           key={equipo}
                           type="button"
-                          disabled={poniendoEquipo === p.participantId}
+                          disabled={poniendoEquipo.has(p.participantId)}
                           onClick={() => ponerEquipo(p, equipo)}
                           aria-label={t('organiser.slots.teamAria', {
                             name: p.name,

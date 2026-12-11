@@ -53,10 +53,11 @@ const TIPOS_DE_ACTIVIDAD = new Set([
 // Las solicitudes por el enlace de un mismo torneo y un mismo día van en una
 // tarjeta: «Juan y 2 personas más piden entrar» (el backend manda una por
 // jugador). Las de otro día, en la suya, que cae en su día
+const PIDE_ENTRAR = 'pide-entrar:';
 const claveDeLaTarjeta = (evento) =>
   evento.type === 'INVITE_LINK_ENTRY_REQUESTED' &&
   evento.payload?.competition_id
-    ? `pide-entrar:${evento.payload.competition_id}:${diaDe(evento)}`
+    ? `${PIDE_ENTRAR}${evento.payload.competition_id}:${diaDe(evento)}`
     : evento.groupKey || evento.id;
 
 // El backend cuenta con tope de 99, que va tal cual al icono de la
@@ -192,9 +193,15 @@ export const armaLaLineaDeActividad = ({
     .sort((a, b) => msDe(b.createdAt) - msDe(a.createdAt))
     .map((s) => ({ ...s, nueva: false }));
 
+  // Una tarjeta que junta solicitudes por el enlace cuenta una novedad por
+  // solicitud, cada una en su instante: el servidor las cuenta así
   const todo = [
     ...pendientes.map((s) => ({ item: s, ms: msDe(s.createdAt) })),
-    ...tarjetas.map((t) => ({ item: t, ms: msDe(t.instante) })),
+    ...tarjetas.flatMap((t) =>
+      t.clave.startsWith(PIDE_ENTRAR)
+        ? t.eventos.map((e) => ({ item: t, ms: msDe(instanteDe(e)) }))
+        : [{ item: t, ms: msDe(t.instante) }],
+    ),
   ].sort((a, b) => b.ms - a.ms);
   const cuantas = Number.isFinite(novedades) ? Math.max(0, novedades) : 0;
   todo.slice(0, cuantas).forEach(({ item }) => {

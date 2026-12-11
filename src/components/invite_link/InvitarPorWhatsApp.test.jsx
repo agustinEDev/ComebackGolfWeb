@@ -394,6 +394,43 @@ describe('InvitarPorWhatsApp', () => {
       expect(interruptor()).toHaveAttribute('aria-checked', 'false');
     });
 
+    it('A7b: apagarla y que llegue tarde, con otro enlace: ni resultado ni aviso', async () => {
+      let responde;
+      casos.getMine.mockResolvedValue(enlace({ requiresApproval: true }));
+      casos.approval.mockReturnValue(
+        new Promise((r) => {
+          responde = r;
+        }),
+      );
+      casos.rotate.mockResolvedValue(
+        enlace({
+          id: 'l2',
+          url: 'https://www.comebackgolf.com/i/dos',
+          requiresApproval: true,
+        }),
+      );
+      const alApagar = vi.fn();
+      pinta({
+        conAprobacion: true,
+        pendientesPorEnlace: 2,
+        alApagarLaAprobacion: alApagar,
+      });
+      await listo();
+      fireEvent.click(interruptor());
+      fireEvent.click(boton('organiser.rotate'));
+      fireEvent.click(
+        within(dialogo()).getByRole('button', {
+          name: 'organiser.confirm.rotate',
+        }),
+      );
+      await screen.findByText('https://www.comebackgolf.com/i/dos');
+      responde(enlace({ requiresApproval: false, approvedCount: 1 }));
+      await waitFor(() => expect(interruptor()).not.toBeDisabled());
+      expect(screen.queryByText(/approved|Pending/)).toBeNull();
+      expect(alApagar).not.toHaveBeenCalled();
+      expect(interruptor()).toHaveAttribute('aria-checked', 'true');
+    });
+
     it('A8: dos que llegan al revés: se queda la última pedida', async () => {
       const respuestas = [];
       casos.approval.mockImplementation(

@@ -110,7 +110,8 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
 
   /**
    * Cambia la aprobación. Si el enlace estaba anulado (otra pestaña), pide
-   * el vivo, lo enseña con un aviso y devuelve `null`: no cambió nada.
+   * el vivo, lo enseña con un aviso y devuelve `null`: no cambió nada. También
+   * `null` si la respuesta llega superada.
    */
   const cambiarLaAprobacion = async (valor) => {
     const id = actual.current.id;
@@ -119,7 +120,10 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
       esDelDeAhora(id) && turno === ultimaAprobacion.current;
     try {
       const resultado = await setInviteLinkApprovalUseCase.execute(id, valor);
-      if (sigueSiendoEsta()) ponElEnlace(resultado);
+      // Superada (otro enlace u otra aprobación después): ni se pinta ni
+      // cuenta, para que nadie relea ni diga cuántas entraron
+      if (!sigueSiendoEsta()) return null;
+      ponElEnlace(resultado);
       return resultado;
     } catch (error) {
       if (error?.problem !== InviteLinkProblem.REVOKED) throw error;

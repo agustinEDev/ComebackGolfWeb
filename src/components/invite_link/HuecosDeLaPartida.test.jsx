@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
+  act,
   render,
   screen,
   fireEvent,
@@ -39,6 +40,11 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *   Q15 | se ocupa el último hueco con «Sacar otro»     | el modal sigue hasta que se cierra
  *       | abierto                                       |
  *   Q16 | se libera en otro sitio con «Liberar» abierto | el modal sigue hasta que se cierra
+ *   E1  | dos equipos en vuelo; acaba el segundo        | el primero sigue desactivado
+ *   K1  | pendiente sin huecos libres                   | el enlace se pide al desplegar, no antes
+ *   K2  | con huecos libres                             | se pide al entrar, una sola vez aunque
+ *       |                                               | la relectura traiga otra partida igual
+ *   K3  | se ocupa el hueco y luego se libera           | no se vuelve a pedir el enlace
  *   X1  | accesibilidad                                 | axe, sin nada
  */
 
@@ -401,6 +407,82 @@ describe('HuecosDeLaPartida', () => {
     await waitFor(() =>
       expect(screen.queryByTestId('huecos-de-la-partida')).toBeNull(),
     );
+  });
+
+  it('E1: dos equipos en vuelo: acabar uno no reactiva el otro', async () => {
+    const luis = {
+      ...sinEquipo,
+      participantId: 'u5',
+      userId: 'u5',
+      name: 'Luis',
+    };
+    const fin = {};
+    casos.team.mockImplementation(
+      (_q, pid) =>
+        new Promise((r) => {
+          fin[pid] = r;
+        }),
+    );
+    pinta(partida({ status: 'PENDING', participants: [yo, sinEquipo, luis] }));
+    desplegar();
+    const de = (nombre, equipo) =>
+      screen.getByRole('button', {
+        name: `organiser.slots.teamAria|${nombre}|organiser.slots.team${equipo}`,
+      });
+    fireEvent.click(de('Eva', 'A'));
+    fireEvent.click(de('Luis', 'B'));
+    expect(de('Eva', 'B')).toBeDisabled();
+    expect(de('Luis', 'A')).toBeDisabled();
+    await act(async () => fin.u5());
+    expect(de('Luis', 'A')).not.toBeDisabled();
+    expect(de('Eva', 'B')).toBeDisabled();
+  });
+
+  it('K1: pendiente sin huecos, el enlace se pide al desplegar', async () => {
+    pinta(partida({ status: 'PENDING', participants: [yo] }));
+    await act(async () => {});
+    expect(casos.getMine).not.toHaveBeenCalled();
+    desplegar();
+    await compartirVisible();
+    expect(casos.getMine).toHaveBeenCalledTimes(1);
+    desplegar();
+    desplegar();
+    expect(casos.getMine).toHaveBeenCalledTimes(1);
+  });
+
+  it('K2: con huecos libres se pide al entrar, una vez aunque se relea', async () => {
+    const { rerender } = pinta(partida());
+    await waitFor(() => expect(casos.getMine).toHaveBeenCalledTimes(1));
+    for (let i = 0; i < 3; i += 1)
+      rerender(
+        <HuecosDeLaPartida
+          quickMatch={partida({ participants: [{ ...yo }, { ...libre }] })}
+          courseName="El Saler"
+          refetch={refetch}
+          ahora={new Date(AHORA)}
+        />,
+      );
+    await act(async () => {});
+    expect(casos.getMine).toHaveBeenCalledTimes(1);
+  });
+
+  it('K3: se ocupa el hueco y se libera: el enlace no se vuelve a pedir', async () => {
+    const otra = (participants) => (
+      <HuecosDeLaPartida
+        quickMatch={partida({ participants })}
+        courseName="El Saler"
+        refetch={refetch}
+        ahora={AHORA}
+      />
+    );
+    const { rerender } = pinta(partida());
+    await waitFor(() => expect(casos.getMine).toHaveBeenCalledTimes(1));
+    rerender(otra([yo, ocupado]));
+    rerender(otra([yo, libre]));
+    await act(async () => {});
+    expect(casos.getMine).toHaveBeenCalledTimes(1);
+    desplegar();
+    await compartirVisible();
   });
 
   it('X1: accesible', async () => {

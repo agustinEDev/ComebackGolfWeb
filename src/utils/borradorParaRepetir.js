@@ -117,7 +117,10 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
       // Sin nombre y apellidos por separado (un servidor anterior a BE #717, o
       // lo guardado en el móvil antes) no se adivina: partir por un espacio
       // equivocaba los nombres compuestos sin decirlo (`/code-review`)
-      if (!p.firstName || !p.lastName) {
+      // Un hueco del enlace que nadie ocupó vuelve a ser hueco: basta el
+      // nombre (Agustín, 11 dic 2026)
+      const hueco = p.reservedForLink === true;
+      if (!p.firstName || (!p.lastName && !hueco)) {
         avisos.push({
           tipo: 'invitado',
           nombre: p.name,
@@ -132,10 +135,11 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
       jugadores.push(
         jugadorInvitado({
           firstName: p.firstName,
-          lastName: p.lastName,
+          lastName: p.lastName ?? null,
           handicap: p.handicap ?? null,
           team: equipo(p),
           ...barraDe(p),
+          reservedForLink: hueco,
         }),
       );
       continue;
