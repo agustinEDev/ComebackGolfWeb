@@ -117,6 +117,7 @@ const TRAMOS_FIJOS = new Set([
   'cancel',
   'captain',
   'captains',
+  'claim',
   'close-enrollments',
   // POST /auth/reauthenticate/code (ADR-061)
   'code',
@@ -156,6 +157,9 @@ const TRAMOS_FIJOS = new Set([
   'hole-samples',
   'holes',
   'invitations',
+  // Los enlaces de invitación: el token sale como {id}, nunca a Sentry (ADR-066)
+  'invite-links',
+  'join',
   'leaderboard',
   'link',
   'login',

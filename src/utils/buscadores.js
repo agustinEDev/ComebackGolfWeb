@@ -32,13 +32,25 @@ export const canonicaDe = (pathname) => {
   return PAGINAS_DEL_SITEMAP.includes(ruta) ? `${SITIO}${ruta}` : null;
 };
 
+/**
+ * El tramo fijo de una pantalla. Con un parámetro obligatorio y sin pantalla propia en
+ * ese tramo, con su barra: `/i/:token` bloquea `/i/`, no `/icons` ni `/images`.
+ */
+const prefijoDe = (ruta) => {
+  const [prefijo] = ruta.split('/:');
+  const obligatorio = ruta !== prefijo && !ruta.endsWith('?');
+  return obligatorio && !RUTAS_DE_LA_APLICACION.includes(prefijo)
+    ? `${prefijo}/`
+    : prefijo;
+};
+
 /** El tramo fijo de cada pantalla fuera del sitemap, sin los que ya cubre otro. */
 const prefijosBloqueados = () => {
   const prefijos = [
     ...new Set(
       RUTAS_DE_LA_APLICACION.filter(
         (r) => !PAGINAS_DEL_SITEMAP.includes(r),
-      ).map((r) => r.split('/:')[0]),
+      ).map(prefijoDe),
     ),
   ];
   return prefijos

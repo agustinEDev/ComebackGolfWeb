@@ -1,0 +1,11 @@
+# La tarjeta de WhatsApp de los enlaces de invitación (ADR-066 del backend).
+# Sin secretos ni ids de cuenta: `wrangler login` elige la cuenta al desplegar,
+# y la ruta se añade a mano en el panel de Cloudflare (ver README.md).
+name = "comebackgolf-invite-card"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[vars]
+# El origen de la API que sirve la tarjeta (público): https, sin ruta
+API_ORIGIN = "https://api.rydercupfriends.com"

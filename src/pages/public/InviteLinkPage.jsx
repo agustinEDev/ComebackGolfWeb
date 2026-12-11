@@ -1,0 +1,377 @@
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import Header from '../../components/layout/Header';
+import HeaderAuth from '../../components/layout/HeaderAuth';
+import Footer from '../../components/layout/Footer';
+import BlockLoader from '../../components/ui/BlockLoader';
+import FichaDelEnlace from '../../components/invite_link/FichaDelEnlace';
+import DatoQueFalta from '../../components/invite_link/DatoQueFalta';
+import {
+  AL_PULSAR_BOTON,
+  AL_PULSAR_ENLACE,
+  PRINCIPAL,
+  SECUNDARIO,
+} from '../../components/ui/clasesDeBoton';
+import { useAuth } from '../../hooks/useAuth';
+import { useCargaCancelableEffect } from '../../hooks/useCargaCancelableEffect';
+import {
+  updateManualHandicapUseCase,
+  updateUserProfileUseCase,
+} from '../../composition';
+import {
+  joinByInviteLinkUseCase,
+  previewInviteLinkUseCase,
+} from '../../composition/enlacesDeInvitacion';
+import {
+  InviteLinkProblem,
+  InviteLinkState,
+  InviteTargetKind,
+} from '../../domain/value_objects/InviteLink';
+import {
+  guardaLaEntradaPorEnlace,
+  tomaLaEntradaPorEnlace,
+} from '../../utils/entradaPorEnlace';
+import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
+import customToast from '../../utils/toast';
+
+// «Soy otra persona»: entrar sin ocupar un hueco
+const NUEVO = '__nuevo__';
+
+const FALTA_EN_EL_PERFIL = [
+  InviteLinkProblem.GENDER_REQUIRED,
+  InviteLinkProblem.HANDICAP_REQUIRED,
+];
+
+const problemaDe = (error) => error?.problem ?? InviteLinkProblem.UNKNOWN;
+
+/** Dentro del torneo o de la partida en que se ha entrado. */
+const destinoDe = ({ targetKind, targetId }) => {
+  const id = encodeURIComponent(targetId ?? '');
+  return targetKind === InviteTargetKind.QUICK_MATCH
+    ? `/quick-matches/${id}/scoring`
+    : `/competitions/${id}`;
+};
+
+/**
+ * La página de un enlace de invitación por WhatsApp, `/i/:token` (W6-W9,
+ * ADR-066 del backend). Pública: sin sesión enseña la ficha con «Crear cuenta»
+ * e «Iniciar sesión», y apunta la entrada para completarla sola al volver
+ * (`utils/entradaPorEnlace`); con sesión, «Entrar». En una partida con huecos
+ * reservados, primero «¿Eres…?».
+ */
+const InviteLinkPage = () => {
+  const { t } = useTranslation(['invitations', 'common']);
+  const { token } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, loading } = useAuth();
+  const grupo = useId();
+
+  // La vista previa, o su problema
+  const [lectura, setLectura] = useState({ vista: null, problema: null });
+  const { cargando, recargar } = useCargaCancelableEffect(
+    () => previewInviteLinkUseCase.execute(token),
+    [token],
+    {
+      alCargar: (datos) => setLectura({ vista: datos, problema: null }),
+      // Una recarga silenciosa (tras SLOT_TAKEN) que falla deja la ficha que había
+      alFallar: (error, { silenciosa }) => {
+        if (!silenciosa)
+          setLectura({ vista: null, problema: problemaDe(error) });
+      },
+    },
+  );
+  const { vista, problema: problemaAlVer } = lectura;
+  const [eleccion, setEleccion] = useState(null);
+  const [enviando, setEnviando] = useState(false);
+  const [problemaAlEntrar, setProblemaAlEntrar] = useState(null);
+  // Lo que pide la API para entrar, y con qué hueco se intentaba
+  const [falta, setFalta] = useState(null);
+  const [solicitudEnviada, setSolicitudEnviada] = useState(false);
+  const huecoPendiente = useRef(null);
+  const yaEntroSola = useRef(false);
+
+  const huecos = vista?.reservedSlots ?? [];
+  const admiteNuevos = vista?.state === InviteLinkState.OPEN;
+  const puedeEntrar = Boolean(vista) && (admiteNuevos || huecos.length > 0);
+  const hayQueElegir = huecos.length > 0;
+  const participantIdElegido = eleccion && eleccion !== NUEVO ? eleccion : null;
+
+  const entra = useCallback(
+    async (participantId) => {
+      if (!vista) return;
+      setEnviando(true);
+      setProblemaAlEntrar(null);
+      huecoPendiente.current = participantId;
+      try {
+        const resultado = await joinByInviteLinkUseCase.execute(vista.token, {
+          participantId,
+        });
+        setFalta(null);
+        // Una solicitud no es estar dentro (W9): se queda aquí diciéndolo
+        if (resultado.pendingApproval) {
+          setSolicitudEnviada(true);
+          return;
+        }
+        customToast.success(
+          t(
+            resultado.alreadyIn
+              ? 'inviteLink.done.alreadyIn'
+              : 'inviteLink.done.joined',
+          ),
+        );
+        navigate(destinoDe(resultado), { replace: true });
+      } catch (error) {
+        const problema = problemaDe(error);
+        if (FALTA_EN_EL_PERFIL.includes(problema)) {
+          setFalta(problema);
+          return;
+        }
+        setFalta(null);
+        setProblemaAlEntrar(problema);
+        // Otro lo ocupó: la lista de huecos ya no es la que se ve
+        if (problema === InviteLinkProblem.SLOT_TAKEN) {
+          setEleccion(null);
+          recargar({ silenciosa: true });
+        }
+      } finally {
+        setEnviando(false);
+      }
+    },
+    [vista, t, navigate, recargar],
+  );
+
+  // De vuelta con sesión tras crear la cuenta o entrar: la entrada apuntada de
+  // este enlace se completa sola, una vez (W7)
+  const entraSola = useEffectEvent((participantId) => entra(participantId));
+  useEffect(() => {
+    if (!vista || loading || !user || yaEntroSola.current) return;
+    yaEntroSola.current = true;
+    const apuntada = tomaLaEntradaPorEnlace(token);
+    // Fuera del cuerpo del efecto: entrar pone su estado (enviando) al momento
+    if (apuntada && puedeEntrar) {
+      globalThis.queueMicrotask(() => entraSola(apuntada.participantId));
+    }
+  }, [vista, loading, user, token, puedeEntrar]);
+
+  const vaA = (ruta, opciones) => {
+    guardaLaEntradaPorEnlace({ token, participantId: participantIdElegido });
+    navigate(ruta, opciones);
+  };
+
+  const guardaLoQueFalta = async (valor) => {
+    if (falta === InviteLinkProblem.GENDER_REQUIRED) {
+      await updateUserProfileUseCase.execute(user.id, { gender: valor });
+    } else {
+      await updateManualHandicapUseCase.execute({
+        userId: user.id,
+        handicap: valor,
+      });
+    }
+    await entra(huecoPendiente.current);
+  };
+
+  const sinEleccion = hayQueElegir && eleccion === null;
+
+  return (
+    <div className="relative flex h-auto min-h-screen w-full flex-col bg-fondo">
+      <div className="layout-container flex h-full grow flex-col">
+        {user ? <HeaderAuth user={user} /> : <Header />}
+        <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-8 pb-[calc(3rem+env(safe-area-inset-bottom))]">
+          {cargando && !vista ? (
+            <BlockLoader texto={t('inviteLink.loading')} />
+          ) : problemaAlVer ? (
+            <section className="rounded-tarjeta border border-contorno bg-tarjeta p-5">
+              <h1 className="text-xl font-bold text-tinta">
+                {t(`inviteLink.problems.${problemaAlVer}`)}
+              </h1>
+              {problemaAlVer === InviteLinkProblem.NOT_FOUND && (
+                <p className="mt-2 text-tinta-suave">
+                  {t('inviteLink.problems.NOT_FOUND_HINT')}
+                </p>
+              )}
+              {problemaAlVer === InviteLinkProblem.UNKNOWN && (
+                <button
+                  type="button"
+                  onClick={() => recargar()}
+                  className={`mt-4 w-full px-5 py-3 ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
+                >
+                  {t('inviteLink.actions.retry')}
+                </button>
+              )}
+            </section>
+          ) : (
+            <div className="grid gap-4">
+              <FichaDelEnlace vista={vista} />
+
+              {!puedeEntrar && (
+                <p className="rounded-tarjeta border border-contorno bg-tarjeta p-5 font-semibold text-tinta">
+                  {t(`inviteLink.problems.${vista.state}`)}
+                </p>
+              )}
+
+              {solicitudEnviada ? (
+                <section
+                  role="status"
+                  className="rounded-tarjeta bg-exito-suave p-5 text-tinta"
+                >
+                  <h2 className="text-lg font-semibold">
+                    {t('inviteLink.done.requestSentTitle')}
+                  </h2>
+                  <p className="mt-1">{t('inviteLink.done.requestSent')}</p>
+                  <p className="mt-1 text-sm">
+                    {t('inviteLink.done.requestSentHint')}
+                  </p>
+                  <Link
+                    to="/dashboard"
+                    className={`mt-4 block w-full px-5 py-3 ${SECUNDARIO} ${AL_PULSAR_ENLACE}`}
+                  >
+                    {t('inviteLink.actions.goHome')}
+                  </Link>
+                </section>
+              ) : (
+                puedeEntrar && (
+                  <>
+                    {hayQueElegir && (
+                      <section className="rounded-tarjeta border border-contorno bg-tarjeta p-5">
+                        <h2
+                          id={grupo}
+                          className="text-lg font-semibold text-tinta"
+                        >
+                          {t('inviteLink.slots.legend')}
+                        </h2>
+                        <p className="mt-1 text-sm text-tinta-suave">
+                          {t('inviteLink.slots.hint')}
+                        </p>
+                        <div
+                          role="radiogroup"
+                          aria-labelledby={grupo}
+                          className="mt-4 grid gap-2"
+                        >
+                          {[
+                            ...huecos.map((h) => ({
+                              valor: h.participantId,
+                              texto: t('inviteLink.slots.slot', {
+                                name: h.name,
+                              }),
+                            })),
+                            ...(admiteNuevos
+                              ? [
+                                  {
+                                    valor: NUEVO,
+                                    texto: t('inviteLink.slots.newPlayer'),
+                                  },
+                                ]
+                              : []),
+                          ].map(({ valor, texto }) => (
+                            <label
+                              key={valor}
+                              className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-borde bg-fondo px-3 py-3 text-tinta"
+                            >
+                              <input
+                                type="radio"
+                                name="hueco"
+                                value={valor}
+                                checked={eleccion === valor}
+                                onChange={() => setEleccion(valor)}
+                                className="size-5 shrink-0 accent-current"
+                              />
+                              <span className="min-w-0 break-words">
+                                {texto}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+
+                    {falta && user ? (
+                      <DatoQueFalta
+                        falta={falta}
+                        enviando={enviando}
+                        onGuardar={guardaLoQueFalta}
+                      />
+                    ) : (
+                      <section className="grid gap-3">
+                        {loading ? (
+                          <BlockLoader texto={t('common:loading')} sinRelleno />
+                        ) : user ? (
+                          <button
+                            type="button"
+                            disabled={enviando || sinEleccion}
+                            onClick={() => entra(participantIdElegido)}
+                            className={`w-full px-5 py-3 ${PRINCIPAL} ${AL_PULSAR_BOTON}`}
+                          >
+                            {enviando
+                              ? t('inviteLink.actions.sending')
+                              : t(
+                                  vista.requiresApproval &&
+                                    !participantIdElegido
+                                    ? 'inviteLink.actions.requestJoin'
+                                    : 'inviteLink.actions.join',
+                                )}
+                          </button>
+                        ) : (
+                          <>
+                            <p className="text-sm text-tinta-suave">
+                              {t('inviteLink.actions.signInHint')}
+                            </p>
+                            <button
+                              type="button"
+                              disabled={sinEleccion}
+                              onClick={() => vaA('/register')}
+                              className={`w-full px-5 py-3 ${PRINCIPAL} ${AL_PULSAR_BOTON}`}
+                            >
+                              {t('inviteLink.actions.signUp')}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={sinEleccion}
+                              onClick={() =>
+                                vaA('/login', {
+                                  state: estadoParaElLogin(location),
+                                })
+                              }
+                              className={`w-full px-5 py-3 ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
+                            >
+                              {t('inviteLink.actions.signIn')}
+                            </button>
+                          </>
+                        )}
+                        {sinEleccion && !loading && (
+                          <p className="text-sm text-tinta-suave">
+                            {t('inviteLink.slots.chooseFirst')}
+                          </p>
+                        )}
+                      </section>
+                    )}
+                  </>
+                )
+              )}
+
+              {problemaAlEntrar && (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-error-suave px-3 py-2 text-sm text-error"
+                >
+                  {t(`inviteLink.problems.${problemaAlEntrar}`)}
+                </p>
+              )}
+            </div>
+          )}
+        </main>
+        <Footer />
+      </div>
+    </div>
+  );
+};
+
+export default InviteLinkPage;

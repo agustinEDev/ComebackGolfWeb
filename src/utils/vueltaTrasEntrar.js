@@ -29,7 +29,8 @@
  *    la pestaña: si entra otra, a su panel; sin cuenta apuntada, para cualquiera (FE #1064).
  */
 import { esLaPaginaDeConfirmar, rutaDeVuelta, rutaPropia } from './auth';
-import { esRutaPublica } from './rutasPublicas';
+import { esLaPaginaDeUnEnlace, esRutaPublica } from './rutasPublicas';
+import { rutaDeLaEntradaPorEnlace } from './entradaPorEnlace';
 import { seCierraLaSesionAPeticion } from './avisoDeCierreForzado';
 import { readStrippedSecret } from './stripSecretsFromAddressBar';
 import { leeLaAnotacionEnCurso } from './anotacionEnCurso';
@@ -143,7 +144,10 @@ export const guardaLaVueltaTrasEntrar = ({ cuenta = null } = {}) => {
   // sin su token (regla 7, también en `rutaDeVuelta`), ni una página pública: la
   // portada, verificar o restablecer, que además llevan su token
   if (!ruta || rutaDeVuelta({ pathname: ruta }) === '/dashboard') return;
-  if (esRutaPublica(globalThis.location?.pathname ?? '')) return;
+  // Salvo la de un enlace de invitación: quien lo abre con la sesión caducada vuelve a
+  // él tras entrar, no al panel con el enlace perdido (W7, ADR-066)
+  const pagina = globalThis.location?.pathname ?? '';
+  if (esRutaPublica(pagina) && !esLaPaginaDeUnEnlace(pagina)) return;
   try {
     // La cuenta primero: si escribir la página falla, no queda una página sin su cuenta
     const id = aIdDeCuenta(cuenta);
@@ -229,6 +233,10 @@ export const vueltaTrasEntrar = (
   const guardada = esSuya ? leeLaVueltaTrasEntrar() : null;
   olvidaLaVueltaTrasEntrar();
   if (from == null && guardada === null) {
+    // Quien abrió un enlace de invitación sin sesión y pulsó entrar o crear cuenta:
+    // de vuelta a él, también tras registrarse o entrar con Google o Apple (W7)
+    const enlace = rutaDeLaEntradaPorEnlace();
+    if (enlace) return enlace;
     const anotacion = leeLaAnotacionEnCurso({ cuenta });
     // La lista cerrada ya la filtra; `rutaPropia`, por si acaso, como toda vuelta
     const ruta = anotacion ? rutaPropia(anotacion.ruta) : null;

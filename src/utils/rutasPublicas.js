@@ -36,6 +36,10 @@ const RUTAS_PUBLICAS = [
 /** La clasificacion compartida de una competicion. */
 const CLASIFICACION_COMPARTIDA = /^\/competitions\/[^/]+\/leaderboard$/;
 
+/** La página de un enlace de invitación por WhatsApp (ADR-066 del backend): se abre
+ *  sin sesión, y con ella entra directo. Un solo tramo tras `/i/`. */
+const PAGINA_DE_UN_ENLACE = /^\/i\/[^/]+$/;
+
 /** Las publicas que llevan algo variable dentro. Anclados a proposito: con una
  *  subcadena, `/admin/leaderboard` o `/competitions/1/leaderboard/print` habrian
  *  pasado por publicas siendo privadas. */
@@ -45,6 +49,7 @@ const PATRONES_PUBLICOS = [
   // dejaba de serlo al anclar
   /^\/reset-password(\/[^/]*)?$/,
   CLASIFICACION_COMPARTIDA,
+  PAGINA_DE_UN_ENLACE,
 ];
 
 /** Quita la barra final, que llega sola desde enlaces copiados y correos:
@@ -82,6 +87,10 @@ export const sePuedeEstarConTerminosPendientes = (ruta) =>
 /** Si es la clasificacion compartida de una competicion; con o sin barra final. */
 export const esLaClasificacionCompartida = (ruta) =>
   CLASIFICACION_COMPARTIDA.test(normalizar(ruta));
+
+/** Si es la página de un enlace de invitación; con o sin barra final. */
+export const esLaPaginaDeUnEnlace = (ruta) =>
+  PAGINA_DE_UN_ENLACE.test(normalizar(ruta));
 
 /** Si una ruta concreta es publica. */
 export const esRutaPublica = (ruta) => {
