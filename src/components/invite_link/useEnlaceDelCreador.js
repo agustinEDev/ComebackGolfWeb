@@ -46,7 +46,7 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
   const [enlace, setEnlace] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [falloAlCargar, setFalloAlCargar] = useState(null);
-  // Un aviso corto: el enlace se había anulado en otro sitio y hay otro
+  // Un aviso corto: se sacó otro en otro sitio y el de la pantalla no vale
   const [aviso, setAviso] = useState(null);
   const vigente = useRef(0);
   // El enlace de la pantalla, para comparar lo que llega con él
@@ -108,10 +108,25 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
     return nuevo;
   };
 
+  // Tras apagarla: si el vivo ya es otro, se enseña ese con su aviso. Si
+  // preguntarlo falla, se queda lo que hay (la aprobación ya se cambió)
+  const comprobarQueSigueVivo = async (id, sigueSiendoEsta) => {
+    try {
+      const vivo = await getMyInviteLinkUseCase.execute(targetKind, targetId);
+      if (vivo.id !== id && sigueSiendoEsta()) {
+        ponElEnlace(vivo);
+        setAviso('organiser.renewed');
+      }
+    } catch {
+      // La aprobación ya está cambiada: no hay nada que deshacer
+    }
+  };
+
   /**
-   * Cambia la aprobación. Si el enlace estaba anulado (otra pestaña), pide
-   * el vivo, lo enseña con un aviso y devuelve `null`: no cambió nada. También
-   * `null` si la respuesta llega superada.
+   * Cambia la aprobación. Si se sacó otro en otro sitio (encenderla da 409
+   * REVOKED; apagarla vale en uno que ya no vale y su respuesta no lo dice,
+   * así que se pregunta por el vivo), enseña el vivo con un aviso. Devuelve
+   * `null` si no cambió nada (409) o si la respuesta llega superada.
    */
   const cambiarLaAprobacion = async (valor) => {
     const id = actual.current.id;
@@ -124,6 +139,7 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
       // cuenta, para que nadie relea ni diga cuántas entraron
       if (!sigueSiendoEsta()) return null;
       ponElEnlace(resultado);
+      if (!valor) await comprobarQueSigueVivo(id, sigueSiendoEsta);
       return resultado;
     } catch (error) {
       if (error?.problem !== InviteLinkProblem.REVOKED) throw error;

@@ -199,6 +199,7 @@ describe('HuecosDeLaPartida', () => {
       partida({
         status: 'COMPLETED',
         finishedAt: '2026-12-01T10:00:00Z',
+        reopenUntil: '2026-12-08T10:00:00Z',
         participants: [yo, libre, ocupado],
       }),
     );
@@ -257,6 +258,7 @@ describe('HuecosDeLaPartida', () => {
       partida({
         status: 'COMPLETED',
         finishedAt: '2026-12-10T10:00:00Z',
+        reopenUntil: '2026-12-17T10:00:00Z',
         participants: [yo, ocupado],
       }),
     );

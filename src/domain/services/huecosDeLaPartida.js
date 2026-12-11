@@ -6,11 +6,12 @@ import { isTeamMatchFormat } from '../value_objects/MatchFormat';
  * invitado con nombre que alguien ocupa con su cuenta entrando por el enlace.
  *
  * Se pueden ocupar y liberar mientras la partida está pendiente o en juego, y
- * hasta 7 × 24 h después de terminarla (la ventana de reabrir, ADR-065). El
- * servidor es quien decide: esto solo evita ofrecer lo que ya no vale.
+ * terminada hasta `reopenUntil`: el servidor lo calcula como `finished_at +
+ * REOPEN_WINDOW` (7 × 24 h, ADR-065), que es el mismo plazo con el que deja
+ * ocupar y liberar (`slots_claimable_at`, con `<=`). Se usa el suyo y no una
+ * cuenta propia. El servidor es quien decide: esto solo evita ofrecer lo que
+ * ya no vale.
  */
-
-export const VENTANA_DE_LOS_HUECOS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const ABIERTAS = new Set([
   QuickMatchStatus.PENDING,
@@ -20,18 +21,17 @@ const ABIERTAS = new Set([
 /**
  * Si los huecos de la partida aún se pueden ocupar (y liberar).
  *
- * @param {{status?: string, finishedAt?: string|null}|null|undefined} partida
+ * @param {{status?: string, reopenUntil?: string|null}|null|undefined} partida
  * @param {Date} ahora
  * @returns {boolean}
  */
 export const ventanaDeLosHuecosAbierta = (partida, ahora) => {
   if (ABIERTAS.has(partida?.status)) return true;
-  if (partida?.status !== QuickMatchStatus.COMPLETED || !partida.finishedAt)
+  if (partida?.status !== QuickMatchStatus.COMPLETED || !partida.reopenUntil)
     return false;
-  const fin = new Date(partida.finishedAt).getTime();
-  if (Number.isNaN(fin)) return false;
-  // Como el servidor: hasta el instante justo de los 7 días, incluido
-  return ahora.getTime() - fin <= VENTANA_DE_LOS_HUECOS_MS;
+  const hasta = new Date(partida.reopenUntil).getTime();
+  // Como el servidor: hasta ese instante, incluido
+  return !Number.isNaN(hasta) && ahora.getTime() <= hasta;
 };
 
 // Juego libre: como MAX_FREE_PLAY_PLAYERS del servidor

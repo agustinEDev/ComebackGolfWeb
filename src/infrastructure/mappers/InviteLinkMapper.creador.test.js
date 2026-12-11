@@ -7,7 +7,8 @@ import { aEnlaceDelCreador, problemaDelError } from './InviteLinkMapper';
  *
  *   #   | caso                                               | qué sale
  *   ----|----------------------------------------------------|-----------------------
- *   C1  | respuesta completa                                 | camelCase
+ *   C1  | respuesta completa                                 | solo id, url, aprobación
+ *       |                                                    | y cuántas entraron (nada del token)
  *   C2  | sin requires_approval ni approved_count            | false y 0
  *   C3  | approved_count raro (texto, negativo)              | 0
  *   C4  | 429 INVITE_LINK_LIMIT_REACHED                      | LIMIT_REACHED
@@ -38,9 +39,6 @@ describe('aEnlaceDelCreador', () => {
       }),
     ).toEqual({
       id: 'l1',
-      targetKind: 'COMPETITION',
-      targetId: 'c1',
-      token: 'tok',
       url: 'https://www.comebackgolf.com/i/tok',
       requiresApproval: true,
       approvedCount: 3,

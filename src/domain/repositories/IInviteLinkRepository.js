@@ -35,7 +35,7 @@ class IInviteLinkRepository {
    * El enlace del creador para su torneo o su partida; si no tiene, se crea.
    * @param {string} targetKind - Un valor de `InviteTargetKind`
    * @param {string} targetId
-   * @returns {Promise<{id: string, url: string, token: string, requiresApproval: boolean}>}
+   * @returns {Promise<{id: string, url: string, requiresApproval: boolean, approvedCount: number}>}
    */
   async getMine(targetKind, targetId) {
     throw new Error('Method not implemented: getMine');
@@ -44,7 +44,7 @@ class IInviteLinkRepository {
   /**
    * Sacar otro enlace: el de antes deja de valer.
    * @param {string} linkId
-   * @returns {Promise<{id: string, url: string, token: string, requiresApproval: boolean}>}
+   * @returns {Promise<{id: string, url: string, requiresApproval: boolean, approvedCount: number}>}
    */
   async rotate(linkId) {
     throw new Error('Method not implemented: rotate');
@@ -54,7 +54,7 @@ class IInviteLinkRepository {
    * Aprobar (o no) cada entrada por el enlace de un torneo privado.
    * @param {string} linkId
    * @param {boolean} requiresApproval
-   * @returns {Promise<{id: string, requiresApproval: boolean, approvedCount: number}>}
+   * @returns {Promise<{id: string, url: string, requiresApproval: boolean, approvedCount: number}>}
    */
   async setApproval(linkId, requiresApproval) {
     throw new Error('Method not implemented: setApproval');

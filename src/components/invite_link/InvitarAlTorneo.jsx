@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { CompetitionStatusEnum } from '../../domain/value_objects/CompetitionStatus';
+import { torneoAbiertoAlEnlace } from '../../domain/services/torneoAbiertoAlEnlace';
 import EnrollmentStatus from '../../domain/value_objects/EnrollmentStatus';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 import { Visibility } from '../../domain/value_objects/Visibility';
@@ -7,9 +7,10 @@ import InvitarPorWhatsApp from './InvitarPorWhatsApp';
 
 /**
  * «Invitar por WhatsApp» en la ficha de un torneo (W1, W2): solo para quien lo
- * creó y mientras admite inscripciones (abierto); con equipos formados o el
- * plazo vencido, la API lo dice a quien entre. En uno privado, el interruptor
- * de aprobar cada entrada, con las solicitudes que llegaron por el enlace.
+ * creó y mientras el torneo admite entrar por el enlace (abierto, sin equipos
+ * formados y en plazo): si no, ni se pide el enlace. En uno privado, el
+ * interruptor de aprobar cada entrada, con las solicitudes que llegaron por el
+ * enlace.
  *
  * @param {Object} props
  * @param {Object} props.competition
@@ -24,9 +25,9 @@ const InvitarAlTorneo = ({
   alCambiarLasInscripciones,
 }) => {
   const { t } = useTranslation('invitations');
-  if (!isCreator || competition?.status !== CompetitionStatusEnum.ACTIVE)
+  if (!isCreator || !torneoAbiertoAlEnlace(competition, new Date()))
     return null;
-  const privado = competition.visibility !== Visibility.PUBLIC;
+  const privado = competition.visibility === Visibility.PRIVATE;
   const pendientesPorEnlace = enrollments.filter(
     (e) => e.status === EnrollmentStatus.REQUESTED && e.joinedViaLink,
   ).length;

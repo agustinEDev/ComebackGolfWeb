@@ -4,8 +4,8 @@ import { AL_PASAR } from '../ui/clasesDeComportamiento';
 import ModalShell from '../ui/ModalShell';
 
 /**
- * La confirmación de algo del enlace que no tiene vuelta: sacar otro,
- * anularlo o liberar un hueco. De ella se sale siempre (Cancelar, Escape y
+ * La confirmación de algo del enlace que no tiene vuelta: sacar otro
+ * o liberar un hueco. De ella se sale siempre (Cancelar, Escape y
  * tocar fuera), también con la petición en vuelo: entonces la salida dice
  * «Cerrar» y que se terminará igual (decisión del 4 oct 2026).
  */

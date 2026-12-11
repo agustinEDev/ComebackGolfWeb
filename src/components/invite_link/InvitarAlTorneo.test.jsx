@@ -14,6 +14,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
  *   T5  | apagar: cuenta las pedidas por el enlace   | «quedan» con 2 de enlace y 1 no;
  *       | y relee la ficha si entró alguien          | relee
  *   T6  | encendido                                  | la pista de aprobar
+ *   T7  | equipos formados o plazo vencido           | nada (ni se pide el enlace)
+ *   T4b | visibilidad que no es PRIVATE              | sin interruptor
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -38,7 +40,6 @@ const casos = vi.hoisted(() => ({ getMine: vi.fn(), approval: vi.fn() }));
 vi.mock('../../composition/enlacesDeInvitacion', () => ({
   getMyInviteLinkUseCase: { execute: (...a) => casos.getMine(...a) },
   rotateInviteLinkUseCase: { execute: vi.fn() },
-  revokeInviteLinkUseCase: { execute: vi.fn() },
   setInviteLinkApprovalUseCase: { execute: (...a) => casos.approval(...a) },
 }));
 
@@ -101,6 +102,50 @@ describe('InvitarAlTorneo', () => {
     (status) => {
       const { container } = pinta({ competition: torneo({ status }) });
       expect(container).toBeEmptyDOMElement();
+    },
+  );
+
+  it.each([
+    ['equipos formados', { teamsAssigned: true }],
+    [
+      'plazo vencido',
+      {
+        enrollmentDeadlineApplies: true,
+        enrollmentDeadline: '2020-01-01T12:00:00+01:00',
+      },
+    ],
+  ])('T7: %s, nada (ni se pide el enlace)', (_, extra) => {
+    const { container } = pinta({ competition: torneo(extra) });
+    expect(container).toBeEmptyDOMElement();
+    expect(casos.getMine).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'un plazo que no se aplica',
+      {
+        enrollmentDeadlineApplies: false,
+        enrollmentDeadline: '2020-01-01T12:00:00+01:00',
+      },
+    ],
+    [
+      'un plazo por venir',
+      {
+        enrollmentDeadlineApplies: true,
+        enrollmentDeadline: '2999-01-01T12:00:00+01:00',
+      },
+    ],
+  ])('T7b: con %s, sí', async (_, extra) => {
+    pinta({ competition: torneo(extra) });
+    await screen.findByRole('button', { name: 'organiser.share' });
+  });
+
+  it.each([[undefined], ['OTRA']])(
+    'T4b: visibilidad %p, sin interruptor',
+    async (visibility) => {
+      pinta({ competition: torneo({ visibility }) });
+      await screen.findByRole('button', { name: 'organiser.share' });
+      expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     },
   );
 

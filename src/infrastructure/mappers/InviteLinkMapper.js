@@ -38,15 +38,12 @@ export const aResultadoDeEntrada = (api) => ({
 });
 
 /**
- * El enlace visto por su creador: para compartirlo (`url`), sacar otro o
- * anularlo (`id`) y la aprobación de cada entrada; al apagarla, cuántas
- * solicitudes entraron (`approvedCount`, 0 en lo demás).
+ * El enlace visto por su creador: para compartirlo (`url`), sacar otro (`id`)
+ * y la aprobación de cada entrada; al apagarla, cuántas solicitudes entraron
+ * (`approvedCount`, 0 en lo demás). Nada más: el token suelto no se guarda.
  */
 export const aEnlaceDelCreador = (api) => ({
   id: api?.id ?? null,
-  targetKind: api?.target_kind ?? null,
-  targetId: api?.target_id ?? null,
-  token: api?.token ?? null,
   url: api?.url ?? null,
   requiresApproval: api?.requires_approval === true,
   approvedCount:

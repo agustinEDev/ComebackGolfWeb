@@ -36,7 +36,8 @@ const AprobarCadaEntrada = ({
     setResultado(null);
     try {
       const enlace = await cambiar(valor);
-      // Estaba anulado y ya hay otro (lo dice el panel): no cambió nada
+      // Se sacó otro en otro sitio (lo dice el panel), o llegó superada: no
+      // cambió nada
       if (enlace === null) return;
       if (!valor) {
         const entraron = enlace?.approvedCount ?? 0;

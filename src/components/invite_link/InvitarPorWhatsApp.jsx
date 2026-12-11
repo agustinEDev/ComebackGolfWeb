@@ -63,6 +63,13 @@ const InvitarPorWhatsApp = ({
     );
   };
 
+  const abrirWhatsApp = () =>
+    globalThis.open(
+      direccionDeWhatsApp(mensaje, enlace.url),
+      '_blank',
+      'noopener,noreferrer',
+    );
+
   const copiar = async () => {
     if (await copiarEnlace(enlace.url))
       customToast.success(t('organiser.copied'));
@@ -114,16 +121,17 @@ const InvitarPorWhatsApp = ({
             {t('organiser.share')}
           </button>
           {sinHoja && (
-            <p role="status" className="text-sm text-tinta">
+            // Un botón y no un enlace: el token no queda en ningún atributo
+            // que grabe Replay, y abrir en su propio toque no se bloquea
+            <p role="status" className="sentry-block text-sm text-tinta">
               {t('organiser.shareFailed')}{' '}
-              <a
-                href={direccionDeWhatsApp(mensaje, enlace.url)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold underline"
+              <button
+                type="button"
+                onClick={abrirWhatsApp}
+                className="min-h-11 font-semibold underline"
               >
                 {t('organiser.openWhatsApp')}
-              </a>
+              </button>
             </p>
           )}
           {aviso && (
@@ -131,7 +139,8 @@ const InvitarPorWhatsApp = ({
               {t(aviso)}
             </p>
           )}
-          <p className="min-w-0 text-xs text-tinta-suave">
+          {/* `sentry-block`: Replay no graba el enlace (lleva el token) */}
+          <p className="sentry-block min-w-0 text-xs text-tinta-suave">
             <span className="font-semibold">{t('organiser.linkLabel')}: </span>
             <span className="break-all select-all text-tinta">
               {enlace.url}

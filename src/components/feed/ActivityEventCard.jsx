@@ -1083,7 +1083,7 @@ const ActivityEventCard = ({
   const posible = destinoDe(tarjeta, yoId, autores);
   const mismoPerfil =
     !posible.ruta ||
-    (perfilActualId && posible.ruta === `/players/${perfilActualId}`)
+    (perfilActualId && posible.ruta === `/players/${seg(perfilActualId)}`)
       ? null
       : posible;
   // Desde el perfil de ese mismo amigo, la vista de solo lectura sabe que si

@@ -27,8 +27,10 @@ import { InviteLinkError } from '../../domain/value_objects/InviteLink';
  *   I8  | sin «Anular» (decisión del 11 dic)           | no hay botón de anular
  *   I9  | Escape en la confirmación                   | se cierra sin hacer nada
  *   I10 | sin `conAprobacion`                         | sin interruptor
- *   I11 | la hoja de compartir falla                  | «Abrir WhatsApp», un enlace a wa.me con
- *       |                                             | el mensaje (otro toque: no se bloquea)
+ *   I11 | la hoja de compartir falla                  | «Abrir WhatsApp», un botón que abre wa.me
+ *       |                                             | en su toque (sin el token en atributos)
+ *   I13 | el enlace escrito y la alternativa          | dentro de `sentry-block` (Replay)
+ *   A10 | al apagarla, el vivo es otro                | lo enseña con el aviso de renovado
  *   I12 | pedirlo falla sin red                       | «Sin conexión»
  *   A7  | la aprobación de un enlace ya cambiado      | no pisa el nuevo
  *   A8  | dos aprobaciones que llegan al revés        | se queda la última pedida
@@ -256,18 +258,42 @@ describe('InvitarPorWhatsApp', () => {
   it('I11: si la hoja falla, «Abrir WhatsApp» con otro toque', async () => {
     compartir.compartirEnlace.mockResolvedValue('fallo');
     compartir.direccionDeWhatsApp.mockReturnValue('https://wa.me/?text=x');
+    const abre = vi.spyOn(globalThis, 'open').mockImplementation(() => null);
     pinta();
     fireEvent.click(await listo());
-    const abrir = await screen.findByRole('link', {
+    const abrir = await screen.findByRole('button', {
       name: 'organiser.openWhatsApp',
     });
-    expect(abrir).toHaveAttribute('href', 'https://wa.me/?text=x');
-    expect(abrir).toHaveAttribute('target', '_blank');
-    expect(abrir).toHaveAttribute('rel', 'noopener noreferrer');
+    // Un botón y no un enlace: el token no queda en ningún atributo (Replay)
+    expect(
+      screen.queryByRole('link', { name: 'organiser.openWhatsApp' }),
+    ).toBeNull();
+    expect(document.body.innerHTML).not.toContain('wa.me');
+    fireEvent.click(abrir);
+    expect(abre).toHaveBeenCalledWith(
+      'https://wa.me/?text=x',
+      '_blank',
+      'noopener,noreferrer',
+    );
     expect(compartir.direccionDeWhatsApp).toHaveBeenCalledWith(
       'Te invito a la Copa',
       'https://www.comebackgolf.com/i/uno',
     );
+    abre.mockRestore();
+  });
+
+  it('I13: lo que enseña el enlace no lo graba Replay (sentry-block)', async () => {
+    compartir.compartirEnlace.mockResolvedValue('fallo');
+    pinta();
+    fireEvent.click(await listo());
+    await screen.findByRole('button', { name: 'organiser.openWhatsApp' });
+    const escrito = screen.getByText('https://www.comebackgolf.com/i/uno');
+    expect(escrito.closest('.sentry-block')).not.toBeNull();
+    expect(
+      screen
+        .getByRole('button', { name: 'organiser.openWhatsApp' })
+        .closest('.sentry-block'),
+    ).not.toBeNull();
   });
 
   it('I11b: si se comparte, no hay alternativa', async () => {
@@ -456,6 +482,36 @@ describe('InvitarPorWhatsApp', () => {
         await primera;
       });
       expect(result.current.enlace.requiresApproval).toBe(false);
+    });
+
+    it('A10: al apagarla, si el servidor ya tiene otro enlace vivo, lo enseña', async () => {
+      casos.getMine
+        .mockResolvedValueOnce(enlace({ requiresApproval: true }))
+        .mockResolvedValueOnce(
+          enlace({ id: 'l4', url: 'https://www.comebackgolf.com/i/cuatro' }),
+        );
+      casos.approval.mockResolvedValue(enlace({ requiresApproval: false }));
+      pinta({ conAprobacion: true });
+      await listo();
+      fireEvent.click(interruptor());
+      expect(
+        await screen.findByText('https://www.comebackgolf.com/i/cuatro'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('organiser.renewed')).toBeInTheDocument();
+      expect(casos.getMine).toHaveBeenLastCalledWith('COMPETITION', 'c1');
+    });
+
+    it('A10b: al apagarla, si el vivo es el mismo, sin aviso', async () => {
+      casos.getMine.mockResolvedValue(enlace({ requiresApproval: true }));
+      casos.approval.mockResolvedValue(enlace({ requiresApproval: false }));
+      pinta({ conAprobacion: true });
+      await listo();
+      fireEvent.click(interruptor());
+      await waitFor(() => expect(casos.getMine).toHaveBeenCalledTimes(2));
+      await waitFor(() =>
+        expect(interruptor()).toHaveAttribute('aria-checked', 'false'),
+      );
+      expect(screen.queryByText('organiser.renewed')).toBeNull();
     });
 
     it('A9b: al apagarla en uno anulado, no dice cuántas entraron', async () => {

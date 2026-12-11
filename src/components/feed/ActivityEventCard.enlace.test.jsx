@@ -255,4 +255,46 @@ describe('ActivityEventCard — avisos del enlace de WhatsApp', () => {
       '/quick-matches/q%201%3Fx/scoring',
     );
   });
+
+  it('L11: el perfil de un amigo va codificado, y en su perfil no enlaza (FE #150)', () => {
+    const RARO = 'u 2?x';
+    const logro = {
+      clave: 'b1',
+      tipo: 'BIRDIE',
+      autorId: RARO,
+      eventos: [
+        evento(
+          'BIRDIE',
+          { count: 1, from_tournament: true },
+          {
+            userId: RARO,
+            sourceMatchId: 'mt',
+          },
+        ),
+      ],
+      instante: new Date(2026, 11, 11, 17, 55),
+      nueva: false,
+    };
+    const autores = { ...AUTORES, [RARO]: { id: RARO, displayName: 'Raro' } };
+    const pintaEn = (perfilActualId) =>
+      render(
+        <I18nextProvider i18n={instancias.es}>
+          <MemoryRouter>
+            <ActivityEventCard
+              tarjeta={logro}
+              autores={autores}
+              campos={{}}
+              yoId={YO}
+              perfilActualId={perfilActualId}
+              ahora={AHORA}
+            />
+          </MemoryRouter>
+        </I18nextProvider>,
+      );
+    const { unmount } = pintaEn(undefined);
+    expect(enlace()).toHaveAttribute('href', '/players/u%202%3Fx');
+    unmount();
+    pintaEn(RARO);
+    expect(enlace()).toBeNull();
+  });
 });
