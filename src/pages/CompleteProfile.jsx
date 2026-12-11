@@ -26,6 +26,7 @@ import { registraElFallo } from '../utils/registraElFallo';
 import { Gender } from '../domain/value_objects/Gender';
 import { validateName } from '../utils/validation';
 import { rutaDeVuelta } from '../utils/auth';
+import { rutaDeLaEntradaPorEnlace } from '../utils/entradaPorEnlace';
 import { faltaElNombre as faltaElNombreDeLaCuenta } from '../domain/services/nombreDeLaCuenta';
 import {
   BOTON_PRINCIPAL,
@@ -70,10 +71,11 @@ const CompleteProfile = () => {
   // puede guardar el nombre, y sin guardarlo no se sale de aquí
   const esperandoLaSesion = faltaElNombre && !user;
   // A dónde seguir al acabar: la página de la que venía (la guardia de la cuenta
-  // sin nombre, o la vuelta de Apple), o el panel
+  // sin nombre, o la vuelta de Apple), el enlace de invitación que se abrió sin
+  // sesión antes de darse de alta (W7, ADR-066) o el panel
   const destino = location.state?.from
     ? rutaDeVuelta(location.state.from)
-    : '/dashboard';
+    : (rutaDeLaEntradaPorEnlace() ?? '/dashboard');
   const [countries, setCountries] = useState([]);
   const [isLoadingCountries, setIsLoadingCountries] = useState(true);
   const [isSaving, setIsSaving] = useState(false);

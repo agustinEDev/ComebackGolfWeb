@@ -5,6 +5,9 @@ import LanguageSwitcher from '../ui/LanguageSwitcher';
 import ConmutadorDeTema from '../ui/ConmutadorDeTema';
 import MarcaDeCabecera from './MarcaDeCabecera';
 import { AL_PULSAR_ENLACE, PRINCIPAL, SECUNDARIO } from '../ui/clasesDeBoton';
+import { tokenDeLaPaginaDeUnEnlace } from '../../utils/rutasPublicas';
+import { guardaLaEntradaPorEnlace } from '../../utils/entradaPorEnlace';
+import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 
 /**
  * La cabecera de las páginas públicas.
@@ -21,6 +24,16 @@ const Header = ({ soloMonograma = false }) => {
   const mobileMenuRef = useRef(null);
   const botonDelMenuRef = useRef(null);
   const idDelMenu = useId();
+
+  // En la página de un enlace de invitación, entrar o registrarse desde aquí
+  // vuelve al enlace, como los botones de la página (ADR-066)
+  const tokenDelEnlace = tokenDeLaPaginaDeUnEnlace(location.pathname);
+  const apuntaLaVuelta = () => {
+    if (tokenDelEnlace) guardaLaEntradaPorEnlace({ token: tokenDelEnlace });
+  };
+  const vueltaAlEnlace = tokenDelEnlace
+    ? estadoParaElLogin(location)
+    : undefined;
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -119,12 +132,15 @@ const Header = ({ soloMonograma = false }) => {
         <div className="flex gap-2">
           <Link
             to="/register"
+            onClick={apuntaLaVuelta}
             className={`flex min-w-[84px] max-w-[480px] items-center justify-center overflow-hidden h-10 px-4 text-sm leading-normal tracking-wide ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
           >
             <span className="truncate">{t('header.register')}</span>
           </Link>
           <Link
             to="/login"
+            onClick={apuntaLaVuelta}
+            state={vueltaAlEnlace}
             className={`flex min-w-[84px] max-w-[480px] items-center justify-center overflow-hidden h-10 px-4 text-sm leading-normal tracking-wide ${SECUNDARIO} ${AL_PULSAR_ENLACE}`}
           >
             <span className="truncate">{t('header.signIn')}</span>
@@ -142,12 +158,15 @@ const Header = ({ soloMonograma = false }) => {
       >
         <Link
           to="/register"
+          onClick={apuntaLaVuelta}
           className={`flex items-center justify-center h-10 px-3 text-sm tracking-wide ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
         >
           {t('header.register')}
         </Link>
         <Link
           to="/login"
+          onClick={apuntaLaVuelta}
+          state={vueltaAlEnlace}
           className={`flex items-center justify-center h-10 px-3 text-sm tracking-wide ${SECUNDARIO} ${AL_PULSAR_ENLACE}`}
         >
           {t('header.signInShort')}
@@ -201,14 +220,21 @@ const Header = ({ soloMonograma = false }) => {
             >
               <Link
                 to="/register"
-                onClick={() => setIsMobileMenuOpen(false)}
+                onClick={() => {
+                  apuntaLaVuelta();
+                  setIsMobileMenuOpen(false);
+                }}
                 className={`flex min-h-11 items-center justify-center px-3 py-2 text-center text-sm tracking-wide ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
               >
                 {t('header.register')}
               </Link>
               <Link
                 to="/login"
-                onClick={() => setIsMobileMenuOpen(false)}
+                state={vueltaAlEnlace}
+                onClick={() => {
+                  apuntaLaVuelta();
+                  setIsMobileMenuOpen(false);
+                }}
                 className={`flex min-h-11 items-center justify-center px-3 py-2 text-center text-sm tracking-wide ${SECUNDARIO} ${AL_PULSAR_ENLACE}`}
               >
                 {t('header.signInShort')}

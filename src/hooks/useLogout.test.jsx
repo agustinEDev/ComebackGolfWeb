@@ -19,6 +19,10 @@ import {
   anotaLaSesion,
 } from '../services/sesionCompartida';
 import { useAuth } from './useAuth';
+import {
+  guardaLaEntradaPorEnlace,
+  rutaDeLaEntradaPorEnlace,
+} from '../utils/entradaPorEnlace';
 
 vi.mock('../composition', () => ({
   logoutUseCase: { execute: vi.fn() },
@@ -130,6 +134,33 @@ describe('useLogout · salir deja el dispositivo limpio (FE #531)', () => {
     });
 
     expect(sessionStorage.getItem('vuelta_tras_entrar')).toBeNull();
+  });
+
+  it('cerrar sesión olvida la entrada por un enlace de invitación (ADR-066)', async () => {
+    guardaLaEntradaPorEnlace({
+      token: 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_',
+    });
+    logoutUseCase.execute.mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useLogout(), { wrapper: envoltorio });
+    await act(async () => {
+      await result.current.logout({ recargarEn: '/' });
+    });
+
+    expect(rutaDeLaEntradaPorEnlace()).toBeNull();
+  });
+
+  it('una entrada por enlace apuntada durante la espera al servidor tampoco queda', async () => {
+    logoutUseCase.execute.mockImplementation(async () => {
+      guardaLaEntradaPorEnlace({
+        token: 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_',
+      });
+    });
+    const { result } = renderHook(() => useLogout(), { wrapper: envoltorio });
+    await act(async () => {
+      await result.current.logout({ recargarEn: '/' });
+    });
+    expect(rutaDeLaEntradaPorEnlace()).toBeNull();
   });
 
   it('cerrar sesión con el botón olvida el aviso de un cierre forzado que quedara guardado', async () => {

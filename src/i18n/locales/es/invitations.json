@@ -124,5 +124,87 @@
     "title": "Te han invitado a esta competición",
     "expiresOn": "Caduca el {{date}}",
     "notPendingAnymore": "Esa invitación ya no estaba pendiente."
+  },
+  "inviteLink": {
+    "kind": {
+      "COMPETITION": "Torneo",
+      "QUICK_MATCH": "Partida rápida"
+    },
+    "genericTitle": "Invitación",
+    "matchAt": "Partida en {{course}}",
+    "matchGeneric": "Partida de golf",
+    "invitedBy": "{{name}} te invita",
+    "invitedAnonymous": "Te invitan",
+    "date": "Fecha",
+    "course": "Campo",
+    "format": "Modalidad",
+    "formats": {
+      "RYDER_CUP": "Ryder",
+      "STABLEFORD": "Stableford",
+      "MEDAL": "Medal",
+      "SINGLES": "Individual",
+      "FOURBALL": "Fourball",
+      "FOURSOMES": "Foursomes"
+    },
+    "freePlaces_one": "Queda {{count}} plaza",
+    "freePlaces_other": "Quedan {{count}} plazas",
+    "requiresApproval": "El organizador revisará tu entrada.",
+    "loading": "Cargando la invitación...",
+    "slots": {
+      "legend": "¿Eres uno de ellos?",
+      "hint": "El organizador te ha guardado un sitio. Elige el tuyo para entrar con lo que ya se haya anotado.",
+      "slot": "Soy {{name}}",
+      "newPlayer": "No, soy otra persona",
+      "chooseFirst": "Elige una opción para seguir."
+    },
+    "actions": {
+      "join": "Entrar",
+      "requestJoin": "Pedir entrar",
+      "signUp": "Crear cuenta",
+      "signIn": "Iniciar sesión",
+      "signInHint": "Crea tu cuenta o inicia sesión; al terminar vuelves a la invitación para continuar.",
+      "retry": "Reintentar",
+      "goHome": "Ir al inicio",
+      "sending": "Entrando...",
+      "acceptTerms": "Aceptar los Términos"
+    },
+    "done": {
+      "joined": "Ya estás dentro",
+      "alreadyIn": "Ya estabas dentro",
+      "requestSent": "Solicitud enviada: el organizador la revisará.",
+      "requestSentTitle": "Solicitud enviada",
+      "requestSentHint": "Te avisaremos cuando la revise."
+    },
+    "problems": {
+      "NOT_FOUND": "Este enlace no es válido.",
+      "NOT_FOUND_HINT": "Pide a quien te invitó que te lo vuelva a mandar.",
+      "CLOSED": "Ya no se puede entrar con este enlace.",
+      "FULL": "Ya no quedan plazas.",
+      "REVOKED": "Este enlace se ha anulado.",
+      "OWN_LINK": "Este es tu propio enlace: compártelo con quien quieras invitar.",
+      "SLOT_TAKEN": "Ese hueco ya lo ha ocupado otra persona.",
+      "ALREADY_PLAYING": "Ya estás jugando esta partida.",
+      "TOO_MANY_REQUESTS": "Demasiados intentos. Inténtalo más tarde.",
+      "UNKNOWN": "No se ha podido completar. Inténtalo de nuevo.",
+      "SESSION_EXPIRED": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+      "RELOAD": "Recarga la página e inténtalo de nuevo.",
+      "TERMS_PENDING": "Para entrar, acepta antes los Términos actualizados."
+    },
+    "missing": {
+      "genderTitle": "Para entrar, indica tu género",
+      "genderHint": "Decide las barras de salida y la clasificación.",
+      "genderLabel": "Género",
+      "genderPlaceholder": "Elige uno",
+      "genderOptions": {
+        "MALE": "Masculino",
+        "FEMALE": "Femenino"
+      },
+      "handicapTitle": "Para entrar, indica tu hándicap",
+      "handicapHint": "De 0 a 54,0. Si eres plus (hasta +10,0), pulsa «+». Lo puedes cambiar después en tu perfil.",
+      "handicapLabel": "Hándicap",
+      "save": "Guardar y entrar",
+      "invalid": "Revisa el dato: no se ha podido guardar.",
+      "notSaved": "No se ha podido guardar. Comprueba la conexión e inténtalo de nuevo."
+    }
   }
 }

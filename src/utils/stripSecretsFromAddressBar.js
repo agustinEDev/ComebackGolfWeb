@@ -16,7 +16,8 @@
  * entrar una version nueva- dejaba el enlace inservible. El code y el state de
  * Google y el ticket de Apple no se guardan: son de un solo uso.
  */
-import { SENSITIVE_PATH_PREFIXES } from './scrubUrl';
+import { ADDRESS_BAR_PATH_PREFIXES } from './scrubUrl';
+import { esLaPaginaDeUnEnlace } from './rutasPublicas';
 
 /** Los secretos que pueden venir en la barra; lat/lon no lo son. */
 const ADDRESS_BAR_PARAMS = ['token', 'code', 'state', 'ticket'];
@@ -49,7 +50,7 @@ const cleanAddressBar = () => {
 
   let ruta = pathname;
   let quitaRuta = false;
-  const prefijo = SENSITIVE_PATH_PREFIXES.find((p) => pathname.startsWith(p));
+  const prefijo = ADDRESS_BAR_PATH_PREFIXES.find((p) => pathname.startsWith(p));
   const [enLaRuta] = prefijo ? pathname.slice(prefijo.length).split('/') : [];
   if (enLaRuta) {
     quitados.token = decodeURIComponent(enLaRuta);
@@ -64,7 +65,23 @@ const cleanAddressBar = () => {
   };
 };
 
+/** Un secreto que la página necesita y se queda en la barra (el enlace de invitación). */
+const secretoQueSeQueda = () => esLaPaginaDeUnEnlace(window.location.pathname);
+
 const addressBarHasSecrets = () => cleanAddressBar().cambia;
+
+/** Espera, comprobando cada poco, a que `listo()` sea cierto; si ya lo es, al momento. */
+const cuandoSea = (listo, callback) => {
+  if (listo()) {
+    callback();
+    return;
+  }
+  const id = setInterval(() => {
+    if (!listo()) return;
+    clearInterval(id);
+    callback();
+  }, WAIT_INTERVAL_MS);
+};
 
 export const stripSecretsFromAddressBar = () => {
   const { limpia, cambia, quitados } = cleanAddressBar();
@@ -115,14 +132,16 @@ export const forgetStrippedSecret = (nombre) => {
  *
  * @param {() => void} callback
  */
-export const whenAddressBarIsClean = (callback) => {
-  if (!addressBarHasSecrets()) {
-    callback();
-    return;
-  }
-  const id = setInterval(() => {
-    if (addressBarHasSecrets()) return;
-    clearInterval(id);
-    callback();
-  }, WAIT_INTERVAL_MS);
-};
+export const whenAddressBarIsClean = (callback) =>
+  cuandoSea(() => !addressBarHasSecrets(), callback);
+
+/**
+ * Llama a `callback` cuando Replay pueda empezar a grabar: fuera de la página de
+ * un enlace de invitación, que se queda con su token en la barra (ADR-066) y
+ * Replay graba el href al empezar sin pasar por ningún gancho. Solo frena a
+ * Replay: las trazas y los errores salen ya, con el token tapado (`scrubUrl`).
+ *
+ * @param {() => void} callback
+ */
+export const whenReplayCanRecord = (callback) =>
+  cuandoSea(() => !secretoQueSeQueda(), callback);

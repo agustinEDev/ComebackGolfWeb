@@ -19,6 +19,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
  *   8   /accept-terms y las rutas privadas                    | nada: ahí manda el guardia
  *   9   se aceptan con la página abierta                      | se va sin recargar
  *   10  con barra final en la dirección                       | el aviso igual
+ *   12  el enlace de invitación (/i/<token>), con pendientes   | el aviso; «Aceptarlos» vuelve a él
  *   11  el resto de públicas: entrar, registrarse, Google,    | nada: solo en la clasificación
  *       restablecer, verificar, portada, arranque, precios    |   compartida (revisión)
  */
@@ -101,6 +102,17 @@ describe('AvisoTerminosPendientes', () => {
     expect(
       screen.getByText(`aceptar desde ${CLASIFICACION}`),
     ).toBeInTheDocument();
+  });
+
+  it('12: en la página de un enlace de invitación, avisa y vuelve a ella', () => {
+    const ENLACE = '/i/AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
+    anotaLaSesion(PENDIENTES);
+    abrir(ENLACE);
+    expect(aviso()).toHaveTextContent('avisoTerminos.texto');
+    fireEvent.click(
+      screen.getByRole('link', { name: 'avisoTerminos.aceptar' }),
+    );
+    expect(screen.getByText(`aceptar desde ${ENLACE}`)).toBeInTheDocument();
   });
 
   it('3: sin sesión no avisa', async () => {

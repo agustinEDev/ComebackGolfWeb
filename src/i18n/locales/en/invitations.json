@@ -124,5 +124,87 @@
     "title": "You've been invited to this competition",
     "expiresOn": "Expires on {{date}}",
     "notPendingAnymore": "That invitation was no longer pending."
+  },
+  "inviteLink": {
+    "kind": {
+      "COMPETITION": "Tournament",
+      "QUICK_MATCH": "Quick match"
+    },
+    "genericTitle": "Invitation",
+    "matchAt": "Match at {{course}}",
+    "matchGeneric": "Golf match",
+    "invitedBy": "{{name}} invites you",
+    "invitedAnonymous": "You are invited",
+    "date": "Date",
+    "course": "Course",
+    "format": "Format",
+    "formats": {
+      "RYDER_CUP": "Ryder",
+      "STABLEFORD": "Stableford",
+      "MEDAL": "Medal",
+      "SINGLES": "Singles",
+      "FOURBALL": "Fourball",
+      "FOURSOMES": "Foursomes"
+    },
+    "freePlaces_one": "{{count}} place left",
+    "freePlaces_other": "{{count}} places left",
+    "requiresApproval": "The organiser will review your entry.",
+    "loading": "Loading the invitation...",
+    "slots": {
+      "legend": "Are you one of them?",
+      "hint": "The organiser saved you a place. Pick yours to join with whatever has already been scored.",
+      "slot": "I am {{name}}",
+      "newPlayer": "No, I am someone else",
+      "chooseFirst": "Pick an option to continue."
+    },
+    "actions": {
+      "join": "Join",
+      "requestJoin": "Ask to join",
+      "signUp": "Create account",
+      "signIn": "Sign in",
+      "signInHint": "Create your account or sign in; when you are done you come back to the invitation to continue.",
+      "retry": "Try again",
+      "goHome": "Go to home",
+      "sending": "Joining...",
+      "acceptTerms": "Accept the Terms"
+    },
+    "done": {
+      "joined": "You are in",
+      "alreadyIn": "You were already in",
+      "requestSent": "Request sent: the organiser will review it.",
+      "requestSentTitle": "Request sent",
+      "requestSentHint": "We will let you know when it is reviewed."
+    },
+    "problems": {
+      "NOT_FOUND": "This link is not valid.",
+      "NOT_FOUND_HINT": "Ask whoever invited you to send it again.",
+      "CLOSED": "This link can no longer be used to join.",
+      "FULL": "There are no places left.",
+      "REVOKED": "This link has been cancelled.",
+      "OWN_LINK": "This is your own link: share it with whoever you want to invite.",
+      "SLOT_TAKEN": "Someone else has already taken that place.",
+      "ALREADY_PLAYING": "You are already playing this match.",
+      "TOO_MANY_REQUESTS": "Too many attempts. Please try again later.",
+      "UNKNOWN": "It could not be completed. Please try again.",
+      "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
+      "RELOAD": "Reload the page and try again.",
+      "TERMS_PENDING": "To join, first accept the updated Terms."
+    },
+    "missing": {
+      "genderTitle": "To join, tell us your gender",
+      "genderHint": "It decides the tees and the leaderboard.",
+      "genderLabel": "Gender",
+      "genderPlaceholder": "Choose one",
+      "genderOptions": {
+        "MALE": "Male",
+        "FEMALE": "Female"
+      },
+      "handicapTitle": "To join, tell us your handicap",
+      "handicapHint": "From 0 to 54.0. If you are a plus (up to +10.0), press «+». You can change it later in your profile.",
+      "handicapLabel": "Handicap",
+      "save": "Save and join",
+      "invalid": "Check the value: it could not be saved.",
+      "notSaved": "It could not be saved. Check your connection and try again."
+    }
   }
 }

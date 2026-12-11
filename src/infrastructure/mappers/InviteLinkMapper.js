@@ -1,0 +1,73 @@
+import {
+  InviteLinkProblem,
+  esUnDatoQueFaltaEnElPerfil,
+} from '../../domain/value_objects/InviteLink';
+import { TERMINOS_NO_ACEPTADOS } from '../../domain/services/aceptacionDeTerminos';
+
+/**
+ * La respuesta de la API de los enlaces de invitación (ADR-066), a camelCase, y
+ * sus errores a un problema con nombre.
+ */
+
+/** La vista previa de un enlace. Uno anulado solo trae tipo, estado y token. */
+export const aVistaPrevia = (api) => ({
+  targetKind: api?.target_kind ?? null,
+  inviterName: api?.inviter_name ?? null,
+  targetName: api?.target_name ?? null,
+  date: api?.date ?? null,
+  courseName: api?.course_name ?? null,
+  format: api?.format ?? null,
+  freePlaces: api?.free_places ?? null,
+  state: api?.state ?? null,
+  token: api?.token ?? null,
+  requiresApproval: api?.requires_approval === true,
+  reservedSlots: (api?.reserved_slots ?? [])
+    .filter((hueco) => hueco?.participant_id)
+    .map((hueco) => ({
+      participantId: hueco.participant_id,
+      name: hueco.name,
+    })),
+});
+
+/** Dónde se ha entrado, si ya se estaba y si es una solicitud. */
+export const aResultadoDeEntrada = (api) => ({
+  targetKind: api?.target_kind ?? null,
+  targetId: api?.target_id ?? null,
+  alreadyIn: api?.already_in === true,
+  pendingApproval: api?.pending_approval === true,
+});
+
+// Los motivos de un 409 INVITE_LINK_NOT_AVAILABLE
+const MOTIVOS_DEL_409 = new Set([
+  InviteLinkProblem.CLOSED,
+  InviteLinkProblem.FULL,
+  InviteLinkProblem.REVOKED,
+  InviteLinkProblem.OWN_LINK,
+  InviteLinkProblem.SLOT_TAKEN,
+  InviteLinkProblem.ALREADY_PLAYING,
+]);
+
+/**
+ * El problema de un error de `apiRequest`. Un 404 solo es «no existe» si lo dice
+ * la API: el de un proxy o un portal cautivo no ha llegado a preguntar.
+ * @param {any} error
+ * @returns {string} Un valor de `InviteLinkProblem`
+ */
+export const problemaDelError = (error) => {
+  const status = error?.status ?? error?.response?.status;
+  const codigo = error?.errorCode ?? null;
+  // El de CSRF que cierra la sesión sale de apiRequest sin estado, con su código
+  if (codigo === 'CSRF_VALIDATION_FAILED') return InviteLinkProblem.RELOAD;
+  if (status === 404 && error?.deLaApi) return InviteLinkProblem.NOT_FOUND;
+  if (status === 429) return InviteLinkProblem.TOO_MANY_REQUESTS;
+  if (status === 401) return InviteLinkProblem.SESSION_EXPIRED;
+  if (status === 403 && codigo === TERMINOS_NO_ACEPTADOS)
+    return InviteLinkProblem.TERMS_PENDING;
+  if (status === 403) return InviteLinkProblem.RELOAD;
+  if (status === 409 && codigo === 'INVITE_LINK_NOT_AVAILABLE') {
+    const motivo = error?.data?.reason;
+    if (MOTIVOS_DEL_409.has(motivo)) return motivo;
+  }
+  if (status === 400 && esUnDatoQueFaltaEnElPerfil(codigo)) return codigo;
+  return InviteLinkProblem.UNKNOWN;
+};

@@ -44,6 +44,10 @@ const EXCEPCIONES = {
     /^Canonical: https:\/\/www\.rydercupfriends\.com\/\.well-known\/security\.txt$/,
   '.github/scripts/test_endurecimiento.py':
     /"https:\/\/www\.rydercupfriends\.com\/\.well-known\/security\.txt"/,
+  // El Worker de la tarjeta de WhatsApp pide la tarjeta a la API de producción, que
+  // sigue en el dominio viejo hasta la migración a comebackgolf.com (ADR-066)
+  'cloudflare/invite-card-worker/wrangler.toml':
+    /^API_ORIGIN = "https:\/\/api\.rydercupfriends\.com"$/,
   // La pasada única que rescata o borra lo guardado con el prefijo viejo
   'src/utils/clavesDeLaMarcaVieja.js': /rydercup-/,
   'src/utils/clavesDeLaMarcaVieja.test.js': null,

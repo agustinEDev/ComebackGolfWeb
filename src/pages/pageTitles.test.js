@@ -29,6 +29,9 @@ const SIN_CABECERA_CONTEXTUAL = [
   'player/GroupScoringPage.jsx',
   'quick_match/QuickMatchScoringPage.jsx',
   'public/LeaderboardPage.jsx',
+  // El enlace de invitación (ADR-066): pública y sin título en la cabecera
+  // (`screenTitles` no la tiene), así que el `<h1>` es el de la página
+  'public/InviteLinkPage.jsx',
 ];
 
 /**
