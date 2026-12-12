@@ -153,10 +153,13 @@
     "loading": "Cargando la invitación...",
     "slots": {
       "legend": "¿Eres uno de ellos?",
-      "hint": "El organizador te ha guardado un sitio. Elige el tuyo para entrar con lo que ya se haya anotado.",
+      "hint": "Te han guardado un sitio. Elige el tuyo para entrar con lo que ya se haya anotado.",
       "slot": "Soy {{name}}",
       "newPlayer": "No, soy otra persona",
-      "chooseFirst": "Elige una opción para seguir."
+      "chooseFirst": "Elige una opción para seguir.",
+      "hintNamed": "{{name}} te ha guardado un sitio. Elige el tuyo para entrar con lo que ya se haya anotado.",
+      "savedForYou": "Te han guardado un sitio en esta partida.",
+      "savedForYouNamed": "{{name}} te ha guardado un sitio en esta partida."
     },
     "actions": {
       "join": "Entrar",

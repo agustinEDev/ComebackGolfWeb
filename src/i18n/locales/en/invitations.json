@@ -153,10 +153,13 @@
     "loading": "Loading the invitation...",
     "slots": {
       "legend": "Are you one of them?",
-      "hint": "The organiser saved you a place. Pick yours to join with whatever has already been scored.",
+      "hint": "A spot has been saved for you. Pick yours to join with what has already been scored.",
       "slot": "I am {{name}}",
       "newPlayer": "No, I am someone else",
-      "chooseFirst": "Pick an option to continue."
+      "chooseFirst": "Pick an option to continue.",
+      "hintNamed": "{{name}} has saved you a spot. Pick yours to join with what has already been scored.",
+      "savedForYou": "A spot has been saved for you in this match.",
+      "savedForYouNamed": "{{name}} has saved you a spot in this match."
     },
     "actions": {
       "join": "Join",

@@ -38,6 +38,9 @@ import customToast from '../../utils/toast';
 
 // «Soy otra persona»: entrar sin ocupar un hueco
 const NUEVO = '__nuevo__';
+// Ninguno marcado a propósito: tras SLOT_TAKEN el que queda no se marca solo,
+// porque el ocupado pudo ser justo el suyo
+const NINGUNO = '';
 
 const ESTADOS_CONOCIDOS = Object.values(InviteLinkState);
 
@@ -111,7 +114,11 @@ const PaginaDelEnlace = ({ token }) => {
     (admiteNuevos || huecos.length > 0);
   // El hueco se elige con sesión: sin ella, se elige al volver
   const hayQueElegir = Boolean(user) && huecos.length > 0;
-  const participantIdElegido = eleccion && eleccion !== NUEVO ? eleccion : null;
+  // Con un solo hueco viene marcado (2.ª pasada): se puede cambiar a «otra
+  // persona», y tras un SLOT_TAKEN no se marca nada solo
+  const marcada =
+    eleccion ?? (huecos.length === 1 ? huecos[0].participantId : NINGUNO);
+  const participantIdElegido = marcada && marcada !== NUEVO ? marcada : null;
 
   const entra = useCallback(
     async (participantId) => {
@@ -129,6 +136,10 @@ const PaginaDelEnlace = ({ token }) => {
           setSolicitudEnviada(true);
           return;
         }
+        // Un solo aviso al entrar (2.ª pasada): quien acaba de crear la cuenta
+        // traía «Cuenta creada», «Bienvenido» y «Verifica tu correo», y los
+        // cuatro apilados tapaban «Anotar»
+        customToast.dismiss();
         customToast.success(
           t(
             resultado.alreadyIn
@@ -148,7 +159,7 @@ const PaginaDelEnlace = ({ token }) => {
         setProblemaAlEntrar(problema);
         // Otro lo ocupó: la lista de huecos ya no es la que se ve
         if (problema === InviteLinkProblem.SLOT_TAKEN) {
-          setEleccion(null);
+          setEleccion(NINGUNO);
           recargar({ silenciosa: true });
         }
       } finally {
@@ -198,7 +209,9 @@ const PaginaDelEnlace = ({ token }) => {
     await entra(participantIdElegido);
   };
 
-  const sinEleccion = hayQueElegir && eleccion === null;
+  const sinEleccion = hayQueElegir && marcada === NINGUNO;
+  // Quién guardó el sitio: su nombre, o el texto genérico si no viene
+  const quienInvita = vista?.inviterName ?? null;
 
   return (
     <div className="relative flex h-auto min-h-screen w-full flex-col bg-fondo">
@@ -277,7 +290,11 @@ const PaginaDelEnlace = ({ token }) => {
                           {t('inviteLink.slots.legend')}
                         </h2>
                         <p className="mt-1 text-sm text-tinta-suave">
-                          {t('inviteLink.slots.hint')}
+                          {quienInvita
+                            ? t('inviteLink.slots.hintNamed', {
+                                name: quienInvita,
+                              })
+                            : t('inviteLink.slots.hint')}
                         </p>
                         <div
                           role="radiogroup"
@@ -308,7 +325,7 @@ const PaginaDelEnlace = ({ token }) => {
                                 type="radio"
                                 name="hueco"
                                 value={valor}
-                                checked={eleccion === valor}
+                                checked={marcada === valor}
                                 onChange={() => setEleccion(valor)}
                                 className="size-5 shrink-0 accent-current"
                               />
@@ -351,6 +368,17 @@ const PaginaDelEnlace = ({ token }) => {
                           </button>
                         ) : (
                           <>
+                            {huecos.length > 0 && (
+                              // Antes de crear la cuenta, que sepa que tiene
+                              // sitio (2.ª pasada): la API ya da los huecos
+                              <p className="font-semibold text-tinta">
+                                {quienInvita
+                                  ? t('inviteLink.slots.savedForYouNamed', {
+                                      name: quienInvita,
+                                    })
+                                  : t('inviteLink.slots.savedForYou')}
+                              </p>
+                            )}
                             <p className="text-sm text-tinta-suave">
                               {t('inviteLink.actions.signInHint')}
                             </p>
