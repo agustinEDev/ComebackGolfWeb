@@ -25,6 +25,13 @@ import { mensajeDelError } from '../../utils/mensajeDelError';
 import { registraElFallo } from '../../utils/registraElFallo';
 import { BOTON_PRINCIPAL } from './clasesDeAcceso';
 
+// Ids de los avisos de registrarse y de entrar, con literales a propósito en
+// las tres pantallas (SignInForm, Register e InviteLinkPage): un módulo
+// compartido creaba un trozo más y su entrada en el arranque. Los tests de
+// las tres fijan los mismos textos
+const AVISO_BIENVENIDA = 'aviso-bienvenida';
+const AVISO_VERIFICA_EL_CORREO = 'aviso-verifica-el-correo';
+
 /**
  * El acceso con correo y contraseña, con Google debajo: el formulario entero y
  * lo que lleva detrás —validación, límite de intentos, sesión y a dónde se va
@@ -142,12 +149,14 @@ const SignInForm = () => {
       resetRateLimit('login');
       customToast.success(
         t('login.welcomeMessage', { name: authenticatedUser.firstName }),
+        { id: AVISO_BIENVENIDA },
       );
 
       if (!authenticatedUser.emailVerified) {
         safeLog('info', 'Email verification required');
         customToast.info(t('login.verifyEmailMessage'), {
           duration: 5000,
+          id: AVISO_VERIFICA_EL_CORREO,
         });
       }
 

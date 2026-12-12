@@ -153,10 +153,13 @@
     "loading": "Cargando la invitación...",
     "slots": {
       "legend": "¿Eres uno de ellos?",
-      "hint": "El organizador te ha guardado un sitio. Elige el tuyo para entrar con lo que ya se haya anotado.",
+      "hint": "Si uno es el tuyo, elígelo y entrarás con lo que ya se haya anotado.",
       "slot": "Soy {{name}}",
       "newPlayer": "No, soy otra persona",
-      "chooseFirst": "Elige una opción para seguir."
+      "chooseFirst": "Elige una opción para seguir.",
+      "hintNamed": "Sitios guardados por {{name}}. Si uno es el tuyo, elígelo y entrarás con lo que ya se haya anotado.",
+      "savedFor": "Hay sitio guardado para {{slots}}.",
+      "savedForNamed": "{{name}} ha guardado sitio para {{slots}}."
     },
     "actions": {
       "join": "Entrar",
@@ -269,7 +272,7 @@
       "teamB": "Equipo B",
       "teamAria": "Poner a {{name}} en el {{team}}",
       "errors": {
-        "windowClosed": "Ya no se puede: han pasado 7 días desde que terminó la partida.",
+        "windowClosed": "Ya no se puede: han pasado 48 horas desde que terminó la partida.",
         "offline": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura.",
         "generic": "No se ha podido completar. Inténtalo de nuevo."
       },

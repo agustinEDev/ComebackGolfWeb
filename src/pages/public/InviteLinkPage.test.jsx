@@ -99,9 +99,12 @@ const CANONICO = 'ZyXwVuTsRqPoNmLkJiHgFe.ZyXwVuTsRqPoNmLkJiHgFe';
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (clave, opciones) => {
-      const valor =
-        opciones?.name ?? opciones?.course ?? opciones?.count ?? undefined;
-      return valor !== undefined ? `${clave}:${valor}` : clave;
+      // Los huecos (`slots`) van detrás, separados por «|»
+      const partes = [
+        opciones?.name ?? opciones?.course ?? opciones?.count,
+        opciones?.slots,
+      ].filter((v) => v !== undefined);
+      return partes.length > 0 ? `${clave}:${partes.join('|')}` : clave;
     },
     i18n: { language: 'es' },
   }),
@@ -124,6 +127,7 @@ const toast = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   info: vi.fn(),
+  dismiss: vi.fn(),
 }));
 vi.mock('../../utils/toast', () => ({ default: toast }));
 
@@ -953,6 +957,331 @@ describe('InviteLinkPage', () => {
           participantId: null,
         }),
       );
+    });
+  });
+
+  // 2.ª pasada en el Kind (decidido por Agustín): quien llega sin cuenta ve que
+  // le han guardado un sitio, con un solo hueco viene marcado, al entrar sale
+  // un solo aviso y se nombra a quien invita, no a «el organizador»
+  describe('G: el embudo de quien llega por el enlace', () => {
+    const conHuecos = (extra = {}) =>
+      casos.preview.mockResolvedValue(
+        vista({
+          targetKind: 'QUICK_MATCH',
+          targetName: null,
+          reservedSlots: [
+            { participantId: 'p1', name: 'Juan P.' },
+            { participantId: 'p2', name: 'Luis G.' },
+          ],
+          ...extra,
+        }),
+      );
+    const unHueco = (extra = {}) =>
+      conHuecos({
+        reservedSlots: [{ participantId: 'p1', name: 'Dani R.' }],
+        ...extra,
+      });
+
+    it('G1: sin sesión y con huecos, «Ana te ha guardado un sitio» antes de crear la cuenta', async () => {
+      conHuecos();
+      abrir();
+      // Para quién, no «te»: el enlace puede llegarle a cualquiera
+      const aviso = await screen.findByText(
+        'inviteLink.slots.savedForNamed:Ana|Juan P. y Luis G.',
+      );
+      // Antes de los botones, que es lo que se lee primero
+      expect(
+        aviso.compareDocumentPosition(boton('inviteLink.actions.signUp')) &
+          globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('G2: sin el nombre de quien invita, el genérico', async () => {
+      conHuecos({ inviterName: null });
+      abrir();
+      expect(
+        await screen.findByText('inviteLink.slots.savedFor:Juan P. y Luis G.'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/inviteLink\.slots\.savedForNamed/),
+      ).not.toBeInTheDocument();
+    });
+
+    it('G2b: con un solo hueco, para ese', async () => {
+      unHueco();
+      abrir();
+      expect(
+        await screen.findByText('inviteLink.slots.savedForNamed:Ana|Dani R.'),
+      ).toBeInTheDocument();
+    });
+
+    it('G2c: un nombre con caracteres especiales sale tal cual, como texto', async () => {
+      conHuecos({ inviterName: "Zoë O'Brien <b>x</b> & Cía" });
+      const { container } = abrir();
+      expect(
+        await screen.findByText(
+          "inviteLink.slots.savedForNamed:Zoë O'Brien <b>x</b> & Cía|Juan P. y Luis G.",
+        ),
+      ).toBeInTheDocument();
+      expect(container.querySelector('main b')).toBeNull();
+    });
+
+    it('G2d: un hueco sin nombre no entra en la lista; sin ninguno, no hay aviso', async () => {
+      conHuecos({
+        reservedSlots: [
+          { participantId: 'p1', name: 'Juan P.' },
+          { participantId: 'p2', name: null },
+        ],
+      });
+      const { unmount } = abrir();
+      expect(
+        await screen.findByText('inviteLink.slots.savedForNamed:Ana|Juan P.'),
+      ).toBeInTheDocument();
+      unmount();
+
+      conHuecos({ reservedSlots: [{ participantId: 'p2', name: '' }] });
+      abrir();
+      await screen.findByRole('button', { name: 'inviteLink.actions.signUp' });
+      expect(screen.queryByText(/inviteLink\.slots\.savedFor/)).toBeNull();
+    });
+
+    it('G2e: sin Intl.ListFormat, la lista sale igual', async () => {
+      vi.spyOn(Intl, 'ListFormat', 'get').mockReturnValue(undefined);
+      try {
+        conHuecos();
+        abrir();
+        expect(
+          await screen.findByText(
+            'inviteLink.slots.savedForNamed:Ana|Juan P. y Luis G.',
+          ),
+        ).toBeInTheDocument();
+      } finally {
+        vi.restoreAllMocks();
+      }
+    });
+
+    it('G3: sin huecos, nada de sitio guardado', async () => {
+      abrir();
+      await screen.findByRole('button', { name: 'inviteLink.actions.signUp' });
+      expect(screen.queryByText(/inviteLink\.slots\.savedFor/)).toBeNull();
+      expect(
+        screen.getByText('inviteLink.actions.signInHint'),
+      ).toBeInTheDocument();
+    });
+
+    it('G4: con sesión, la pista nombra a quien invita; sin nombre, la genérica', async () => {
+      conSesion();
+      conHuecos();
+      const { unmount } = abrir();
+      expect(
+        await screen.findByText('inviteLink.slots.hintNamed:Ana'),
+      ).toBeInTheDocument();
+      unmount();
+
+      conHuecos({ inviterName: null });
+      abrir();
+      expect(
+        await screen.findByText('inviteLink.slots.hint'),
+      ).toBeInTheDocument();
+    });
+
+    // Agustín (12 dic): ni con un solo hueco viene marcado; siempre «¿Eres…?»
+    it('G5: con un solo hueco, no viene marcado: hay que elegirlo', async () => {
+      conSesion();
+      unHueco();
+      casos.join.mockResolvedValue({
+        targetKind: 'QUICK_MATCH',
+        targetId: 'q1',
+        alreadyIn: false,
+        pendingApproval: false,
+      });
+      abrir();
+      const suyo = await screen.findByRole('radio', {
+        name: 'inviteLink.slots.slot:Dani R.',
+      });
+      expect(suyo).not.toBeChecked();
+      expect(boton('inviteLink.actions.join')).toBeDisabled();
+      fireEvent.click(suyo);
+      fireEvent.click(boton('inviteLink.actions.join'));
+      await waitFor(() =>
+        expect(casos.join).toHaveBeenCalledWith(CANONICO, {
+          participantId: 'p1',
+        }),
+      );
+    });
+
+    it('G5c: con aprobación, el hueco elegido entra («Entrar») y «otra persona» pide', async () => {
+      conSesion();
+      unHueco({ requiresApproval: true });
+      abrir();
+      const suyo = await screen.findByRole('radio', {
+        name: 'inviteLink.slots.slot:Dani R.',
+      });
+      // Sin elegir, el de pedir y deshabilitado
+      expect(boton('inviteLink.actions.requestJoin')).toBeDisabled();
+      fireEvent.click(suyo);
+      expect(boton('inviteLink.actions.join')).toBeEnabled();
+      fireEvent.click(
+        screen.getByRole('radio', { name: 'inviteLink.slots.newPlayer' }),
+      );
+      expect(boton('inviteLink.actions.requestJoin')).toBeEnabled();
+    });
+
+    it('G5b: con un solo hueco puede elegir «otra persona»', async () => {
+      conSesion();
+      unHueco();
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('radio', {
+          name: 'inviteLink.slots.newPlayer',
+        }),
+      );
+      expect(
+        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Dani R.' }),
+      ).not.toBeChecked();
+      fireEvent.click(boton('inviteLink.actions.join'));
+      await waitFor(() =>
+        expect(casos.join).toHaveBeenCalledWith(CANONICO, {
+          participantId: null,
+        }),
+      );
+    });
+
+    it('G6: con dos huecos, ninguno marcado', async () => {
+      conSesion();
+      conHuecos();
+      abrir();
+      const grupo = await screen.findByRole('radiogroup');
+      for (const radio of within(grupo).getAllByRole('radio'))
+        expect(radio).not.toBeChecked();
+    });
+
+    it('G7: si otro ocupó un hueco, el que queda no se marca solo', async () => {
+      conSesion();
+      conHuecos();
+      casos.join.mockRejectedValue(fallo('SLOT_TAKEN'));
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('radio', {
+          name: 'inviteLink.slots.slot:Juan P.',
+        }),
+      );
+      unHueco({
+        reservedSlots: [{ participantId: 'p2', name: 'Luis G.' }],
+      });
+      fireEvent.click(boton('inviteLink.actions.join'));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('radio', {
+            name: 'inviteLink.slots.slot:Juan P.',
+          }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(
+        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Luis G.' }),
+      ).not.toBeChecked();
+      expect(boton('inviteLink.actions.join')).toBeDisabled();
+    });
+
+    it('G8b: con el correo sin verificar, su aviso vuelve a salir tras «Ya estás dentro»', async () => {
+      sesion.actual = {
+        user: { ...USUARIO, email_verified: false },
+        loading: false,
+        refetch: vi.fn(),
+      };
+      unHueco();
+      casos.join.mockResolvedValue({
+        targetKind: 'QUICK_MATCH',
+        targetId: 'q1',
+        alreadyIn: false,
+        pendingApproval: false,
+      });
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('radio', {
+          name: 'inviteLink.slots.slot:Dani R.',
+        }),
+      );
+      fireEvent.click(boton('inviteLink.actions.join'));
+      await waitFor(() =>
+        expect(toast.info).toHaveBeenCalledWith(
+          'auth:login.verifyEmailMessage',
+          expect.objectContaining({ id: 'aviso-verifica-el-correo' }),
+        ),
+      );
+      expect(toast.dismiss.mock.invocationCallOrder[0]).toBeLessThan(
+        toast.info.mock.invocationCallOrder[0],
+      );
+      expect(toast.success.mock.invocationCallOrder[0]).toBeLessThan(
+        toast.info.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('G8c: con el correo verificado (o sin saberlo), no', async () => {
+      sesion.actual = {
+        user: { ...USUARIO, email_verified: true },
+        loading: false,
+        refetch: vi.fn(),
+      };
+      unHueco();
+      casos.join.mockResolvedValue({
+        targetKind: 'QUICK_MATCH',
+        targetId: 'q1',
+        alreadyIn: false,
+        pendingApproval: false,
+      });
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('radio', {
+          name: 'inviteLink.slots.slot:Dani R.',
+        }),
+      );
+      fireEvent.click(boton('inviteLink.actions.join'));
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      expect(toast.info).not.toHaveBeenCalled();
+    });
+
+    it('G8: al entrar, un solo aviso: se quitan antes los que había', async () => {
+      conSesion();
+      unHueco();
+      casos.join.mockResolvedValue({
+        targetKind: 'QUICK_MATCH',
+        targetId: 'q1',
+        alreadyIn: false,
+        pendingApproval: false,
+      });
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('radio', {
+          name: 'inviteLink.slots.slot:Dani R.',
+        }),
+      );
+      fireEvent.click(boton('inviteLink.actions.join'));
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith('inviteLink.done.joined'),
+      );
+      // Solo los del registro y la entrada, por su id: ningún otro aviso
+      expect(toast.dismiss.mock.calls).toEqual([
+        ['aviso-cuenta-creada'],
+        ['aviso-bienvenida'],
+      ]);
+      expect(toast.dismiss.mock.invocationCallOrder[1]).toBeLessThan(
+        toast.success.mock.invocationCallOrder[0],
+      );
+      expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+
+    it('G9: con sesión y el torneo cerrado para él (le quitaron), ni «Entrar» ni «Pedir entrar»', async () => {
+      conSesion();
+      casos.preview.mockResolvedValue(
+        vista({ state: 'CLOSED', requiresApproval: true }),
+      );
+      abrir();
+      expect(
+        await screen.findByText('inviteLink.problems.CLOSED'),
+      ).toBeInTheDocument();
+      sinBoton('inviteLink.actions.join');
+      sinBoton('inviteLink.actions.requestJoin');
     });
   });
 

@@ -3412,3 +3412,51 @@ describe('QuickMatchScoringPage · reabrir (web #146)', () => {
     );
   });
 });
+
+// Aviso suave (Agustín, 12 dic): un golpe guardado que no entró porque el
+// hoyo ya tenía golpe se dice, sin error, y una sola vez
+describe('QuickMatchScoringPage · el hoyo ya estaba anotado', () => {
+  const monta = (yaAnotados, olvidaLosYaAnotados = vi.fn()) => {
+    mockUseQuickMatchScoring.mockReturnValue({
+      ...baseHookState,
+      setCurrentHole: vi.fn(),
+      submitScore: vi.fn(),
+      completeMatch: vi.fn(),
+      cancelMatch: vi.fn(),
+      refetch: vi.fn(),
+      yaAnotados,
+      olvidaLosYaAnotados,
+    });
+    renderPage();
+    return olvidaLosYaAnotados;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('YA1: lo dice con un aviso informativo, con el hoyo y el jugador, y lo olvida', async () => {
+    const id = baseQuickMatch.participants[0].participantId;
+    const nombre = baseQuickMatch.participants[0].name;
+    const lista = [{ holeNumber: 5, participantIds: [id] }];
+    const olvida = monta(lista);
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(
+        `scoring.alreadyScored.one 5 ${nombre}`,
+      ),
+    );
+    expect(toast.info).toHaveBeenCalledTimes(1);
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
+    expect(olvida).toHaveBeenCalledTimes(1);
+    // Solo lo que se ha mostrado
+    expect(olvida).toHaveBeenCalledWith(lista);
+  });
+
+  it('YA2: sin nada, ningún aviso', () => {
+    const olvida = monta([]);
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(olvida).not.toHaveBeenCalled();
+  });
+});

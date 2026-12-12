@@ -153,10 +153,13 @@
     "loading": "Loading the invitation...",
     "slots": {
       "legend": "Are you one of them?",
-      "hint": "The organiser saved you a place. Pick yours to join with whatever has already been scored.",
+      "hint": "If one of them is yours, pick it to join with what has already been scored.",
       "slot": "I am {{name}}",
       "newPlayer": "No, I am someone else",
-      "chooseFirst": "Pick an option to continue."
+      "chooseFirst": "Pick an option to continue.",
+      "hintNamed": "Spots saved by {{name}}. If one of them is yours, pick it to join with what has already been scored.",
+      "savedFor": "There is a spot saved for {{slots}}.",
+      "savedForNamed": "{{name}} has saved a spot for {{slots}}."
     },
     "actions": {
       "join": "Join",
@@ -269,7 +272,7 @@
       "teamB": "Team B",
       "teamAria": "Put {{name}} in {{team}}",
       "errors": {
-        "windowClosed": "Not possible any more: 7 days have passed since the match finished.",
+        "windowClosed": "Not possible any more: 48 hours have passed since the match finished.",
         "offline": "No connection. Try again when you have coverage.",
         "generic": "It could not be completed. Please try again."
       },

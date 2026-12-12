@@ -35,6 +35,7 @@ import {
 } from '../../utils/entradaPorEnlace';
 import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 import customToast from '../../utils/toast';
+import { listaEnElIdioma } from '../../utils/listaEnElIdioma';
 
 // «Soy otra persona»: entrar sin ocupar un hueco
 const NUEVO = '__nuevo__';
@@ -60,7 +61,8 @@ const destinoDe = ({ targetKind, targetId }) => {
  * primero «¿Eres…?».
  */
 const PaginaDelEnlace = ({ token }) => {
-  const { t } = useTranslation(['invitations', 'common']);
+  // `auth`: el aviso de verificar el correo, que vuelve tras entrar
+  const { t, i18n } = useTranslation(['invitations', 'common', 'auth']);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, loading, refetch } = useAuth();
@@ -111,6 +113,7 @@ const PaginaDelEnlace = ({ token }) => {
     (admiteNuevos || huecos.length > 0);
   // El hueco se elige con sesión: sin ella, se elige al volver
   const hayQueElegir = Boolean(user) && huecos.length > 0;
+  // Ni con un solo hueco viene marcado (Agustín, 12 dic): siempre «¿Eres…?»
   const participantIdElegido = eleccion && eleccion !== NUEVO ? eleccion : null;
 
   const entra = useCallback(
@@ -129,6 +132,13 @@ const PaginaDelEnlace = ({ token }) => {
           setSolicitudEnviada(true);
           return;
         }
+        // Un solo aviso al entrar (2.ª pasada): quien acaba de crear la cuenta
+        // traía «Cuenta creada», «Bienvenido» y «Verifica tu correo», y los
+        // cuatro apilados tapaban «Anotar». Se quitan esos, por su id; los
+        // demás avisos se quedan
+        // Los ids, los de SignInForm y Register (sus tests fijan los mismos)
+        customToast.dismiss('aviso-cuenta-creada');
+        customToast.dismiss('aviso-bienvenida');
         customToast.success(
           t(
             resultado.alreadyIn
@@ -136,6 +146,14 @@ const PaginaDelEnlace = ({ token }) => {
               : 'inviteLink.done.joined',
           ),
         );
+        // «Verifica tu correo», detrás, si sigue sin verificar: con su id, el
+        // que hubiera se reemplaza en vez de apilarse
+        if (user?.email_verified === false) {
+          customToast.info(t('auth:login.verifyEmailMessage'), {
+            duration: 5000,
+            id: 'aviso-verifica-el-correo',
+          });
+        }
         navigate(destinoDe(resultado), { replace: true });
       } catch (error) {
         if (!montada.current) return;
@@ -155,7 +173,7 @@ const PaginaDelEnlace = ({ token }) => {
         setEnviando(false);
       }
     },
-    [vista, t, navigate, recargar],
+    [vista, t, navigate, recargar, user],
   );
 
   // De vuelta con sesión tras crear la cuenta o entrar, la entrada apuntada de
@@ -199,6 +217,14 @@ const PaginaDelEnlace = ({ token }) => {
   };
 
   const sinEleccion = hayQueElegir && eleccion === null;
+  // Quién guardó el sitio (en una partida, su creador: solo él saca el enlace)
+  // y para quién: el enlace puede llegarle a cualquiera, así que no se le dice
+  // que el sitio es suyo
+  const quienInvita = vista?.inviterName ?? null;
+  const paraQuien = listaEnElIdioma(
+    huecos.map((h) => h.name),
+    i18n.language,
+  );
 
   return (
     <div className="relative flex h-auto min-h-screen w-full flex-col bg-fondo">
@@ -277,7 +303,11 @@ const PaginaDelEnlace = ({ token }) => {
                           {t('inviteLink.slots.legend')}
                         </h2>
                         <p className="mt-1 text-sm text-tinta-suave">
-                          {t('inviteLink.slots.hint')}
+                          {quienInvita
+                            ? t('inviteLink.slots.hintNamed', {
+                                name: quienInvita,
+                              })
+                            : t('inviteLink.slots.hint')}
                         </p>
                         <div
                           role="radiogroup"
@@ -351,6 +381,20 @@ const PaginaDelEnlace = ({ token }) => {
                           </button>
                         ) : (
                           <>
+                            {paraQuien && (
+                              // Antes de crear la cuenta, que sepa que tiene
+                              // sitio (2.ª pasada): la API ya da los huecos
+                              <p className="font-semibold text-tinta">
+                                {quienInvita
+                                  ? t('inviteLink.slots.savedForNamed', {
+                                      name: quienInvita,
+                                      slots: paraQuien,
+                                    })
+                                  : t('inviteLink.slots.savedFor', {
+                                      slots: paraQuien,
+                                    })}
+                              </p>
+                            )}
                             <p className="text-sm text-tinta-suave">
                               {t('inviteLink.actions.signInHint')}
                             </p>

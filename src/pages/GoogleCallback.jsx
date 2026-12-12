@@ -155,12 +155,16 @@ const GoogleCallback = () => {
           // es otra cuenta y no vuelve a ninguna página: la guardada se olvida
           vuelvenLosAvisosDeCierre();
           olvidaLaVueltaTrasEntrar();
-          customToast.info(t('google.welcomeNewUser'));
+          // Con el id de la bienvenida: el enlace de invitación la cierra al entrar
+          customToast.info(t('google.welcomeNewUser'), {
+            id: 'aviso-bienvenida',
+          });
           navigate('/auth/complete-profile', { replace: true });
         } else {
           vuelvenLosAvisosDeCierre();
           customToast.success(
             t('login.welcomeMessage', { name: user.firstName }),
+            { id: 'aviso-bienvenida' },
           );
           // A la página de la que se vino: la que trae Google (confirmar el correo) o
           // la guardada por una redirección dura, que se gasta; si no, al panel

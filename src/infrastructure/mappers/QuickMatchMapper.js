@@ -136,6 +136,12 @@ class QuickMatchMapper {
       finishedAt: instanteSiEsValido(apiData.finished_at),
       reopenedAt: instanteSiEsValido(apiData.reopened_at),
       reopenUntil: instanteSiEsValido(apiData.reopen_until),
+      // Hasta cuándo se ocupa o libera un hueco de la terminada (API #164)
+      // Sin el campo (API de antes), undefined: la ventana cae a `reopenUntil`
+      slotsClaimableUntil:
+        'slots_claimable_until' in apiData
+          ? instanteSiEsValido(apiData.slots_claimable_until)
+          : undefined,
       canReopen: apiData.can_reopen,
       reopensLeft: apiData.reopens_left,
       canCancel: apiData.can_cancel,

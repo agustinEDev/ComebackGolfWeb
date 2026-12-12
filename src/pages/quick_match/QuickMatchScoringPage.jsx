@@ -31,6 +31,7 @@ import {
 import { useSinConexionDeLaRapida } from '../../hooks/useSinConexionDeLaRapida';
 import { useAnotacionEnCurso } from '../../hooks/useAnotacionEnCurso';
 import { useMiVueltaRapida } from '../../hooks/useMiVueltaRapida';
+import { useAvisoDeYaAnotados } from '../../hooks/useAvisoDeYaAnotados';
 import { useFocoDeLosDialogos } from '../../hooks/useFocoDeLosDialogos';
 import {
   accionesDeAnotarRapida,
@@ -98,9 +99,20 @@ const QuickMatchScoringPage = () => {
     pintadoDeMemoria,
     pendientes,
     perdidos,
+    yaAnotados,
+    olvidaLosYaAnotados,
     discrepancias,
     resuelveDiscrepancia,
   } = useQuickMatchScoring(quickMatchId, user?.id);
+
+  // El hoyo ya estaba anotado: aviso suave, no de error
+  useAvisoDeYaAnotados({
+    t,
+    idioma: i18n.language,
+    yaAnotados,
+    participantes: quickMatch?.participants,
+    olvidaLosYaAnotados,
+  });
 
   // «Tu vuelta»: aquí arriba, antes de las salidas tempranas (es un hook)
   const myRound = useMiVueltaRapida({

@@ -112,10 +112,12 @@ class IQuickMatchRepository {
    * @param {string} quickMatchId
    * @param {number} holeNumber - 1 to 18
    * @param {number} score - 1 to 15
+   * @param {{ annotatedAt?: string }} [opciones] - La hora a la que se anotó
+   *   (ISO en UTC), la de la cola sin cobertura
    * @returns {Promise<Object>} Hole score result
    * @throws {Error} If operation fails
    */
-  async submitHoleScore(quickMatchId, holeNumber, score) {
+  async submitHoleScore(quickMatchId, holeNumber, score, opciones = {}) {
     throw new Error('Method submitHoleScore() must be implemented');
   }
 
@@ -126,6 +128,8 @@ class IQuickMatchRepository {
    * @param {string} targetParticipantId
    * @param {number} holeNumber - 1 to 18
    * @param {number} score - 1 to 15
+   * @param {{ annotatedAt?: string }} [opciones] - La hora a la que se anotó
+   *   (ISO en UTC), la de la cola sin cobertura
    * @returns {Promise<Object>} Hole score result
    * @throws {Error} If operation fails
    */
@@ -134,6 +138,7 @@ class IQuickMatchRepository {
     targetParticipantId,
     holeNumber,
     score,
+    opciones = {},
   ) {
     throw new Error('Method submitProxyHoleScore() must be implemented');
   }

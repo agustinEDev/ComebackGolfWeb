@@ -202,6 +202,52 @@ describe('ApiQuickMatchRepository', () => {
     });
   });
 
+  // La hora a la que se anotó, en UTC con `Z` (API #164)
+  describe('anotar con la hora a la que se anotó', () => {
+    it('lo propio la manda como annotated_at', async () => {
+      apiRequest.mockResolvedValue({});
+
+      await repo.submitHoleScore('qm-1', 1, 4, {
+        annotatedAt: '2026-12-12T10:00:00.000Z',
+      });
+
+      expect(JSON.parse(apiRequest.mock.calls[0][1].body)).toEqual({
+        score: 4,
+        annotated_at: '2026-12-12T10:00:00.000Z',
+      });
+    });
+
+    it('sin hora (null o sin decirla), el cuerpo de siempre', async () => {
+      apiRequest.mockResolvedValue({});
+
+      await repo.submitHoleScore('qm-1', 1, 4, { annotatedAt: null });
+      await repo.submitProxyHoleScore('qm-1', 'p-2', 1, 5, {});
+      await repo.submitHoleScore('qm-1', 1, 4);
+
+      expect(apiRequest.mock.calls.map(([, o]) => JSON.parse(o.body))).toEqual([
+        { score: 4 },
+        { score: 5 },
+        { score: 4 },
+      ]);
+    });
+
+    it('por delegación también', async () => {
+      apiRequest.mockResolvedValue({});
+
+      await repo.submitProxyHoleScore('qm-1', 'slot-1', 1, 5, {
+        annotatedAt: '2026-12-12T10:00:00.000Z',
+      });
+
+      expect(apiRequest.mock.calls[0][0]).toBe(
+        '/api/v1/quick-matches/qm-1/participants/slot-1/holes/1/score',
+      );
+      expect(JSON.parse(apiRequest.mock.calls[0][1].body)).toEqual({
+        score: 5,
+        annotated_at: '2026-12-12T10:00:00.000Z',
+      });
+    });
+  });
+
   describe('submitProxyHoleScore', () => {
     it('should POST to /quick-matches/{id}/participants/{participantId}/holes/{n}/score', async () => {
       apiRequest.mockResolvedValue({

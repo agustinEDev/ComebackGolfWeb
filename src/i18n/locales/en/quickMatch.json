@@ -74,7 +74,7 @@
       "errorGuestName": "Enter the guest's first and last name.",
       "tabsLabel": "How to add players",
       "reservedLabel": "They will take it with the WhatsApp link",
-      "reservedHint": "A first name and their tee are enough. Share the link from the match, before or during play (and up to 7 days after it finishes): when they join, the spot becomes theirs with what has been scored.",
+      "reservedHint": "Name and tee: they take it with the link, up to 48 h after finishing.",
       "guestLastNameOptional": "Last name (optional)",
       "reservedBadge": "Via WhatsApp",
       "addReserved": "Reserve spot",
@@ -318,6 +318,13 @@
         "offline": "No connection. Reopen it when you're back online",
         "failed": "The match could not be reopened. Go back to your matches and check how it stands."
       }
+    },
+    "alreadyScored": {
+      "one": "Hole {{hole}} for {{name}} was already scored: theirs stays.",
+      "oneNoName": "Hole {{hole}} was already scored: the existing score stays.",
+      "item": "hole {{hole}} for {{name}}",
+      "itemNoName": "hole {{hole}}",
+      "several": "Already scored, so the existing scores stay: {{list}}."
     }
   },
   "shared": {

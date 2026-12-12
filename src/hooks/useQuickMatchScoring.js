@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  submitQuickMatchHoleScoreUseCase,
-  submitQuickMatchProxyHoleScoreUseCase,
-} from '../composition';
+  loQueYaEstaba,
+  mandaGolpeDePartidaRapida,
+} from '../services/mandaGolpeDePartidaRapida';
 import { useCargaDePartidaRapida } from './useCargaDePartidaRapida';
 import { useCierreDePartidaRapida } from './useCierreDePartidaRapida';
 import { useVaciadoDePartidaRapida } from './useVaciadoDePartidaRapida';
@@ -16,6 +16,9 @@ import { errorDeGuardado } from '../utils/erroresDeAnotacion';
 import { seGuardaParaDespues } from '../utils/politicaDeLaCola';
 import * as offlineQueue from '../utils/scoringOfflineQueue';
 import { guardaLaCorreccion } from '../utils/guardaLaCorreccion';
+
+// La lista vacía de siempre, para no dar una nueva en cada render
+const SIN_YA_ANOTADOS = [];
 
 /**
  * Central hook for quick match scoring: fetches the match + course holes,
@@ -60,6 +63,29 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
   const laPartidaRef = useRef({ matchName: null, matchNumber: null });
   // Hoyos donde lo guardado no coincide con lo que hay: los resuelve el jugador
   const [discrepancias, setDiscrepancias] = useState([]);
+  // Golpes guardados que no entraron porque el hoyo ya tenía golpe (API #164),
+  // para el aviso suave. Con la partida de la que son: al cambiar de partida
+  // no se ven en la nueva
+  const [yaAnotadosDe, setYaAnotadosDe] = useState({ de: null, lista: [] });
+  const apuntaLosYaAnotados = useCallback(
+    (nuevos) =>
+      setYaAnotadosDe((antes) => ({
+        de: quickMatchId,
+        lista: [...(antes.de === quickMatchId ? antes.lista : []), ...nuevos],
+      })),
+    [quickMatchId],
+  );
+  // Solo lo que se mostró: lo que llegara entre medias se queda para su aviso
+  const olvidaLosYaAnotados = useCallback(
+    (mostrados) =>
+      setYaAnotadosDe((antes) => ({
+        ...antes,
+        lista: antes.lista.filter((x) => !mostrados?.includes(x)),
+      })),
+    [],
+  );
+  const yaAnotados =
+    yaAnotadosDe.de === quickMatchId ? yaAnotadosDe.lista : SIN_YA_ANOTADOS;
   // Un solo cerrojo para las DOS escrituras —el vaciado y el envío directo—,
   // porque las dos escriben en el mismo sitio y el orden de llegada no lo
   // decide nadie: si el golpe viejo sale primero y llega el último, el servidor
@@ -158,6 +184,7 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
     setPerdidos,
     setPendientes,
     setAvisoDelVaciado,
+    apuntaLosYaAnotados,
   });
 
   useEffect(() => {
@@ -253,7 +280,9 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
             { ...entrada.scoreData, decidido: true },
             participantId,
             entrada.userId ?? currentUserId,
-            laPartidaRef.current,
+            // Con la hora de la elegida, también si no la tenía: decidir no es
+            // anotar, y una huérfana no tiene anterior del mismo dueño
+            { ...laPartidaRef.current, anotadoEn: entrada.anotadoEn },
           );
         }
       } else if (cual === 'elQueHay') {
@@ -361,17 +390,18 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
       // anotación anterior de ese hoyo, y tomarle la hora a esa la hacía pasar
       // por esta: no se borraba al llegar el envío y el siguiente vaciado la
       // mandaba encima (FE #605, gemelo del 6b de la #604 en competición)
-      const cuandoSeGuardo =
+      const loGuardado =
         seGuardo === false
-          ? Date.now()
-          : (offlineQueue
+          ? null
+          : offlineQueue
               .getByMatch(quickMatchId, currentUserId)
               .find(
                 (e) =>
                   e.holeNumber === holeNumber &&
                   e.participantId === participantId &&
                   (e.userId ?? null) === (currentUserId ?? null),
-              )?.timestamp ?? Date.now());
+              );
+      const cuandoSeGuardo = loGuardado?.timestamp ?? Date.now();
       // El contador de pendientes NO se toca aquí: con cobertura buena el
       // envío tarda un suspiro, y actualizarlo ya enseñaría «1 golpe guardado
       // en el móvil» en cada anotación para retirarlo acto seguido. Se pone
@@ -398,31 +428,53 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
         );
       };
       try {
-        const golpe =
-          participantId === myParticipant?.participantId
-            ? await submitQuickMatchHoleScoreUseCase.execute(
-                quickMatchId,
-                holeNumber,
-                score,
-              )
-            : await submitQuickMatchProxyHoleScoreUseCase.execute(
-                quickMatchId,
-                participantId,
-                holeNumber,
-                score,
-              );
+        // Con la hora de lo guardado, como el vaciado (API #164). Si el hoyo
+        // ya tenía golpe vuelve `null`: no es un error, y lo guardado sale
+        // igual que si hubiera entrado; la partida que se pide pinta el que hay
+        const golpe = await mandaGolpeDePartidaRapida({
+          quickMatchId,
+          holeNumber,
+          participantId,
+          score,
+          esPropio: participantId === myParticipant?.participantId,
+          anotadoEn: loGuardado?.anotadoEn,
+        });
+        // Si se cambió de partida con el golpe en vuelo, nada de esto se pinta
+        // ni se avisa en la nueva: el contador, el aviso y la recarga serían
+        // de la vieja encima de la que se ve
+        const sigueAqui = quickMatchId === idVigenteRef.current;
         // Antes de quitarlo de la cola: si no, hasta que llega la partida ese
         // hoyo sale vacío, o con el número de antes (FE #607)
-        pintaElGolpe(golpe);
-        if (!hayUnFalloPosterior()) setSaveError(null);
+        if (sigueAqui) {
+          pintaElGolpe(golpe);
+          const yaEstaba = loQueYaEstaba({
+            golpe,
+            holeNumber,
+            participantId,
+            score,
+          });
+          if (yaEstaba) apuntaLosYaAnotados([yaEstaba]);
+          if (!hayUnFalloPosterior()) setSaveError(null);
+        }
         // El servidor ya tiene lo bueno, así que lo que quedaba guardado de
         // ese mismo hoyo sobra. Dejarlo hace que el siguiente vaciado compare
         // lo viejo con lo que acaba de entrar, no coincidan, y se le pregunte
-        // al jugador si quiere recuperar el resultado que él mismo corrigió
+        // al jugador si quiere recuperar el resultado que él mismo corrigió.
+        // Esto sí, también tras cambiar de partida: es el disco de ESA partida
+        // (lo que hay en su cola), no la pantalla, y el golpe ya está dentro
         borraLoGuardadoDe(holeNumber, participantId, {
           cuando: cuandoSeGuardo,
           score,
         });
+        if (!sigueAqui) {
+          golpesPerdidos.olvidaEl(
+            quickMatchId,
+            holeNumber,
+            currentUserId,
+            participantId,
+          );
+          return;
+        }
         setPendientes(offlineQueue.size(quickMatchId, currentUserId));
         yaNoSePierde();
         await fetchQuickMatch();
@@ -497,6 +549,10 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
       currentUserId,
       borraLoGuardadoDe,
       pintaElGolpe,
+      apuntaLosYaAnotados,
+      // Una ref, y estable; la regla no lo sabe porque viene de otro hook, y
+      // el lint corre con --max-warnings 0
+      idVigenteRef,
     ],
   );
 
@@ -537,6 +593,8 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
     pintadoDeMemoria,
     pendientes,
     perdidos,
+    yaAnotados,
+    olvidaLosYaAnotados,
     discrepancias,
     resuelveDiscrepancia,
     completeMatch,
