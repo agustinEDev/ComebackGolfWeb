@@ -160,6 +160,12 @@ class ApiQuickMatchRepository extends IQuickMatchRepository {
     return QuickMatchMapper.toDomain(apiData);
   }
 
+  /**
+   * @param {any} quickMatchId
+   * @param {any} holeNumber
+   * @param {any} score
+   * @param {{ annotatedAt?: string }} [opciones] La hora a la que se anotó
+   */
   async submitHoleScore(quickMatchId, holeNumber, score, { annotatedAt } = {}) {
     return await apiRequest(
       `/api/v1/quick-matches/${segmento(quickMatchId)}/holes/${segmento(holeNumber)}/score`,
@@ -171,6 +177,13 @@ class ApiQuickMatchRepository extends IQuickMatchRepository {
     );
   }
 
+  /**
+   * @param {any} quickMatchId
+   * @param {any} targetParticipantId
+   * @param {any} holeNumber
+   * @param {any} score
+   * @param {{ annotatedAt?: string }} [opciones] La hora a la que se anotó
+   */
   async submitProxyHoleScore(
     quickMatchId,
     targetParticipantId,

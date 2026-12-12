@@ -17,7 +17,14 @@ class SubmitQuickMatchProxyHoleScoreUseCase {
     this.#quickMatchRepository = quickMatchRepository;
   }
 
-  // `annotatedAt`: la hora a la que se anotó (ISO en UTC), la de la cola
+  /**
+   * `annotatedAt`: la hora a la que se anotó (ISO en UTC), la de la cola
+   * @param {any} quickMatchId
+   * @param {any} targetParticipantId
+   * @param {any} holeNumber
+   * @param {any} score
+   * @param {{ annotatedAt?: string }} [opciones]
+   */
   async execute(
     quickMatchId,
     targetParticipantId,

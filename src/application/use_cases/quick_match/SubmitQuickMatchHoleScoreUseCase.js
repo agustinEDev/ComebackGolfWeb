@@ -15,7 +15,13 @@ class SubmitQuickMatchHoleScoreUseCase {
     this.#quickMatchRepository = quickMatchRepository;
   }
 
-  // `annotatedAt`: la hora a la que se anotó (ISO en UTC), la de la cola
+  /**
+   * `annotatedAt`: la hora a la que se anotó (ISO en UTC), la de la cola
+   * @param {any} quickMatchId
+   * @param {any} holeNumber
+   * @param {any} score
+   * @param {{ annotatedAt?: string }} [opciones]
+   */
   async execute(quickMatchId, holeNumber, score, { annotatedAt } = {}) {
     if (!quickMatchId || !holeNumber) {
       throw new Error('quickMatchId and holeNumber are required');
