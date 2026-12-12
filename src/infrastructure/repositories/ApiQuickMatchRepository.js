@@ -18,6 +18,11 @@ import { PlayModeType } from '../../domain/value_objects/HandicapSettings';
  * - GET    /api/v1/quick-matches/{id}
  * - GET    /api/v1/quick-matches/me
  */
+// El cuerpo de anotar un hoyo: con la hora a la que se anotó solo si la hay
+// (API #164). Lo guardado por la versión anterior no la tiene y sale como antes
+const cuerpoDelGolpe = (score, annotatedAt) =>
+  annotatedAt ? { score, annotated_at: annotatedAt } : { score };
+
 class ApiQuickMatchRepository extends IQuickMatchRepository {
   constructor() {
     super();
@@ -155,12 +160,12 @@ class ApiQuickMatchRepository extends IQuickMatchRepository {
     return QuickMatchMapper.toDomain(apiData);
   }
 
-  async submitHoleScore(quickMatchId, holeNumber, score) {
+  async submitHoleScore(quickMatchId, holeNumber, score, { annotatedAt } = {}) {
     return await apiRequest(
       `/api/v1/quick-matches/${segmento(quickMatchId)}/holes/${segmento(holeNumber)}/score`,
       {
         method: 'POST',
-        body: JSON.stringify({ score }),
+        body: JSON.stringify(cuerpoDelGolpe(score, annotatedAt)),
         topeMs: TOPE_DE_ANOTAR_MS,
       },
     );
@@ -171,12 +176,13 @@ class ApiQuickMatchRepository extends IQuickMatchRepository {
     targetParticipantId,
     holeNumber,
     score,
+    { annotatedAt } = {},
   ) {
     return await apiRequest(
       `/api/v1/quick-matches/${segmento(quickMatchId)}/participants/${segmento(targetParticipantId)}/holes/${segmento(holeNumber)}/score`,
       {
         method: 'POST',
-        body: JSON.stringify({ score }),
+        body: JSON.stringify(cuerpoDelGolpe(score, annotatedAt)),
         topeMs: TOPE_DE_ANOTAR_MS,
       },
     );

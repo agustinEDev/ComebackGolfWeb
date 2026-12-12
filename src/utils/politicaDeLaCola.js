@@ -86,6 +86,15 @@ export const esperaASuHora = (error) =>
   CODIGOS_QUE_SE_ARREGLAN_ESPERANDO.has(codigoPropioDe(error));
 
 /**
+ * Si el servidor no la ha dejado entrar porque ese hoyo ya tenía golpe
+ * (API #164): lo anotado sin cobertura a un hueco que cambió de manos solo
+ * rellena hoyos vacíos. No es un golpe perdido —el hoyo está anotado— ni se
+ * arregla reintentando: sale de la cola sin aviso y se pinta el que hay.
+ */
+export const yaTeniaGolpe = (error) =>
+  codigoDe(error) === 409 && codigoPropioDe(error) === 'HOLE_ALREADY_SCORED';
+
+/**
  * Si el fallo no es de ESTA anotación, sino de la sesión o del servidor
  * entero: mientras siga así, cualquier otra fallaría igual.
  *

@@ -1,8 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import {
-  submitQuickMatchHoleScoreUseCase,
-  submitQuickMatchProxyHoleScoreUseCase,
-} from '../composition';
+import { mandaGolpeDePartidaRapida } from './mandaGolpeDePartidaRapida';
 import { useCargaDePartidaRapida } from './useCargaDePartidaRapida';
 import { useCierreDePartidaRapida } from './useCierreDePartidaRapida';
 import { useVaciadoDePartidaRapida } from './useVaciadoDePartidaRapida';
@@ -361,17 +358,18 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
       // anotación anterior de ese hoyo, y tomarle la hora a esa la hacía pasar
       // por esta: no se borraba al llegar el envío y el siguiente vaciado la
       // mandaba encima (FE #605, gemelo del 6b de la #604 en competición)
-      const cuandoSeGuardo =
+      const loGuardado =
         seGuardo === false
-          ? Date.now()
-          : (offlineQueue
+          ? null
+          : offlineQueue
               .getByMatch(quickMatchId, currentUserId)
               .find(
                 (e) =>
                   e.holeNumber === holeNumber &&
                   e.participantId === participantId &&
                   (e.userId ?? null) === (currentUserId ?? null),
-              )?.timestamp ?? Date.now());
+              );
+      const cuandoSeGuardo = loGuardado?.timestamp ?? Date.now();
       // El contador de pendientes NO se toca aquí: con cobertura buena el
       // envío tarda un suspiro, y actualizarlo ya enseñaría «1 golpe guardado
       // en el móvil» en cada anotación para retirarlo acto seguido. Se pone
@@ -398,19 +396,17 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
         );
       };
       try {
-        const golpe =
-          participantId === myParticipant?.participantId
-            ? await submitQuickMatchHoleScoreUseCase.execute(
-                quickMatchId,
-                holeNumber,
-                score,
-              )
-            : await submitQuickMatchProxyHoleScoreUseCase.execute(
-                quickMatchId,
-                participantId,
-                holeNumber,
-                score,
-              );
+        // Con la hora de lo guardado, como el vaciado (API #164). Si el hoyo
+        // ya tenía golpe vuelve `null`: no es un error, y lo guardado sale
+        // igual que si hubiera entrado; la partida que se pide pinta el que hay
+        const golpe = await mandaGolpeDePartidaRapida({
+          quickMatchId,
+          holeNumber,
+          participantId,
+          score,
+          esPropio: participantId === myParticipant?.participantId,
+          anotadoEn: loGuardado?.anotadoEn,
+        });
         // Antes de quitarlo de la cola: si no, hasta que llega la partida ese
         // hoyo sale vacío, o con el número de antes (FE #607)
         pintaElGolpe(golpe);

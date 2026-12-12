@@ -1,8 +1,5 @@
 import { useEffect, useCallback } from 'react';
-import {
-  submitQuickMatchHoleScoreUseCase,
-  submitQuickMatchProxyHoleScoreUseCase,
-} from '../composition';
+import { mandaGolpeDePartidaRapida } from './mandaGolpeDePartidaRapida';
 import {
   PARO,
   avisoTrasElVaciado,
@@ -80,19 +77,18 @@ export const useVaciadoDePartidaRapida = ({
           : await vaciaAnotaciones({
               entradas: porEnviar,
               manda: async (entrada) => {
-                const golpe =
-                  entrada.participantId === miParticipanteId
-                    ? await submitQuickMatchHoleScoreUseCase.execute(
-                        quickMatchId,
-                        entrada.holeNumber,
-                        entrada.scoreData.score,
-                      )
-                    : await submitQuickMatchProxyHoleScoreUseCase.execute(
-                        quickMatchId,
-                        entrada.participantId,
-                        entrada.holeNumber,
-                        entrada.scoreData.score,
-                      );
+                // Con la hora a la que se anotó: si el hueco cambió de manos
+                // mientras tanto, el servidor decide si entra (API #164). Si el
+                // hoyo ya tenía golpe vuelve `null`, y sale de la cola como uno
+                // que llegó: la partida que se pide después pinta el que hay
+                const golpe = await mandaGolpeDePartidaRapida({
+                  quickMatchId,
+                  holeNumber: entrada.holeNumber,
+                  participantId: entrada.participantId,
+                  score: entrada.scoreData.score,
+                  esPropio: entrada.participantId === miParticipanteId,
+                  anotadoEn: entrada.anotadoEn,
+                });
                 pintaElGolpe(golpe);
               },
               alDescartar: (entrada) => {

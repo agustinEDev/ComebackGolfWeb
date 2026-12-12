@@ -114,6 +114,19 @@ export const estaCaducada = (entrada, ahora = Date.now()) => {
   return ahora - cuando > CADUCIDAD_DE_LA_COLA_MS;
 };
 
+// Los golpes de una anotación, sin la decisión del jugador sobre un desacuerdo
+const golpesDe = (scoreData) =>
+  JSON.stringify(
+    Object.entries(scoreData ?? {}).filter(([campo]) => campo !== 'decidido'),
+  );
+
+// Reencolar los MISMOS golpes (decidir un desacuerdo) no es anotar otra vez:
+// conserva la hora de la anotación, también su ausencia. Otro golpe sí lo es
+const horaDeLaAnotacion = (anterior, scoreData) =>
+  anterior && golpesDe(anterior.scoreData) === golpesDe(scoreData)
+    ? anterior.anotadoEn
+    : Date.now();
+
 /**
  * Get all queued scores from localStorage.
  * @returns {Array} Array of queued score entries
@@ -194,12 +207,19 @@ export const enqueue = (
     ),
     { matchId, holeNumber, participantId, userId, scoreData },
   );
+  const anotadoEn = horaDeLaAnotacion(anterior, scoreData);
   filtered.push({
     matchId,
     holeNumber,
     participantId,
     scoreData,
     timestamp: Date.now(),
+    // A qué hora se anotó este golpe, que la partida rápida manda como
+    // `annotated_at` (API #164): si el hueco cambió de manos antes de enviarlo,
+    // el servidor lo acepta solo si se anotó antes. No es `timestamp`, que se
+    // renueva al decidir un desacuerdo. Lo guardado por la versión anterior no
+    // la tiene, y sale sin ella
+    ...(anotadoEn === undefined ? {} : { anotadoEn }),
     // De quién es esta anotación. Sin esto, en un móvil compartido no hay forma
     // de saber a quién pertenece un golpe guardado, ni de impedir que lo envíe
     // otra persona con SU sesión (FE #521)

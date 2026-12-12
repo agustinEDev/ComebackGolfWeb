@@ -4276,3 +4276,258 @@ describe('useQuickMatchScoring · cambiar de partida y cada cuánto se pregunta 
     }
   });
 });
+
+// Un hueco que cambia de manos con golpes sin enviar (API #164): la cola manda
+// la hora a la que se anotó cada uno, y el servidor decide si entra
+describe('useQuickMatchScoring · la cola cuando un hueco cambia de manos', () => {
+  const ANOTADO = Date.parse('2026-12-12T09:30:00Z');
+  const conCodigo = (status, errorCode) =>
+    Object.assign(new Error(`HTTP ${status}`), { status, errorCode });
+
+  // Ana (user-1) anotaba a Dani, un hueco (slot-dani). Dani lo ocupó antes de
+  // que volviera la cobertura: ahora es user-3, con otro id
+  const conDaniDentro = {
+    ...mockQuickMatch,
+    participants: [
+      mockQuickMatch.participants[0],
+      {
+        participantId: 'user-3',
+        userId: 'user-3',
+        name: 'Dani',
+        handicap: null,
+        team: null,
+        isGuest: false,
+        claimed: true,
+      },
+    ],
+    scorerIds: ['user-1', 'user-3'],
+    scoringAssignments: [
+      {
+        scorerParticipantId: 'user-1',
+        scorerName: 'Ana',
+        coveredParticipantIds: ['user-1'],
+      },
+      {
+        scorerParticipantId: 'user-3',
+        scorerName: 'Dani',
+        coveredParticipantIds: ['user-3'],
+      },
+    ],
+  };
+
+  const guardado = (holeNumber, score, participantId, conHora = true) => ({
+    matchId: 'qm-1',
+    holeNumber,
+    participantId,
+    scoreData: { score },
+    userId: 'user-1',
+    timestamp: ANOTADO,
+    ...(conHora ? { anotadoEn: ANOTADO } : {}),
+  });
+
+  let cola;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getGolfCourseUseCase.execute.mockResolvedValue({
+      holes: [],
+      tees: [],
+      name: 'Campo',
+    });
+    submitQuickMatchHoleScoreUseCase.execute.mockResolvedValue({});
+    submitQuickMatchProxyHoleScoreUseCase.execute.mockResolvedValue({});
+    offlineQueue.getByMatch.mockImplementation(() => cola);
+    offlineQueue.remove.mockImplementation(
+      (matchId, holeNumber, participantId) => {
+        cola = cola.filter(
+          (e) =>
+            !(e.holeNumber === holeNumber && e.participantId === participantId),
+        );
+        return true;
+      },
+    );
+    offlineQueue.size.mockImplementation(() => cola.length);
+  });
+
+  const montaCon = async (pendientes, partida = conDaniDentro) => {
+    cola = pendientes;
+    getQuickMatchUseCase.execute.mockResolvedValue(partida);
+    const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    return result;
+  };
+
+  it('Q1: lo anotado al hueco sale por delegación al id viejo, con su hora en UTC', async () => {
+    await montaCon([guardado(3, 5, 'slot-dani')]);
+
+    await waitFor(() =>
+      expect(
+        submitQuickMatchProxyHoleScoreUseCase.execute,
+      ).toHaveBeenCalledWith('qm-1', 'slot-dani', 3, 5, {
+        annotatedAt: '2026-12-12T09:30:00.000Z',
+      }),
+    );
+    await waitFor(() => expect(cola).toEqual([]));
+  });
+
+  it('Q2: lo propio también lleva su hora', async () => {
+    await montaCon([guardado(3, 4, 'user-1')]);
+
+    await waitFor(() =>
+      expect(submitQuickMatchHoleScoreUseCase.execute).toHaveBeenCalledWith(
+        'qm-1',
+        3,
+        4,
+        { annotatedAt: '2026-12-12T09:30:00.000Z' },
+      ),
+    );
+  });
+
+  it('Q3: lo guardado por la versión anterior, sin hora, sale como siempre', async () => {
+    await montaCon([guardado(3, 5, 'slot-dani', false)]);
+
+    await waitFor(() =>
+      expect(submitQuickMatchProxyHoleScoreUseCase.execute).toHaveBeenCalled(),
+    );
+    expect(submitQuickMatchProxyHoleScoreUseCase.execute.mock.calls[0]).toEqual(
+      ['qm-1', 'slot-dani', 3, 5],
+    );
+  });
+
+  it('Q4: 200 con otro golpe (el hoyo ya lo tenía): sale de la cola y se pinta el que había', async () => {
+    submitQuickMatchProxyHoleScoreUseCase.execute.mockResolvedValue({
+      holeNumber: 3,
+      participantId: 'user-3',
+      score: 6,
+      recordedByParticipantId: 'user-3',
+    });
+    const elQueHabia = {
+      holeNumber: 3,
+      participantId: 'user-3',
+      score: 6,
+      recordedByParticipantId: 'user-3',
+    };
+    // La partida que se pide tras el envío trae el golpe que había
+    getQuickMatchUseCase.execute
+      .mockResolvedValueOnce(conDaniDentro)
+      .mockResolvedValue({ ...conDaniDentro, holeScores: [elQueHabia] });
+    cola = [guardado(3, 5, 'slot-dani')];
+    const { result } = renderHook(() => useQuickMatchScoring('qm-1', 'user-1'));
+
+    await waitFor(() => expect(cola).toEqual([]));
+    await waitFor(() =>
+      expect(result.current.quickMatch?.holeScores).toEqual([elQueHabia]),
+    );
+    // Y lo enviado (el 5) no se pinta encima: ya no está guardado
+    expect(result.current.holeScoresVisibles).toEqual([elQueHabia]);
+    expect(result.current.perdidos).toEqual([]);
+    expect(result.current.saveError).toBeNull();
+  });
+
+  it('Q5: 409 HOLE_ALREADY_SCORED: sale de la cola sin reintentar y sin aviso de golpe perdido', async () => {
+    submitQuickMatchHoleScoreUseCase.execute.mockRejectedValue(
+      conCodigo(409, 'HOLE_ALREADY_SCORED'),
+    );
+    const result = await montaCon([guardado(3, 4, 'user-1')]);
+
+    await waitFor(() => expect(cola).toEqual([]));
+    expect(result.current.perdidos).toEqual([]);
+    expect(result.current.saveError).toBeNull();
+    expect(golpesPerdidos.pendientes('user-1')).toEqual([]);
+    // Se pide la partida otra vez para pintar el golpe que ya había
+    await waitFor(() =>
+      expect(getQuickMatchUseCase.execute.mock.calls.length).toBeGreaterThan(1),
+    );
+  });
+
+  it('Q6: otro 409 sigue siendo un golpe perdido, con su aviso', async () => {
+    submitQuickMatchHoleScoreUseCase.execute.mockRejectedValue(
+      conCodigo(409, 'QUICK_MATCH_NOT_IN_PROGRESS'),
+    );
+    const result = await montaCon([guardado(3, 4, 'user-1')]);
+
+    await waitFor(() =>
+      expect(result.current.perdidos).toContainEqual(
+        expect.objectContaining({ holeNumber: 3 }),
+      ),
+    );
+  });
+
+  it('Q7: anotar en directo y recibir HOLE_ALREADY_SCORED no es un error', async () => {
+    cola = [];
+    offlineQueue.enqueue.mockImplementation(
+      (matchId, holeNumber, scoreData, participantId, userId) => {
+        cola = [
+          ...cola.filter(
+            (e) =>
+              !(
+                e.holeNumber === holeNumber && e.participantId === participantId
+              ),
+          ),
+          {
+            matchId,
+            holeNumber,
+            participantId,
+            scoreData,
+            userId,
+            timestamp: ANOTADO,
+            anotadoEn: ANOTADO,
+          },
+        ];
+        return true;
+      },
+    );
+    submitQuickMatchHoleScoreUseCase.execute.mockRejectedValue(
+      conCodigo(409, 'HOLE_ALREADY_SCORED'),
+    );
+    const result = await montaCon([]);
+
+    await act(async () => {
+      await result.current.submitScore(3, 'user-1', 4);
+    });
+
+    expect(submitQuickMatchHoleScoreUseCase.execute).toHaveBeenCalledWith(
+      'qm-1',
+      3,
+      4,
+      { annotatedAt: '2026-12-12T09:30:00.000Z' },
+    );
+    expect(cola).toEqual([]);
+    expect(result.current.saveError).toBeNull();
+    expect(result.current.perdidos).toEqual([]);
+  });
+
+  it('Q8: anotar en directo al hueco liberado lleva también su hora', async () => {
+    cola = [];
+    offlineQueue.enqueue.mockImplementation(
+      (matchId, holeNumber, scoreData, participantId, userId) => {
+        cola = [
+          {
+            matchId,
+            holeNumber,
+            participantId,
+            scoreData,
+            userId,
+            timestamp: ANOTADO,
+            anotadoEn: ANOTADO,
+          },
+        ];
+        return true;
+      },
+    );
+    const result = await montaCon([], mockQuickMatch);
+
+    await act(async () => {
+      await result.current.submitScore(3, 'user-2', 6);
+    });
+
+    expect(submitQuickMatchProxyHoleScoreUseCase.execute).toHaveBeenCalledWith(
+      'qm-1',
+      'user-2',
+      3,
+      6,
+      {
+        annotatedAt: '2026-12-12T09:30:00.000Z',
+      },
+    );
+  });
+});

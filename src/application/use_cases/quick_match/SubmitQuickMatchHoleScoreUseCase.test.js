@@ -45,4 +45,21 @@ describe('SubmitQuickMatchHoleScoreUseCase', () => {
       recordedByParticipantId: 'p-1',
     });
   });
+
+  // La hora a la que se anotó, para la cola sin cobertura (API #164)
+  it('manda la hora a la que se anotó cuando la hay', async () => {
+    await useCase.execute('qm-1', 3, 4, {
+      annotatedAt: '2026-12-12T10:00:00.000Z',
+    });
+
+    expect(mockRepo.submitHoleScore).toHaveBeenCalledWith('qm-1', 3, 4, {
+      annotatedAt: '2026-12-12T10:00:00.000Z',
+    });
+  });
+
+  it('sin hora, la llamada de siempre', async () => {
+    await useCase.execute('qm-1', 3, 4, {});
+
+    expect(mockRepo.submitHoleScore.mock.calls[0]).toEqual(['qm-1', 3, 4]);
+  });
 });
