@@ -3438,7 +3438,8 @@ describe('QuickMatchScoringPage · el hoyo ya estaba anotado', () => {
   it('YA1: lo dice con un aviso informativo, con el hoyo y el jugador, y lo olvida', async () => {
     const id = baseQuickMatch.participants[0].participantId;
     const nombre = baseQuickMatch.participants[0].name;
-    const olvida = monta([{ holeNumber: 5, participantIds: [id] }]);
+    const lista = [{ holeNumber: 5, participantIds: [id] }];
+    const olvida = monta(lista);
 
     await waitFor(() =>
       expect(toast.info).toHaveBeenCalledWith(
@@ -3449,6 +3450,8 @@ describe('QuickMatchScoringPage · el hoyo ya estaba anotado', () => {
     expect(toast.error).not.toHaveBeenCalled();
     expect(toast.warning).not.toHaveBeenCalled();
     expect(olvida).toHaveBeenCalledTimes(1);
+    // Solo lo que se ha mostrado
+    expect(olvida).toHaveBeenCalledWith(lista);
   });
 
   it('YA2: sin nada, ningún aviso', () => {

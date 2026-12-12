@@ -51,9 +51,10 @@ class QuickMatchAssembler {
       reopenUntil: quickMatch.reopenUntil
         ? quickMatch.reopenUntil.toISOString()
         : null,
-      slotsClaimableUntil: quickMatch.slotsClaimableUntil
-        ? quickMatch.slotsClaimableUntil.toISOString()
-        : null,
+      // undefined sin el campo: la ventana cae al plazo de reabrir
+      slotsClaimableUntil:
+        quickMatch.slotsClaimableUntil &&
+        quickMatch.slotsClaimableUntil.toISOString(),
       canReopen: quickMatch.canReopen,
       reopensLeft: quickMatch.reopensLeft,
       canCancel: quickMatch.canCancel,

@@ -122,10 +122,14 @@ const golpesDe = (scoreData) =>
       .sort(([a], [b]) => (a < b ? -1 : 1)),
   );
 
-// Reencolar los MISMOS golpes (decidir un desacuerdo) no es anotar otra vez:
-// conserva la hora de la anotación, también su ausencia. Otro golpe sí lo es
+// Decidir un desacuerdo reencola los MISMOS golpes con `decidido`: no es
+// anotar otra vez, y conserva la hora (también su ausencia). Cualquier otra
+// anotación es de ahora, aunque repita el número: el envío directo no puede
+// mandar la hora de la anterior
 const horaDeLaAnotacion = (anterior, scoreData) =>
-  anterior && golpesDe(anterior.scoreData) === golpesDe(scoreData)
+  scoreData?.decidido === true &&
+  anterior &&
+  golpesDe(anterior.scoreData) === golpesDe(scoreData)
     ? anterior.anotadoEn
     : Date.now();
 

@@ -125,6 +125,19 @@ describe('loQueYaEstaba', () => {
     expect(loQueYaEstaba({ ...base, golpe: {} })).toBeNull();
   });
 
+  // La API guarda el golpe tal cual llega (1-15, o null para la raya): no lo
+  // normaliza, así que comparar el número vale también con la raya
+  it('la raya (null) que vuelve como raya no avisa; si había un número, sí', () => {
+    const raya = { ...base, score: null };
+    expect(loQueYaEstaba({ ...raya, golpe: { score: null } })).toBeNull();
+    expect(
+      loQueYaEstaba({ ...raya, golpe: { score: 5, participantId: 'u-3' } }),
+    ).toEqual({ holeNumber: 5, participantIds: ['u-3', 'slot-1'] });
+    expect(
+      loQueYaEstaba({ ...base, golpe: { score: null, participantId: 'u-3' } }),
+    ).toEqual({ holeNumber: 5, participantIds: ['u-3', 'slot-1'] });
+  });
+
   it('el mismo número no avisa', () => {
     expect(loQueYaEstaba({ ...base, golpe: { score: 4 } })).toBeNull();
   });

@@ -124,6 +124,16 @@ describe('Reabrir una partida rápida · los datos', () => {
       ),
     );
     expect(sinHuecos.slotsClaimableUntil).toBeNull();
+
+    // Una API sin el campo: undefined, no null, para que la ventana caiga al
+    // plazo de reabrir como antes (null es «sin huecos»: cerrado)
+    const deUnaApiVieja = QuickMatchAssembler.toSimpleDTO(
+      QuickMatchMapper.toDomain(deLaApi({ status: 'COMPLETED' })),
+    );
+    expect(deUnaApiVieja.slotsClaimableUntil).toBeUndefined();
+    expect(
+      'slotsClaimableUntil' in JSON.parse(JSON.stringify(deUnaApiVieja)),
+    ).toBe(false);
     expect(
       QuickMatchAssembler.toSimpleDTO(
         QuickMatchMapper.toDomain(

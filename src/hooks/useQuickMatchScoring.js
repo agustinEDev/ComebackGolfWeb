@@ -74,8 +74,13 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
       })),
     [quickMatchId],
   );
+  // Solo lo que se mostró: lo que llegara entre medias se queda para su aviso
   const olvidaLosYaAnotados = useCallback(
-    () => setYaAnotadosDe({ de: null, lista: [] }),
+    (mostrados) =>
+      setYaAnotadosDe((antes) => ({
+        ...antes,
+        lista: antes.lista.filter((x) => !mostrados?.includes(x)),
+      })),
     [],
   );
   const yaAnotados =
@@ -431,25 +436,42 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
           esPropio: participantId === myParticipant?.participantId,
           anotadoEn: loGuardado?.anotadoEn,
         });
+        // Si se cambió de partida con el golpe en vuelo, nada de esto se pinta
+        // ni se avisa en la nueva: el contador, el aviso y la recarga serían
+        // de la vieja encima de la que se ve
+        const sigueAqui = quickMatchId === idVigenteRef.current;
         // Antes de quitarlo de la cola: si no, hasta que llega la partida ese
         // hoyo sale vacío, o con el número de antes (FE #607)
-        pintaElGolpe(golpe);
-        const yaEstaba = loQueYaEstaba({
-          golpe,
-          holeNumber,
-          participantId,
-          score,
-        });
-        if (yaEstaba) apuntaLosYaAnotados([yaEstaba]);
-        if (!hayUnFalloPosterior()) setSaveError(null);
+        if (sigueAqui) {
+          pintaElGolpe(golpe);
+          const yaEstaba = loQueYaEstaba({
+            golpe,
+            holeNumber,
+            participantId,
+            score,
+          });
+          if (yaEstaba) apuntaLosYaAnotados([yaEstaba]);
+          if (!hayUnFalloPosterior()) setSaveError(null);
+        }
         // El servidor ya tiene lo bueno, así que lo que quedaba guardado de
         // ese mismo hoyo sobra. Dejarlo hace que el siguiente vaciado compare
         // lo viejo con lo que acaba de entrar, no coincidan, y se le pregunte
-        // al jugador si quiere recuperar el resultado que él mismo corrigió
+        // al jugador si quiere recuperar el resultado que él mismo corrigió.
+        // Esto sí, también tras cambiar de partida: es el disco de ESA partida
+        // (lo que hay en su cola), no la pantalla, y el golpe ya está dentro
         borraLoGuardadoDe(holeNumber, participantId, {
           cuando: cuandoSeGuardo,
           score,
         });
+        if (!sigueAqui) {
+          golpesPerdidos.olvidaEl(
+            quickMatchId,
+            holeNumber,
+            currentUserId,
+            participantId,
+          );
+          return;
+        }
         setPendientes(offlineQueue.size(quickMatchId, currentUserId));
         yaNoSePierde();
         await fetchQuickMatch();
@@ -525,6 +547,7 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
       borraLoGuardadoDe,
       pintaElGolpe,
       apuntaLosYaAnotados,
+      idVigenteRef,
     ],
   );
 

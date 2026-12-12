@@ -34,6 +34,8 @@ const navegar = vi.fn();
 const ejecutarLogin = vi.fn();
 const ponerUsuario = vi.fn();
 const errorToast = vi.fn();
+const toastSuccess = vi.fn();
+const toastInfo = vi.fn();
 
 import {
   noAvisesDeCierres,
@@ -60,8 +62,8 @@ vi.mock('../../hooks/useAuthContext', () => ({
 vi.mock('../../utils/toast', () => ({
   default: {
     error: (...a) => errorToast(...a),
-    success: vi.fn(),
-    info: vi.fn(),
+    success: (...a) => toastSuccess(...a),
+    info: (...a) => toastInfo(...a),
   },
 }));
 
@@ -177,6 +179,30 @@ describe('SignInForm', () => {
 
     await waitFor(() => expect(ponerUsuario).toHaveBeenCalled());
     expect(navegar).toHaveBeenCalledWith('/dashboard', { replace: true });
+  });
+
+  // Con su id, para que /i/ quite solo estos al entrar por un enlace (2.ª pasada)
+  it('la bienvenida y «Verifica tu correo» salen con su id', async () => {
+    ejecutarLogin.mockResolvedValue({
+      user: { firstName: 'Agustin', emailVerified: false },
+      csrfToken: 'tok',
+      needsHandicap: false,
+    });
+    pintar();
+
+    escribir(campoCorreo(), 'alguien@ejemplo.com');
+    escribir(campoContrasena(), 'secreta');
+    enviar();
+
+    await waitFor(() => expect(toastInfo).toHaveBeenCalled());
+    expect(toastSuccess).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ id: 'aviso-bienvenida' }),
+    );
+    expect(toastInfo).toHaveBeenCalledWith(
+      'login.verifyEmailMessage',
+      expect.objectContaining({ id: 'aviso-verifica-el-correo' }),
+    );
   });
 
   it('C5: entrar acaba el silencio de un cierre de sesión anterior (8 nov)', async () => {

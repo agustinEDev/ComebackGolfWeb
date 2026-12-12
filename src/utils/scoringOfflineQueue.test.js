@@ -772,6 +772,17 @@ describe('scoringOfflineQueue · la hora a la que se anotó', () => {
     expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T10:05:00Z'));
   });
 
+  it('volver a anotar el MISMO número es anotar otra vez: hora nueva', () => {
+    // Revisión: solo conserva la hora decidir un desacuerdo. Una anotación del
+    // jugador, aunque repita el número, es de ahora: el envío directo no puede
+    // mandar la hora vieja
+    enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1');
+    vi.setSystemTime(new Date('2026-12-12T10:30:00Z'));
+    enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1');
+
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T10:30:00Z'));
+  });
+
   it('decidir un desacuerdo no cambia la hora: el golpe es el mismo', () => {
     enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1');
     vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));

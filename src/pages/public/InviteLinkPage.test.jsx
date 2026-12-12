@@ -1051,7 +1051,8 @@ describe('InviteLinkPage', () => {
       ).toBeInTheDocument();
     });
 
-    it('G5: con un solo hueco, viene marcado y se entra con él', async () => {
+    // Agustín (12 dic): ni con un solo hueco viene marcado; siempre «¿Eres…?»
+    it('G5: con un solo hueco, no viene marcado: hay que elegirlo', async () => {
       conSesion();
       unHueco();
       casos.join.mockResolvedValue({
@@ -1064,14 +1065,32 @@ describe('InviteLinkPage', () => {
       const suyo = await screen.findByRole('radio', {
         name: 'inviteLink.slots.slot:Dani R.',
       });
-      expect(suyo).toBeChecked();
-      expect(boton('inviteLink.actions.join')).toBeEnabled();
+      expect(suyo).not.toBeChecked();
+      expect(boton('inviteLink.actions.join')).toBeDisabled();
+      fireEvent.click(suyo);
       fireEvent.click(boton('inviteLink.actions.join'));
       await waitFor(() =>
         expect(casos.join).toHaveBeenCalledWith(CANONICO, {
           participantId: 'p1',
         }),
       );
+    });
+
+    it('G5c: con aprobación, el hueco elegido entra («Entrar») y «otra persona» pide', async () => {
+      conSesion();
+      unHueco({ requiresApproval: true });
+      abrir();
+      const suyo = await screen.findByRole('radio', {
+        name: 'inviteLink.slots.slot:Dani R.',
+      });
+      // Sin elegir, el de pedir y deshabilitado
+      expect(boton('inviteLink.actions.requestJoin')).toBeDisabled();
+      fireEvent.click(suyo);
+      expect(boton('inviteLink.actions.join')).toBeEnabled();
+      fireEvent.click(
+        screen.getByRole('radio', { name: 'inviteLink.slots.newPlayer' }),
+      );
+      expect(boton('inviteLink.actions.requestJoin')).toBeEnabled();
     });
 
     it('G5b: con un solo hueco puede elegir «otra persona»', async () => {
@@ -1130,48 +1149,6 @@ describe('InviteLinkPage', () => {
       expect(boton('inviteLink.actions.join')).toBeDisabled();
     });
 
-    it('G7b: si una recarga cambia el único hueco por otro, el nuevo no se marca', async () => {
-      sesion.actual = { user: null, loading: true, refetch: vi.fn() };
-      casos.preview
-        .mockResolvedValueOnce(
-          vista({
-            targetKind: 'QUICK_MATCH',
-            reservedSlots: [{ participantId: 'p1', name: 'Dani R.' }],
-          }),
-        )
-        .mockResolvedValue(
-          vista({
-            targetKind: 'QUICK_MATCH',
-            reservedSlots: [{ participantId: 'p9', name: 'Luis G.' }],
-          }),
-        );
-      const { rerender } = render(arbol());
-      // La primera vista, aún sin saber si hay sesión
-      await screen.findByText('inviteLink.invitedBy:Ana');
-      conSesion();
-      rerender(arbol());
-      const nuevo = await screen.findByRole('radio', {
-        name: 'inviteLink.slots.slot:Luis G.',
-      });
-      expect(nuevo).not.toBeChecked();
-      expect(boton('inviteLink.actions.join')).toBeDisabled();
-    });
-
-    it('G7c: si la recarga trae el mismo único hueco, sigue marcado', async () => {
-      sesion.actual = { user: null, loading: true, refetch: vi.fn() };
-      unHueco();
-      const { rerender } = render(arbol());
-      // La primera vista, aún sin saber si hay sesión
-      await screen.findByText('inviteLink.invitedBy:Ana');
-      conSesion();
-      rerender(arbol());
-      expect(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Dani R.',
-        }),
-      ).toBeChecked();
-    });
-
     it('G8b: con el correo sin verificar, su aviso vuelve a salir tras «Ya estás dentro»', async () => {
       sesion.actual = {
         user: { ...USUARIO, email_verified: false },
@@ -1187,12 +1164,15 @@ describe('InviteLinkPage', () => {
       });
       abrir();
       fireEvent.click(
-        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+        await screen.findByRole('radio', {
+          name: 'inviteLink.slots.slot:Dani R.',
+        }),
       );
+      fireEvent.click(boton('inviteLink.actions.join'));
       await waitFor(() =>
         expect(toast.info).toHaveBeenCalledWith(
           'auth:login.verifyEmailMessage',
-          expect.anything(),
+          expect.objectContaining({ id: 'aviso-verifica-el-correo' }),
         ),
       );
       expect(toast.dismiss.mock.invocationCallOrder[0]).toBeLessThan(
@@ -1218,8 +1198,11 @@ describe('InviteLinkPage', () => {
       });
       abrir();
       fireEvent.click(
-        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+        await screen.findByRole('radio', {
+          name: 'inviteLink.slots.slot:Dani R.',
+        }),
       );
+      fireEvent.click(boton('inviteLink.actions.join'));
       await waitFor(() => expect(toast.success).toHaveBeenCalled());
       expect(toast.info).not.toHaveBeenCalled();
     });
@@ -1235,15 +1218,20 @@ describe('InviteLinkPage', () => {
       });
       abrir();
       fireEvent.click(
-        await screen.findByRole('button', {
-          name: 'inviteLink.actions.join',
+        await screen.findByRole('radio', {
+          name: 'inviteLink.slots.slot:Dani R.',
         }),
       );
+      fireEvent.click(boton('inviteLink.actions.join'));
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith('inviteLink.done.joined'),
       );
-      expect(toast.dismiss).toHaveBeenCalledWith();
-      expect(toast.dismiss.mock.invocationCallOrder[0]).toBeLessThan(
+      // Solo los del registro y la entrada, por su id: ningún otro aviso
+      expect(toast.dismiss.mock.calls).toEqual([
+        ['aviso-cuenta-creada'],
+        ['aviso-bienvenida'],
+      ]);
+      expect(toast.dismiss.mock.invocationCallOrder[1]).toBeLessThan(
         toast.success.mock.invocationCallOrder[0],
       );
       expect(toast.success).toHaveBeenCalledTimes(1);

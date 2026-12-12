@@ -18,6 +18,7 @@ export const useAvisoDeYaAnotados = ({
     const texto = textoDeYaAnotados(t, yaAnotados, participantes, idioma);
     if (!texto) return;
     customToast.info(texto);
-    olvidaLosYaAnotados?.();
+    // Los que se acaban de mostrar, no los que lleguen después
+    olvidaLosYaAnotados?.(yaAnotados);
   }, [t, idioma, yaAnotados, participantes, olvidaLosYaAnotados]);
 };

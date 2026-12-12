@@ -62,7 +62,9 @@ export const mandaGolpeDePartidaRapida = async ({
 
 /**
  * Si lo que contestó el servidor dice que el hoyo ya tenía golpe y se quedó
- * ese (API #164): el 409 (`null`) o un 200 con otro número. Para el aviso suave
+ * ese (API #164): el 409 (`null`) o un 200 con otro número. Comparar el número
+ * vale porque la API guarda el golpe tal cual llega (1-15, o null para la
+ * raya) y nunca lo normaliza (`guardar_el_golpe`, sin tope ni conversión). Para el aviso suave
  * «El hoyo 5 de Dani ya estaba anotado» (Agustín, 12 dic), con los ids con los
  * que nombrarle: el de quien lo tiene ahora y el que se anotó (el del hueco).
  * Lo que entró tal cual, o una respuesta sin número, `null`.

@@ -4511,8 +4511,8 @@ describe('useQuickMatchScoring · la cola cuando un hueco cambia de manos', () =
       { holeNumber: 3, participantIds: ['user-1'] },
     ]);
 
-    // Visto el aviso, se olvida
-    act(() => result.current.olvidaLosYaAnotados());
+    // Visto el aviso, se olvida lo mostrado
+    act(() => result.current.olvidaLosYaAnotados(result.current.yaAnotados));
     expect(result.current.yaAnotados).toEqual([]);
   });
 
@@ -4535,6 +4535,79 @@ describe('useQuickMatchScoring · la cola cuando un hueco cambia de manos', () =
       { holeNumber: 3, participantIds: ['user-3', 'slot-dani'] },
       { holeNumber: 4, participantIds: ['user-3', 'slot-dani'] },
     ]);
+
+    // Olvidar quita solo lo que se mostró: lo que llegue después se queda
+    const mostrado = result.current.yaAnotados[0];
+    act(() => result.current.olvidaLosYaAnotados([mostrado]));
+    expect(result.current.yaAnotados).toEqual([
+      { holeNumber: 4, participantIds: ['user-3', 'slot-dani'] },
+    ]);
+  });
+
+  it('Q11: si se cambia de partida con el envío en vuelo, nada cae en la nueva', async () => {
+    cola = [];
+    offlineQueue.enqueue.mockImplementation(
+      (matchId, holeNumber, scoreData, participantId, userId) => {
+        cola = [
+          {
+            matchId,
+            holeNumber,
+            participantId,
+            scoreData,
+            userId,
+            timestamp: ANOTADO,
+            anotadoEn: ANOTADO,
+          },
+        ];
+        return true;
+      },
+    );
+    // La vieja tiene 9 pendientes en el móvil; la nueva, ninguno
+    offlineQueue.size.mockImplementation((id) => (id === 'qm-1' ? 9 : 0));
+    let suelta;
+    submitQuickMatchProxyHoleScoreUseCase.execute.mockImplementation(
+      () =>
+        new Promise((r) => {
+          suelta = r;
+        }),
+    );
+    const nueva = { ...conDaniDentro, id: 'qm-2' };
+    getQuickMatchUseCase.execute.mockImplementation(async (id) =>
+      id === 'qm-2' ? nueva : conDaniDentro,
+    );
+    const { result, rerender } = renderHook(
+      ({ id }) => useQuickMatchScoring(id, 'user-1'),
+      { initialProps: { id: 'qm-1' } },
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let envio;
+    act(() => {
+      envio = result.current.submitScore(3, 'user-3', 5);
+    });
+    rerender({ id: 'qm-2' });
+    await waitFor(() => expect(result.current.quickMatch?.id).toBe('qm-2'));
+    const pedidasAntes = getQuickMatchUseCase.execute.mock.calls.length;
+
+    await act(async () => {
+      suelta({
+        holeNumber: 3,
+        participantId: 'user-3',
+        score: 6,
+        recordedByParticipantId: 'user-3',
+      });
+      await envio;
+    });
+
+    expect(result.current.pendientes).toBe(0);
+    expect(result.current.quickMatch.holeScores).toEqual([]);
+    expect(result.current.yaAnotados).toEqual([]);
+    // No se vuelve a pedir la vieja por la nueva
+    expect(
+      getQuickMatchUseCase.execute.mock.calls
+        .slice(pedidasAntes)
+        .some(([id]) => id === 'qm-1'),
+    ).toBe(false);
   });
 
   it('Q10: lo que entra tal cual no avisa de nada', async () => {

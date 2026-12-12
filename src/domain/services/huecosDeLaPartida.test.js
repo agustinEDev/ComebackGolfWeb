@@ -59,6 +59,27 @@ describe('ventanaDeLosHuecosAbierta', () => {
     ).toBe(false);
   });
 
+  // Una copia guardada de antes, o una API sin el campo: sin `slotsClaimableUntil`
+  // (undefined) vale el plazo de reabrir, como antes. Un null explícito, cerrado
+  it.each([
+    [1000, true],
+    [0, true],
+    [-1, false],
+  ])('H7: sin el campo, reopenUntil a %i ms de ahora: %s', (ms, abierta) => {
+    expect(
+      ventanaDeLosHuecosAbierta(
+        { status: 'COMPLETED', reopenUntil: en(ms) },
+        AHORA,
+      ),
+    ).toBe(abierta);
+  });
+
+  it('H7b: sin ninguno de los dos, cerrada', () => {
+    expect(ventanaDeLosHuecosAbierta({ status: 'COMPLETED' }, AHORA)).toBe(
+      false,
+    );
+  });
+
   it('H4b: el plazo de reabrir no alarga el de los huecos', () => {
     expect(
       ventanaDeLosHuecosAbierta(

@@ -73,7 +73,7 @@ class QuickMatch {
     finishedAt = null,
     reopenedAt = null,
     reopenUntil = null,
-    slotsClaimableUntil = null,
+    slotsClaimableUntil,
     canReopen = false,
     reopensLeft = null,
     canCancel = null,
@@ -133,9 +133,9 @@ class QuickMatch {
     this.#finishedAt = finishedAt ? new Date(finishedAt) : null;
     this.#reopenedAt = reopenedAt ? new Date(reopenedAt) : null;
     this.#reopenUntil = reopenUntil ? new Date(reopenUntil) : null;
-    this.#slotsClaimableUntil = slotsClaimableUntil
-      ? new Date(slotsClaimableUntil)
-      : null;
+    // undefined (no se sabe) se conserva; null es «sin huecos»
+    this.#slotsClaimableUntil =
+      slotsClaimableUntil && new Date(slotsClaimableUntil);
     // Lo que no llega, o no es lo que debe, no abre ninguna puerta
     this.#canReopen = canReopen === true;
     this.#reopensLeft = Number.isInteger(reopensLeft) ? reopensLeft : null;
@@ -345,9 +345,8 @@ class QuickMatch {
       finishedAt: this.#finishedAt ? this.#finishedAt.toISOString() : null,
       reopenedAt: this.#reopenedAt ? this.#reopenedAt.toISOString() : null,
       reopenUntil: this.#reopenUntil ? this.#reopenUntil.toISOString() : null,
-      slotsClaimableUntil: this.#slotsClaimableUntil
-        ? this.#slotsClaimableUntil.toISOString()
-        : null,
+      slotsClaimableUntil:
+        this.#slotsClaimableUntil && this.#slotsClaimableUntil.toISOString(),
       canReopen: this.#canReopen,
       reopensLeft: this.#reopensLeft,
       canCancel: this.#canCancel,

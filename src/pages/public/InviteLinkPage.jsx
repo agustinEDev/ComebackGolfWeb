@@ -38,9 +38,6 @@ import customToast from '../../utils/toast';
 
 // «Soy otra persona»: entrar sin ocupar un hueco
 const NUEVO = '__nuevo__';
-// Ninguno marcado a propósito: tras SLOT_TAKEN el que queda no se marca solo,
-// porque el ocupado pudo ser justo el suyo
-const NINGUNO = '';
 
 const ESTADOS_CONOCIDOS = Object.values(InviteLinkState);
 
@@ -89,15 +86,6 @@ const PaginaDelEnlace = ({ token }) => {
   );
   const { vista, problema: problemaAlVer } = lectura;
   const [eleccion, setEleccion] = useState(null);
-  // El único hueco de la primera vista, que es el que viene marcado; una
-  // recarga que lo cambie por otro no marca el nuevo (`null`: no había uno solo)
-  const [unicoDelPrincipio, setUnicoDelPrincipio] = useState(undefined);
-  if (vista && unicoDelPrincipio === undefined) {
-    const deLaVista = vista.reservedSlots ?? [];
-    setUnicoDelPrincipio(
-      deLaVista.length === 1 ? deLaVista[0].participantId : null,
-    );
-  }
   const [enviando, setEnviando] = useState(false);
   const [problemaAlEntrar, setProblemaAlEntrar] = useState(null);
   // Lo que pide la API para entrar, y con qué hueco se intentaba
@@ -124,14 +112,8 @@ const PaginaDelEnlace = ({ token }) => {
     (admiteNuevos || huecos.length > 0);
   // El hueco se elige con sesión: sin ella, se elige al volver
   const hayQueElegir = Boolean(user) && huecos.length > 0;
-  // Con un solo hueco viene marcado (2.ª pasada): se puede cambiar a «otra
-  // persona», y tras un SLOT_TAKEN no se marca nada solo
-  const marcada =
-    eleccion ??
-    (huecos.length === 1 && huecos[0].participantId === unicoDelPrincipio
-      ? unicoDelPrincipio
-      : NINGUNO);
-  const participantIdElegido = marcada && marcada !== NUEVO ? marcada : null;
+  // Ni con un solo hueco viene marcado (Agustín, 12 dic): siempre «¿Eres…?»
+  const participantIdElegido = eleccion && eleccion !== NUEVO ? eleccion : null;
 
   const entra = useCallback(
     async (participantId) => {
@@ -151,8 +133,11 @@ const PaginaDelEnlace = ({ token }) => {
         }
         // Un solo aviso al entrar (2.ª pasada): quien acaba de crear la cuenta
         // traía «Cuenta creada», «Bienvenido» y «Verifica tu correo», y los
-        // cuatro apilados tapaban «Anotar»
-        customToast.dismiss();
+        // cuatro apilados tapaban «Anotar». Se quitan esos, por su id; los
+        // demás avisos se quedan
+        // Los ids, los de SignInForm y Register (sus tests fijan los mismos)
+        customToast.dismiss('aviso-cuenta-creada');
+        customToast.dismiss('aviso-bienvenida');
         customToast.success(
           t(
             resultado.alreadyIn
@@ -160,10 +145,12 @@ const PaginaDelEnlace = ({ token }) => {
               : 'inviteLink.done.joined',
           ),
         );
-        // Salvo «Verifica tu correo», que vuelve detrás si sigue sin verificar
+        // «Verifica tu correo», detrás, si sigue sin verificar: con su id, el
+        // que hubiera se reemplaza en vez de apilarse
         if (user?.email_verified === false) {
           customToast.info(t('auth:login.verifyEmailMessage'), {
             duration: 5000,
+            id: 'aviso-verifica-el-correo',
           });
         }
         navigate(destinoDe(resultado), { replace: true });
@@ -178,7 +165,7 @@ const PaginaDelEnlace = ({ token }) => {
         setProblemaAlEntrar(problema);
         // Otro lo ocupó: la lista de huecos ya no es la que se ve
         if (problema === InviteLinkProblem.SLOT_TAKEN) {
-          setEleccion(NINGUNO);
+          setEleccion(null);
           recargar({ silenciosa: true });
         }
       } finally {
@@ -228,7 +215,7 @@ const PaginaDelEnlace = ({ token }) => {
     await entra(participantIdElegido);
   };
 
-  const sinEleccion = hayQueElegir && marcada === NINGUNO;
+  const sinEleccion = hayQueElegir && eleccion === null;
   // Quién guardó el sitio (en una partida, su creador: solo él saca el enlace)
   // y para quién: el enlace puede llegarle a cualquiera, así que no se le dice
   // que el sitio es suyo
@@ -352,7 +339,7 @@ const PaginaDelEnlace = ({ token }) => {
                                 type="radio"
                                 name="hueco"
                                 value={valor}
-                                checked={marcada === valor}
+                                checked={eleccion === valor}
                                 onChange={() => setEleccion(valor)}
                                 className="size-5 shrink-0 accent-current"
                               />
