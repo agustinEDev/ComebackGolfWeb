@@ -360,3 +360,37 @@ describe('useFichaDeLaCompeticion: la relectura sin espera no quita la espera de
     );
   });
 });
+
+// La ficha de un privado da 404 a quien no está (API, 12 dic 2026): el aviso,
+// traducido, en vez del «Competition … not found» del servidor
+describe('useFichaDeLaCompeticion: una ficha que no se puede ver', () => {
+  it('N1: 404, «Este torneo no existe o ya no tienes acceso» y a la lista', async () => {
+    monta();
+    await waitFor(() => expect(pendientes.ficha.A).toBeDefined());
+    await act(async () =>
+      pendientes.ficha.A.reject(
+        Object.assign(new Error('Competition c-1 not found'), {
+          status: 404,
+          deLaApi: true,
+        }),
+      ),
+    );
+    expect(customToast.error).toHaveBeenCalledWith('detail.notFoundOrNoAccess');
+    // Sin dejar la ficha en el historial: volver atrás daría otro 404
+    expect(navigate).toHaveBeenCalledWith('/competitions', { replace: true });
+  });
+
+  it('N2: otro 4xx con motivo sigue diciendo el motivo', async () => {
+    monta();
+    await waitFor(() => expect(pendientes.ficha.A).toBeDefined());
+    await act(async () =>
+      pendientes.ficha.A.reject(
+        Object.assign(new Error('Motivo del servidor'), {
+          status: 409,
+          deLaApi: true,
+        }),
+      ),
+    );
+    expect(customToast.error).toHaveBeenCalledWith('Motivo del servidor');
+  });
+});

@@ -21,6 +21,9 @@ import { useJugadoresDelBorrador } from './useJugadoresDelBorrador';
  *   J11 hueco para el enlace con solo el nombre                | entra reservado, con su nombre
  *   J12 invitado normal sin apellidos                          | aviso de nombre, como siempre
  *   J13 hueco para el enlace sin nombre                        | pide solo el nombre
+ *   J14 hueco para el enlace sin barra                         | aviso de la barra, como un invitado
+ *                                                             | (Agustín, 12 dic 2026)
+ *   J15 invitado normal sin barra                              | aviso de la barra, como siempre
  */
 const mockLeeTodosLosAmigos = vi.fn();
 vi.mock('./leeTodosLosAmigos', () => ({
@@ -254,6 +257,25 @@ describe('useJugadoresDelBorrador', () => {
     expect(result.current.participants[1]).toEqual(
       expect.objectContaining({ lastName: 'P.', name: 'Juan P.' }),
     );
+  });
+
+  it('J14: un hueco también necesita su barra', () => {
+    const { result } = renderHook(() => useConJugadores());
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.handleGuestFirstNameChange('Ana'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(result.current.error).toBe('create.participants.errorTeeRequired');
+    expect(result.current.participants).toHaveLength(1);
+  });
+
+  it('J15: un invitado normal sigue necesitando su barra', () => {
+    const { result } = renderHook(() => useConJugadores());
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestFirstNameChange('Ana'));
+    act(() => result.current.handleGuestLastNameChange('Gil'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(result.current.error).toBe('create.participants.errorTeeRequired');
   });
 
   it('J13: un hueco sin nombre pide solo el nombre', () => {

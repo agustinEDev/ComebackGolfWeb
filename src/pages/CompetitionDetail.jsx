@@ -4,6 +4,7 @@ import {
   useMemo,
   useEffect,
   useEffectEvent,
+  useRef,
 } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -44,6 +45,7 @@ import { faltaElHandicap } from '../utils/datosQueFaltanSinConexion';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import { hayHistorialPropio } from '../hooks/useGoBack';
 import EnrollmentStatus from '../domain/value_objects/EnrollmentStatus';
+import { Visibility } from '../domain/value_objects/Visibility';
 import MisBarras from '../components/competition/detail/MisBarras';
 import BarrasDelJugadorModal from '../components/competition/detail/BarrasDelJugadorModal';
 import BarrasDeLosCamposModal from '../components/competition/detail/BarrasDeLosCamposModal';
@@ -77,6 +79,14 @@ const CompetitionDetail = () => {
     isLoading: isLoadingRoles,
   } = useUserRoles(id, user?.id);
   const [isProcessing, setIsProcessing] = useState(false);
+  // La ficha que se ve: lo que llegue tarde de otra (o tras salir) no navega
+  const fichaEnPantalla = useRef(id);
+  useEffect(() => {
+    fichaEnPantalla.current = id;
+    return () => {
+      fichaEnPantalla.current = null;
+    };
+  }, [id]);
   // Borrar pide confirmación en un modal que dice quién pierde su plaza (FE #667)
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false);
   // Lo que espera un «sí» en el modal de la app, en lugar de `window.confirm`,
@@ -448,6 +458,18 @@ const CompetitionDetail = () => {
             <InvitacionEnLaFicha
               invitacion={competition.myPendingInvitation ?? null}
               alCambiar={loadCompetition}
+              // Rechazada en un privado, la ficha ya no se puede ver (404, API
+              // 12 dic 2026): se sale sin releerla, sin el aviso de error
+              alRechazar={
+                competition.visibility === Visibility.PRIVATE
+                  ? () => {
+                      // Solo si sigue en esta ficha: la respuesta puede llegar
+                      // cuando ya se ha ido a otra pantalla
+                      if (fichaEnPantalla.current === id)
+                        navigate(backLink, { replace: true });
+                    }
+                  : loadCompetition
+              }
               conEquipos={!esStrokePlay}
               // Aceptada, la ficha pide la barra de los campos sin la general
               alAceptar={async (resultado) => {

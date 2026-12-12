@@ -18,7 +18,9 @@ import {
  *   E5  | 400 GENDER_REQUIRED / HANDICAP_REQUIRED        | el mismo
  *   E6  | 400 con otro código                            | UNKNOWN
  *   E7  | 429 (de slowapi, sin código)                   | TOO_MANY_REQUESTS
- *   E8  | 500, sin red (sin status), null                | UNKNOWN
+ *   E8  | 500, otro fallo sin status, null               | UNKNOWN
+ *   E12 | sin red (`sinConexion` de apiRequest)          | OFFLINE
+ *   E13 | un TypeError sin esa marca (fallo del código)  | UNKNOWN
  *   E9  | 401 (la sesión caducó y no se pudo renovar)    | SESSION_EXPIRED
  *   E10 | 403 (CSRF que no se recuperó)                  | RELOAD
  *   E11 | 422 (validación)                               | UNKNOWN
@@ -223,5 +225,17 @@ describe('problemaDelError', () => {
 
   it.each([[deLaApi(500)], [new Error('red')], [null]])('E8: %o', (e) => {
     expect(problemaDelError(e)).toBe('UNKNOWN');
+  });
+
+  it('E12: sin red (marcado por apiRequest), OFFLINE', () => {
+    expect(
+      problemaDelError(
+        Object.assign(new TypeError('x'), { sinConexion: true }),
+      ),
+    ).toBe('OFFLINE');
+  });
+
+  it('E13: un TypeError sin la marca (un fallo del código) no es sin red', () => {
+    expect(problemaDelError(new TypeError('x.y is undefined'))).toBe('UNKNOWN');
   });
 });

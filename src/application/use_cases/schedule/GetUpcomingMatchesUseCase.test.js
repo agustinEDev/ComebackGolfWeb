@@ -469,4 +469,30 @@ describe('GetUpcomingMatchesUseCase', () => {
       });
     });
   });
+
+  // La agenda de un privado da 404 a quien no está dentro (API, 12 dic 2026):
+  // eso lo decide la API en la lista. Solo no se pide la de una tarjeta
+  // reducida (un privado con solo la solicitud)
+  it('no pide la agenda de una tarjeta reducida', async () => {
+    const { useCase, getScheduleUseCase } = buildUseCase({
+      competitions: [
+        { limited: true, id: 'c', name: 'C', status: 'IN_PROGRESS' },
+      ],
+    });
+    await useCase.execute(USER);
+    expect(getScheduleUseCase.execute).not.toHaveBeenCalled();
+  });
+
+  it.each([['APPROVED'], ['INVITED'], ['WITHDRAWN'], [null]])(
+    'pide la agenda de una tarjeta entera (%s)',
+    async (enrollment_status) => {
+      const { useCase, getScheduleUseCase } = buildUseCase({
+        competitions: [
+          { id: 'c', name: 'C', status: 'IN_PROGRESS', enrollment_status },
+        ],
+      });
+      await useCase.execute(USER);
+      expect(getScheduleUseCase.execute).toHaveBeenCalledWith('c');
+    },
+  );
 });

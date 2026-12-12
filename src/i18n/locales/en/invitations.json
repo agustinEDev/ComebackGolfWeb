@@ -93,7 +93,8 @@
     "draftInProgress": "The draft is under way right now: try again when it ends",
     "onHoldExists": "That person already has an invitation on the waiting list.",
     "onHold": "On the waiting list: enrolment is closed. If the organiser reopens it, you will be able to accept it.",
-    "messageHasLink": "The message cannot contain links or web addresses."
+    "messageHasLink": "The message cannot contain links or web addresses.",
+    "invitationSuperseded": "This invitation is from before the organiser removed you: it is no longer valid."
   },
   "creator": {
     "title": "Invitations",
@@ -188,7 +189,8 @@
       "UNKNOWN": "It could not be completed. Please try again.",
       "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
       "RELOAD": "Reload the page and try again.",
-      "TERMS_PENDING": "To join, first accept the updated Terms."
+      "TERMS_PENDING": "To join, first accept the updated Terms.",
+      "OFFLINE": "No connection. Try again when you have coverage."
     },
     "missing": {
       "genderTitle": "To join, tell us your gender",

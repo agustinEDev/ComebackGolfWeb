@@ -218,6 +218,8 @@ export const useJugadoresDelBorrador = ({
       return 'create.participants.errorReservedName';
     if (!firstName || (!lastName && !guestForm.reserved))
       return 'create.participants.errorGuestName';
+    // También un hueco: su barra se elige al reservarlo, como la de cualquier
+    // jugador (Agustín, 12 dic 2026)
     if (courseTees.length > 0 && guestTeeKey === NO_TEE_KEY)
       return 'create.participants.errorTeeRequired';
     if (teamIsFull()) return 'create.participants.errorTeamFull';

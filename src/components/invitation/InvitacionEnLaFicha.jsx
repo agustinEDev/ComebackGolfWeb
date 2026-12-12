@@ -38,6 +38,7 @@ const useCaducada = (expiresAt) => {
  *   invitacion: {id: string, expiresAt: string|null}|null,
  *   alCambiar: () => unknown,
  *   alAceptar?: (resultado: object) => unknown,
+ *   alRechazar?: () => unknown,
  *   conEquipos?: boolean,
  * }} props - la invitación, cómo releer la ficha tras responder y, si se
  *   quiere, qué hacer al aceptar (la ficha pide la barra de los campos que
@@ -48,6 +49,7 @@ const InvitacionEnLaFicha = ({
   invitacion,
   alCambiar,
   alAceptar,
+  alRechazar,
   conEquipos = true,
 }) => {
   const { t, i18n } = useTranslation('invitations');
@@ -61,6 +63,7 @@ const InvitacionEnLaFicha = ({
   } = useResponderInvitacion({
     alAceptar: alAceptar ?? alCambiar,
     alCambiar,
+    alRechazar,
     textoYaNoPendiente: 'inDetail.notPendingAnymore',
     conEquipos,
   });

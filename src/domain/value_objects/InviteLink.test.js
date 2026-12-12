@@ -74,6 +74,7 @@ describe('los valores del contrato', () => {
         'HANDICAP_REQUIRED',
         'LIMIT_REACHED',
         'NOT_FOUND',
+        'OFFLINE',
         'OWN_LINK',
         'RELOAD',
         'REVOKED',

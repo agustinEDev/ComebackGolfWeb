@@ -548,6 +548,9 @@ const destinoDe = (tarjeta, yoId, autores) => {
         : null,
     };
   }
+  // Rechazado, quitado o con la solicitud cerrada, la ficha de un privado da
+  // 404 (API, 12 dic 2026), pero el aviso no dice si es privado: se enlaza, y
+  // la ficha dice «no existe o ya no tienes acceso» si no se puede ver
   // La RFEG no le encontró: el nombre se arregla en su perfil (15 nov 2026)
   if (tarjeta.tipo === ActivityEventType.RFEG_HANDICAP_NOT_FOUND)
     return { ruta: '/profile/edit' };

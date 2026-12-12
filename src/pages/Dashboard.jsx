@@ -75,6 +75,7 @@ import {
   laFilaDelHandicapEstaAplazada,
   masTardeVigente,
 } from '../utils/handicapMasTarde';
+import { sinReducidas } from '../utils/sinReducidas';
 import { registraElFallo } from '../utils/registraElFallo';
 
 // El panel enseña un resumen, no el historial entero
@@ -999,9 +1000,8 @@ const Dashboard = () => {
                 stats={playerStats}
                 isLoading={isLoadingStats && !guardado.cifras}
                 fallbackHandicap={user.handicap ?? null}
-                fallbackTournaments={
-                  Array.isArray(competitions) ? competitions.length : 0
-                }
+                // Sin las reducidas: una solicitud aún no es un torneo suyo
+                fallbackTournaments={sinReducidas(competitions).length}
               />
             </motion.div>
 

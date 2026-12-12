@@ -258,6 +258,9 @@ const loJustoDeLaCompeticion = (c) => ({
   // (CodeRabbit #3). Sin esto, lo recordado no las encontraba nunca
   creatorId: c?.creatorId,
   isCreator: c?.isCreator,
+  // Una reducida (API, 12 dic 2026) no cuenta como torneo suyo: se recuerda.
+  // Lo guardado antes no la tiene (no llegaban a la lista): sin él, entera
+  ...(c?.limited === true && { limited: true }),
 });
 
 /** Las cifras que pinta el panel. Sin la lista de diferenciales, que no enseña. */
@@ -350,6 +353,7 @@ const TIPOS_DE_LA_COMPETICION = {
   status: textoONada,
   creatorId: textoONada,
   isCreator: (x) => x === undefined || typeof x === 'boolean',
+  limited: (x) => x === undefined || typeof x === 'boolean',
 };
 
 const deSuTipo =

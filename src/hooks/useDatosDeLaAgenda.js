@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { esNoEncontrada } from '../utils/noEncontrada';
 import customToast from '../utils/toast';
 import { useCargaCancelableEffect } from './useCargaCancelableEffect';
 import { useLaMasNueva } from './useLaMasNueva';
@@ -107,8 +108,15 @@ export const useDatosDeLaAgenda = ({ id, user, navigate, t }) => {
             'Error loading schedule data:',
             error,
           );
+          // Un 404: un privado en el que ya no se está (API, 12 dic 2026). Su
+          // ficha también daría 404 y otro aviso: uno solo, y a la lista
+          if (esNoEncontrada(error)) {
+            customToast.error(t('competitions:detail.notFoundOrNoAccess'));
+            navigate('/competitions', { replace: true });
+            return;
+          }
           customToast.error(t('errors.failedToLoadSchedule'));
-          navigate(`/competitions/${id}`);
+          navigate(`/competitions/${encodeURIComponent(id)}`);
         },
       },
     );

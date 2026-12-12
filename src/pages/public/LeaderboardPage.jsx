@@ -14,6 +14,7 @@ import {
   getLeaderboardUseCase,
 } from '../../composition';
 import BlockLoader from '../../components/ui/BlockLoader';
+import { esNoEncontrada } from '../../utils/noEncontrada';
 import { esFalloDeRed } from '../../utils/sinCobertura';
 import { useSondeoMientras } from '../../hooks/useSondeoMientras';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../../utils/barraInferior';
@@ -35,6 +36,18 @@ const privada = () =>
     status: 403,
     errorCode: 'PRIVATE_COMPETITION',
   });
+
+// Lo que tarde más de TOPE_DE_LA_FICHA_MS se da por no sabido (null)
+const conPlazo = (promesa) => {
+  let reloj;
+  const plazo = new Promise((resolver) => {
+    reloj = setTimeout(() => resolver(null), TOPE_DE_LA_FICHA_MS);
+  });
+  return Promise.race([promesa, plazo]).finally(() => clearTimeout(reloj));
+};
+
+// La ficha contestó 404 (con sesión): no se ve, pero lo jugado puede verse
+const NO_SE_VE = Symbol('sin ficha');
 
 const LeaderboardPage = () => {
   const { id: competitionId } = useParams();
@@ -58,6 +71,9 @@ const LeaderboardPage = () => {
   // con 200 participantes, no cabe). Lo dice la ficha, que con sesión se mira
   // antes de pedir la de la Ryder
   const [laDeStrokePlay, setLaDeStrokePlay] = useState(desdeLaFicha);
+  // La ficha dio 404 con sesión (un privado en el que no se está, API 12 dic
+  // 2026): no se vuelve a ella, y lo que es lo dice el resumen
+  const [sinFicha, setSinFicha] = useState(false);
   // Otra competición sin desmontarse: de cero, sin enseñar nada de la anterior
   // mientras llega lo suyo (revisor)
   const [delId, setDelId] = useState(competitionId);
@@ -67,6 +83,7 @@ const LeaderboardPage = () => {
     setError(null);
     setIsLoading(!desdeLaFicha);
     setLaDeStrokePlay(desdeLaFicha);
+    setSinFicha(false);
   }
   // Si hay sesión, no el objeto: uno nuevo en cada render relanzaría la carga
   const conSesion = Boolean(user);
@@ -99,14 +116,20 @@ const LeaderboardPage = () => {
   // La ficha y la agenda piden sesión: el visitante vuelve a la portada (29 oct 2026)
   let volver;
   if (!user) volver = { to: '/', texto: t('leaderboard.backToHome') };
+  // Sin ficha que ver (ni agenda, que cuelga de ella), a mis competiciones
+  else if (sinFicha)
+    volver = {
+      to: '/competitions',
+      texto: t('summary.backToMyCompetitions'),
+    };
   else if (aLaFicha)
     volver = {
-      to: `/competitions/${competitionId}`,
+      to: `/competitions/${encodeURIComponent(competitionId)}`,
       texto: t('summary.backToCompetition'),
     };
   else
     volver = {
-      to: `/competitions/${competitionId}/schedule`,
+      to: `/competitions/${encodeURIComponent(competitionId)}/schedule`,
       texto: t('summary.backToSchedule'),
     };
   // Se pregunta una vez por competición, no en cada refresco: el cubo de
@@ -121,6 +144,8 @@ const LeaderboardPage = () => {
   // El resumen público, una vez por competición: sin sesión, cada refresco de
   // una Ryder no lo vuelve a pedir (release social 3)
   const resumenLeido = useRef(null);
+  // El que está en vuelo, para no pedir otro mientras tanto
+  const resumenEnVuelo = useRef(null);
 
   // Su estado, cada 5 min: que empiece o acabe se sabe sin recargar, y acabada
   // deja de releerse (/code-review). Lo que llegue para otra, no vale
@@ -130,15 +155,18 @@ const LeaderboardPage = () => {
   }, [competitionId]);
   const releerLaFicha = useCallback(() => {
     const para = competitionId;
-    // La ficha pide sesión; sin ella, el resumen público (release social 3)
-    (conSesion ? getCompetitionDetailUseCase : getCompetitionSummaryUseCase)
+    // La ficha pide sesión; sin ella (o si da 404), el resumen público
+    (conSesion && !sinFicha
+      ? getCompetitionDetailUseCase
+      : getCompetitionSummaryUseCase
+    )
       .execute(para)
       .then((competicion) => {
         if (idActual.current === para && competicion?.hasTeams === false)
           setLaDeStrokePlay(competicion);
       })
       .catch(() => {});
-  }, [competitionId, conSesion]);
+  }, [competitionId, conSesion, sinFicha]);
   useSondeoMientras(enJuego, releerLaFicha, CADA_FICHA);
 
   const yaSabida = desdeLaFicha !== null;
@@ -174,6 +202,8 @@ const LeaderboardPage = () => {
           competicion?.hasTeams === false ? competicion : null,
         )
         .catch((err) => {
+          // Un 404: un privado en el que no se está. Lo que es, el resumen
+          if (esNoEncontrada(err)) return NO_SE_VE;
           // Sin respuesta (sin red) no se sabe nada: el siguiente refresco vuelve
           // a preguntar. Con respuesta, aunque sea un error, no (CodeRabbit, #863).
           // Y solo si la marca sigue siendo esta: una consulta vieja no borra la
@@ -203,6 +233,19 @@ const LeaderboardPage = () => {
     const delResumen = async () => {
       if (resumenLeido.current?.id === competitionId)
         return resumenLeido.current.resumen;
+      // Uno en vuelo para esta competición: se espera ese, no se pide otro
+      // (el sondeo no amontona peticiones si tarda)
+      if (resumenEnVuelo.current?.id === competitionId)
+        return resumenEnVuelo.current.promesa;
+      const marca = { id: competitionId, promesa: null };
+      marca.promesa = pideElResumen().finally(() => {
+        if (resumenEnVuelo.current === marca) resumenEnVuelo.current = null;
+      });
+      resumenEnVuelo.current = marca;
+      return marca.promesa;
+    };
+
+    const pideElResumen = async () => {
       try {
         const resumen =
           await getCompetitionSummaryUseCase.execute(competitionId);
@@ -227,6 +270,22 @@ const LeaderboardPage = () => {
         let competicion;
         if (conSesion) {
           competicion = await esDeStrokePlay();
+          if (competicion === NO_SE_VE) {
+            if (!vigente) return;
+            setSinFicha(true);
+            // Con un plazo, como la ficha: si no contesta, se sigue por la
+            // clasificación y la página termina de cargar
+            const resumen = await conPlazo(delResumen());
+            if (!vigente) return;
+            // Con sesión no se da por privada: la llave de un amigo la abre
+            // (y entonces el resumen llega entero). Uno privado recortado, sin
+            // nombre, es que no hay acceso: se pide la clasificación, y su 403
+            // pinta el aviso de privada
+            const recortado =
+              resumen?.visibility === Visibility.PRIVATE && !resumen?.name;
+            competicion =
+              resumen?.hasTeams === false && !recortado ? resumen : null;
+          }
         } else {
           const resumen = await delResumen();
           if (!vigente) return;

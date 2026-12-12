@@ -93,7 +93,8 @@
     "draftInProgress": "Ahora mismo se está haciendo el draft: inténtalo cuando acabe",
     "onHoldExists": "Esa persona ya tiene una invitación en lista de espera.",
     "onHold": "En lista de espera: la inscripción está cerrada. Si el organizador la reabre, podrás aceptarla.",
-    "messageHasLink": "El mensaje no puede llevar enlaces ni direcciones web."
+    "messageHasLink": "El mensaje no puede llevar enlaces ni direcciones web.",
+    "invitationSuperseded": "Esta invitación es de antes de que el organizador te quitara: ya no vale."
   },
   "creator": {
     "title": "Invitaciones",
@@ -188,7 +189,8 @@
       "UNKNOWN": "No se ha podido completar. Inténtalo de nuevo.",
       "SESSION_EXPIRED": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
       "RELOAD": "Recarga la página e inténtalo de nuevo.",
-      "TERMS_PENDING": "Para entrar, acepta antes los Términos actualizados."
+      "TERMS_PENDING": "Para entrar, acepta antes los Términos actualizados.",
+      "OFFLINE": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura."
     },
     "missing": {
       "genderTitle": "Para entrar, indica tu género",

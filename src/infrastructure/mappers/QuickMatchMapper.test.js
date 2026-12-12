@@ -80,6 +80,7 @@ describe('QuickMatchMapper', () => {
         claimed: false,
         slotName: null,
         teamPending: false,
+        joinedViaLink: false,
       });
     });
 
@@ -108,6 +109,7 @@ describe('QuickMatchMapper', () => {
             user_id: 'user-4',
             name: 'Eva',
             team_pending: true,
+            joined_via_link: true,
           },
         ],
       });
@@ -117,11 +119,12 @@ describe('QuickMatchMapper', () => {
           p.claimed,
           p.slotName,
           p.teamPending,
+          p.joinedViaLink,
         ]),
       ).toEqual([
-        [true, false, null, false],
-        [false, true, 'Juan P.', false],
-        [false, false, null, true],
+        [true, false, null, false, false],
+        [false, true, 'Juan P.', false, false],
+        [false, false, null, true, true],
       ]);
     });
 

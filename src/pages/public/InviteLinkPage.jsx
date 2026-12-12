@@ -223,7 +223,8 @@ const PaginaDelEnlace = ({ token }) => {
               )}
               {problemaAlVer === InviteLinkProblem.SESSION_EXPIRED &&
                 botonDeIniciarSesion}
-              {problemaAlVer === InviteLinkProblem.UNKNOWN && (
+              {(problemaAlVer === InviteLinkProblem.UNKNOWN ||
+                problemaAlVer === InviteLinkProblem.OFFLINE) && (
                 <button
                   type="button"
                   onClick={() => recargar()}
