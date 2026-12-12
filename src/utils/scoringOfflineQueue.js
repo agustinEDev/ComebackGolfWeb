@@ -166,9 +166,10 @@ const tocadosTras = (anterior, tocados) => {
  * @param {string|null} [participantId] - A quién pertenece la anotación, en las
  *   partidas rápidas. Sin él, dos participantes del mismo hoyo se pisarían
  * @param {string|null} [userId] - De quién es la anotación
- * @param {{matchName?: string|null, matchNumber?: number|null}} [laPartida] -
+ * @param {{matchName?: string|null, matchNumber?: number|null, anotadoEn?: number}} [laPartida] -
  *   Cómo se llama la partida, para el aviso del panel. Va en un objeto y no
- *   como dos parámetros más porque ya son cinco por delante
+ *   como dos parámetros más porque ya son cinco por delante. Con `anotadoEn`
+ *   (aunque sea undefined), la hora de lo que se adopta al decidir
  * @returns {boolean} Si de verdad quedó guardada. Un iPhone sin espacio, o una
  *   ventana privada, rechazan el guardado: quien llame tiene que poder decirlo,
  *   porque callarlo hace desaparecer el golpe sin ningún aviso
@@ -213,7 +214,14 @@ export const enqueue = (
     ),
     { matchId, holeNumber, participantId, userId, scoreData },
   );
-  const anotadoEn = horaDeLaAnotacion(anterior, scoreData);
+  // Al decidir se puede decir de qué hora es lo que se adopta (también
+  // «ninguna»): una huérfana se reencola a nombre de quien decide, y no hay
+  // anterior suya de la que tomarla (CodeRabbit, PR #169)
+  const anotadoEn =
+    // `Object(...)`: hay quien pasa aún el nombre suelto, como texto
+    'anotadoEn' in Object(laPartida)
+      ? laPartida.anotadoEn
+      : horaDeLaAnotacion(anterior, scoreData);
   filtered.push({
     matchId,
     holeNumber,

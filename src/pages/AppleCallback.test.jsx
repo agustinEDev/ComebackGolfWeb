@@ -215,7 +215,9 @@ describe('AppleCallback (ADR-016)', () => {
     });
     expect(auth.setUser).toHaveBeenCalledWith(sesion().user);
     expect(auth.updateCsrfToken).toHaveBeenCalledWith('csrf');
-    expect(toast.success).toHaveBeenCalledWith('login.welcomeMessage');
+    expect(toast.success).toHaveBeenCalledWith('login.welcomeMessage', {
+      id: 'aviso-bienvenida',
+    });
     expect(sessionStorage.length).toBe(0);
   });
 
@@ -248,7 +250,9 @@ describe('AppleCallback (ADR-016)', () => {
     expect(
       await screen.findByText('completar perfil pidiendo el nombre'),
     ).toBeInTheDocument();
-    expect(toast.info).toHaveBeenCalledWith('google.welcomeNewUser');
+    expect(toast.info).toHaveBeenCalledWith('google.welcomeNewUser', {
+      id: 'aviso-bienvenida',
+    });
     expect(sessionStorage.getItem('vuelta_tras_entrar')).toBeNull();
   });
 
@@ -259,7 +263,9 @@ describe('AppleCallback (ADR-016)', () => {
     abrir(`?ticket=t&state=${state}`);
 
     expect(await screen.findByText('completar perfil')).toBeInTheDocument();
-    expect(toast.info).toHaveBeenCalledWith('google.welcomeNewUser');
+    expect(toast.info).toHaveBeenCalledWith('google.welcomeNewUser', {
+      id: 'aviso-bienvenida',
+    });
   });
 
   it('C10b vincular: la sesión se recarga antes de volver al perfil', async () => {

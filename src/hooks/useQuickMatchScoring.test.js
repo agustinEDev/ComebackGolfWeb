@@ -1570,6 +1570,32 @@ describe('useQuickMatchScoring · vaciar lo guardado (FE #515, tablas B y C)', (
     expect(result.current.discrepancias).toHaveLength(0);
   });
 
+  // CodeRabbit (PR #169): al adoptar la entrada elegida se conserva SU hora de
+  // anotación, también si no la tenía, aunque sea huérfana (sin dueño) y la
+  // cola la reencole a nombre de quien decide
+  it.each([
+    ['con hora', Date.parse('2026-12-12T09:30:00Z')],
+    ['sin hora (de la versión anterior)', undefined],
+  ])(
+    'decidir «mío» conserva la hora de la entrada elegida: %s',
+    async (_caso, anotadoEn) => {
+      const huerfana = {
+        ...pendiente(7, 5),
+        userId: null,
+        ...(anotadoEn === undefined ? {} : { anotadoEn }),
+      };
+      const result = await montaCon([huerfana], conAnotacionDe(6));
+
+      await act(async () => {
+        await result.current.resuelveDiscrepancia(7, 'user-1', 'mio');
+      });
+
+      const laPartida = offlineQueue.enqueue.mock.calls.at(-1)[5];
+      expect(laPartida).toHaveProperty('anotadoEn');
+      expect(laPartida.anotadoEn).toBe(anotadoEn);
+    },
+  );
+
   it('lo ya decidido se envía sin volver a preguntar', async () => {
     const decidida = {
       ...pendiente(7, 5),

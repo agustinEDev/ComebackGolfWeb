@@ -20,9 +20,12 @@ const crearTraduccion = (idioma) => ({
 vi.mock('react-i18next', () => ({
   useTranslation: () => traduccion.actual,
 }));
-vi.mock('../utils/toast', () => ({
-  default: { error: vi.fn(), success: vi.fn(), info: vi.fn() },
+const avisos = vi.hoisted(() => ({
+  error: vi.fn(),
+  success: vi.fn(),
+  info: vi.fn(),
 }));
+vi.mock('../utils/toast', () => ({ default: avisos }));
 vi.mock('../hooks/useAuthContext', () => ({
   useAuthContext: () => ({ setUser: vi.fn(), updateCsrfToken: vi.fn() }),
 }));
@@ -81,6 +84,41 @@ describe('GoogleCallback · el código se canjea una vez', () => {
     );
     expect(estado.verificadores).toBe(1);
     expect(screen.queryByText(/google\./)).not.toBeInTheDocument();
+  });
+
+  // Con el id de la bienvenida, como el inicio con contraseña: quien llega por
+  // un enlace de invitación la ve cerrarse al entrar (PR #169)
+  it('T3-16: la bienvenida sale con su id', async () => {
+    traduccion.actual = crearTraduccion('es');
+    googleLoginUseCase.execute.mockResolvedValue({
+      user: { id: 'u-1', firstName: 'Ana' },
+      csrfToken: 't',
+      isNewUser: false,
+    });
+
+    render(arbol());
+
+    expect(await screen.findByText('panel')).toBeInTheDocument();
+    expect(avisos.success).toHaveBeenCalledWith('es:login.welcomeMessage', {
+      id: 'aviso-bienvenida',
+    });
+  });
+
+  it('T3-17: la de una cuenta nueva, también', async () => {
+    traduccion.actual = crearTraduccion('es');
+    googleLoginUseCase.execute.mockResolvedValue({
+      user: { id: 'u-1', firstName: 'Ana' },
+      csrfToken: 't',
+      isNewUser: true,
+    });
+
+    render(arbol());
+
+    await vi.waitFor(() =>
+      expect(avisos.info).toHaveBeenCalledWith('es:google.welcomeNewUser', {
+        id: 'aviso-bienvenida',
+      }),
+    );
   });
 
   it('T3-15: esperando el canje, cambiar de idioma o repintar no canjea otra vez', async () => {

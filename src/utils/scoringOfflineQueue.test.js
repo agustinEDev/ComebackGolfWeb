@@ -806,6 +806,35 @@ describe('scoringOfflineQueue · la hora a la que se anotó', () => {
     expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T10:00:00Z'));
   });
 
+  it('al adoptar una entrada al decidir, la hora que se dice manda, también «ninguna»', () => {
+    // Una huérfana (sin dueño) se reencola a nombre de quien decide: no hay
+    // anterior del mismo dueño de la que tomar la hora, así que se la pasa
+    vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));
+    enqueue('qm-1', 3, { score: 5, decidido: true }, 'p-1', 'u-1', {
+      anotadoEn: Date.parse('2026-12-12T09:00:00Z'),
+    });
+    enqueue('qm-1', 4, { score: 5, decidido: true }, 'p-1', 'u-1', {
+      anotadoEn: undefined,
+    });
+
+    const [del3, del4] = getAll();
+    expect(del3.anotadoEn).toBe(Date.parse('2026-12-12T09:00:00Z'));
+    expect(del4).not.toHaveProperty('anotadoEn');
+  });
+
+  it('con el nombre suelto, como texto, no rompe y es de ahora', () => {
+    vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));
+    expect(enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1', 'Meis')).toBe(true);
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T11:00:00Z'));
+  });
+
+  it('sin decirla, una anotación nueva sigue siendo de ahora', () => {
+    vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));
+    enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1', { matchName: 'X' });
+
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T11:00:00Z'));
+  });
+
   it('lo guardado por la versión anterior, sin hora, no la gana al decidirlo', () => {
     localStorage.setItem(
       'comebackgolf-scoring-queue',

@@ -280,7 +280,9 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
             { ...entrada.scoreData, decidido: true },
             participantId,
             entrada.userId ?? currentUserId,
-            laPartidaRef.current,
+            // Con la hora de la elegida, también si no la tenía: decidir no es
+            // anotar, y una huérfana no tiene anterior del mismo dueño
+            { ...laPartidaRef.current, anotadoEn: entrada.anotadoEn },
           );
         }
       } else if (cual === 'elQueHay') {
