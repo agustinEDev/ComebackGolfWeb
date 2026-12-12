@@ -2,7 +2,18 @@ import {
   submitQuickMatchHoleScoreUseCase,
   submitQuickMatchProxyHoleScoreUseCase,
 } from '../composition';
-import { yaTeniaGolpe } from '../utils/politicaDeLaCola';
+
+/**
+ * Si el servidor no la ha dejado entrar porque ese hoyo ya tenía golpe
+ * (API #164): lo anotado sin cobertura a un hueco que cambió de manos solo
+ * rellena hoyos vacíos. Vive aquí, su único uso, y no en `politicaDeLaCola`,
+ * que va en el arranque. No es un golpe perdido —el hoyo está anotado— ni se
+ * arregla reintentando: sale de la cola sin aviso y se pinta el que hay.
+ */
+export const yaTeniaGolpe = (error) =>
+  (error?.status ?? error?.response?.status) === 409 &&
+  (error?.errorCode ?? error?.response?.data?.error_code) ===
+    'HOLE_ALREADY_SCORED';
 
 /**
  * La hora a la que se anotó un golpe guardado, en ISO y UTC con `Z`, o `null`

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { textoDeYaAnotados } from './textoDeYaAnotados';
 
 // Aviso suave (Agustín, 12 dic) de los golpes guardados que no entraron porque
@@ -58,6 +58,33 @@ describe('textoDeYaAnotados', () => {
     ).toBe(
       'scoring.alreadyScored.several({"list":"scoring.alreadyScored.item({\\"hole\\":5,\\"name\\":\\"Dani\\"}) y scoring.alreadyScored.itemNoName({\\"hole\\":6})"})',
     );
+  });
+
+  it('sin Intl.ListFormat o con un idioma mal escrito, la lista sale igual', () => {
+    const lista = [
+      { holeNumber: 5, participantIds: ['user-3'] },
+      { holeNumber: 6, participantIds: ['user-1'] },
+    ];
+    const conComas =
+      'scoring.alreadyScored.several({"list":"scoring.alreadyScored.item({\\"hole\\":5,\\"name\\":\\"Dani\\"}) y scoring.alreadyScored.item({\\"hole\\":6,\\"name\\":\\"Ana\\"})"})';
+    expect(textoDeYaAnotados(t, lista, jugadores, 'es_ES')).toBe(conComas);
+    vi.spyOn(Intl, 'ListFormat', 'get').mockReturnValue(undefined);
+    try {
+      expect(textoDeYaAnotados(t, lista, jugadores, 'es')).toBe(conComas);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('un jugador con nombre null no se nombra', () => {
+    expect(
+      textoDeYaAnotados(
+        t,
+        [{ holeNumber: 5, participantIds: ['user-9'] }],
+        [{ participantId: 'user-9', name: null }],
+        'es',
+      ),
+    ).toBe('scoring.alreadyScored.oneNoName({"hole":5})');
   });
 
   it('sin nada, nada', () => {

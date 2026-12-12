@@ -35,6 +35,7 @@ import {
 } from '../../utils/entradaPorEnlace';
 import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 import customToast from '../../utils/toast';
+import { listaEnElIdioma } from '../../utils/listaEnElIdioma';
 
 // «Soy otra persona»: entrar sin ocupar un hueco
 const NUEVO = '__nuevo__';
@@ -220,12 +221,10 @@ const PaginaDelEnlace = ({ token }) => {
   // y para quién: el enlace puede llegarle a cualquiera, así que no se le dice
   // que el sitio es suyo
   const quienInvita = vista?.inviterName ?? null;
-  const paraQuien =
-    huecos.length > 0
-      ? new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
-          huecos.map((h) => h.name),
-        )
-      : '';
+  const paraQuien = listaEnElIdioma(
+    huecos.map((h) => h.name),
+    i18n.language,
+  );
 
   return (
     <div className="relative flex h-auto min-h-screen w-full flex-col bg-fondo">
@@ -382,7 +381,7 @@ const PaginaDelEnlace = ({ token }) => {
                           </button>
                         ) : (
                           <>
-                            {huecos.length > 0 && (
+                            {paraQuien && (
                               // Antes de crear la cuenta, que sepa que tiene
                               // sitio (2.ª pasada): la API ya da los huecos
                               <p className="font-semibold text-tinta">

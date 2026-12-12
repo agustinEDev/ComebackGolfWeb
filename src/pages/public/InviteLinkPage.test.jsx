@@ -1026,6 +1026,40 @@ describe('InviteLinkPage', () => {
       expect(container.querySelector('main b')).toBeNull();
     });
 
+    it('G2d: un hueco sin nombre no entra en la lista; sin ninguno, no hay aviso', async () => {
+      conHuecos({
+        reservedSlots: [
+          { participantId: 'p1', name: 'Juan P.' },
+          { participantId: 'p2', name: null },
+        ],
+      });
+      const { unmount } = abrir();
+      expect(
+        await screen.findByText('inviteLink.slots.savedForNamed:Ana|Juan P.'),
+      ).toBeInTheDocument();
+      unmount();
+
+      conHuecos({ reservedSlots: [{ participantId: 'p2', name: '' }] });
+      abrir();
+      await screen.findByRole('button', { name: 'inviteLink.actions.signUp' });
+      expect(screen.queryByText(/inviteLink\.slots\.savedFor/)).toBeNull();
+    });
+
+    it('G2e: sin Intl.ListFormat, la lista sale igual', async () => {
+      vi.spyOn(Intl, 'ListFormat', 'get').mockReturnValue(undefined);
+      try {
+        conHuecos();
+        abrir();
+        expect(
+          await screen.findByText(
+            'inviteLink.slots.savedForNamed:Ana|Juan P. y Luis G.',
+          ),
+        ).toBeInTheDocument();
+      } finally {
+        vi.restoreAllMocks();
+      }
+    });
+
     it('G3: sin huecos, nada de sitio guardado', async () => {
       abrir();
       await screen.findByRole('button', { name: 'inviteLink.actions.signUp' });

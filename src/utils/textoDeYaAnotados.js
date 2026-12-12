@@ -1,3 +1,5 @@
+import { listaEnElIdioma } from './listaEnElIdioma';
+
 /**
  * El aviso suave de los golpes guardados que no entraron porque el hoyo ya
  * tenía golpe (API #164; Agustín, 12 dic): «El hoyo 5 de Dani ya estaba
@@ -18,7 +20,7 @@ export const textoDeYaAnotados = (t, yaAnotados, participantes, idioma) => {
   const nombreDe = (ids) =>
     ids
       .map((id) => participantes?.find((p) => p.participantId === id)?.name)
-      .find(Boolean) ?? null;
+      .find((n) => typeof n === 'string' && n.trim() !== '') ?? null;
   const hoyos = yaAnotados.map(({ holeNumber, participantIds }) => ({
     hole: holeNumber,
     name: nombreDe(participantIds),
@@ -35,6 +37,6 @@ export const textoDeYaAnotados = (t, yaAnotados, participantes, idioma) => {
       : t('scoring.alreadyScored.itemNoName', { hole }),
   );
   return t('scoring.alreadyScored.several', {
-    list: new Intl.ListFormat(idioma, { type: 'conjunction' }).format(partes),
+    list: listaEnElIdioma(partes, idioma),
   });
 };

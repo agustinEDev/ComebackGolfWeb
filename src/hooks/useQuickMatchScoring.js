@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   loQueYaEstaba,
   mandaGolpeDePartidaRapida,
-} from './mandaGolpeDePartidaRapida';
+} from '../services/mandaGolpeDePartidaRapida';
 import { useCargaDePartidaRapida } from './useCargaDePartidaRapida';
 import { useCierreDePartidaRapida } from './useCierreDePartidaRapida';
 import { useVaciadoDePartidaRapida } from './useVaciadoDePartidaRapida';
@@ -16,6 +16,9 @@ import { errorDeGuardado } from '../utils/erroresDeAnotacion';
 import { seGuardaParaDespues } from '../utils/politicaDeLaCola';
 import * as offlineQueue from '../utils/scoringOfflineQueue';
 import { guardaLaCorreccion } from '../utils/guardaLaCorreccion';
+
+// La lista vacía de siempre, para no dar una nueva en cada render
+const SIN_YA_ANOTADOS = [];
 
 /**
  * Central hook for quick match scoring: fetches the match + course holes,
@@ -32,8 +35,6 @@ import { guardaLaCorreccion } from '../utils/guardaLaCorreccion';
  * el sondeo, el vaciado y el nombre de la partida. Cambiar de sitio una
  * llamada cambia ese orden.
  */
-const SIN_YA_ANOTADOS = [];
-
 export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
   const [currentHole, setCurrentHole] = useState(1);
   // El error de ANOTAR; el de cargar lo lleva `useCargaDePartidaRapida`. Dos
@@ -547,6 +548,8 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
       borraLoGuardadoDe,
       pintaElGolpe,
       apuntaLosYaAnotados,
+      // Una ref, y estable; la regla no lo sabe porque viene de otro hook, y
+      // el lint corre con --max-warnings 0
       idVigenteRef,
     ],
   );

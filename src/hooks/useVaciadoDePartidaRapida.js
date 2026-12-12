@@ -2,7 +2,7 @@ import { useEffect, useCallback } from 'react';
 import {
   loQueYaEstaba,
   mandaGolpeDePartidaRapida,
-} from './mandaGolpeDePartidaRapida';
+} from '../services/mandaGolpeDePartidaRapida';
 import {
   PARO,
   avisoTrasElVaciado,

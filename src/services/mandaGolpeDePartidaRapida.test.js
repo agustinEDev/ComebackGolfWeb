@@ -13,6 +13,7 @@ import {
   horaParaElServidor,
   loQueYaEstaba,
   mandaGolpeDePartidaRapida,
+  yaTeniaGolpe,
 } from './mandaGolpeDePartidaRapida';
 
 /**
@@ -150,5 +151,31 @@ describe('loQueYaEstaba', () => {
       holeNumber: 5,
       participantIds: ['slot-1'],
     });
+  });
+});
+
+describe('yaTeniaGolpe (API #164)', () => {
+  const conCodigo = (status, errorCode) =>
+    Object.assign(new Error(`HTTP ${status}`), { status, errorCode });
+
+  it('el 409 HOLE_ALREADY_SCORED es que el hoyo ya está anotado', () => {
+    expect(yaTeniaGolpe(conCodigo(409, 'HOLE_ALREADY_SCORED'))).toBe(true);
+  });
+
+  it('también con el código dentro de la respuesta', () => {
+    const error = Object.assign(new Error('boom'), {
+      response: { status: 409, data: { error_code: 'HOLE_ALREADY_SCORED' } },
+    });
+    expect(yaTeniaGolpe(error)).toBe(true);
+  });
+
+  it.each([
+    ['otro 409', conCodigo(409, 'QUICK_MATCH_NOT_IN_PROGRESS')],
+    ['un 409 sin código', conCodigo(409)],
+    ['el código con otro estado', conCodigo(400, 'HOLE_ALREADY_SCORED')],
+    ['sin cobertura', new TypeError('Failed to fetch')],
+    ['nada', undefined],
+  ])('%s no lo es', (_caso, error) => {
+    expect(yaTeniaGolpe(error)).toBe(false);
   });
 });
