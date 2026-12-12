@@ -293,6 +293,34 @@ describe('LeaderboardPage', () => {
       expect(mockResumen).not.toHaveBeenCalled();
     });
 
+    // CodeRabbit (PR #168): un resumen que no contesta tras el 404 no deja la
+    // página cargando; y el sondeo no amontona peticiones
+    it('L7: el resumen no contesta: al vencer su plazo, la clasificación', async () => {
+      mockUser.current = { id: 'u-1' };
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        mockDetalle.mockRejectedValue(noSeVe());
+        mockResumen.mockReturnValue(new Promise(() => {}));
+        render(<LeaderboardPage />);
+        await act(async () => {});
+        expect(getLeaderboardUseCase.execute).not.toHaveBeenCalled();
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(TOPE_DE_LA_FICHA_MS);
+        });
+        expect(
+          await screen.findByTestId('leaderboard-view'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('loading')).toBeNull();
+        // El sondeo de 30 s no vuelve a pedir el resumen que sigue en vuelo
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(30000);
+        });
+        expect(mockResumen).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('L5: otro error de la ficha (no 404) sigue como antes', async () => {
       mockUser.current = { id: 'u-1' };
       mockDetalle.mockRejectedValue(

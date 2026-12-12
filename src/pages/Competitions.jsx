@@ -106,14 +106,15 @@ const Competitions = () => {
       ? { estado: 'ok', datos: llegoTarde.datos }
       : resultado;
   })();
-  // Las solicitudes retiradas desde su tarjeta reducida: salen ya, sin esperar
-  // a releer la lista
-  const [retiradas, setRetiradas] = useState(() => new Set());
+  // Las tarjetas reducidas retiradas: salen ya, sin esperar a releer. Solo
+  // valen para la lista en la que se retiraron: la siguiente ya viene sin
+  // ellas (o, si le re-invitaron, con una entera que se ve)
+  const [retiradas, setRetiradas] = useState({ de: null, ids: new Set() });
   // Memorizada: un `[]` nuevo en cada pintada rehacía los filtros sin parar
-  const competitions = useMemo(
-    () => (datos ?? []).filter((c) => !retiradas.has(c.id)),
-    [datos, retiradas],
-  );
+  const competitions = useMemo(() => {
+    const ocultas = retiradas.de === datos ? retiradas.ids : null;
+    return (datos ?? []).filter((c) => !(c.limited && ocultas?.has(c.id)));
+  }, [datos, retiradas]);
   const revalidador = useRevalidator();
   const reintentando = revalidador.state !== 'idle';
   // Sin red, el aviso ya lo da la barra de toda la aplicación; el de aquí es
@@ -385,10 +386,13 @@ const Competitions = () => {
                   key={competition.id}
                   competition={competition}
                   alRetirarse={(id) => {
-                    setRetiradas((antes) => new Set(antes).add(id));
-                    revalidador.revalidate();
+                    setRetiradas((antes) => ({
+                      de: datos,
+                      ids: new Set(antes.de === datos ? antes.ids : []).add(id),
+                    }));
+                    pideOtraVez(revalidador);
                   }}
-                  alCambiar={() => revalidador.revalidate()}
+                  alCambiar={() => pideOtraVez(revalidador)}
                 />
               );
             // Una vez por tarjeta (`/code-review`)

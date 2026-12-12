@@ -7,7 +7,14 @@ import {
   act,
   within,
 } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import {
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  createMemoryRouter,
+  RouterProvider,
+} from 'react-router';
 import CompetitionDetail from './CompetitionDetail';
 
 vi.mock('react-i18next', () => ({
@@ -56,8 +63,9 @@ vi.mock('../components/layout/HeaderAuth', () => ({
 
 // El cuadro, con sus casos, se prueba aparte: aquí, cuándo sale y qué recarga
 vi.mock('../components/invitation/InvitacionEnLaFicha', () => ({
-  default: ({ invitacion, alCambiar, alAceptar, alRechazar, conEquipos }) =>
-    invitacion ? (
+  default: ({ invitacion, alCambiar, alAceptar, alRechazar, conEquipos }) => {
+    mockAlRechazar.actual = alRechazar;
+    return invitacion ? (
       <>
         <button
           type="button"
@@ -83,8 +91,11 @@ vi.mock('../components/invitation/InvitacionEnLaFicha', () => ({
           }
         />
       </>
-    ) : null,
+    ) : null;
+  },
 }));
+// El último `alRechazar` que recibió el cuadro (la respuesta llega tarde)
+const mockAlRechazar = vi.hoisted(() => ({ actual: null }));
 // Cómo queda la invitación al aceptarla: dentro, o en lista de espera
 const mockEstadoAlAceptar = vi.hoisted(() => ({ valor: 'ACCEPTED' }));
 // Las barras de mi inscripción (barras por campo): un campo sin la general
@@ -364,6 +375,33 @@ describe('CompetitionDetail · mi invitación pendiente', () => {
     expect(await screen.findByTestId('lista')).toBeInTheDocument();
     expect(mockGetCompetitionDetail).toHaveBeenCalledTimes(1);
     expect(mb.toast.error).not.toHaveBeenCalled();
+  });
+
+  // CodeRabbit (PR #168): si la respuesta de rechazar llega cuando ya se ha
+  // salido de la ficha, no se navega a ningún sitio
+  it('I13b: si ya no está en la ficha, rechazarla no navega', async () => {
+    mockGetCompetitionDetail.mockResolvedValue({
+      ...FICHA,
+      myPendingInvitation: { id: 'inv-1', expiresAt: null },
+    });
+    const router = createMemoryRouter(
+      [
+        { path: '/competitions/:id', element: <CompetitionDetail /> },
+        { path: '/competitions', element: <div data-testid="lista" /> },
+        { path: '/otra', element: <div data-testid="otra" /> },
+      ],
+      { initialEntries: ['/competitions/comp-1'] },
+    );
+    render(<RouterProvider router={router} />);
+    await screen.findByTestId('rechazar-invitacion');
+    const tarde = mockAlRechazar.actual;
+    await act(async () => {
+      await router.navigate('/otra');
+    });
+    await act(async () => {
+      tarde();
+    });
+    expect(router.state.location.pathname).toBe('/otra');
   });
 
   it('I14: rechazada en un público, la ficha se relee como siempre', async () => {

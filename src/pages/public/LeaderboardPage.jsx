@@ -37,6 +37,15 @@ const privada = () =>
     errorCode: 'PRIVATE_COMPETITION',
   });
 
+// Lo que tarde más de TOPE_DE_LA_FICHA_MS se da por no sabido (null)
+const conPlazo = (promesa) => {
+  let reloj;
+  const plazo = new Promise((resolver) => {
+    reloj = setTimeout(() => resolver(null), TOPE_DE_LA_FICHA_MS);
+  });
+  return Promise.race([promesa, plazo]).finally(() => clearTimeout(reloj));
+};
+
 // La ficha contestó 404 (con sesión): no se ve, pero lo jugado puede verse
 const NO_SE_VE = Symbol('sin ficha');
 
@@ -135,6 +144,8 @@ const LeaderboardPage = () => {
   // El resumen público, una vez por competición: sin sesión, cada refresco de
   // una Ryder no lo vuelve a pedir (release social 3)
   const resumenLeido = useRef(null);
+  // El que está en vuelo, para no pedir otro mientras tanto
+  const resumenEnVuelo = useRef(null);
 
   // Su estado, cada 5 min: que empiece o acabe se sabe sin recargar, y acabada
   // deja de releerse (/code-review). Lo que llegue para otra, no vale
@@ -222,6 +233,19 @@ const LeaderboardPage = () => {
     const delResumen = async () => {
       if (resumenLeido.current?.id === competitionId)
         return resumenLeido.current.resumen;
+      // Uno en vuelo para esta competición: se espera ese, no se pide otro
+      // (el sondeo no amontona peticiones si tarda)
+      if (resumenEnVuelo.current?.id === competitionId)
+        return resumenEnVuelo.current.promesa;
+      const marca = { id: competitionId, promesa: null };
+      marca.promesa = pideElResumen().finally(() => {
+        if (resumenEnVuelo.current === marca) resumenEnVuelo.current = null;
+      });
+      resumenEnVuelo.current = marca;
+      return marca.promesa;
+    };
+
+    const pideElResumen = async () => {
       try {
         const resumen =
           await getCompetitionSummaryUseCase.execute(competitionId);
@@ -249,7 +273,9 @@ const LeaderboardPage = () => {
           if (competicion === NO_SE_VE) {
             if (!vigente) return;
             setSinFicha(true);
-            const resumen = await delResumen();
+            // Con un plazo, como la ficha: si no contesta, se sigue por la
+            // clasificación y la página termina de cargar
+            const resumen = await conPlazo(delResumen());
             if (!vigente) return;
             // Con sesión no se da por privada: la llave de un amigo la abre
             // (y entonces el resumen llega entero). Uno privado recortado, sin

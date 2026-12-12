@@ -59,7 +59,7 @@ vi.mock('../utils/toast', () => ({ default: toast }));
 vi.mock('../components/layout/HeaderAuth', () => ({ default: () => null }));
 
 const Competitions = (await import('./Competitions')).default;
-const { loader } = await import('./Competitions.datos');
+const { loader, shouldRevalidate } = await import('./Competitions.datos');
 (await import('../services/cargaDeLaPantalla')).marcaElArranque(true);
 const { olvidaTodo } = await import('../services/loUltimoConocido');
 
@@ -98,7 +98,8 @@ const entera = (extra = {}) => ({
 const abre = (lista) => {
   if (lista) mockList.mockResolvedValue(lista);
   const router = createMemoryRouter([
-    { path: '/', loader, element: <Competitions /> },
+    // Con la guarda de producción: solo relee lo que se pide otra vez
+    { path: '/', loader, shouldRevalidate, element: <Competitions /> },
     {
       path: '/competitions/:id',
       element: <div data-testid="ficha" />,
@@ -160,6 +161,35 @@ describe('Mis competiciones · solicitudes y rechazados (API 12 dic 2026)', () =
     expect(toast.success).toHaveBeenCalledWith(
       'myCompetitions.request.withdrawn',
     );
+  });
+
+  // Retirada la reducida, si luego llega una entera con el mismo id (le
+  // re-invitaron), se ve sin remontar: solo se ocultó la reducida
+  it('S2b: retirada, una entera con el mismo id se ve', async () => {
+    mockCancel.mockResolvedValue(undefined);
+    mockList
+      .mockResolvedValueOnce([REDUCIDA])
+      .mockResolvedValue([entera({ id: 'c-priv', name: 'Copa Privada' })]);
+    abre();
+    await pulsaRetirar();
+    confirmaRetirar();
+    const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
+    expect(within(tarjeta).getByText('Copa Privada')).toBeInTheDocument();
+    expect(mockList).toHaveBeenCalledTimes(2);
+  });
+
+  // Y si vuelve a pedirla (otra reducida con el mismo id), también se ve
+  it('S2c: retirada y pedida otra vez, la reducida nueva se ve', async () => {
+    mockCancel.mockResolvedValue(undefined);
+    // La nueva solicitud, con su propia inscripción
+    mockList
+      .mockResolvedValueOnce([REDUCIDA])
+      .mockResolvedValue([{ ...REDUCIDA, myEnrollmentId: 'e-2' }]);
+    abre();
+    await pulsaRetirar();
+    confirmaRetirar();
+    await waitFor(() => expect(mockList).toHaveBeenCalledTimes(2));
+    expect(await screen.findByTestId('tarjeta-solicitud')).toBeInTheDocument();
   });
 
   it('S3: ya no estaba pendiente: se dice y la lista se relee (la quita)', async () => {
