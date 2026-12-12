@@ -24,7 +24,6 @@ import { QuickMatchMode } from '../domain/value_objects/QuickMatchMode';
 // jugadores, en el 2. El asistente enseña cada aviso solo en su paso
 const PASO_DEL_CAMPO = 1;
 const PASO_DE_LOS_JUGADORES = 2;
-const SIN_BARRA = { color: null, teeGender: null };
 
 /**
  * El borrador del asistente de partida rápida para repetir una (FE #1021):
@@ -129,9 +128,9 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
         });
         continue;
       }
-      // Un hueco no necesita barra: sin ella (o con una que ya no está) va
-      // sin barra y sin aviso
-      if (!barraVale(p) && !hueco) {
+      // Un hueco lleva su barra como cualquiera: si ya no está, fuera y su
+      // aviso, y se vuelve a añadir con otra (Agustín, 12 dic 2026)
+      if (!barraVale(p)) {
         avisos.push(avisoDeBarra(p, p.name));
         continue;
       }
@@ -141,7 +140,7 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
           lastName: p.lastName ?? null,
           handicap: p.handicap ?? null,
           team: equipo(p),
-          ...(barraVale(p) ? barraDe(p) : SIN_BARRA),
+          ...barraDe(p),
           reservedForLink: hueco,
         }),
       );
@@ -150,13 +149,17 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
     const amigo = amigos.find((a) => a.otherUserId === p.userId);
     // Ocupó un hueco y no es amigo: vuelve el hueco, con su nombre (12 dic)
     if (!amigo && p.claimed && p.slotName) {
+      if (!barraVale(p)) {
+        avisos.push(avisoDeBarra(p, p.slotName));
+        continue;
+      }
       jugadores.push(
         jugadorInvitado({
           firstName: p.slotName,
           lastName: null,
           handicap: null,
           team: equipo(p),
-          ...(barraVale(p) ? barraDe(p) : SIN_BARRA),
+          ...barraDe(p),
           reservedForLink: true,
         }),
       );

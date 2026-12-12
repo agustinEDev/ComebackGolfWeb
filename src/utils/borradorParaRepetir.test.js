@@ -54,8 +54,10 @@ import { borradorParaRepetir } from './borradorParaRepetir';
  *
  *   W3   un hueco que ocupó alguien que NO es amigo  | vuelve como hueco, con el
  *        |                                           | nombre del hueco, sin aviso
- *   W4   un hueco sin barra (o con una que ya no     | vuelve sin barra, sin aviso:
- *        | está)                                     | un hueco no la necesita
+ *   W4   un hueco con una barra que ya no está (o    | fuera, con el aviso de su barra,
+ *        | sin barra)                                | como un jugador (12 dic 2026)
+ *   W3b  el hueco de un no amigo, con una barra que  | lo mismo, con el nombre del hueco
+ *        | ya no está                                |
  *   W5   no amigo que entró por el enlace           | «X no es tu amigo» (sin «ya»)
  *   W6   no amigo, y la partida la creó otro         | «X no es tu amigo» (sin «ya»)
  */
@@ -553,10 +555,21 @@ describe('borradorParaRepetir', () => {
     });
   });
 
+  // Un hueco lleva su barra, como cualquier jugador (Agustín, 12 dic 2026):
+  // si ya no está en el campo, el mismo aviso que con un jugador, y se vuelve
+  // a añadir con otra
   it.each([
-    ['sin barra', { color: null, teeGender: null }],
-    ['con una barra que ya no está', { color: 'BLUE', teeGender: 'MALE' }],
-  ])('W4: un hueco %s vuelve sin barra y sin aviso', (_, barra) => {
+    [
+      'con una barra que ya no está',
+      { color: 'BLUE', teeGender: 'MALE' },
+      { tipo: 'barra', color: 'BLUE', genero: 'MALE' },
+    ],
+    [
+      'sin barra',
+      { color: null, teeGender: null },
+      { tipo: 'sinBarra', color: null, genero: null },
+    ],
+  ])('W4: un hueco %s: fuera, con el aviso de su barra', (_, barra, aviso) => {
     const b = repite({
       partida: partida({
         participants: [
@@ -571,13 +584,36 @@ describe('borradorParaRepetir', () => {
         ],
       }),
     });
-    expect(b.avisos).toEqual([]);
-    expect(b.inicial.participants[1]).toMatchObject({
-      name: 'Juan',
-      reservedForLink: true,
-      color: null,
-      teeGender: null,
+    expect(b.avisos).toEqual([
+      { ...aviso, propia: false, nombre: 'Juan', paso: 2 },
+    ]);
+    expect(nombres(b)).toEqual(['Yo Mismo']);
+  });
+
+  it('W3b: el hueco que ocupó un no amigo con una barra que ya no está', () => {
+    const b = repite({
+      partida: partida({
+        participants: [
+          jugador('u-yo'),
+          jugador('u-elena', {
+            claimed: true,
+            slotName: 'Marta',
+            color: 'BLUE',
+          }),
+        ],
+      }),
     });
+    expect(b.avisos).toEqual([
+      {
+        tipo: 'barra',
+        propia: false,
+        nombre: 'Marta',
+        color: 'BLUE',
+        genero: 'MALE',
+        paso: 2,
+      },
+    ]);
+    expect(nombres(b)).toEqual(['Yo Mismo']);
   });
 
   it('W5: un no amigo que entró por el enlace no «ya no es» tu amigo', () => {
