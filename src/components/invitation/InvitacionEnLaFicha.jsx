@@ -63,7 +63,7 @@ const InvitacionEnLaFicha = ({
   } = useResponderInvitacion({
     alAceptar: alAceptar ?? alCambiar,
     alCambiar,
-    alRechazar: alRechazar ?? alCambiar,
+    alRechazar,
     textoYaNoPendiente: 'inDetail.notPendingAnymore',
     conEquipos,
   });

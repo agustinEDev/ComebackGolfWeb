@@ -116,7 +116,7 @@ export const useDatosDeLaAgenda = ({ id, user, navigate, t }) => {
             return;
           }
           customToast.error(t('errors.failedToLoadSchedule'));
-          navigate(`/competitions/${id}`);
+          navigate(`/competitions/${encodeURIComponent(id)}`);
         },
       },
     );

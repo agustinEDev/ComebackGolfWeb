@@ -471,23 +471,20 @@ describe('GetUpcomingMatchesUseCase', () => {
   });
 
   // La agenda de un privado da 404 a quien no está dentro (API, 12 dic 2026):
-  // ni se pide si su inscripción no está aprobada (solicitud, invitación,
-  // rechazado…). Sin inscripción (organiza sin jugar), como siempre
-  it.each([['REQUESTED'], ['REJECTED'], ['CANCELLED']])(
-    'no pide la agenda con la inscripción %s',
-    async (enrollment_status) => {
-      const { useCase, getScheduleUseCase } = buildUseCase({
-        competitions: [
-          { id: 'c', name: 'C', status: 'IN_PROGRESS', enrollment_status },
-        ],
-      });
-      await useCase.execute(USER);
-      expect(getScheduleUseCase.execute).not.toHaveBeenCalled();
-    },
-  );
+  // eso lo decide la API en la lista. Solo no se pide la de una tarjeta
+  // reducida (un privado con solo la solicitud)
+  it('no pide la agenda de una tarjeta reducida', async () => {
+    const { useCase, getScheduleUseCase } = buildUseCase({
+      competitions: [
+        { limited: true, id: 'c', name: 'C', status: 'IN_PROGRESS' },
+      ],
+    });
+    await useCase.execute(USER);
+    expect(getScheduleUseCase.execute).not.toHaveBeenCalled();
+  });
 
-  it.each([['APPROVED'], ['INVITED'], [null]])(
-    'pide la agenda con la inscripción %s',
+  it.each([['APPROVED'], ['INVITED'], ['WITHDRAWN'], [null]])(
+    'pide la agenda de una tarjeta entera (%s)',
     async (enrollment_status) => {
       const { useCase, getScheduleUseCase } = buildUseCase({
         competitions: [
@@ -498,20 +495,4 @@ describe('GetUpcomingMatchesUseCase', () => {
       expect(getScheduleUseCase.execute).toHaveBeenCalledWith('c');
     },
   );
-
-  it('el creador ve su agenda aunque su fila esté retirada', async () => {
-    const { useCase, getScheduleUseCase } = buildUseCase({
-      competitions: [
-        {
-          id: 'c',
-          name: 'C',
-          status: 'IN_PROGRESS',
-          enrollment_status: 'WITHDRAWN',
-          creatorId: USER,
-        },
-      ],
-    });
-    await useCase.execute(USER);
-    expect(getScheduleUseCase.execute).toHaveBeenCalledWith('c');
-  });
 });

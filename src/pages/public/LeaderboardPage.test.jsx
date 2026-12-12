@@ -304,6 +304,20 @@ describe('LeaderboardPage', () => {
     });
   });
 
+  it('volver lleva el id codificado', async () => {
+    mockUser.current = { id: 'u-1' };
+    mockParams.id = 'c 1?x';
+    mockLocationState.state = { from: 'detail' };
+    try {
+      render(<LeaderboardPage />);
+      const volver = await screen.findByTestId('volver');
+      expect(volver).toHaveAttribute('href', '/competitions/c%201%3Fx');
+    } finally {
+      mockParams.id = 'c-1';
+      mockLocationState.state = null;
+    }
+  });
+
   it('should show public header when user is not logged in', () => {
     mockUser.current = null;
     render(<LeaderboardPage />);

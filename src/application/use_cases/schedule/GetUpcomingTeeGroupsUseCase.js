@@ -1,4 +1,3 @@
-import { puedeVerLoDeDentro } from '../../../domain/services/puedeVerLoDeDentro';
 import { fechaLocal } from '../../../utils/fechaLocal';
 import {
   anotaSuTarjeta,
@@ -55,7 +54,8 @@ class GetUpcomingTeeGroupsUseCase {
       (c) =>
         c.hasTeams === false &&
         COMPETICIONES_CON_PARTIDAS.includes(c.status) &&
-        puedeVerLoDeDentro(c, { userId }),
+        // Ni las de una reducida (privado con solo la solicitud): 404
+        !c.limited,
     );
     // De hoy en adelante: una franja que nadie cerró sigue «en juego» días
     // después, y en el banner taparía lo de hoy (revisor)

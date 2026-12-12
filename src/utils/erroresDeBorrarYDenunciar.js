@@ -1,3 +1,4 @@
+import { esNoEncontrada } from './noEncontrada';
 /**
  * Qué se dice cuando falla eliminar la cuenta propia, pedir su código o
  * denunciar a un jugador (1 dic 2026): la clave del texto, por el `errorCode`
@@ -72,7 +73,7 @@ export const esCuentaYaEliminada = (error, { alEliminar = false } = {}) =>
   error?.errorCode === CUENTA_ELIMINADA ||
   // Solo el 404 de la API (FE #1269): el de un proxy, una CDN o un portal
   // cautivo no dice nada de la cuenta
-  (alEliminar && error?.status === 404 && error?.deLaApi === true);
+  (alEliminar && esNoEncontrada(error));
 
 // Los papeles que la API manda para cada tipo; uno que no se conoce lleva el genérico
 const ROLES = {

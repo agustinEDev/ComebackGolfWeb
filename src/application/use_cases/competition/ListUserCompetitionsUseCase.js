@@ -30,10 +30,11 @@ class ListUserCompetitionsUseCase {
     );
 
     // Convert domain entities to simple DTOs for UI, with their extras
-    // La tarjeta reducida (un privado con solo la solicitud) va tal cual
-    return competitions.map(
-      ({ entity, extras, reducida }) =>
-        reducida ?? CompetitionAssembler.toSimpleDTO(entity, extras),
+    // La tarjeta reducida (un privado con solo la solicitud), con su forma
+    return competitions.map(({ entity, extras, reducida }) =>
+      reducida
+        ? CompetitionAssembler.toLimitedDTO(reducida)
+        : CompetitionAssembler.toSimpleDTO(entity, extras),
     );
   }
 }

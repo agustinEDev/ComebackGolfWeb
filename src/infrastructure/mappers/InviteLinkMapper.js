@@ -2,6 +2,7 @@ import {
   InviteLinkProblem,
   esUnDatoQueFaltaEnElPerfil,
 } from '../../domain/value_objects/InviteLink';
+import { esNoEncontrada } from '../../utils/noEncontrada';
 import { TERMINOS_NO_ACEPTADOS } from '../../domain/services/aceptacionDeTerminos';
 
 /**
@@ -76,7 +77,7 @@ export const problemaDelError = (error) => {
   // Sin red: solo lo que `apiRequest` marca como tal (un TypeError del código
   // no es falta de cobertura)
   if (error?.sinConexion === true) return InviteLinkProblem.OFFLINE;
-  if (status === 404 && error?.deLaApi) return InviteLinkProblem.NOT_FOUND;
+  if (esNoEncontrada(error)) return InviteLinkProblem.NOT_FOUND;
   if (status === 429)
     return codigo === 'INVITE_LINK_LIMIT_REACHED'
       ? InviteLinkProblem.LIMIT_REACHED

@@ -11,7 +11,9 @@ import { formatDateRange } from '../../services/competitions';
 import { useConfirmacion } from '../invite_link/useConfirmacion';
 import { cancelEnrollmentRequestUseCase } from '../../composition/solicitudesDeInscripcion';
 
-// Ya no estaba pendiente (aprobada, rechazada o retirada en otro sitio)
+// Ya no estaba pendiente (aprobada, rechazada o retirada en otro sitio). La
+// API no da un `error_code` para ese caso (`EnrollmentStateError`, 400 con su
+// texto): se mira el estado. El 404 (ya no existe) se mira aparte
 const YA_NO_PENDIENTE = new Set([400, 409]);
 
 /**

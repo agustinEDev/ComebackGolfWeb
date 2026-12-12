@@ -318,31 +318,16 @@ describe('GetUpcomingTeeGroupsUseCase (FE #824, PR 7)', () => {
     ).rejects.toThrow();
   });
 
-  // Como la agenda: `groups/me` de un privado da 404 a quien no está dentro
-  it('no pide las partidas de una con la inscripción sin aprobar', async () => {
+  // Como la agenda: `groups/me` de una tarjeta reducida ni se pide
+  it('no pide las partidas de una tarjeta reducida', async () => {
     const c = casos({ a: [], b: [] });
     const uc = new GetUpcomingTeeGroupsUseCase(c);
     await uc.executeWithCompleteness('yo', [
-      competicion('a', { enrollment_status: 'REQUESTED' }),
-      competicion('b', { enrollment_status: 'APPROVED' }),
+      competicion('a', { limited: true }),
+      competicion('b', { enrollment_status: 'WITHDRAWN' }),
     ]);
-    expect(c.getMyTeeGroupsUseCase.execute).not.toHaveBeenCalledWith(
-      'a',
-      expect.anything(),
-    );
     expect(c.getMyTeeGroupsUseCase.execute.mock.calls.map((l) => l[0])).toEqual(
       ['b'],
-    );
-  });
-
-  it('el creador pide las suyas aunque su fila esté retirada', async () => {
-    const c = casos({ a: [] });
-    const uc = new GetUpcomingTeeGroupsUseCase(c);
-    await uc.executeWithCompleteness('yo', [
-      competicion('a', { enrollment_status: 'WITHDRAWN', creatorId: 'yo' }),
-    ]);
-    expect(c.getMyTeeGroupsUseCase.execute.mock.calls.map((l) => l[0])).toEqual(
-      ['a'],
     );
   });
 });

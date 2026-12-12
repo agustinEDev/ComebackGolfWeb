@@ -86,16 +86,11 @@ class ApiCompetitionRepository extends ICompetitionRepository {
     const apiDataArray = await apiRequest(endpoint);
 
     // Un privado con solo la solicitud llega reducido (API, 12 dic 2026):
-    // aparte y sin entidad, que no se inventa lo que no trae. Lo justo, en
-    // camelCase, y su estado donde lo miran las demás (`enrollment_status`)
+    // aparte y sin entidad (no se inventa lo que no trae). Su forma la da el
+    // assembler (`toLimitedDTO`)
     return apiDataArray.map((apiData) =>
       apiData.limited === true
-        ? {
-            reducida: {
-              ...aCamelCase(apiData),
-              enrollment_status: apiData.user_enrollment_status,
-            },
-          }
+        ? { reducida: aCamelCase(apiData) }
         : conExtras(CompetitionMapper.toDomain(apiData), apiData),
     );
   }

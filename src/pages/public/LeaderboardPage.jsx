@@ -115,12 +115,12 @@ const LeaderboardPage = () => {
     };
   else if (aLaFicha)
     volver = {
-      to: `/competitions/${competitionId}`,
+      to: `/competitions/${encodeURIComponent(competitionId)}`,
       texto: t('summary.backToCompetition'),
     };
   else
     volver = {
-      to: `/competitions/${competitionId}/schedule`,
+      to: `/competitions/${encodeURIComponent(competitionId)}/schedule`,
       texto: t('summary.backToSchedule'),
     };
   // Se pregunta una vez por competición, no en cada refresco: el cubo de

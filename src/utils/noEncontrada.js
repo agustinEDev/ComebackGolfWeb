@@ -4,7 +4,7 @@
  * dice la API (`deLaApi`, como el mapper de los enlaces): el 404 de un proxy o
  * un portal cautivo no ha llegado a preguntar.
  *
- * @param {unknown} error
+ * @param {any} error
  * @returns {boolean}
  */
 export const esNoEncontrada = (error) =>

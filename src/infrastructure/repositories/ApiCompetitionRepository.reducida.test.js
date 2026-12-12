@@ -57,6 +57,7 @@ describe('ApiCompetitionRepository · tarjeta reducida', () => {
     apiModule.default.mockResolvedValue([REDUCIDA, ENTERA]);
     const [reducida, entera] =
       await new ApiCompetitionRepository().findByCreator('u-1');
+    // En camelCase, tal cual: su forma la da el assembler (toLimitedDTO)
     expect(reducida).toEqual({
       reducida: {
         limited: true,
@@ -69,7 +70,6 @@ describe('ApiCompetitionRepository · tarjeta reducida', () => {
         status: 'ACTIVE',
         visibility: 'PRIVATE',
         userEnrollmentStatus: 'REQUESTED',
-        enrollment_status: 'REQUESTED',
         myEnrollmentId: 'e-1',
       },
     });

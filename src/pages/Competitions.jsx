@@ -40,8 +40,6 @@ import EtiquetaDelTipo from '../components/competition/EtiquetaDelTipo';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import BlockLoader from '../components/ui/BlockLoader';
 import EnrollmentStatus from '../domain/value_objects/EnrollmentStatus';
-import { Visibility } from '../domain/value_objects/Visibility';
-import { puedeVerLoDeDentro } from '../domain/services/puedeVerLoDeDentro';
 import TarjetaDeSolicitud from '../components/competition/TarjetaDeSolicitud';
 import { CompetitionStatusEnum } from '../domain/value_objects/CompetitionStatus';
 import PortadaDeTorneo from '../components/competition/PortadaDeTorneo';
@@ -243,16 +241,6 @@ const Competitions = () => {
     });
   };
 
-  // La ficha de un privado solo la ven quien lo organiza, un admin y quien
-  // sigue dentro (API, 12 dic 2026): si no, da 404 y la tarjeta no se abre.
-  // Un público se abre siempre
-  const seAbre = (competition) =>
-    competition.visibility !== Visibility.PRIVATE ||
-    puedeVerLoDeDentro(competition, {
-      userId: user?.id,
-      esAdmin: user?.is_admin === true,
-    });
-
   // Sin ningún torneo de verdad (consultado, y sin filtros que lo expliquen):
   // va su dibujo en lugar del icono y se quita la marca de agua, para no tener
   // dos dibujos a la vez (Agustín, 27 nov 2026)
@@ -389,7 +377,8 @@ const Competitions = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredCompetitions.map((competition) => {
             // Un privado con solo la solicitud: su tarjeta reducida, que no
-            // abre la ficha (API, 12 dic 2026)
+            // abre la ficha (API, 12 dic 2026). Las enteras se abren todas: la
+            // API ya decidió qué se ve (un privado que no se ve no llega)
             if (competition.limited)
               return (
                 <TarjetaDeSolicitud
@@ -402,7 +391,6 @@ const Competitions = () => {
                   alCambiar={() => revalidador.revalidate()}
                 />
               );
-            const abre = seAbre(competition);
             // Una vez por tarjeta (`/code-review`)
             const papel = papelEn(competition);
             // La que se está jugando, en la superficie de realce. Sage y Sand
@@ -413,13 +401,10 @@ const Competitions = () => {
             return (
               <div
                 key={competition.id}
-                onClick={
-                  abre ? () => handleViewCompetition(competition.id) : undefined
-                }
+                onClick={() => handleViewCompetition(competition.id)}
                 data-testid="tarjeta-competicion"
                 data-en-juego={enJuego || undefined}
-                data-sin-ficha={abre ? undefined : true}
-                className={`group min-w-0 overflow-hidden rounded-tarjeta border border-transparent transition-colors ${abre ? 'cursor-pointer hover:border-tinta' : ''} ${enJuego ? 'bg-realce' : 'bg-tarjeta'}`}
+                className={`group min-w-0 cursor-pointer overflow-hidden rounded-tarjeta border border-transparent transition-colors hover:border-tinta ${enJuego ? 'bg-realce' : 'bg-tarjeta'}`}
               >
                 {/* La portada: la ilustración del torneo, con un velo oscuro
                     bajo el título para que se lea. Los colores van fijos —Sand
@@ -467,14 +452,12 @@ const Competitions = () => {
                           i18n.language,
                         )}
                       </p>
-                      {abre && (
-                        <span
-                          aria-hidden="true"
-                          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-lime text-forest"
-                        >
-                          <ArrowRight className="h-5 w-5" />
-                        </span>
-                      )}
+                      <span
+                        aria-hidden="true"
+                        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-lime text-forest"
+                      >
+                        <ArrowRight className="h-5 w-5" />
+                      </span>
                     </div>
                   </div>
                 </div>

@@ -11,8 +11,8 @@
  *   S3  | ya no estaba pendiente (409)                 | se dice y sale igual
  *   S4  | falla sin red, con el modal abierto          | el fallo dentro; sigue en la lista
  *   S5  | Escape en la confirmación                    | se cierra sin retirar
- *   S6  | rechazado en un privado                      | la tarjeta no abre la ficha
- *   S7  | rechazado en un público                      | sí la abre
+ *   S6  | una tarjeta entera, con cualquier estado     | abre: la API ya decidió qué se ve
+ *   S7  | quitado y luego invitado (llega entera)      | abre
  *   X1  | accesibilidad                                | axe, sin nada
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -217,55 +217,36 @@ describe('Mis competiciones · solicitudes y rechazados (API 12 dic 2026)', () =
     expect(mockCancel).not.toHaveBeenCalled();
   });
 
-  it('S6: rechazado en un privado, la tarjeta no abre la ficha', async () => {
-    abre([entera({ enrollment_status: 'REJECTED' })]);
-    const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
-    expect(tarjeta).toHaveAttribute('data-sin-ficha', 'true');
-    fireEvent.click(tarjeta);
-    expect(screen.queryByTestId('ficha')).toBeNull();
-  });
-
-  it('S7: rechazado en un público, sí la abre', async () => {
-    abre([entera({ enrollment_status: 'REJECTED', visibility: 'PUBLIC' })]);
-    const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
-    fireEvent.click(tarjeta);
-    expect(await screen.findByTestId('ficha')).toBeInTheDocument();
-  });
-
-  it('S8: cancelada en un privado, no abre', async () => {
-    abre([entera({ enrollment_status: 'CANCELLED' })]);
-    const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
-    fireEvent.click(tarjeta);
-    expect(screen.queryByTestId('ficha')).toBeNull();
-  });
-
-  it.each([['INVITED'], [null]])(
-    'S9: %s en un privado, abre',
-    async (enrollment_status) => {
-      abre([entera({ enrollment_status })]);
+  // La API ya decidió qué se ve (12 dic 2026): un privado que no se ve no
+  // llega, y con solo la solicitud llega reducido. Toda tarjeta entera abre
+  it.each([
+    ['REJECTED', 'PRIVATE'],
+    ['CANCELLED', 'PRIVATE'],
+    ['WITHDRAWN', 'PRIVATE'],
+    ['INVITED', 'PRIVATE'],
+    ['REJECTED', 'PUBLIC'],
+    [null, 'PRIVATE'],
+  ])(
+    'S6: una tarjeta entera (%s, %s) abre la ficha',
+    async (enrollment_status, visibility) => {
+      abre([entera({ enrollment_status, visibility })]);
       const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
       fireEvent.click(tarjeta);
       expect(await screen.findByTestId('ficha')).toBeInTheDocument();
     },
   );
 
-  it('S10: el creador, retirado como jugador, abre', async () => {
-    abre([entera({ enrollment_status: 'WITHDRAWN', creatorId: 'u-1' })]);
+  // Quitado y luego invitado otra vez: la API lo deja ver y llega entera
+  it('S7: quitado y luego invitado, abre', async () => {
+    abre([
+      entera({
+        enrollment_status: 'INVITED',
+        myPendingInvitation: { id: 'i' },
+      }),
+    ]);
     const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
     fireEvent.click(tarjeta);
     expect(await screen.findByTestId('ficha')).toBeInTheDocument();
-  });
-
-  it('S11: un admin, aunque esté rechazado, abre', async () => {
-    sesion.user = { id: 'u-1', is_admin: true };
-    try {
-      abre([entera({ enrollment_status: 'REJECTED' })]);
-      const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
-      fireEvent.click(tarjeta);
-      expect(await screen.findByTestId('ficha')).toBeInTheDocument();
-    } finally {
-      sesion.user = { id: 'u-1' };
-    }
   });
 
   it('S12: retirar y que ya no exista (404 de la API): relee', async () => {

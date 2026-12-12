@@ -95,6 +95,16 @@ describe('useDatosDeLaAgenda', () => {
     );
   });
 
+  it('a la ficha, con el id codificado', async () => {
+    mockDetalle.mockRejectedValue(new Error('500'));
+    renderHook(() =>
+      useDatosDeLaAgenda({ id: 'c 1?x', user: USER, navigate, t }),
+    );
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/competitions/c%201%3Fx'),
+    );
+  });
+
   it('tras una generación bloqueada, recarga y quita el aviso de inscritos', async () => {
     mockInscripciones.mockRejectedValueOnce(new Error('500'));
     const { result } = montar();

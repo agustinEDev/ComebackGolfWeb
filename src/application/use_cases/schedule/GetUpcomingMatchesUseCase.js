@@ -1,4 +1,3 @@
-import { puedeVerLoDeDentro } from '../../../domain/services/puedeVerLoDeDentro';
 import { siViene } from '../../../utils/campoSiViene';
 import { CompetitionStatusEnum } from '../../../domain/value_objects/CompetitionStatus';
 import MatchStatus from '../../../domain/value_objects/MatchStatus';
@@ -87,7 +86,9 @@ class GetUpcomingMatchesUseCase {
     const active = (all || []).filter(
       (competition) =>
         COMPETICIONES_CON_PARTIDOS.includes(competition.status) &&
-        puedeVerLoDeDentro(competition, { userId }),
+        // Una reducida (privado con solo la solicitud) no tiene agenda que
+        // ver: daría 404 (API, 12 dic 2026). Lo demás, la API ya lo decidió
+        !competition.limited,
     );
     if (active.length === 0) {
       return { matches: [], complete: true };
