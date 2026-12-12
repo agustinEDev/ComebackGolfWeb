@@ -117,7 +117,9 @@ export const estaCaducada = (entrada, ahora = Date.now()) => {
 // Los golpes de una anotación, sin la decisión del jugador sobre un desacuerdo
 const golpesDe = (scoreData) =>
   JSON.stringify(
-    Object.entries(scoreData ?? {}).filter(([campo]) => campo !== 'decidido'),
+    Object.entries(scoreData ?? {})
+      .filter(([campo]) => campo !== 'decidido')
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
   );
 
 // Reencolar los MISMOS golpes (decidir un desacuerdo) no es anotar otra vez:

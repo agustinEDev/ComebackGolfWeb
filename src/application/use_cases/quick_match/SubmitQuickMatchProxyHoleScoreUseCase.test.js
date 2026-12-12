@@ -59,14 +59,15 @@ describe('SubmitQuickMatchProxyHoleScoreUseCase', () => {
     );
   });
 
-  it('sin hora, la llamada de siempre', async () => {
+  it('sin hora, la opción va igual: lo decide el repositorio', async () => {
     await useCase.execute('qm-1', 'p-2', 3, 4);
 
-    expect(mockRepo.submitProxyHoleScore.mock.calls[0]).toEqual([
+    expect(mockRepo.submitProxyHoleScore).toHaveBeenCalledWith(
       'qm-1',
       'p-2',
       3,
       4,
-    ]);
+      { annotatedAt: undefined },
+    );
   });
 });

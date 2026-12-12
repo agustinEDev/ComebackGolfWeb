@@ -99,9 +99,12 @@ const CANONICO = 'ZyXwVuTsRqPoNmLkJiHgFe.ZyXwVuTsRqPoNmLkJiHgFe';
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (clave, opciones) => {
-      const valor =
-        opciones?.name ?? opciones?.course ?? opciones?.count ?? undefined;
-      return valor !== undefined ? `${clave}:${valor}` : clave;
+      // Los huecos (`slots`) van detrás, separados por «|»
+      const partes = [
+        opciones?.name ?? opciones?.course ?? opciones?.count,
+        opciones?.slots,
+      ].filter((v) => v !== undefined);
+      return partes.length > 0 ? `${clave}:${partes.join('|')}` : clave;
     },
     i18n: { language: 'es' },
   }),
@@ -982,8 +985,9 @@ describe('InviteLinkPage', () => {
     it('G1: sin sesión y con huecos, «Ana te ha guardado un sitio» antes de crear la cuenta', async () => {
       conHuecos();
       abrir();
+      // Para quién, no «te»: el enlace puede llegarle a cualquiera
       const aviso = await screen.findByText(
-        'inviteLink.slots.savedForYouNamed:Ana',
+        'inviteLink.slots.savedForNamed:Ana|Juan P. y Luis G.',
       );
       // Antes de los botones, que es lo que se lee primero
       expect(
@@ -996,17 +1000,36 @@ describe('InviteLinkPage', () => {
       conHuecos({ inviterName: null });
       abrir();
       expect(
-        await screen.findByText('inviteLink.slots.savedForYou'),
+        await screen.findByText('inviteLink.slots.savedFor:Juan P. y Luis G.'),
       ).toBeInTheDocument();
       expect(
-        screen.queryByText(/inviteLink\.slots\.savedForYouNamed/),
+        screen.queryByText(/inviteLink\.slots\.savedForNamed/),
       ).not.toBeInTheDocument();
+    });
+
+    it('G2b: con un solo hueco, para ese', async () => {
+      unHueco();
+      abrir();
+      expect(
+        await screen.findByText('inviteLink.slots.savedForNamed:Ana|Dani R.'),
+      ).toBeInTheDocument();
+    });
+
+    it('G2c: un nombre con caracteres especiales sale tal cual, como texto', async () => {
+      conHuecos({ inviterName: "Zoë O'Brien <b>x</b> & Cía" });
+      const { container } = abrir();
+      expect(
+        await screen.findByText(
+          "inviteLink.slots.savedForNamed:Zoë O'Brien <b>x</b> & Cía|Juan P. y Luis G.",
+        ),
+      ).toBeInTheDocument();
+      expect(container.querySelector('main b')).toBeNull();
     });
 
     it('G3: sin huecos, nada de sitio guardado', async () => {
       abrir();
       await screen.findByRole('button', { name: 'inviteLink.actions.signUp' });
-      expect(screen.queryByText(/inviteLink\.slots\.savedForYou/)).toBeNull();
+      expect(screen.queryByText(/inviteLink\.slots\.savedFor/)).toBeNull();
       expect(
         screen.getByText('inviteLink.actions.signInHint'),
       ).toBeInTheDocument();
@@ -1105,6 +1128,100 @@ describe('InviteLinkPage', () => {
         screen.getByRole('radio', { name: 'inviteLink.slots.slot:Luis G.' }),
       ).not.toBeChecked();
       expect(boton('inviteLink.actions.join')).toBeDisabled();
+    });
+
+    it('G7b: si una recarga cambia el único hueco por otro, el nuevo no se marca', async () => {
+      sesion.actual = { user: null, loading: true, refetch: vi.fn() };
+      casos.preview
+        .mockResolvedValueOnce(
+          vista({
+            targetKind: 'QUICK_MATCH',
+            reservedSlots: [{ participantId: 'p1', name: 'Dani R.' }],
+          }),
+        )
+        .mockResolvedValue(
+          vista({
+            targetKind: 'QUICK_MATCH',
+            reservedSlots: [{ participantId: 'p9', name: 'Luis G.' }],
+          }),
+        );
+      const { rerender } = render(arbol());
+      // La primera vista, aún sin saber si hay sesión
+      await screen.findByText('inviteLink.invitedBy:Ana');
+      conSesion();
+      rerender(arbol());
+      const nuevo = await screen.findByRole('radio', {
+        name: 'inviteLink.slots.slot:Luis G.',
+      });
+      expect(nuevo).not.toBeChecked();
+      expect(boton('inviteLink.actions.join')).toBeDisabled();
+    });
+
+    it('G7c: si la recarga trae el mismo único hueco, sigue marcado', async () => {
+      sesion.actual = { user: null, loading: true, refetch: vi.fn() };
+      unHueco();
+      const { rerender } = render(arbol());
+      // La primera vista, aún sin saber si hay sesión
+      await screen.findByText('inviteLink.invitedBy:Ana');
+      conSesion();
+      rerender(arbol());
+      expect(
+        await screen.findByRole('radio', {
+          name: 'inviteLink.slots.slot:Dani R.',
+        }),
+      ).toBeChecked();
+    });
+
+    it('G8b: con el correo sin verificar, su aviso vuelve a salir tras «Ya estás dentro»', async () => {
+      sesion.actual = {
+        user: { ...USUARIO, email_verified: false },
+        loading: false,
+        refetch: vi.fn(),
+      };
+      unHueco();
+      casos.join.mockResolvedValue({
+        targetKind: 'QUICK_MATCH',
+        targetId: 'q1',
+        alreadyIn: false,
+        pendingApproval: false,
+      });
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      await waitFor(() =>
+        expect(toast.info).toHaveBeenCalledWith(
+          'auth:login.verifyEmailMessage',
+          expect.anything(),
+        ),
+      );
+      expect(toast.dismiss.mock.invocationCallOrder[0]).toBeLessThan(
+        toast.info.mock.invocationCallOrder[0],
+      );
+      expect(toast.success.mock.invocationCallOrder[0]).toBeLessThan(
+        toast.info.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('G8c: con el correo verificado (o sin saberlo), no', async () => {
+      sesion.actual = {
+        user: { ...USUARIO, email_verified: true },
+        loading: false,
+        refetch: vi.fn(),
+      };
+      unHueco();
+      casos.join.mockResolvedValue({
+        targetKind: 'QUICK_MATCH',
+        targetId: 'q1',
+        alreadyIn: false,
+        pendingApproval: false,
+      });
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      expect(toast.info).not.toHaveBeenCalled();
     });
 
     it('G8: al entrar, un solo aviso: se quitan antes los que había', async () => {

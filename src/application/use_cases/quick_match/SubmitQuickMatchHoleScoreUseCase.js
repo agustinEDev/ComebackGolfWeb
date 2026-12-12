@@ -31,7 +31,8 @@ class SubmitQuickMatchHoleScoreUseCase {
       quickMatchId,
       holeNumber,
       score,
-      ...(annotatedAt ? [{ annotatedAt }] : []),
+      // Siempre: si va en el cuerpo lo decide el repositorio
+      { annotatedAt },
     );
     return {
       holeNumber: result.hole_number,

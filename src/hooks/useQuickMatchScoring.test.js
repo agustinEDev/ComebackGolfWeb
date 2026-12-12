@@ -1053,6 +1053,7 @@ describe('useQuickMatchScoring · vaciar lo guardado (FE #515, tablas B y C)', (
         'qm-1',
         7,
         5,
+        { annotatedAt: null },
       ),
     );
     await waitFor(() =>
@@ -1113,13 +1114,14 @@ describe('useQuickMatchScoring · vaciar lo guardado (FE #515, tablas B y C)', (
     await waitFor(() =>
       expect(
         submitQuickMatchProxyHoleScoreUseCase.execute,
-      ).toHaveBeenCalledWith('qm-1', 'guest-1', 7, 5),
+      ).toHaveBeenCalledWith('qm-1', 'guest-1', 7, 5, { annotatedAt: null }),
     );
     await waitFor(() =>
       expect(submitQuickMatchHoleScoreUseCase.execute).toHaveBeenCalledWith(
         'qm-1',
         8,
         4,
+        { annotatedAt: null },
       ),
     );
     expect(submitQuickMatchProxyHoleScoreUseCase.execute).toHaveBeenCalledTimes(
@@ -1315,6 +1317,7 @@ describe('useQuickMatchScoring · vaciar lo guardado (FE #515, tablas B y C)', (
         'qm-1',
         7,
         5,
+        { annotatedAt: null },
       ),
     );
     expect(result.current.discrepancias).toHaveLength(0);
@@ -1342,6 +1345,7 @@ describe('useQuickMatchScoring · vaciar lo guardado (FE #515, tablas B y C)', (
         'qm-1',
         7,
         5,
+        { annotatedAt: null },
       ),
     );
     expect(result.current.discrepancias).toHaveLength(0);
@@ -1579,6 +1583,7 @@ describe('useQuickMatchScoring · vaciar lo guardado (FE #515, tablas B y C)', (
         'qm-1',
         7,
         5,
+        { annotatedAt: null },
       ),
     );
     expect(result.current.discrepancias).toHaveLength(0);
@@ -4389,7 +4394,7 @@ describe('useQuickMatchScoring · la cola cuando un hueco cambia de manos', () =
       expect(submitQuickMatchProxyHoleScoreUseCase.execute).toHaveBeenCalled(),
     );
     expect(submitQuickMatchProxyHoleScoreUseCase.execute.mock.calls[0]).toEqual(
-      ['qm-1', 'slot-dani', 3, 5],
+      ['qm-1', 'slot-dani', 3, 5, { annotatedAt: null }],
     );
   });
 
@@ -4421,6 +4426,11 @@ describe('useQuickMatchScoring · la cola cuando un hueco cambia de manos', () =
     expect(result.current.holeScoresVisibles).toEqual([elQueHabia]);
     expect(result.current.perdidos).toEqual([]);
     expect(result.current.saveError).toBeNull();
+    // Aviso suave (Agustín, 12 dic): el hoyo de Dani ya estaba anotado. Con el
+    // id de quien lo tiene ahora y el del hueco, para poder nombrarle
+    expect(result.current.yaAnotados).toEqual([
+      { holeNumber: 3, participantIds: ['user-3', 'slot-dani'] },
+    ]);
   });
 
   it('Q5: 409 HOLE_ALREADY_SCORED: sale de la cola sin reintentar y sin aviso de golpe perdido', async () => {
@@ -4433,6 +4443,9 @@ describe('useQuickMatchScoring · la cola cuando un hueco cambia de manos', () =
     expect(result.current.perdidos).toEqual([]);
     expect(result.current.saveError).toBeNull();
     expect(golpesPerdidos.pendientes('user-1')).toEqual([]);
+    expect(result.current.yaAnotados).toEqual([
+      { holeNumber: 3, participantIds: ['user-1'] },
+    ]);
     // Se pide la partida otra vez para pintar el golpe que ya había
     await waitFor(() =>
       expect(getQuickMatchUseCase.execute.mock.calls.length).toBeGreaterThan(1),
@@ -4494,6 +4507,56 @@ describe('useQuickMatchScoring · la cola cuando un hueco cambia de manos', () =
     expect(cola).toEqual([]);
     expect(result.current.saveError).toBeNull();
     expect(result.current.perdidos).toEqual([]);
+    expect(result.current.yaAnotados).toEqual([
+      { holeNumber: 3, participantIds: ['user-1'] },
+    ]);
+
+    // Visto el aviso, se olvida
+    act(() => result.current.olvidaLosYaAnotados());
+    expect(result.current.yaAnotados).toEqual([]);
+  });
+
+  it('Q9: varios en el mismo vaciado salen juntos, para un solo aviso', async () => {
+    submitQuickMatchProxyHoleScoreUseCase.execute.mockImplementation(
+      async (_q, _p, holeNumber) => ({
+        holeNumber,
+        participantId: 'user-3',
+        score: 9,
+        recordedByParticipantId: 'user-3',
+      }),
+    );
+    const result = await montaCon([
+      guardado(3, 5, 'slot-dani'),
+      guardado(4, 6, 'slot-dani'),
+    ]);
+
+    await waitFor(() => expect(cola).toEqual([]));
+    expect(result.current.yaAnotados).toEqual([
+      { holeNumber: 3, participantIds: ['user-3', 'slot-dani'] },
+      { holeNumber: 4, participantIds: ['user-3', 'slot-dani'] },
+    ]);
+  });
+
+  it('Q10: lo que entra tal cual no avisa de nada', async () => {
+    submitQuickMatchProxyHoleScoreUseCase.execute.mockResolvedValue({
+      holeNumber: 3,
+      participantId: 'user-3',
+      score: 5,
+      recordedByParticipantId: 'user-1',
+    });
+    submitQuickMatchHoleScoreUseCase.execute.mockResolvedValue({
+      holeNumber: 5,
+      participantId: 'user-1',
+      score: 4,
+      recordedByParticipantId: 'user-1',
+    });
+    const result = await montaCon([
+      guardado(3, 5, 'slot-dani'),
+      guardado(5, 4, 'user-1'),
+    ]);
+
+    await waitFor(() => expect(cola).toEqual([]));
+    expect(result.current.yaAnotados).toEqual([]);
   });
 
   it('Q8: anotar en directo al hueco liberado lleva también su hora', async () => {

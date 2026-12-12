@@ -37,7 +37,9 @@ describe('SubmitQuickMatchHoleScoreUseCase', () => {
   it('should submit the score and return a camelCase DTO', async () => {
     const result = await useCase.execute('qm-1', 3, 4);
 
-    expect(mockRepo.submitHoleScore).toHaveBeenCalledWith('qm-1', 3, 4);
+    expect(mockRepo.submitHoleScore).toHaveBeenCalledWith('qm-1', 3, 4, {
+      annotatedAt: undefined,
+    });
     expect(result).toEqual({
       holeNumber: 3,
       participantId: 'p-1',
@@ -57,9 +59,11 @@ describe('SubmitQuickMatchHoleScoreUseCase', () => {
     });
   });
 
-  it('sin hora, la llamada de siempre', async () => {
-    await useCase.execute('qm-1', 3, 4, {});
+  it('sin hora, la opción va igual: lo decide el repositorio', async () => {
+    await useCase.execute('qm-1', 3, 4);
 
-    expect(mockRepo.submitHoleScore.mock.calls[0]).toEqual(['qm-1', 3, 4]);
+    expect(mockRepo.submitHoleScore).toHaveBeenCalledWith('qm-1', 3, 4, {
+      annotatedAt: undefined,
+    });
   });
 });

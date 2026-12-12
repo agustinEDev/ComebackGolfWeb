@@ -217,6 +217,20 @@ describe('ApiQuickMatchRepository', () => {
       });
     });
 
+    it('sin hora (null o sin decirla), el cuerpo de siempre', async () => {
+      apiRequest.mockResolvedValue({});
+
+      await repo.submitHoleScore('qm-1', 1, 4, { annotatedAt: null });
+      await repo.submitProxyHoleScore('qm-1', 'p-2', 1, 5, {});
+      await repo.submitHoleScore('qm-1', 1, 4);
+
+      expect(apiRequest.mock.calls.map(([, o]) => JSON.parse(o.body))).toEqual([
+        { score: 4 },
+        { score: 5 },
+        { score: 4 },
+      ]);
+    });
+
     it('por delegación también', async () => {
       apiRequest.mockResolvedValue({});
 

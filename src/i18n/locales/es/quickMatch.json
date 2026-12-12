@@ -74,7 +74,7 @@
       "errorGuestName": "Escribe el nombre y los apellidos del invitado.",
       "tabsLabel": "Cómo añadir jugadores",
       "reservedLabel": "Lo ocupará con el enlace de WhatsApp",
-      "reservedHint": "Nombre y barra: al entrar por el enlace de WhatsApp, el hueco será suyo.",
+      "reservedHint": "Nombre y barra: lo ocupa con el enlace, hasta 48 h después de terminar.",
       "guestLastNameOptional": "Apellidos (opcional)",
       "reservedBadge": "Por WhatsApp",
       "addReserved": "Reservar hueco",
@@ -318,6 +318,13 @@
         "offline": "Sin conexión. Reábrela cuando tengas cobertura",
         "failed": "No se ha podido reabrir. Vuelve a la lista de partidas y mira cómo está."
       }
+    },
+    "alreadyScored": {
+      "one": "El hoyo {{hole}} de {{name}} ya estaba anotado: se queda el suyo.",
+      "oneNoName": "El hoyo {{hole}} ya estaba anotado: se queda el que había.",
+      "item": "el hoyo {{hole}} de {{name}}",
+      "itemNoName": "el hoyo {{hole}}",
+      "several": "Ya estaban anotados {{list}}: se quedan los que había."
     }
   },
   "shared": {

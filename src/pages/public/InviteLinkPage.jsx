@@ -63,7 +63,8 @@ const destinoDe = ({ targetKind, targetId }) => {
  * primero «¿Eres…?».
  */
 const PaginaDelEnlace = ({ token }) => {
-  const { t } = useTranslation(['invitations', 'common']);
+  // `auth`: el aviso de verificar el correo, que vuelve tras entrar
+  const { t, i18n } = useTranslation(['invitations', 'common', 'auth']);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, loading, refetch } = useAuth();
@@ -88,6 +89,15 @@ const PaginaDelEnlace = ({ token }) => {
   );
   const { vista, problema: problemaAlVer } = lectura;
   const [eleccion, setEleccion] = useState(null);
+  // El único hueco de la primera vista, que es el que viene marcado; una
+  // recarga que lo cambie por otro no marca el nuevo (`null`: no había uno solo)
+  const [unicoDelPrincipio, setUnicoDelPrincipio] = useState(undefined);
+  if (vista && unicoDelPrincipio === undefined) {
+    const deLaVista = vista.reservedSlots ?? [];
+    setUnicoDelPrincipio(
+      deLaVista.length === 1 ? deLaVista[0].participantId : null,
+    );
+  }
   const [enviando, setEnviando] = useState(false);
   const [problemaAlEntrar, setProblemaAlEntrar] = useState(null);
   // Lo que pide la API para entrar, y con qué hueco se intentaba
@@ -117,7 +127,10 @@ const PaginaDelEnlace = ({ token }) => {
   // Con un solo hueco viene marcado (2.ª pasada): se puede cambiar a «otra
   // persona», y tras un SLOT_TAKEN no se marca nada solo
   const marcada =
-    eleccion ?? (huecos.length === 1 ? huecos[0].participantId : NINGUNO);
+    eleccion ??
+    (huecos.length === 1 && huecos[0].participantId === unicoDelPrincipio
+      ? unicoDelPrincipio
+      : NINGUNO);
   const participantIdElegido = marcada && marcada !== NUEVO ? marcada : null;
 
   const entra = useCallback(
@@ -147,6 +160,12 @@ const PaginaDelEnlace = ({ token }) => {
               : 'inviteLink.done.joined',
           ),
         );
+        // Salvo «Verifica tu correo», que vuelve detrás si sigue sin verificar
+        if (user?.email_verified === false) {
+          customToast.info(t('auth:login.verifyEmailMessage'), {
+            duration: 5000,
+          });
+        }
         navigate(destinoDe(resultado), { replace: true });
       } catch (error) {
         if (!montada.current) return;
@@ -166,7 +185,7 @@ const PaginaDelEnlace = ({ token }) => {
         setEnviando(false);
       }
     },
-    [vista, t, navigate, recargar],
+    [vista, t, navigate, recargar, user],
   );
 
   // De vuelta con sesión tras crear la cuenta o entrar, la entrada apuntada de
@@ -210,8 +229,16 @@ const PaginaDelEnlace = ({ token }) => {
   };
 
   const sinEleccion = hayQueElegir && marcada === NINGUNO;
-  // Quién guardó el sitio: su nombre, o el texto genérico si no viene
+  // Quién guardó el sitio (en una partida, su creador: solo él saca el enlace)
+  // y para quién: el enlace puede llegarle a cualquiera, así que no se le dice
+  // que el sitio es suyo
   const quienInvita = vista?.inviterName ?? null;
+  const paraQuien =
+    huecos.length > 0
+      ? new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
+          huecos.map((h) => h.name),
+        )
+      : '';
 
   return (
     <div className="relative flex h-auto min-h-screen w-full flex-col bg-fondo">
@@ -373,10 +400,13 @@ const PaginaDelEnlace = ({ token }) => {
                               // sitio (2.ª pasada): la API ya da los huecos
                               <p className="font-semibold text-tinta">
                                 {quienInvita
-                                  ? t('inviteLink.slots.savedForYouNamed', {
+                                  ? t('inviteLink.slots.savedForNamed', {
                                       name: quienInvita,
+                                      slots: paraQuien,
                                     })
-                                  : t('inviteLink.slots.savedForYou')}
+                                  : t('inviteLink.slots.savedFor', {
+                                      slots: paraQuien,
+                                    })}
                               </p>
                             )}
                             <p className="text-sm text-tinta-suave">

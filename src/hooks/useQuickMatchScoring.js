@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { mandaGolpeDePartidaRapida } from './mandaGolpeDePartidaRapida';
+import {
+  loQueYaEstaba,
+  mandaGolpeDePartidaRapida,
+} from './mandaGolpeDePartidaRapida';
 import { useCargaDePartidaRapida } from './useCargaDePartidaRapida';
 import { useCierreDePartidaRapida } from './useCierreDePartidaRapida';
 import { useVaciadoDePartidaRapida } from './useVaciadoDePartidaRapida';
@@ -29,6 +32,8 @@ import { guardaLaCorreccion } from '../utils/guardaLaCorreccion';
  * el sondeo, el vaciado y el nombre de la partida. Cambiar de sitio una
  * llamada cambia ese orden.
  */
+const SIN_YA_ANOTADOS = [];
+
 export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
   const [currentHole, setCurrentHole] = useState(1);
   // El error de ANOTAR; el de cargar lo lleva `useCargaDePartidaRapida`. Dos
@@ -57,6 +62,24 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
   const laPartidaRef = useRef({ matchName: null, matchNumber: null });
   // Hoyos donde lo guardado no coincide con lo que hay: los resuelve el jugador
   const [discrepancias, setDiscrepancias] = useState([]);
+  // Golpes guardados que no entraron porque el hoyo ya tenía golpe (API #164),
+  // para el aviso suave. Con la partida de la que son: al cambiar de partida
+  // no se ven en la nueva
+  const [yaAnotadosDe, setYaAnotadosDe] = useState({ de: null, lista: [] });
+  const apuntaLosYaAnotados = useCallback(
+    (nuevos) =>
+      setYaAnotadosDe((antes) => ({
+        de: quickMatchId,
+        lista: [...(antes.de === quickMatchId ? antes.lista : []), ...nuevos],
+      })),
+    [quickMatchId],
+  );
+  const olvidaLosYaAnotados = useCallback(
+    () => setYaAnotadosDe({ de: null, lista: [] }),
+    [],
+  );
+  const yaAnotados =
+    yaAnotadosDe.de === quickMatchId ? yaAnotadosDe.lista : SIN_YA_ANOTADOS;
   // Un solo cerrojo para las DOS escrituras —el vaciado y el envío directo—,
   // porque las dos escriben en el mismo sitio y el orden de llegada no lo
   // decide nadie: si el golpe viejo sale primero y llega el último, el servidor
@@ -155,6 +178,7 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
     setPerdidos,
     setPendientes,
     setAvisoDelVaciado,
+    apuntaLosYaAnotados,
   });
 
   useEffect(() => {
@@ -410,6 +434,13 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
         // Antes de quitarlo de la cola: si no, hasta que llega la partida ese
         // hoyo sale vacío, o con el número de antes (FE #607)
         pintaElGolpe(golpe);
+        const yaEstaba = loQueYaEstaba({
+          golpe,
+          holeNumber,
+          participantId,
+          score,
+        });
+        if (yaEstaba) apuntaLosYaAnotados([yaEstaba]);
         if (!hayUnFalloPosterior()) setSaveError(null);
         // El servidor ya tiene lo bueno, así que lo que quedaba guardado de
         // ese mismo hoyo sobra. Dejarlo hace que el siguiente vaciado compare
@@ -493,6 +524,7 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
       currentUserId,
       borraLoGuardadoDe,
       pintaElGolpe,
+      apuntaLosYaAnotados,
     ],
   );
 
@@ -533,6 +565,8 @@ export const useQuickMatchScoring = (quickMatchId, currentUserId) => {
     pintadoDeMemoria,
     pendientes,
     perdidos,
+    yaAnotados,
+    olvidaLosYaAnotados,
     discrepancias,
     resuelveDiscrepancia,
     completeMatch,

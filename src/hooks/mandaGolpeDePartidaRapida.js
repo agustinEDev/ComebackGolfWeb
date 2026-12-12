@@ -6,12 +6,17 @@ import { yaTeniaGolpe } from '../utils/politicaDeLaCola';
 
 /**
  * La hora a la que se anotó un golpe guardado, en ISO y UTC con `Z`, o `null`
- * si no la tiene (lo guardado por la versión anterior) o no es una fecha.
+ * si no la tiene (lo guardado por la versión anterior), no es una fecha o su
+ * año cae fuera de 2000-2100. Con `null` no se manda `annotated_at`.
  */
 export const horaParaElServidor = (anotadoEn) => {
   if (typeof anotadoEn !== 'number' || !Number.isFinite(anotadoEn)) return null;
   const fecha = new Date(anotadoEn);
-  return Number.isNaN(fecha.getTime()) ? null : fecha.toISOString();
+  const año = fecha.getUTCFullYear();
+  // Como la API (422 fuera de 2000-2100): una hora así es un reloj roto, y el
+  // golpe sale sin ella antes que rechazado
+  if (Number.isNaN(año) || año < 2000 || año > 2100) return null;
+  return fecha.toISOString();
 };
 
 /**
@@ -33,25 +38,43 @@ export const mandaGolpeDePartidaRapida = async ({
   esPropio,
   anotadoEn,
 }) => {
-  const annotatedAt = horaParaElServidor(anotadoEn);
-  const conHora = annotatedAt ? [{ annotatedAt }] : [];
+  const conHora = { annotatedAt: horaParaElServidor(anotadoEn) };
   try {
     return esPropio
       ? await submitQuickMatchHoleScoreUseCase.execute(
           quickMatchId,
           holeNumber,
           score,
-          ...conHora,
+          conHora,
         )
       : await submitQuickMatchProxyHoleScoreUseCase.execute(
           quickMatchId,
           participantId,
           holeNumber,
           score,
-          ...conHora,
+          conHora,
         );
   } catch (err) {
     if (yaTeniaGolpe(err)) return null;
     throw err;
   }
+};
+
+/**
+ * Si lo que contestó el servidor dice que el hoyo ya tenía golpe y se quedó
+ * ese (API #164): el 409 (`null`) o un 200 con otro número. Para el aviso suave
+ * «El hoyo 5 de Dani ya estaba anotado» (Agustín, 12 dic), con los ids con los
+ * que nombrarle: el de quien lo tiene ahora y el que se anotó (el del hueco).
+ * Lo que entró tal cual, o una respuesta sin número, `null`.
+ */
+export const loQueYaEstaba = ({ golpe, holeNumber, participantId, score }) => {
+  const otroNumero =
+    golpe != null && golpe.score !== undefined && golpe.score !== score;
+  if (golpe !== null && !otroNumero) return null;
+  return {
+    holeNumber,
+    participantIds: [
+      ...new Set([golpe?.participantId, participantId].filter(Boolean)),
+    ],
+  };
 };

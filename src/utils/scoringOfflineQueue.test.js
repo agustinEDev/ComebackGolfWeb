@@ -781,6 +781,20 @@ describe('scoringOfflineQueue · la hora a la que se anotó', () => {
     expect(getAll()[0].scoreData.decidido).toBe(true);
   });
 
+  it('el mismo golpe con las claves en otro orden sigue siendo el mismo', () => {
+    enqueue('qm-1', 3, { ownScore: 5, markedScore: 4 }, null, 'u-1');
+    vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));
+    enqueue(
+      'qm-1',
+      3,
+      { decidido: true, markedScore: 4, ownScore: 5 },
+      null,
+      'u-1',
+    );
+
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T10:00:00Z'));
+  });
+
   it('lo guardado por la versión anterior, sin hora, no la gana al decidirlo', () => {
     localStorage.setItem(
       'comebackgolf-scoring-queue',
