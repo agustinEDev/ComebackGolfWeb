@@ -132,14 +132,6 @@ const TONOS = {
     'border border-current text-aviso',
 };
 
-// Los avisos de quien se queda fuera del torneo: la ficha de un privado ya no
-// se le enseña (404)
-const SIN_FICHA_QUE_VER = new Set([
-  ActivityEventType.ENROLLMENT_REQUEST_CLOSED,
-  ActivityEventType.ENROLLMENT_REJECTED,
-  ActivityEventType.ENROLLMENT_REMOVED,
-]);
-
 // Un id en una ruta, codificado: son UUID del servidor, pero así un valor raro
 // no cambia la navegación (FE #150)
 const seg = encodeURIComponent;
@@ -556,9 +548,9 @@ const destinoDe = (tarjeta, yoId, autores) => {
         : null,
     };
   }
-  // Fuera del torneo (rechazado, quitado, solicitud cerrada): la ficha de un
-  // privado ya no se ve (404, API 12 dic 2026). Sin enlace
-  if (SIN_FICHA_QUE_VER.has(tarjeta.tipo)) return { ruta: null };
+  // Rechazado, quitado o con la solicitud cerrada, la ficha de un privado da
+  // 404 (API, 12 dic 2026), pero el aviso no dice si es privado: se enlaza, y
+  // la ficha dice «no existe o ya no tienes acceso» si no se puede ver
   // La RFEG no le encontró: el nombre se arregla en su perfil (15 nov 2026)
   if (tarjeta.tipo === ActivityEventType.RFEG_HANDICAP_NOT_FOUND)
     return { ruta: '/profile/edit' };

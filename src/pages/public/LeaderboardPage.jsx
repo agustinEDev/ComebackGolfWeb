@@ -14,6 +14,7 @@ import {
   getLeaderboardUseCase,
 } from '../../composition';
 import BlockLoader from '../../components/ui/BlockLoader';
+import { esNoEncontrada } from '../../utils/noEncontrada';
 import { esFalloDeRed } from '../../utils/sinCobertura';
 import { useSondeoMientras } from '../../hooks/useSondeoMientras';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../../utils/barraInferior';
@@ -191,7 +192,7 @@ const LeaderboardPage = () => {
         )
         .catch((err) => {
           // Un 404: un privado en el que no se está. Lo que es, el resumen
-          if (err?.status === 404) return NO_SE_VE;
+          if (esNoEncontrada(err)) return NO_SE_VE;
           // Sin respuesta (sin red) no se sabe nada: el siguiente refresco vuelve
           // a preguntar. Con respuesta, aunque sea un error, no (CodeRabbit, #863).
           // Y solo si la marca sigue siendo esta: una consulta vieja no borra la

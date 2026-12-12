@@ -473,7 +473,7 @@ describe('GetUpcomingMatchesUseCase', () => {
   // La agenda de un privado da 404 a quien no está dentro (API, 12 dic 2026):
   // ni se pide si su inscripción no está aprobada (solicitud, invitación,
   // rechazado…). Sin inscripción (organiza sin jugar), como siempre
-  it.each([['REQUESTED'], ['INVITED'], ['REJECTED'], ['CANCELLED']])(
+  it.each([['REQUESTED'], ['REJECTED'], ['CANCELLED']])(
     'no pide la agenda con la inscripción %s',
     async (enrollment_status) => {
       const { useCase, getScheduleUseCase } = buildUseCase({
@@ -486,7 +486,7 @@ describe('GetUpcomingMatchesUseCase', () => {
     },
   );
 
-  it.each([['APPROVED'], [null]])(
+  it.each([['APPROVED'], ['INVITED'], [null]])(
     'pide la agenda con la inscripción %s',
     async (enrollment_status) => {
       const { useCase, getScheduleUseCase } = buildUseCase({

@@ -17,22 +17,24 @@ const YA_NO_PENDIENTE = new Set([400, 409]);
  * La tarjeta reducida de «Mis competiciones» (API, 12 dic 2026): un torneo
  * privado en el que solo se tiene una solicitud. Su ficha da 404 hasta que la
  * aprueben, así que no se abre: dice «Solicitud enviada» con lo básico y deja
- * retirarla, con una confirmación de la que siempre se sale. Retirada (o si ya
- * no estaba pendiente), sale de la lista.
+ * retirarla, con una confirmación de la que siempre se sale. Retirada, sale de
+ * la lista; si ya no estaba pendiente, la lista se relee y decide.
  *
  * @param {Object} props
  * @param {Object} props.competition - La tarjeta reducida (`limited: true`)
- * @param {(id: string) => void} props.alRetirarse - Ya no hay solicitud
+ * @param {(id: string) => void} props.alRetirarse - Retirada: ya no hay solicitud
+ * @param {() => void} props.alCambiar - Ya no estaba pendiente: releer la lista
  */
-const TarjetaDeSolicitud = ({ competition, alRetirarse }) => {
+const TarjetaDeSolicitud = ({ competition, alRetirarse, alCambiar }) => {
   const { t, i18n } = useTranslation('competitions');
   const titulo = useId();
   const idTitulo = useId();
   const idCuerpo = useId();
   const confirmacion = useConfirmacion();
 
-  const retirar = () =>
-    confirmacion
+  const retirar = () => {
+    let retirada = false;
+    return confirmacion
       .ejecutar(
         async () => {
           try {
@@ -40,6 +42,7 @@ const TarjetaDeSolicitud = ({ competition, alRetirarse }) => {
               competition.myEnrollmentId,
             );
             customToast.success(t('myCompetitions.request.withdrawn'));
+            retirada = true;
           } catch (error) {
             if (!YA_NO_PENDIENTE.has(error?.status)) throw error;
             customToast.info(t('myCompetitions.request.notPending'));
@@ -53,8 +56,13 @@ const TarjetaDeSolicitud = ({ competition, alRetirarse }) => {
           ),
       )
       .then((bien) => {
-        if (bien) alRetirarse(competition.id);
+        if (!bien) return;
+        // Retirada, sale ya; si ya no estaba pendiente (quizá la aprobaron a
+        // la vez), lo decide la lista releída: no se oculta a mano
+        if (retirada) alRetirarse(competition.id);
+        else alCambiar();
       });
+  };
 
   const fechas =
     competition.startDate && competition.endDate

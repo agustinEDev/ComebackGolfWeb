@@ -10,10 +10,11 @@ import { claveDelFalloDeLaBarra } from '../utils/falloDeLaBarra';
 import { AVISO_ARRIBA } from '../utils/avisoArriba';
 import { aceptadaConPlaza } from '../utils/entraConPlaza';
 
-// Sin plaza, o con los equipos ya formados (29 oct 2026): se dice por qué y
-// la pantalla se pone al día
+// De antes de que el organizador te quitara (API, 12 dic 2026): ya no vale
 const INVITACION_VIEJA = 'INVITATION_SUPERSEDED';
 
+// Sin plaza, o con los equipos ya formados (29 oct 2026): se dice por qué y
+// la pantalla se pone al día
 const MOTIVOS_PARA_NO_ENTRAR = {
   INVITATION_NO_ROOM: 'errors.noRoom',
   TEAMS_FORMED: 'errors.teamsFormed',
@@ -221,7 +222,9 @@ export const useResponderInvitacion = ({
           error?.errorCode === 'INVITATION_NO_ROOM' ||
           (error?.status === 409 && !error?.errorCode)
         ) {
-          await releer(alRechazar);
+          // Se relee y no se sale: la ficha puede seguir viéndose. Si ya no,
+          // la relectura da 404 y lo dice ella
+          await releer(alCambiar);
           return;
         }
         registraElFallo(

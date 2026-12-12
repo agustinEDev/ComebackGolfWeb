@@ -246,7 +246,7 @@ const Competitions = () => {
   const seAbre = (competition) =>
     !(
       competition.enrollment_status === EnrollmentStatus.REJECTED &&
-      competition.visibility !== Visibility.PUBLIC
+      competition.visibility === Visibility.PRIVATE
     );
 
   // Sin ningún torneo de verdad (consultado, y sin filtros que lo expliquen):
@@ -395,6 +395,7 @@ const Competitions = () => {
                     setRetiradas((antes) => new Set(antes).add(id));
                     revalidador.revalidate();
                   }}
+                  alCambiar={() => revalidador.revalidate()}
                 />
               );
             const abre = seAbre(competition);

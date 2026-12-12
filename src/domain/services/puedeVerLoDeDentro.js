@@ -2,14 +2,21 @@ import EnrollmentStatus from '../value_objects/EnrollmentStatus';
 
 /**
  * Si quien mira puede pedir lo que cuelga de un torneo (agenda, sus partidas)
- * según su inscripción en la lista: aprobada, o sin inscripción (organiza sin
- * jugar). Con una solicitud, una invitación o fuera del torneo, lo de un
- * privado da 404 (API, 12 dic 2026), y lo de un público no tiene partidos
- * suyos: ni se pide.
+ * según su inscripción en la lista, con la regla de la API para un privado (12
+ * dic 2026): lo ven quien tiene la inscripción aprobada o invitada (`INVITED`)
+ * y quien no tiene inscripción en la lista (organiza sin jugar, o una
+ * invitación pendiente). Quien solo pidió entrar (`REQUESTED`), o está fuera
+ * (rechazado, retirado), no: lo de un privado le da 404, y lo de un público no
+ * tiene partidos suyos. Ni se pide.
  *
  * @param {{enrollment_status?: string|null}} competicion
  * @returns {boolean}
  */
+const VEN_LO_DE_DENTRO = new Set([
+  EnrollmentStatus.APPROVED,
+  EnrollmentStatus.INVITED,
+]);
+
 export const puedeVerLoDeDentro = (competicion) =>
   competicion.enrollment_status == null ||
-  competicion.enrollment_status === EnrollmentStatus.APPROVED;
+  VEN_LO_DE_DENTRO.has(competicion.enrollment_status);

@@ -96,7 +96,7 @@ const entera = (extra = {}) => ({
 });
 
 const abre = (lista) => {
-  mockList.mockResolvedValue(lista);
+  if (lista) mockList.mockResolvedValue(lista);
   const router = createMemoryRouter([
     { path: '/', loader, element: <Competitions /> },
     {
@@ -162,11 +162,12 @@ describe('Mis competiciones · solicitudes y rechazados (API 12 dic 2026)', () =
     );
   });
 
-  it('S3: ya no estaba pendiente: se dice y sale igual', async () => {
+  it('S3: ya no estaba pendiente: se dice y la lista se relee (la quita)', async () => {
     mockCancel.mockRejectedValue(
       Object.assign(new Error('x'), { status: 409 }),
     );
-    abre([REDUCIDA]);
+    mockList.mockResolvedValueOnce([REDUCIDA]).mockResolvedValue([]);
+    abre();
     await pulsaRetirar();
     confirmaRetirar();
     await waitFor(() =>
@@ -175,6 +176,24 @@ describe('Mis competiciones · solicitudes y rechazados (API 12 dic 2026)', () =
     expect(toast.info).toHaveBeenCalledWith(
       'myCompetitions.request.notPending',
     );
+    expect(mockList).toHaveBeenCalledTimes(2);
+  });
+
+  // La carrera: la aprueban mientras se retira (400 de estado). No se oculta a
+  // mano: la relectura trae la tarjeta entera, y esa sí abre la ficha
+  it('S3b: aprobada mientras se retiraba: vuelve la tarjeta entera', async () => {
+    mockCancel.mockRejectedValue(
+      Object.assign(new Error('x'), { status: 400 }),
+    );
+    mockList
+      .mockResolvedValueOnce([REDUCIDA])
+      .mockResolvedValue([entera({ id: 'c-priv', name: 'Copa Privada' })]);
+    abre();
+    await pulsaRetirar();
+    confirmaRetirar();
+    const [entera1] = await screen.findAllByTestId('tarjeta-competicion');
+    expect(within(entera1).getByText('Copa Privada')).toBeInTheDocument();
+    expect(screen.queryByTestId('tarjeta-solicitud')).toBeNull();
   });
 
   it('S4: sin red, el fallo dentro y sigue en la lista', async () => {

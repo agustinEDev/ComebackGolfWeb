@@ -234,13 +234,36 @@ describe('LeaderboardPage', () => {
       },
     );
 
-    it('L4: sin nombre en el resumen, no se pinta nombre y nada se rompe', async () => {
+    it.each([[undefined], [null]])(
+      'L4: con id y nombre %p, el título de siempre, sin nombre, y nada se rompe',
+      async (vacio) => {
+        mockUser.current = { id: 'u-1' };
+        mockDetalle.mockRejectedValue(noSeVe());
+        mockResumen.mockResolvedValue({
+          ...resumenRecortado(false),
+          id: vacio,
+          name: vacio,
+        });
+        const { container } = render(<LeaderboardPage />);
+        const general = await screen.findByTestId('general-stroke-play');
+        // La general va con el id de la ruta, no con el del resumen
+        expect(general).toHaveAttribute('data-competition', 'c-1');
+        expect(
+          screen.getByRole('heading', { level: 1, name: 'leaderboard.title' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByTestId('nombre-de-la-competicion')).toBeNull();
+        expect(container.textContent).not.toMatch(/undefined|null/);
+      },
+    );
+
+    it('L6: un 404 que no es de la API (un proxy) no se toma por «sin ficha»', async () => {
       mockUser.current = { id: 'u-1' };
-      mockDetalle.mockRejectedValue(noSeVe());
-      mockResumen.mockResolvedValue(resumenRecortado(false));
+      mockDetalle.mockRejectedValue(
+        Object.assign(new Error('x'), { status: 404 }),
+      );
       render(<LeaderboardPage />);
-      await screen.findByTestId('general-stroke-play');
-      expect(screen.queryByTestId('nombre-de-la-competicion')).toBeNull();
+      expect(await screen.findByTestId('leaderboard-view')).toBeInTheDocument();
+      expect(mockResumen).not.toHaveBeenCalled();
     });
 
     it('L5: otro error de la ficha (no 404) sigue como antes', async () => {

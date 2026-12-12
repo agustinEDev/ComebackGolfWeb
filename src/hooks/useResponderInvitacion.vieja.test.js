@@ -13,6 +13,8 @@ import { useResponderInvitacion } from './useResponderInvitacion';
  *   V2 en la ficha (con `alRechazar`)      | su aviso y se sale como al rechazar
  *                                          | (la ficha de un privado ya no se ve)
  *   V3 rechazarla con `alRechazar`         | se sale con él, no se relee
+ *   V4 rechazarla: 409 sin código o sin    | se relee y no se sale (si la ficha ya
+ *      plaza                               | no se ve, lo dice su 404)
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key) => key }),
@@ -77,18 +79,9 @@ describe('useResponderInvitacion · invitación de antes de quitarte', () => {
   });
 
   // Rechazarla en la ficha de un privado: se sale con `alRechazar` (la ficha ya
-  // no se ve); también cuando ya no estaba pendiente (sin aviso)
-  it.each([
-    ['bien', () => responder.mockResolvedValue({})],
-    [
-      'ya no pendiente',
-      () =>
-        responder.mockRejectedValue(
-          Object.assign(new Error('x'), { status: 409 }),
-        ),
-    ],
-  ])('V3: rechazar (%s) usa alRechazar', async (_, prepara) => {
-    prepara();
+  // no se ve)
+  it('V3: rechazar usa alRechazar', async () => {
+    responder.mockResolvedValue({});
     const alCambiar = vi.fn();
     const alRechazar = vi.fn();
     const { result } = renderHook(() =>
@@ -99,5 +92,29 @@ describe('useResponderInvitacion · invitación de antes de quitarte', () => {
     });
     expect(alRechazar).toHaveBeenCalled();
     expect(alCambiar).not.toHaveBeenCalled();
+  });
+
+  // Ya no estaba pendiente o sin plaza: no se sale; se relee (la ficha puede
+  // seguir viéndose, y si no, su relectura da 404 y lo dice)
+  it.each([
+    [Object.assign(new Error('x'), { status: 409 })],
+    [
+      Object.assign(new Error('x'), {
+        status: 409,
+        errorCode: 'INVITATION_NO_ROOM',
+      }),
+    ],
+  ])('V4: rechazar con %o relee, no sale', async (error) => {
+    responder.mockRejectedValue(error);
+    const alCambiar = vi.fn();
+    const alRechazar = vi.fn();
+    const { result } = renderHook(() =>
+      useResponderInvitacion({ alAceptar: vi.fn(), alCambiar, alRechazar }),
+    );
+    await act(async () => {
+      await result.current.rechazar('inv-1');
+    });
+    expect(alCambiar).toHaveBeenCalled();
+    expect(alRechazar).not.toHaveBeenCalled();
   });
 });
