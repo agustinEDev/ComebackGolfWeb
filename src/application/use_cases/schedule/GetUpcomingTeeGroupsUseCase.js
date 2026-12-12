@@ -55,7 +55,7 @@ class GetUpcomingTeeGroupsUseCase {
       (c) =>
         c.hasTeams === false &&
         COMPETICIONES_CON_PARTIDAS.includes(c.status) &&
-        puedeVerLoDeDentro(c),
+        puedeVerLoDeDentro(c, { userId }),
     );
     // De hoy en adelante: una franja que nadie cerró sigue «en juego» días
     // después, y en el banner taparía lo de hoy (revisor)

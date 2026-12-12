@@ -41,6 +41,7 @@ import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import BlockLoader from '../components/ui/BlockLoader';
 import EnrollmentStatus from '../domain/value_objects/EnrollmentStatus';
 import { Visibility } from '../domain/value_objects/Visibility';
+import { puedeVerLoDeDentro } from '../domain/services/puedeVerLoDeDentro';
 import TarjetaDeSolicitud from '../components/competition/TarjetaDeSolicitud';
 import { CompetitionStatusEnum } from '../domain/value_objects/CompetitionStatus';
 import PortadaDeTorneo from '../components/competition/PortadaDeTorneo';
@@ -242,12 +243,15 @@ const Competitions = () => {
     });
   };
 
-  // Rechazado en un privado, su ficha da 404 (API, 12 dic 2026): no se abre
+  // La ficha de un privado solo la ven quien lo organiza, un admin y quien
+  // sigue dentro (API, 12 dic 2026): si no, da 404 y la tarjeta no se abre.
+  // Un público se abre siempre
   const seAbre = (competition) =>
-    !(
-      competition.enrollment_status === EnrollmentStatus.REJECTED &&
-      competition.visibility === Visibility.PRIVATE
-    );
+    competition.visibility !== Visibility.PRIVATE ||
+    puedeVerLoDeDentro(competition, {
+      userId: user?.id,
+      esAdmin: user?.is_admin === true,
+    });
 
   // Sin ningún torneo de verdad (consultado, y sin filtros que lo expliquen):
   // va su dibujo en lugar del icono y se quita la marca de agua, para no tener

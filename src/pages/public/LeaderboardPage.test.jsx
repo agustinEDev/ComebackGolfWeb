@@ -192,18 +192,42 @@ describe('LeaderboardPage', () => {
       endDate: undefined,
     });
 
-    it('L1: un stroke play, su general (con la llave se abre)', async () => {
+    it('L1: un stroke play con la llave (resumen entero), su general', async () => {
       mockUser.current = { id: 'u-1' };
       mockLocationState.search = '?jugador=u-2';
       mockDetalle.mockRejectedValue(noSeVe());
-      mockResumen.mockResolvedValue(resumenRecortado(false));
+      // Con la llave, la API da el resumen entero
+      mockResumen.mockResolvedValue({
+        ...resumenRecortado(false),
+        id: 'c-1',
+        name: 'Medal privado',
+      });
       render(<LeaderboardPage />);
       const general = await screen.findByTestId('general-stroke-play');
       expect(general).toHaveAttribute('data-competition', 'c-1');
       expect(general).toHaveAttribute('data-user', 'u-2');
       expect(getLeaderboardUseCase.execute).not.toHaveBeenCalled();
-      expect(screen.queryByTestId('clasificacion-privada')).toBeNull();
       mockLocationState.search = '';
+    });
+
+    // Recortado = sin acceso: no se pinta la general, se pide la
+    // clasificación y su 403 dice que es privada
+    it('L1b: un privado recortado (sin acceso) da el aviso de privada', async () => {
+      mockUser.current = { id: 'u-1' };
+      mockDetalle.mockRejectedValue(noSeVe());
+      mockResumen.mockResolvedValue(resumenRecortado(false));
+      getLeaderboardUseCase.execute.mockRejectedValueOnce(
+        Object.assign(new Error('x'), {
+          status: 403,
+          errorCode: 'PRIVATE_COMPETITION',
+          deLaApi: true,
+        }),
+      );
+      render(<LeaderboardPage />);
+      expect(
+        await screen.findByTestId('clasificacion-privada'),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('general-stroke-play')).toBeNull();
     });
 
     it('L2: una Ryder, la suya', async () => {
@@ -239,8 +263,11 @@ describe('LeaderboardPage', () => {
       async (vacio) => {
         mockUser.current = { id: 'u-1' };
         mockDetalle.mockRejectedValue(noSeVe());
+        // Un resumen mínimo de uno PÚBLICO (los privados recortados van a
+        // la clasificación, L1b)
         mockResumen.mockResolvedValue({
           ...resumenRecortado(false),
+          visibility: 'PUBLIC',
           id: vacio,
           name: vacio,
         });

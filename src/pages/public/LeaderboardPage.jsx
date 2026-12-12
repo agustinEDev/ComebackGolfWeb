@@ -251,9 +251,14 @@ const LeaderboardPage = () => {
             setSinFicha(true);
             const resumen = await delResumen();
             if (!vigente) return;
-            // Con sesión no se da por privada: la llave de un amigo la abre,
-            // y lo dice la clasificación al pedirla
-            competicion = resumen?.hasTeams === false ? resumen : null;
+            // Con sesión no se da por privada: la llave de un amigo la abre
+            // (y entonces el resumen llega entero). Uno privado recortado, sin
+            // nombre, es que no hay acceso: se pide la clasificación, y su 403
+            // pinta el aviso de privada
+            const recortado =
+              resumen?.visibility === Visibility.PRIVATE && !resumen?.name;
+            competicion =
+              resumen?.hasTeams === false && !recortado ? resumen : null;
           }
         } else {
           const resumen = await delResumen();

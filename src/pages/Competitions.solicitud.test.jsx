@@ -232,6 +232,58 @@ describe('Mis competiciones · solicitudes y rechazados (API 12 dic 2026)', () =
     expect(await screen.findByTestId('ficha')).toBeInTheDocument();
   });
 
+  it('S8: cancelada en un privado, no abre', async () => {
+    abre([entera({ enrollment_status: 'CANCELLED' })]);
+    const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
+    fireEvent.click(tarjeta);
+    expect(screen.queryByTestId('ficha')).toBeNull();
+  });
+
+  it.each([['INVITED'], [null]])(
+    'S9: %s en un privado, abre',
+    async (enrollment_status) => {
+      abre([entera({ enrollment_status })]);
+      const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
+      fireEvent.click(tarjeta);
+      expect(await screen.findByTestId('ficha')).toBeInTheDocument();
+    },
+  );
+
+  it('S10: el creador, retirado como jugador, abre', async () => {
+    abre([entera({ enrollment_status: 'WITHDRAWN', creatorId: 'u-1' })]);
+    const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
+    fireEvent.click(tarjeta);
+    expect(await screen.findByTestId('ficha')).toBeInTheDocument();
+  });
+
+  it('S11: un admin, aunque esté rechazado, abre', async () => {
+    sesion.user = { id: 'u-1', is_admin: true };
+    try {
+      abre([entera({ enrollment_status: 'REJECTED' })]);
+      const [tarjeta] = await screen.findAllByTestId('tarjeta-competicion');
+      fireEvent.click(tarjeta);
+      expect(await screen.findByTestId('ficha')).toBeInTheDocument();
+    } finally {
+      sesion.user = { id: 'u-1' };
+    }
+  });
+
+  it('S12: retirar y que ya no exista (404 de la API): relee', async () => {
+    mockCancel.mockRejectedValue(
+      Object.assign(new Error('x'), { status: 404, deLaApi: true }),
+    );
+    mockList.mockResolvedValueOnce([REDUCIDA]).mockResolvedValue([]);
+    abre();
+    await pulsaRetirar();
+    confirmaRetirar();
+    await waitFor(() =>
+      expect(screen.queryByTestId('tarjeta-solicitud')).toBeNull(),
+    );
+    expect(toast.info).toHaveBeenCalledWith(
+      'myCompetitions.request.notPending',
+    );
+  });
+
   it('X1: accesible', async () => {
     const { container } = abre([REDUCIDA]);
     await screen.findByTestId('tarjeta-solicitud');

@@ -334,4 +334,15 @@ describe('GetUpcomingTeeGroupsUseCase (FE #824, PR 7)', () => {
       ['b'],
     );
   });
+
+  it('el creador pide las suyas aunque su fila esté retirada', async () => {
+    const c = casos({ a: [] });
+    const uc = new GetUpcomingTeeGroupsUseCase(c);
+    await uc.executeWithCompleteness('yo', [
+      competicion('a', { enrollment_status: 'WITHDRAWN', creatorId: 'yo' }),
+    ]);
+    expect(c.getMyTeeGroupsUseCase.execute.mock.calls.map((l) => l[0])).toEqual(
+      ['a'],
+    );
+  });
 });

@@ -87,7 +87,7 @@ class GetUpcomingMatchesUseCase {
     const active = (all || []).filter(
       (competition) =>
         COMPETICIONES_CON_PARTIDOS.includes(competition.status) &&
-        puedeVerLoDeDentro(competition),
+        puedeVerLoDeDentro(competition, { userId }),
     );
     if (active.length === 0) {
       return { matches: [], complete: true };

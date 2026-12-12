@@ -6,6 +6,7 @@ import { AL_PASAR } from '../ui/clasesDeComportamiento';
 import EtiquetaDelTipo from './EtiquetaDelTipo';
 import customToast from '../../utils/toast';
 import { esFalloDeRed } from '../../utils/sinCobertura';
+import { esNoEncontrada } from '../../utils/noEncontrada';
 import { formatDateRange } from '../../services/competitions';
 import { useConfirmacion } from '../invite_link/useConfirmacion';
 import { cancelEnrollmentRequestUseCase } from '../../composition/solicitudesDeInscripcion';
@@ -44,7 +45,9 @@ const TarjetaDeSolicitud = ({ competition, alRetirarse, alCambiar }) => {
             customToast.success(t('myCompetitions.request.withdrawn'));
             retirada = true;
           } catch (error) {
-            if (!YA_NO_PENDIENTE.has(error?.status)) throw error;
+            // Ya no estaba pendiente, o ya no existe (un 404 de la API)
+            if (!YA_NO_PENDIENTE.has(error?.status) && !esNoEncontrada(error))
+              throw error;
             customToast.info(t('myCompetitions.request.notPending'));
           }
         },

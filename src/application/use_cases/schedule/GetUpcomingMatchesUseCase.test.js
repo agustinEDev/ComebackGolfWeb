@@ -498,4 +498,20 @@ describe('GetUpcomingMatchesUseCase', () => {
       expect(getScheduleUseCase.execute).toHaveBeenCalledWith('c');
     },
   );
+
+  it('el creador ve su agenda aunque su fila esté retirada', async () => {
+    const { useCase, getScheduleUseCase } = buildUseCase({
+      competitions: [
+        {
+          id: 'c',
+          name: 'C',
+          status: 'IN_PROGRESS',
+          enrollment_status: 'WITHDRAWN',
+          creatorId: USER,
+        },
+      ],
+    });
+    await useCase.execute(USER);
+    expect(getScheduleUseCase.execute).toHaveBeenCalledWith('c');
+  });
 });

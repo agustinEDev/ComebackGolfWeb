@@ -101,13 +101,17 @@ export const useFichaDeLaCompeticion = ({ id, userId, t, navigate }) => {
         if (seEstaCerrandoLaSesion()) return;
         // Un 404: no existe, o es un privado que ya no se puede ver (API 12
         // dic 2026). Dicho así, y no con el «not found» del servidor
+        if (esNoEncontrada(error)) {
+          customToast.error(traductor.current('detail.notFoundOrNoAccess'));
+          // Sin dejarla en el historial: volver atrás daría otro 404
+          navigate('/competitions', { replace: true });
+          return;
+        }
         customToast.error(
-          esNoEncontrada(error)
-            ? traductor.current('detail.notFoundOrNoAccess')
-            : mensajeDelError(
-                error,
-                traductor.current('detail.failedToLoadCompetition'),
-              ),
+          mensajeDelError(
+            error,
+            traductor.current('detail.failedToLoadCompetition'),
+          ),
         );
         navigate('/competitions');
       } finally {

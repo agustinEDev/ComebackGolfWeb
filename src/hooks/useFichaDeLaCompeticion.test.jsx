@@ -376,7 +376,8 @@ describe('useFichaDeLaCompeticion: una ficha que no se puede ver', () => {
       ),
     );
     expect(customToast.error).toHaveBeenCalledWith('detail.notFoundOrNoAccess');
-    expect(navigate).toHaveBeenCalledWith('/competitions');
+    // Sin dejar la ficha en el historial: volver atrás daría otro 404
+    expect(navigate).toHaveBeenCalledWith('/competitions', { replace: true });
   });
 
   it('N2: otro 4xx con motivo sigue diciendo el motivo', async () => {
