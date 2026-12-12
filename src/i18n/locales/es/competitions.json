@@ -33,6 +33,23 @@
       "active": "Activos",
       "upcoming": "Próximos",
       "finished": "Finalizados"
+    },
+    "request": {
+      "badge": "Solicitud enviada",
+      "organizer": "Organiza {{name}}",
+      "hint": "El organizador la revisará. Hasta que la apruebe no puedes abrir el torneo.",
+      "withdraw": "Retirar solicitud",
+      "withdrawAria": "Retirar la solicitud a {{name}}",
+      "confirmTitle": "¿Retirar tu solicitud?",
+      "confirmBody": "El organizador dejará de verla y saldrá de tu lista.",
+      "confirm": "Retirar",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "stillGoes": "Se terminará aunque cierres.",
+      "withdrawn": "Solicitud retirada",
+      "notPending": "Esa solicitud ya no estaba pendiente: la lista se ha actualizado.",
+      "offline": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura.",
+      "failed": "No se ha podido retirar. Inténtalo de nuevo."
     }
   },
   "create": {
@@ -543,7 +560,8 @@
     "teamsFormed": {
       "enrolled": "Los equipos ya están formados. Si no puedes jugar, avisa al organizador.",
       "closed": "Los equipos ya están formados"
-    }
+    },
+    "notFoundOrNoAccess": "Este torneo no existe o ya no tienes acceso."
   },
   "browse": {
     "title": "Explorar Competiciones",

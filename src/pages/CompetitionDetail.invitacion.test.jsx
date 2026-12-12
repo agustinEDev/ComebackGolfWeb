@@ -56,9 +56,14 @@ vi.mock('../components/layout/HeaderAuth', () => ({
 
 // El cuadro, con sus casos, se prueba aparte: aquí, cuándo sale y qué recarga
 vi.mock('../components/invitation/InvitacionEnLaFicha', () => ({
-  default: ({ invitacion, alCambiar, alAceptar, conEquipos }) =>
+  default: ({ invitacion, alCambiar, alAceptar, alRechazar, conEquipos }) =>
     invitacion ? (
       <>
+        <button
+          type="button"
+          data-testid="rechazar-invitacion"
+          onClick={alRechazar}
+        />
         <button
           type="button"
           data-testid="cuadro-invitacion"
@@ -338,6 +343,42 @@ describe('CompetitionDetail · mi invitación pendiente', () => {
       expect(screen.queryByTestId('cuadro-invitacion')).not.toBeInTheDocument(),
     );
     expect(mockGetCompetitionDetail).toHaveBeenCalledTimes(2);
+  });
+
+  // Rechazada en un privado, la ficha da 404 (API, 12 dic 2026): se sale sin
+  // releerla, y sin el aviso de error que daba al releer
+  it('I13: rechazada en un privado, sale sin releer la ficha', async () => {
+    mockGetCompetitionDetail.mockResolvedValue({
+      ...FICHA,
+      myPendingInvitation: { id: 'inv-1', expiresAt: null },
+    });
+    render(
+      <MemoryRouter initialEntries={['/competitions/comp-1']}>
+        <Routes>
+          <Route path="/competitions/:id" element={<CompetitionDetail />} />
+          <Route path="/competitions" element={<div data-testid="lista" />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByTestId('rechazar-invitacion'));
+    expect(await screen.findByTestId('lista')).toBeInTheDocument();
+    expect(mockGetCompetitionDetail).toHaveBeenCalledTimes(1);
+    expect(mb.toast.error).not.toHaveBeenCalled();
+  });
+
+  it('I14: rechazada en un público, la ficha se relee como siempre', async () => {
+    mockGetCompetitionDetail
+      .mockResolvedValueOnce({
+        ...FICHA,
+        visibility: 'PUBLIC',
+        myPendingInvitation: { id: 'inv-1', expiresAt: null },
+      })
+      .mockResolvedValue({ ...FICHA, visibility: 'PUBLIC' });
+    renderPage();
+    fireEvent.click(await screen.findByTestId('rechazar-invitacion'));
+    await waitFor(() =>
+      expect(mockGetCompetitionDetail).toHaveBeenCalledTimes(2),
+    );
   });
 });
 

@@ -40,6 +40,8 @@ import EtiquetaDelTipo from '../components/competition/EtiquetaDelTipo';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import BlockLoader from '../components/ui/BlockLoader';
 import EnrollmentStatus from '../domain/value_objects/EnrollmentStatus';
+import { Visibility } from '../domain/value_objects/Visibility';
+import TarjetaDeSolicitud from '../components/competition/TarjetaDeSolicitud';
 import { CompetitionStatusEnum } from '../domain/value_objects/CompetitionStatus';
 import PortadaDeTorneo from '../components/competition/PortadaDeTorneo';
 import FiltrosDeLista from '../components/ui/FiltrosDeLista';
@@ -105,8 +107,14 @@ const Competitions = () => {
       ? { estado: 'ok', datos: llegoTarde.datos }
       : resultado;
   })();
+  // Las solicitudes retiradas desde su tarjeta reducida: salen ya, sin esperar
+  // a releer la lista
+  const [retiradas, setRetiradas] = useState(() => new Set());
   // Memorizada: un `[]` nuevo en cada pintada rehacía los filtros sin parar
-  const competitions = useMemo(() => datos ?? [], [datos]);
+  const competitions = useMemo(
+    () => (datos ?? []).filter((c) => !retiradas.has(c.id)),
+    [datos, retiradas],
+  );
   const revalidador = useRevalidator();
   const reintentando = revalidador.state !== 'idle';
   // Sin red, el aviso ya lo da la barra de toda la aplicación; el de aquí es
@@ -233,6 +241,13 @@ const Competitions = () => {
       state: { from: 'my-competitions' },
     });
   };
+
+  // Rechazado en un privado, su ficha da 404 (API, 12 dic 2026): no se abre
+  const seAbre = (competition) =>
+    !(
+      competition.enrollment_status === EnrollmentStatus.REJECTED &&
+      competition.visibility !== Visibility.PUBLIC
+    );
 
   // Sin ningún torneo de verdad (consultado, y sin filtros que lo expliquen):
   // va su dibujo en lugar del icono y se quita la marca de agua, para no tener
@@ -369,6 +384,20 @@ const Competitions = () => {
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredCompetitions.map((competition) => {
+            // Un privado con solo la solicitud: su tarjeta reducida, que no
+            // abre la ficha (API, 12 dic 2026)
+            if (competition.limited)
+              return (
+                <TarjetaDeSolicitud
+                  key={competition.id}
+                  competition={competition}
+                  alRetirarse={(id) => {
+                    setRetiradas((antes) => new Set(antes).add(id));
+                    revalidador.revalidate();
+                  }}
+                />
+              );
+            const abre = seAbre(competition);
             // Una vez por tarjeta (`/code-review`)
             const papel = papelEn(competition);
             // La que se está jugando, en la superficie de realce. Sage y Sand
@@ -379,10 +408,13 @@ const Competitions = () => {
             return (
               <div
                 key={competition.id}
-                onClick={() => handleViewCompetition(competition.id)}
+                onClick={
+                  abre ? () => handleViewCompetition(competition.id) : undefined
+                }
                 data-testid="tarjeta-competicion"
                 data-en-juego={enJuego || undefined}
-                className={`group min-w-0 cursor-pointer overflow-hidden rounded-tarjeta border border-transparent transition-colors hover:border-tinta ${enJuego ? 'bg-realce' : 'bg-tarjeta'}`}
+                data-sin-ficha={abre ? undefined : true}
+                className={`group min-w-0 overflow-hidden rounded-tarjeta border border-transparent transition-colors ${abre ? 'cursor-pointer hover:border-tinta' : ''} ${enJuego ? 'bg-realce' : 'bg-tarjeta'}`}
               >
                 {/* La portada: la ilustración del torneo, con un velo oscuro
                     bajo el título para que se lea. Los colores van fijos —Sand
@@ -430,12 +462,14 @@ const Competitions = () => {
                           i18n.language,
                         )}
                       </p>
-                      <span
-                        aria-hidden="true"
-                        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-lime text-forest"
-                      >
-                        <ArrowRight className="h-5 w-5" />
-                      </span>
+                      {abre && (
+                        <span
+                          aria-hidden="true"
+                          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-lime text-forest"
+                        >
+                          <ArrowRight className="h-5 w-5" />
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -33,6 +33,23 @@
       "active": "Live",
       "upcoming": "Upcoming",
       "finished": "Finished"
+    },
+    "request": {
+      "badge": "Request sent",
+      "organizer": "Organised by {{name}}",
+      "hint": "The organiser will review it. Until it is approved you cannot open the tournament.",
+      "withdraw": "Withdraw request",
+      "withdrawAria": "Withdraw your request to {{name}}",
+      "confirmTitle": "Withdraw your request?",
+      "confirmBody": "The organiser will no longer see it and it will leave your list.",
+      "confirm": "Withdraw",
+      "cancel": "Cancel",
+      "close": "Close",
+      "stillGoes": "It will finish even if you close this.",
+      "withdrawn": "Request withdrawn",
+      "notPending": "That request was no longer pending: the list has been updated.",
+      "offline": "No connection. Try again when you have coverage.",
+      "failed": "It could not be withdrawn. Please try again."
     }
   },
   "create": {
@@ -543,7 +560,8 @@
     "teamsFormed": {
       "enrolled": "Teams are already formed. If you can't play, let the organizer know.",
       "closed": "Teams are already formed"
-    }
+    },
+    "notFoundOrNoAccess": "This tournament does not exist or you no longer have access."
   },
   "browse": {
     "title": "Browse Competitions",

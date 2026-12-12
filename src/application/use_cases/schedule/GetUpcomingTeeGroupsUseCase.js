@@ -1,3 +1,4 @@
+import { puedeVerLoDeDentro } from '../../../domain/services/puedeVerLoDeDentro';
 import { fechaLocal } from '../../../utils/fechaLocal';
 import {
   anotaSuTarjeta,
@@ -52,7 +53,9 @@ class GetUpcomingTeeGroupsUseCase {
       competitions ?? (await this.#listUserCompetitionsUseCase.execute(userId));
     const deStrokePlay = (todas || []).filter(
       (c) =>
-        c.hasTeams === false && COMPETICIONES_CON_PARTIDAS.includes(c.status),
+        c.hasTeams === false &&
+        COMPETICIONES_CON_PARTIDAS.includes(c.status) &&
+        puedeVerLoDeDentro(c),
     );
     // De hoy en adelante: una franja que nadie cerró sigue «en juego» días
     // después, y en el banner taparía lo de hoy (revisor)

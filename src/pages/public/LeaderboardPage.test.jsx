@@ -172,6 +172,88 @@ describe('LeaderboardPage', () => {
     expect(backLink.closest('a')).toHaveAttribute('href', '/competitions/c-1');
   });
 
+  // La ficha de un privado da 404 a quien no está (API, 12 dic 2026): con
+  // sesión, el resumen dice qué es, como sin ella; y volver no lleva a la ficha
+  describe('con sesión y la ficha en 404 (privado sin acceso)', () => {
+    const noSeVe = () =>
+      Object.assign(new Error('Competition not found'), {
+        status: 404,
+        deLaApi: true,
+      });
+    // El resumen de un privado, a quien no lo ve: sin id, nombre ni fechas
+    const resumenRecortado = (hasTeams) => ({
+      id: undefined,
+      name: undefined,
+      hasTeams,
+      tournamentType: hasTeams ? 'RYDER_CUP' : 'STABLEFORD',
+      status: 'IN_PROGRESS',
+      visibility: 'PRIVATE',
+      startDate: undefined,
+      endDate: undefined,
+    });
+
+    it('L1: un stroke play, su general (con la llave se abre)', async () => {
+      mockUser.current = { id: 'u-1' };
+      mockLocationState.search = '?jugador=u-2';
+      mockDetalle.mockRejectedValue(noSeVe());
+      mockResumen.mockResolvedValue(resumenRecortado(false));
+      render(<LeaderboardPage />);
+      const general = await screen.findByTestId('general-stroke-play');
+      expect(general).toHaveAttribute('data-competition', 'c-1');
+      expect(general).toHaveAttribute('data-user', 'u-2');
+      expect(getLeaderboardUseCase.execute).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('clasificacion-privada')).toBeNull();
+      mockLocationState.search = '';
+    });
+
+    it('L2: una Ryder, la suya', async () => {
+      mockUser.current = { id: 'u-1' };
+      mockDetalle.mockRejectedValue(noSeVe());
+      mockResumen.mockResolvedValue(resumenRecortado(true));
+      render(<LeaderboardPage />);
+      expect(await screen.findByTestId('leaderboard-view')).toBeInTheDocument();
+      expect(getLeaderboardUseCase.execute).toHaveBeenCalledWith('c-1');
+    });
+
+    it.each([[null], [{ from: 'detail' }]])(
+      'L3: volver no lleva a la ficha ni a la agenda (state %o)',
+      async (state) => {
+        mockUser.current = { id: 'u-1' };
+        mockLocationState.state = state;
+        mockDetalle.mockRejectedValue(noSeVe());
+        mockResumen.mockResolvedValue(resumenRecortado(true));
+        render(<LeaderboardPage />);
+        const volver = await screen.findByTestId('volver');
+        expect(volver).toHaveAttribute('href', '/competitions');
+        expect(volver).toHaveTextContent('summary.backToMyCompetitions');
+        expect(screen.getByTestId('header-auth')).toHaveAttribute(
+          'data-back',
+          '/competitions',
+        );
+        mockLocationState.state = null;
+      },
+    );
+
+    it('L4: sin nombre en el resumen, no se pinta nombre y nada se rompe', async () => {
+      mockUser.current = { id: 'u-1' };
+      mockDetalle.mockRejectedValue(noSeVe());
+      mockResumen.mockResolvedValue(resumenRecortado(false));
+      render(<LeaderboardPage />);
+      await screen.findByTestId('general-stroke-play');
+      expect(screen.queryByTestId('nombre-de-la-competicion')).toBeNull();
+    });
+
+    it('L5: otro error de la ficha (no 404) sigue como antes', async () => {
+      mockUser.current = { id: 'u-1' };
+      mockDetalle.mockRejectedValue(
+        Object.assign(new Error('x'), { status: 500, deLaApi: true }),
+      );
+      render(<LeaderboardPage />);
+      expect(await screen.findByTestId('leaderboard-view')).toBeInTheDocument();
+      expect(mockResumen).not.toHaveBeenCalled();
+    });
+  });
+
   it('should show public header when user is not logged in', () => {
     mockUser.current = null;
     render(<LeaderboardPage />);

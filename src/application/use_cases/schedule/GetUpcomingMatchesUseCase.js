@@ -1,3 +1,4 @@
+import { puedeVerLoDeDentro } from '../../../domain/services/puedeVerLoDeDentro';
 import { siViene } from '../../../utils/campoSiViene';
 import { CompetitionStatusEnum } from '../../../domain/value_objects/CompetitionStatus';
 import MatchStatus from '../../../domain/value_objects/MatchStatus';
@@ -83,8 +84,10 @@ class GetUpcomingMatchesUseCase {
     // Las que se juegan y las cerradas: en una cerrada los partidos ya están
     // hechos, y es el primer golpe a su hora lo que la pone en juego
     // (BE #375). Sin ella en la lista, nadie tendría «Anotar» que pulsar
-    const active = (all || []).filter((competition) =>
-      COMPETICIONES_CON_PARTIDOS.includes(competition.status),
+    const active = (all || []).filter(
+      (competition) =>
+        COMPETICIONES_CON_PARTIDOS.includes(competition.status) &&
+        puedeVerLoDeDentro(competition),
     );
     if (active.length === 0) {
       return { matches: [], complete: true };

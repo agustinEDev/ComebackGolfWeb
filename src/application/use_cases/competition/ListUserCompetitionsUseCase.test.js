@@ -182,3 +182,23 @@ describe('ListUserCompetitionsUseCase', () => {
     ).rejects.toThrow(errorMessage);
   });
 });
+
+// La tarjeta reducida (API, 12 dic 2026) llega tal cual: sin pasar por el assembler
+describe('ListUserCompetitionsUseCase · tarjeta reducida', () => {
+  it('la reducida va tal cual, la entera por el assembler', async () => {
+    const reducida = { limited: true, id: 'c-priv', name: 'Copa' };
+    const competitionRepository = {
+      findByCreator: vi
+        .fn()
+        .mockResolvedValue([
+          { reducida },
+          { entity: { id: 'c-pub', name: 'Abierto' }, extras: null },
+        ]),
+    };
+    const lista = await new ListUserCompetitionsUseCase({
+      competitionRepository,
+    }).execute('u-1');
+    expect(lista[0]).toBe(reducida);
+    expect(lista[1]).toMatchObject({ id: 'c-pub', name: 'Abierto' });
+  });
+});

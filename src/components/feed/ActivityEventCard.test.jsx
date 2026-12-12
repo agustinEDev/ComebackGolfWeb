@@ -1110,12 +1110,27 @@ describe('ActivityEventCard — where a tap goes (case 12)', () => {
     });
   });
 
+  // Rechazado, quitado o con la solicitud cerrada, la ficha de un privado da
+  // 404 (API, 12 dic 2026): esas tarjetas no la enlazan
   it.each([
-    'ENROLLMENT_APPROVED',
-    'INVITED_TO_TOURNAMENT',
     'ENROLLMENT_REQUEST_CLOSED',
     'ENROLLMENT_REJECTED',
     'ENROLLMENT_REMOVED',
+  ])('%s → no link (the page may no longer be visible)', (type) => {
+    pinta(
+      tarjeta(
+        evento({
+          type,
+          payload: { competition_id: 'c-1', competition_name: 'R' },
+        }),
+      ),
+    );
+    expect(enlaceDeLaTarjeta()).toBeNull();
+  });
+
+  it.each([
+    'ENROLLMENT_APPROVED',
+    'INVITED_TO_TOURNAMENT',
     'ENROLLED_IN_TOURNAMENT',
     'TOURNAMENT_FINAL_STANDING',
   ])('%s → the competition', (type) => {

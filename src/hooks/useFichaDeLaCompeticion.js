@@ -13,6 +13,7 @@ import {
 } from '../composition';
 import { useLaMasNueva } from './useLaMasNueva';
 import { mensajeDelError } from '../utils/mensajeDelError';
+import { esNoEncontrada } from '../utils/noEncontrada';
 import { registraElFallo } from '../utils/registraElFallo';
 
 /**
@@ -98,11 +99,15 @@ export const useFichaDeLaCompeticion = ({ id, userId, t, navigate }) => {
         // Falló porque se está cerrando la sesión: la redirección al login llega ya; ir a la
         // lista solo enseñaba otro fallo (A2, 8 nov 2026)
         if (seEstaCerrandoLaSesion()) return;
+        // Un 404: no existe, o es un privado que ya no se puede ver (API 12
+        // dic 2026). Dicho así, y no con el «not found» del servidor
         customToast.error(
-          mensajeDelError(
-            error,
-            traductor.current('detail.failedToLoadCompetition'),
-          ),
+          esNoEncontrada(error)
+            ? traductor.current('detail.notFoundOrNoAccess')
+            : mensajeDelError(
+                error,
+                traductor.current('detail.failedToLoadCompetition'),
+              ),
         );
         navigate('/competitions');
       } finally {

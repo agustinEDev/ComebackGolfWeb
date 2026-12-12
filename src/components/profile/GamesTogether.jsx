@@ -28,10 +28,14 @@ const rutaDePartidaJuntos = (partida) => {
   if (partida.kind === 'TOURNAMENT_MATCH') {
     return partida.matchId ? rutaDeAnotacion({ id: partida.matchId }) : null;
   }
-  // Un torneo stroke play entero (J): su id es el del torneo
+  // Un torneo stroke play entero (J): su id es el del torneo. A su
+  // clasificación: la ficha de un privado da 404 a quien ya no está dentro
+  // (API, 12 dic 2026), y lo jugado sigue con su regla
   if (partida.kind === 'TOURNAMENT_STROKE_PLAY') {
     const torneo = partida.competitionId ?? partida.id;
-    return torneo ? `/competitions/${torneo}` : null;
+    return torneo
+      ? `/competitions/${encodeURIComponent(torneo)}/leaderboard`
+      : null;
   }
   if (partida.kind === 'TOURNAMENT_GROUP') {
     return partida.matchId && partida.competitionId

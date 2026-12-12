@@ -469,4 +469,33 @@ describe('GetUpcomingMatchesUseCase', () => {
       });
     });
   });
+
+  // La agenda de un privado da 404 a quien no está dentro (API, 12 dic 2026):
+  // ni se pide si su inscripción no está aprobada (solicitud, invitación,
+  // rechazado…). Sin inscripción (organiza sin jugar), como siempre
+  it.each([['REQUESTED'], ['INVITED'], ['REJECTED'], ['CANCELLED']])(
+    'no pide la agenda con la inscripción %s',
+    async (enrollment_status) => {
+      const { useCase, getScheduleUseCase } = buildUseCase({
+        competitions: [
+          { id: 'c', name: 'C', status: 'IN_PROGRESS', enrollment_status },
+        ],
+      });
+      await useCase.execute(USER);
+      expect(getScheduleUseCase.execute).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([['APPROVED'], [null]])(
+    'pide la agenda con la inscripción %s',
+    async (enrollment_status) => {
+      const { useCase, getScheduleUseCase } = buildUseCase({
+        competitions: [
+          { id: 'c', name: 'C', status: 'IN_PROGRESS', enrollment_status },
+        ],
+      });
+      await useCase.execute(USER);
+      expect(getScheduleUseCase.execute).toHaveBeenCalledWith('c');
+    },
+  );
 });

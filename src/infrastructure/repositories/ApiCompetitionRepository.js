@@ -3,6 +3,7 @@ import CompetitionMapper from '../mappers/CompetitionMapper';
 import apiRequest from '../http/api.js';
 import { segmento } from '../http/api';
 import { conExtras } from '../mappers/conExtras';
+import { aCamelCase } from '../mappers/aCamelCase';
 
 /** @typedef {import('../../domain/entities/Competition').default} Competition */
 /** @typedef {import('../../domain/repositories/ICompetitionRepository').CompetitionWithExtras} CompetitionWithExtras */
@@ -84,8 +85,18 @@ class ApiCompetitionRepository extends ICompetitionRepository {
 
     const apiDataArray = await apiRequest(endpoint);
 
+    // Un privado con solo la solicitud llega reducido (API, 12 dic 2026):
+    // aparte y sin entidad, que no se inventa lo que no trae. Lo justo, en
+    // camelCase, y su estado donde lo miran las demás (`enrollment_status`)
     return apiDataArray.map((apiData) =>
-      conExtras(CompetitionMapper.toDomain(apiData), apiData),
+      apiData.limited === true
+        ? {
+            reducida: {
+              ...aCamelCase(apiData),
+              enrollment_status: apiData.user_enrollment_status,
+            },
+          }
+        : conExtras(CompetitionMapper.toDomain(apiData), apiData),
     );
   }
 
@@ -146,9 +157,12 @@ class ApiCompetitionRepository extends ICompetitionRepository {
 
     const apiDataArray = await apiRequest(endpoint);
 
-    return apiDataArray.map((apiData) =>
-      conExtras(CompetitionMapper.toDomain(apiData), apiData),
-    );
+    // Las reducidas (privados con solo una solicitud) no son del listado público
+    return apiDataArray
+      .filter((apiData) => apiData.limited !== true)
+      .map((apiData) =>
+        conExtras(CompetitionMapper.toDomain(apiData), apiData),
+      );
   }
 
   /**

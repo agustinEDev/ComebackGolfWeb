@@ -75,6 +75,26 @@ describe('useDatosDeLaAgenda', () => {
     );
   });
 
+  // Un privado en el que ya no se está da 404 a la ficha y a todo lo suyo (API,
+  // 12 dic 2026): un solo aviso, el de la ficha, y a la lista; no a la ficha,
+  // que daría otro
+  it('con un 404, un solo aviso y a la lista', async () => {
+    const noSeVe = () =>
+      Object.assign(new Error('not found'), { status: 404, deLaApi: true });
+    mockDetalle.mockRejectedValue(noSeVe());
+    mockInscripciones.mockRejectedValue(noSeVe());
+    montar();
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/competitions', {
+        replace: true,
+      }),
+    );
+    expect(customToast.error).toHaveBeenCalledTimes(1);
+    expect(customToast.error).toHaveBeenCalledWith(
+      'competitions:detail.notFoundOrNoAccess',
+    );
+  });
+
   it('tras una generación bloqueada, recarga y quita el aviso de inscritos', async () => {
     mockInscripciones.mockRejectedValueOnce(new Error('500'));
     const { result } = montar();

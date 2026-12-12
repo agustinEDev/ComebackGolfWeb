@@ -36,6 +36,9 @@ const privada = () =>
     errorCode: 'PRIVATE_COMPETITION',
   });
 
+// La ficha contestó 404 (con sesión): no se ve, pero lo jugado puede verse
+const NO_SE_VE = Symbol('sin ficha');
+
 const LeaderboardPage = () => {
   const { id: competitionId } = useParams();
   const { t } = useTranslation('scoring');
@@ -58,6 +61,9 @@ const LeaderboardPage = () => {
   // con 200 participantes, no cabe). Lo dice la ficha, que con sesión se mira
   // antes de pedir la de la Ryder
   const [laDeStrokePlay, setLaDeStrokePlay] = useState(desdeLaFicha);
+  // La ficha dio 404 con sesión (un privado en el que no se está, API 12 dic
+  // 2026): no se vuelve a ella, y lo que es lo dice el resumen
+  const [sinFicha, setSinFicha] = useState(false);
   // Otra competición sin desmontarse: de cero, sin enseñar nada de la anterior
   // mientras llega lo suyo (revisor)
   const [delId, setDelId] = useState(competitionId);
@@ -67,6 +73,7 @@ const LeaderboardPage = () => {
     setError(null);
     setIsLoading(!desdeLaFicha);
     setLaDeStrokePlay(desdeLaFicha);
+    setSinFicha(false);
   }
   // Si hay sesión, no el objeto: uno nuevo en cada render relanzaría la carga
   const conSesion = Boolean(user);
@@ -99,6 +106,12 @@ const LeaderboardPage = () => {
   // La ficha y la agenda piden sesión: el visitante vuelve a la portada (29 oct 2026)
   let volver;
   if (!user) volver = { to: '/', texto: t('leaderboard.backToHome') };
+  // Sin ficha que ver (ni agenda, que cuelga de ella), a mis competiciones
+  else if (sinFicha)
+    volver = {
+      to: '/competitions',
+      texto: t('summary.backToMyCompetitions'),
+    };
   else if (aLaFicha)
     volver = {
       to: `/competitions/${competitionId}`,
@@ -130,15 +143,18 @@ const LeaderboardPage = () => {
   }, [competitionId]);
   const releerLaFicha = useCallback(() => {
     const para = competitionId;
-    // La ficha pide sesión; sin ella, el resumen público (release social 3)
-    (conSesion ? getCompetitionDetailUseCase : getCompetitionSummaryUseCase)
+    // La ficha pide sesión; sin ella (o si da 404), el resumen público
+    (conSesion && !sinFicha
+      ? getCompetitionDetailUseCase
+      : getCompetitionSummaryUseCase
+    )
       .execute(para)
       .then((competicion) => {
         if (idActual.current === para && competicion?.hasTeams === false)
           setLaDeStrokePlay(competicion);
       })
       .catch(() => {});
-  }, [competitionId, conSesion]);
+  }, [competitionId, conSesion, sinFicha]);
   useSondeoMientras(enJuego, releerLaFicha, CADA_FICHA);
 
   const yaSabida = desdeLaFicha !== null;
@@ -174,6 +190,8 @@ const LeaderboardPage = () => {
           competicion?.hasTeams === false ? competicion : null,
         )
         .catch((err) => {
+          // Un 404: un privado en el que no se está. Lo que es, el resumen
+          if (err?.status === 404) return NO_SE_VE;
           // Sin respuesta (sin red) no se sabe nada: el siguiente refresco vuelve
           // a preguntar. Con respuesta, aunque sea un error, no (CodeRabbit, #863).
           // Y solo si la marca sigue siendo esta: una consulta vieja no borra la
@@ -227,6 +245,15 @@ const LeaderboardPage = () => {
         let competicion;
         if (conSesion) {
           competicion = await esDeStrokePlay();
+          if (competicion === NO_SE_VE) {
+            if (!vigente) return;
+            setSinFicha(true);
+            const resumen = await delResumen();
+            if (!vigente) return;
+            // Con sesión no se da por privada: la llave de un amigo la abre,
+            // y lo dice la clasificación al pedirla
+            competicion = resumen?.hasTeams === false ? resumen : null;
+          }
         } else {
           const resumen = await delResumen();
           if (!vigente) return;

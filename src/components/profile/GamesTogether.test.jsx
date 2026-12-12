@@ -96,14 +96,24 @@ describe('GamesTogether — a tournament stroke play (J)', () => {
     ).toHaveTextContent('1st and 2nd (tied) of 16');
   });
 
-  it('a tap goes to the tournament', () => {
+  // A su clasificación y no a su ficha: la de un privado da 404 a quien ya no
+  // está dentro (API, 12 dic 2026); lo jugado sigue con su regla
+  it('a tap goes to the tournament leaderboard', () => {
     pinta(torneo());
-    expect(fila()).toHaveAttribute('href', '/competitions/comp9');
+    expect(fila()).toHaveAttribute('href', '/competitions/comp9/leaderboard');
   });
 
   it('without competition_id the id is the tournament', () => {
     pinta(torneo({ competitionId: null }));
-    expect(fila()).toHaveAttribute('href', '/competitions/comp9');
+    expect(fila()).toHaveAttribute('href', '/competitions/comp9/leaderboard');
+  });
+
+  it('the id goes encoded', () => {
+    pinta(torneo({ competitionId: 'c 9' }));
+    expect(screen.getByTestId('player-profile-game-comp9')).toHaveAttribute(
+      'href',
+      '/competitions/c%209/leaderboard',
+    );
   });
 
   it('without the tournament name: «Torneo sin nombre» / «Unnamed tournament», never «Campo sin nombre»', () => {

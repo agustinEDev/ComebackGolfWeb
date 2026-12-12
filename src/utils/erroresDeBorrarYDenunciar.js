@@ -76,8 +76,9 @@ export const esCuentaYaEliminada = (error, { alEliminar = false } = {}) =>
 
 // Los papeles que la API manda para cada tipo; uno que no se conoce lleva el genérico
 const ROLES = {
-  // `requested`: su solicitud para entrar, pendiente; `invited`: una invitación
-  // que no ha respondido
+  // `requested`: su solicitud para entrar, pendiente (la API ya no la manda
+  // desde el 12 dic 2026: se retiran solas; se queda por compatibilidad);
+  // `invited`: una invitación que no ha respondido
   competition: [
     'enrolled',
     'organizer',
