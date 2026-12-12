@@ -258,6 +258,21 @@ describe('InviteLinkPage', () => {
       ).toBeInTheDocument();
     });
 
+    it('A5: sin red, «Sin conexión» y «Reintentar»', async () => {
+      casos.preview.mockRejectedValueOnce(fallo('OFFLINE'));
+      abrir();
+      expect(
+        await screen.findByText('inviteLink.problems.OFFLINE'),
+      ).toBeInTheDocument();
+      fireEvent.click(boton('inviteLink.actions.retry'));
+      expect(
+        await screen.findByRole('heading', {
+          level: 1,
+          name: 'Copa de Invierno',
+        }),
+      ).toBeInTheDocument();
+    });
+
     it('A3: otro fallo: el genérico y «Reintentar»', async () => {
       casos.preview.mockRejectedValueOnce(new Error('sin red'));
       abrir();
@@ -451,6 +466,20 @@ describe('InviteLinkPage', () => {
         'inviteLink.done.alreadyIn',
       );
       sinBoton('inviteLink.actions.requestJoin');
+      // Ningún enlace a la ficha del torneo: con solo la solicitud, da 404
+      expect(document.querySelector('a[href*="/competitions"]')).toBeNull();
+    });
+
+    it('C20: sin red al entrar, «Sin conexión»', async () => {
+      conSesion();
+      casos.join.mockRejectedValueOnce(fallo('OFFLINE'));
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'inviteLink.problems.OFFLINE',
+      );
     });
 
     it('C4: una partida rápida, a su anotación', async () => {

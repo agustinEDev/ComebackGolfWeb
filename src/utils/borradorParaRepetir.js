@@ -24,6 +24,7 @@ import { QuickMatchMode } from '../domain/value_objects/QuickMatchMode';
 // jugadores, en el 2. El asistente enseña cada aviso solo en su paso
 const PASO_DEL_CAMPO = 1;
 const PASO_DE_LOS_JUGADORES = 2;
+const SIN_BARRA = { color: null, teeGender: null };
 
 /**
  * El borrador del asistente de partida rápida para repetir una (FE #1021):
@@ -128,7 +129,9 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
         });
         continue;
       }
-      if (!barraVale(p)) {
+      // Un hueco no necesita barra: sin ella (o con una que ya no está) va
+      // sin barra y sin aviso
+      if (!barraVale(p) && !hueco) {
         avisos.push(avisoDeBarra(p, p.name));
         continue;
       }
@@ -138,16 +141,33 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
           lastName: p.lastName ?? null,
           handicap: p.handicap ?? null,
           team: equipo(p),
-          ...barraDe(p),
+          ...(barraVale(p) ? barraDe(p) : SIN_BARRA),
           reservedForLink: hueco,
         }),
       );
       continue;
     }
     const amigo = amigos.find((a) => a.otherUserId === p.userId);
+    // Ocupó un hueco y no es amigo: vuelve el hueco, con su nombre (12 dic)
+    if (!amigo && p.claimed && p.slotName) {
+      jugadores.push(
+        jugadorInvitado({
+          firstName: p.slotName,
+          lastName: null,
+          handicap: null,
+          team: equipo(p),
+          ...(barraVale(p) ? barraDe(p) : SIN_BARRA),
+          reservedForLink: true,
+        }),
+      );
+      continue;
+    }
     if (!amigo) {
+      // «Ya no es tu amigo» solo si lo fue: lo añadió quien repite, que
+      // creó la partida. Si entró por el enlace, o la creó otro, no lo fue
+      const loFue = partida.creatorId === yo.id && !p.joinedViaLink;
       avisos.push({
-        tipo: 'noAmigo',
+        tipo: loFue ? 'noAmigo' : 'noEsAmigo',
         nombre: p.name,
         paso: PASO_DE_LOS_JUGADORES,
       });

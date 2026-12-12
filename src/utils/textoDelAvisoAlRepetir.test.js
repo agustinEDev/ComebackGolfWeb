@@ -44,6 +44,10 @@ describe('textoDelAviso', () => {
       'create.repetir.avisoNoAmigo {"nombre":"Luis"}',
     ],
     [
+      { tipo: 'noEsAmigo', nombre: 'Elena' },
+      'create.repetir.avisoNoEsAmigo {"nombre":"Elena"}',
+    ],
+    [
       { tipo: 'invitado', nombre: 'Ana' },
       'create.repetir.avisoInvitado {"nombre":"Ana"}',
     ],

@@ -18,7 +18,9 @@ import {
  *   E5  | 400 GENDER_REQUIRED / HANDICAP_REQUIRED        | el mismo
  *   E6  | 400 con otro código                            | UNKNOWN
  *   E7  | 429 (de slowapi, sin código)                   | TOO_MANY_REQUESTS
- *   E8  | 500, sin red (sin status), null                | UNKNOWN
+ *   E8  | 500, otro fallo sin status, null               | UNKNOWN
+ *   E12 | sin red (`sinConexion` de apiRequest, o un     | OFFLINE
+ *       | TypeError de fetch)                            |
  *   E9  | 401 (la sesión caducó y no se pudo renovar)    | SESSION_EXPIRED
  *   E10 | 403 (CSRF que no se recuperó)                  | RELOAD
  *   E11 | 422 (validación)                               | UNKNOWN
@@ -223,5 +225,12 @@ describe('problemaDelError', () => {
 
   it.each([[deLaApi(500)], [new Error('red')], [null]])('E8: %o', (e) => {
     expect(problemaDelError(e)).toBe('UNKNOWN');
+  });
+
+  it.each([
+    [Object.assign(new TypeError('x'), { sinConexion: true })],
+    [new TypeError('Failed to fetch')],
+  ])('E12: sin red, OFFLINE (%o)', (e) => {
+    expect(problemaDelError(e)).toBe('OFFLINE');
   });
 });

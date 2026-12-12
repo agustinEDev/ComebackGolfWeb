@@ -138,7 +138,8 @@
       "botonDe": "Repetir «{{nombre}}»",
       "avisoFaltan": "Faltan jugadores para este formato: añádelos.",
       "avisoMiBarraNueva": "El campo ahora tiene barras: elige la tuya.",
-      "avisoBarraNueva": "El campo ahora tiene barras: vuelve a añadir a {{nombre}} con la suya."
+      "avisoBarraNueva": "El campo ahora tiene barras: vuelve a añadir a {{nombre}} con la suya.",
+      "avisoNoEsAmigo": "{{nombre}} no es tu amigo: no se ha copiado."
     }
   },
   "dashboard": {

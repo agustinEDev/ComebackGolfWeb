@@ -138,7 +138,8 @@
       "botonDe": "Repeat «{{nombre}}»",
       "avisoFaltan": "This format needs more players: add them.",
       "avisoMiBarraNueva": "The course now has tees: choose yours.",
-      "avisoBarraNueva": "The course now has tees: add {{nombre}} again with theirs."
+      "avisoBarraNueva": "The course now has tees: add {{nombre}} again with theirs.",
+      "avisoNoEsAmigo": "{{nombre}} is not your friend: not copied."
     }
   },
   "dashboard": {

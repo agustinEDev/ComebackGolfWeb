@@ -218,7 +218,12 @@ export const useJugadoresDelBorrador = ({
       return 'create.participants.errorReservedName';
     if (!firstName || (!lastName && !guestForm.reserved))
       return 'create.participants.errorGuestName';
-    if (courseTees.length > 0 && guestTeeKey === NO_TEE_KEY)
+    // Un hueco no necesita barra: la API lo admite (ADR-066) y basta el nombre
+    if (
+      courseTees.length > 0 &&
+      guestTeeKey === NO_TEE_KEY &&
+      !guestForm.reserved
+    )
       return 'create.participants.errorTeeRequired';
     if (teamIsFull()) return 'create.participants.errorTeamFull';
     return null;

@@ -188,7 +188,8 @@
       "UNKNOWN": "It could not be completed. Please try again.",
       "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
       "RELOAD": "Reload the page and try again.",
-      "TERMS_PENDING": "To join, first accept the updated Terms."
+      "TERMS_PENDING": "To join, first accept the updated Terms.",
+      "OFFLINE": "No connection. Try again when you have coverage."
     },
     "missing": {
       "genderTitle": "To join, tell us your gender",

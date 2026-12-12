@@ -188,7 +188,8 @@
       "UNKNOWN": "No se ha podido completar. Inténtalo de nuevo.",
       "SESSION_EXPIRED": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
       "RELOAD": "Recarga la página e inténtalo de nuevo.",
-      "TERMS_PENDING": "Para entrar, acepta antes los Términos actualizados."
+      "TERMS_PENDING": "Para entrar, acepta antes los Términos actualizados.",
+      "OFFLINE": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura."
     },
     "missing": {
       "genderTitle": "Para entrar, indica tu género",

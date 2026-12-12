@@ -49,6 +49,15 @@ import { borradorParaRepetir } from './borradorParaRepetir';
  *        | nombre)                                   | sin aviso de «invitado»
  *   W2   un hueco que ocupó alguien con cuenta      | se repite esa persona, como
  *        |                                           | cualquier jugador (si es amigo)
+ *
+ * Tras la pasada en el Kind (Agustín, 12 dic 2026):
+ *
+ *   W3   un hueco que ocupó alguien que NO es amigo  | vuelve como hueco, con el
+ *        |                                           | nombre del hueco, sin aviso
+ *   W4   un hueco sin barra (o con una que ya no     | vuelve sin barra, sin aviso:
+ *        | está)                                     | un hueco no la necesita
+ *   W5   no amigo que entró por el enlace           | «X no es tu amigo» (sin «ya»)
+ *   W6   no amigo, y la partida la creó otro         | «X no es tu amigo» (sin «ya»)
  */
 
 const tee = (color, gender = 'MALE') => ({ color, gender });
@@ -97,6 +106,7 @@ const invitado = (extra = {}) => ({
 });
 
 const partida = (extra = {}) => ({
+  creatorId: 'u-yo',
   name: 'Domingo en El Prat',
   golfCourseId: 'gc-1',
   matchFormat: null,
@@ -512,5 +522,89 @@ describe('borradorParaRepetir', () => {
     const luis = b.inicial.participants[2];
     expect(luis).toMatchObject({ userId: 'u-luis', isGuest: false });
     expect(luis.reservedForLink).toBeUndefined();
+  });
+
+  it('W3: un hueco que ocupó alguien que no es amigo vuelve como hueco', () => {
+    const b = repite({
+      partida: partida({
+        participants: [
+          jugador('u-yo'),
+          jugador('u-ana', { color: 'RED', teeGender: 'FEMALE' }),
+          jugador('u-elena', {
+            name: 'Elena Esteban',
+            claimed: true,
+            slotName: 'Marta',
+            joinedViaLink: true,
+          }),
+        ],
+      }),
+    });
+    expect(b.avisos).toEqual([]);
+    const marta = b.inicial.participants[2];
+    expect(marta.participantId).toMatch(/^invitado-/);
+    expect(marta).toMatchObject({
+      userId: null,
+      name: 'Marta',
+      firstName: 'Marta',
+      lastName: null,
+      isGuest: true,
+      reservedForLink: true,
+      color: 'YELLOW',
+    });
+  });
+
+  it.each([
+    ['sin barra', { color: null, teeGender: null }],
+    ['con una barra que ya no está', { color: 'BLUE', teeGender: 'MALE' }],
+  ])('W4: un hueco %s vuelve sin barra y sin aviso', (_, barra) => {
+    const b = repite({
+      partida: partida({
+        participants: [
+          jugador('u-yo'),
+          invitado({
+            name: 'Juan',
+            firstName: 'Juan',
+            lastName: null,
+            reservedForLink: true,
+            ...barra,
+          }),
+        ],
+      }),
+    });
+    expect(b.avisos).toEqual([]);
+    expect(b.inicial.participants[1]).toMatchObject({
+      name: 'Juan',
+      reservedForLink: true,
+      color: null,
+      teeGender: null,
+    });
+  });
+
+  it('W5: un no amigo que entró por el enlace no «ya no es» tu amigo', () => {
+    const b = repite({
+      partida: partida({
+        participants: [
+          jugador('u-yo'),
+          jugador('u-elena', { name: 'Elena Esteban', joinedViaLink: true }),
+        ],
+      }),
+    });
+    expect(b.avisos).toEqual([
+      { tipo: 'noEsAmigo', nombre: 'Elena Esteban', paso: 2 },
+    ]);
+  });
+
+  it('W6: si la creó otro, un no amigo tampoco «ya no es» tu amigo', () => {
+    const b = repite({
+      partida: partida({
+        creatorId: 'u-luis',
+        participants: [
+          jugador('u-luis'),
+          jugador('u-yo'),
+          jugador('u-pepa', { name: 'Pepa' }),
+        ],
+      }),
+    });
+    expect(b.avisos).toEqual([{ tipo: 'noEsAmigo', nombre: 'Pepa', paso: 2 }]);
   });
 });

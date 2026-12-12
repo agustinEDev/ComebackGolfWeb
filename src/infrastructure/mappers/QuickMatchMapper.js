@@ -61,6 +61,9 @@ class QuickMatchMapper {
       claimed: !!p.claimed,
       slotName: p.slot_name ?? null,
       teamPending: !!p.team_pending,
+      // Si entró por el enlace (solo lo ve el creador): al repetir, no «ya no
+      // es tu amigo» de quien nunca lo fue
+      joinedViaLink: !!p.joined_via_link,
     }));
 
     const holeScores = (apiData.hole_scores || []).map((hs) => ({
