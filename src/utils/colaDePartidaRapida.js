@@ -208,5 +208,8 @@ export const conElEstadoDe = (previa, actualizada) =>
         canReopen: actualizada.canReopen,
         reopensLeft: actualizada.reopensLeft,
         canCancel: actualizada.canCancel,
+        // Y el plazo de los huecos, propio desde la API #164: al terminar,
+        // «Liberar» sigue sin esperar a la recarga
+        slotsClaimableUntil: actualizada.slotsClaimableUntil,
       }
     : actualizada;

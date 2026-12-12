@@ -269,7 +269,7 @@
       "teamB": "Equipo B",
       "teamAria": "Poner a {{name}} en el {{team}}",
       "errors": {
-        "windowClosed": "Ya no se puede: han pasado 7 días desde que terminó la partida.",
+        "windowClosed": "Ya no se puede: han pasado 48 horas desde que terminó la partida.",
         "offline": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura.",
         "generic": "No se ha podido completar. Inténtalo de nuevo."
       },

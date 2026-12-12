@@ -99,6 +99,40 @@ describe('Reabrir una partida rápida · los datos', () => {
     });
   });
 
+  // El plazo de ocupar o liberar un hueco de la terminada es propio (48 h,
+  // API #164), ya no el de reabrir
+  it('D2b: el plazo de los huecos llega aparte, en ISO, y nulo si no hay', () => {
+    const dto = QuickMatchAssembler.toSimpleDTO(
+      QuickMatchMapper.toDomain(
+        deLaApi({
+          status: 'COMPLETED',
+          finished_at: '2026-12-08T10:00:00Z',
+          reopen_until: '2026-12-15T10:00:00Z',
+          slots_claimable_until: '2026-12-10T10:00:00Z',
+        }),
+      ),
+    );
+    expect(dto.slotsClaimableUntil).toBe('2026-12-10T10:00:00.000Z');
+    expect(dto.reopenUntil).toBe('2026-12-15T10:00:00.000Z');
+    expect(JSON.parse(JSON.stringify(dto)).slotsClaimableUntil).toBe(
+      '2026-12-10T10:00:00.000Z',
+    );
+
+    const sinHuecos = QuickMatchAssembler.toSimpleDTO(
+      QuickMatchMapper.toDomain(
+        deLaApi({ status: 'COMPLETED', slots_claimable_until: null }),
+      ),
+    );
+    expect(sinHuecos.slotsClaimableUntil).toBeNull();
+    expect(
+      QuickMatchAssembler.toSimpleDTO(
+        QuickMatchMapper.toDomain(
+          deLaApi({ slots_claimable_until: 'no es una fecha' }),
+        ),
+      ).slotsClaimableUntil,
+    ).toBeNull();
+  });
+
   it('D3b: un valor que no es de verdad no abre la puerta', () => {
     const dto = QuickMatchAssembler.toSimpleDTO(
       QuickMatchMapper.toDomain(

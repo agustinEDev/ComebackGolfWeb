@@ -269,7 +269,7 @@
       "teamB": "Team B",
       "teamAria": "Put {{name}} in {{team}}",
       "errors": {
-        "windowClosed": "Not possible any more: 7 days have passed since the match finished.",
+        "windowClosed": "Not possible any more: 48 hours have passed since the match finished.",
         "offline": "No connection. Try again when you have coverage.",
         "generic": "It could not be completed. Please try again."
       },

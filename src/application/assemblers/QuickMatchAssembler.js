@@ -51,6 +51,9 @@ class QuickMatchAssembler {
       reopenUntil: quickMatch.reopenUntil
         ? quickMatch.reopenUntil.toISOString()
         : null,
+      slotsClaimableUntil: quickMatch.slotsClaimableUntil
+        ? quickMatch.slotsClaimableUntil.toISOString()
+        : null,
       canReopen: quickMatch.canReopen,
       reopensLeft: quickMatch.reopensLeft,
       canCancel: quickMatch.canCancel,

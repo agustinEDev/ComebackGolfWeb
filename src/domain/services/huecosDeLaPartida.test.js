@@ -13,18 +13,19 @@ const en = (ms) => new Date(AHORA.getTime() + ms).toISOString();
 /**
  * Los huecos reservados de una partida rápida (ADR-066): cuáles quedan libres,
  * cuáles ocupó alguien y hasta cuándo se pueden ocupar o liberar. Terminada,
- * hasta `reopenUntil` del servidor: es `finished_at + REOPEN_WINDOW`, el mismo
- * plazo con el que la API deja ocupar y liberar (`slots_claimable_at`, `<=`).
+ * hasta `slotsClaimableUntil` del servidor (48 h desde que terminó, API #164),
+ * que ya no es el plazo de reabrir. Null si no hay huecos: no se ofrece.
  *
- *   #   | partida                                  | ventana
- *   ----|------------------------------------------|---------
- *   H1  | pendiente o en juego                     | abierta
- *   H2  | terminada, antes de `reopenUntil`        | abierta
- *   H3  | terminada, en el instante de `reopenUntil` | abierta (como el servidor)
- *   H3b | terminada, pasado `reopenUntil`          | cerrada
- *   H4  | terminada sin `reopenUntil`              | cerrada
- *   H5  | anulada, o sin partida                   | cerrada
- *   H6  | `reopenUntil` que no es una fecha        | cerrada
+ *   #   | partida                                          | ventana
+ *   ----|--------------------------------------------------|---------
+ *   H1  | pendiente o en juego                             | abierta
+ *   H2  | terminada, antes de `slotsClaimableUntil`        | abierta
+ *   H3  | terminada, en su instante                        | abierta (como el servidor)
+ *   H3b | terminada, pasado                                | cerrada
+ *   H4  | terminada sin plazo (null)                       | cerrada
+ *   H4b | terminada con reabrir abierto y plazo pasado     | cerrada
+ *   H5  | anulada, o sin partida                           | cerrada
+ *   H6  | un plazo que no es una fecha                     | cerrada
  */
 describe('ventanaDeLosHuecosAbierta', () => {
   it.each([['PENDING'], ['IN_PROGRESS']])('H1: %s, abierta', (status) => {
@@ -35,26 +36,44 @@ describe('ventanaDeLosHuecosAbierta', () => {
     [1, true],
     [0, true],
     [-1, false],
-  ])('H2-H3: reopenUntil a %i ms de ahora: %s', (ms, abierta) => {
+  ])('H2-H3: slotsClaimableUntil a %i ms de ahora: %s', (ms, abierta) => {
     expect(
       ventanaDeLosHuecosAbierta(
-        { status: 'COMPLETED', reopenUntil: en(ms) },
+        { status: 'COMPLETED', slotsClaimableUntil: en(ms) },
         AHORA,
       ),
     ).toBe(abierta);
   });
 
-  it('H4: terminada sin plazo, cerrada', () => {
+  it('H4: terminada sin plazo (null), cerrada aunque se pueda reabrir', () => {
     expect(
       ventanaDeLosHuecosAbierta(
-        { status: 'COMPLETED', finishedAt: en(-1000) },
+        {
+          status: 'COMPLETED',
+          finishedAt: en(-1000),
+          reopenUntil: en(1000),
+          slotsClaimableUntil: null,
+        },
+        AHORA,
+      ),
+    ).toBe(false);
+  });
+
+  it('H4b: el plazo de reabrir no alarga el de los huecos', () => {
+    expect(
+      ventanaDeLosHuecosAbierta(
+        {
+          status: 'COMPLETED',
+          reopenUntil: en(5 * 24 * 3600 * 1000),
+          slotsClaimableUntil: en(-1),
+        },
         AHORA,
       ),
     ).toBe(false);
   });
 
   it.each([
-    [{ status: 'CANCELLED', reopenUntil: en(1000) }],
+    [{ status: 'CANCELLED', slotsClaimableUntil: en(1000) }],
     [null],
     [undefined],
   ])('H5: %p, cerrada', (partida) => {
@@ -64,7 +83,7 @@ describe('ventanaDeLosHuecosAbierta', () => {
   it('H6: un plazo que no se lee, cerrada', () => {
     expect(
       ventanaDeLosHuecosAbierta(
-        { status: 'COMPLETED', reopenUntil: 'mañana' },
+        { status: 'COMPLETED', slotsClaimableUntil: 'mañana' },
         AHORA,
       ),
     ).toBe(false);

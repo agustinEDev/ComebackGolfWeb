@@ -199,17 +199,31 @@ describe('HuecosDeLaPartida', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('Q3: terminada hace más de 7 días, nada', () => {
+  it('Q3: terminada hace más de 48 h, nada, aunque aún se pueda reabrir', () => {
     const { container } = pinta(
       partida({
         status: 'COMPLETED',
         finishedAt: '2026-12-01T10:00:00Z',
-        reopenUntil: '2026-12-08T10:00:00Z',
+        reopenUntil: '2026-12-31T10:00:00Z',
+        slotsClaimableUntil: '2026-12-03T10:00:00Z',
         participants: [yo, libre, ocupado],
       }),
     );
     expect(container).toBeEmptyDOMElement();
     expect(casos.getMine).not.toHaveBeenCalled();
+  });
+
+  it('Q3b: terminada sin plazo de los huecos (null), nada', () => {
+    const { container } = pinta(
+      partida({
+        status: 'COMPLETED',
+        finishedAt: '2026-12-10T10:00:00Z',
+        reopenUntil: '2026-12-31T10:00:00Z',
+        slotsClaimableUntil: null,
+        participants: [yo, libre, ocupado],
+      }),
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('Q4: pendiente sin huecos y con sitio, invitar', async () => {
@@ -263,7 +277,7 @@ describe('HuecosDeLaPartida', () => {
       partida({
         status: 'COMPLETED',
         finishedAt: '2026-12-10T10:00:00Z',
-        reopenUntil: '2026-12-17T10:00:00Z',
+        slotsClaimableUntil: '2026-12-12T10:00:00Z',
         participants: [yo, ocupado],
       }),
     );
