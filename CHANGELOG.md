@@ -7,6 +7,79 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.105.0] - 2026-12-14
+
+Invite links by WhatsApp, web side (#166, #167), the web side of private tournaments (#168) and the
+fixes from the two Kind test passes (#168, #169); the card Worker now points at the comebackgolf.com
+API (#170). Needs API 2.89.0: deploy it right before this one.
+
+### Added
+
+- **Invite link page `/i/:token`** (#166): public, with an optional session. It shows the tournament
+  or quick match, who invites, the date and the places left; «El organizador revisará tu entrada»
+  when approval applies, and «¿Eres Juan P.?» to claim a reserved slot. Clear messages for every
+  `INVITE_LINK_NOT_AVAILABLE` reason, 401/403/429 and invalid links; a missing gender or handicap is
+  asked for on the page and the join retried; «Solicitud enviada» when approval is pending. Without a
+  session it shows «Ana ha guardado sitio para Juan P.», the slot is always chosen explicitly and a
+  removed player sees the closed state without buttons. «Sin conexión» when offline.
+- **Sign-up and login return** (#166): the pending entry is kept in `sessionStorage` for 30 minutes
+  and brings the person back to the link; joining always needs a tap, with no automatic join on a
+  shared device.
+- **Invite by WhatsApp from the tournament** (#167), creator only while it is open to the link:
+  «Invitar por WhatsApp» (share sheet on mobile, `wa.me` on desktop, fallback button), «Copiar
+  enlace» and «Sacar otro enlace» with confirmation; the link is requested when the page opens so
+  the share sheet opens from the same tap on iOS. On private tournaments, an «Aprobar cada entrada»
+  switch; turning it off shows how many entered and whether some are still pending.
+- **Reserved WhatsApp slots in the quick match** (#167): in the wizard (the first name is enough, and
+  the slot needs its tee like any player), a folded «Huecos libres» bar on the match, release a slot
+  and assign a team. «Repetir partida» keeps unclaimed slots as slots. Claim and release are offered
+  for 48 h (`slots_claimable_until`, falling back to `reopenUntil`) (#169).
+- **Activity cards** `INVITE_LINK_JOINED`, `INVITE_LINK_SLOT_CLAIMED` and `INVITE_LINK_ENTRY_REQUESTED`,
+  grouped by tournament and day (#167).
+- **Card Cloudflare Worker** (`cloudflare/invite-card-worker/`, not deployed; steps in its README):
+  link-preview robots get the API card and people get the web; any failure falls through to the
+  origin (#166).
+- **«Solicitud enviada» card for private tournaments** (#168): a pending request shows as a reduced
+  card with «Retirar solicitud» (confirmation modal, re-read on races); reduced cards do not count in
+  Home, Profile or pending actions.
+- **Offline quick match scores keep their time** (#169): each queued score sends the time it was
+  annotated (`annotated_at`, UTC, only when valid 2000-2100) on both sends and a fresh annotation
+  renews it. `409 HOLE_ALREADY_SCORED`, or a 200 with a different score, drops the entry and shows a
+  soft grouped «already scored» notice instead of an error.
+- Spanish and English texts for all of the above.
+
+### Changed
+
+- **Private tournaments the API now hides (404)** (#168): translated «does not exist or you no longer
+  have access» message, back to the list without leaving the 404 in history; one notice on the
+  schedule; declining an invitation on a private ficha leaves without a false error; the leaderboard
+  decides stroke play or Ryder from the public summary when the ficha is hidden. Full cards always
+  open, as the API already decided.
+- `INVITATION_SUPERSEDED` has its own message; «Games together» opens the ficha again (#168).
+- Ids are encoded in every route (Activity and competitions), so ids with special characters work
+  (#167, #168).
+- Shorter reserved-slot hint in the quick match wizard, still mentioning the tee and the 48 h (#169).
+- The tournament counter on Home is pinned to the stats from the API, also when they are zero (#169).
+
+### Fixed
+
+- A quick match repeated with an unclaimed slot, or a slot taken by a non-friend, brings it back as a
+  slot, with no false «ya no es tu amigo» (#168).
+- Joining the invite page closes only the sign-up notices and shows «verify your email» again when it
+  applies; Google and Apple welcomes are tagged (#169).
+- Invite links no longer appear after the slot-claiming window closes (#169).
+
+### Security
+
+- The invite token is scrubbed from Sentry events, breadcrumbs and spans, Replay stops while on `/i/`,
+  the page is `noindex` and `X-Robots-Tag: noindex` is set on `/i/*`; the token never sits in a DOM
+  attribute and the link text is blocked in Replay (#166, #167).
+
+### Known follow-up
+
+- The offline queue of a player released from a slot is only sent from the match screen, which they
+  can no longer open.
+
 ## [2.104.0] - 2026-12-09
 
 The App Store on the landing («Llévala en el bolsillo», #162) and in the install notice on iPhone and
