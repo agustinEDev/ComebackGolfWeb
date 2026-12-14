@@ -164,7 +164,8 @@
     "waitingForOthers": "Esperando a que los demás jugadores envíen su tarjeta",
     "backToSchedule": "Volver al Calendario",
     "backToCompetition": "Volver a Competición",
-    "back": "Volver"
+    "back": "Volver",
+    "backToMyCompetitions": "Volver a mis competiciones"
   },
   "earlyEnd": {
     "title": "Partido Decidido",

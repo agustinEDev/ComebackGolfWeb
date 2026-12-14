@@ -44,7 +44,21 @@ const TIPOS_DE_ACTIVIDAD = new Set([
   'TEAMS_UNDONE_BY_ENTRY',
   // Partida rápida reabierta por su creador (web #146; API ADR-065)
   'QUICK_MATCH_REOPENED',
+  // El enlace de WhatsApp, al creador (ADR-066)
+  'INVITE_LINK_JOINED',
+  'INVITE_LINK_SLOT_CLAIMED',
+  'INVITE_LINK_ENTRY_REQUESTED',
 ]);
+
+// Las solicitudes por el enlace de un mismo torneo y un mismo día van en una
+// tarjeta: «Juan y 2 personas más piden entrar» (el backend manda una por
+// jugador). Las de otro día, en la suya, que cae en su día
+const PIDE_ENTRAR = 'pide-entrar:';
+const claveDeLaTarjeta = (evento) =>
+  evento.type === 'INVITE_LINK_ENTRY_REQUESTED' &&
+  evento.payload?.competition_id
+    ? `${PIDE_ENTRAR}${evento.payload.competition_id}:${diaDe(evento)}`
+    : evento.groupKey || evento.id;
 
 // El backend cuenta con tope de 99, que va tal cual al icono de la
 // aplicación; el botón no pinta más de una cifra
@@ -78,6 +92,12 @@ const inicioDelDia = (fecha) =>
 
 const claveDelDia = (fecha) =>
   `${fecha.getFullYear()}-${fecha.getMonth()}-${fecha.getDate()}`;
+
+// El día en que llegó; sin fecha válida, el del propio evento (no se junta)
+const diaDe = (evento) => {
+  const fecha = instanteDe(evento);
+  return valida(fecha) ? claveDelDia(fecha) : evento.id;
+};
 
 // Días naturales entre dos fechas, contando por calendario y no por 24 h: el
 // cambio de hora no puede hacer de ayer «hoy»
@@ -119,14 +139,15 @@ export const haceCuanto = (fecha, ahora) => {
 
 /**
  * Las tarjetas: los logros de una misma vuelta comparten `groupKey` y van en
- * una sola; cada aviso lleva la suya. Se agrupa sobre todo lo cargado, no por
+ * una sola, como las solicitudes por el enlace de un torneo; cada aviso lleva
+ * la suya. Se agrupa sobre todo lo cargado, no por
  * página: el cursor puede partir una vuelta entre dos páginas.
  */
 const agrupa = (eventos) => {
   const porClave = new Map();
   for (const evento of eventos) {
     if (!TIPOS_DE_ACTIVIDAD.has(evento.type)) continue;
-    const clave = evento.groupKey || evento.id;
+    const clave = claveDeLaTarjeta(evento);
     const tarjeta = porClave.get(clave);
     if (tarjeta) {
       tarjeta.eventos.push(evento);
@@ -172,9 +193,15 @@ export const armaLaLineaDeActividad = ({
     .sort((a, b) => msDe(b.createdAt) - msDe(a.createdAt))
     .map((s) => ({ ...s, nueva: false }));
 
+  // Una tarjeta que junta solicitudes por el enlace cuenta una novedad por
+  // solicitud, cada una en su instante: el servidor las cuenta así
   const todo = [
     ...pendientes.map((s) => ({ item: s, ms: msDe(s.createdAt) })),
-    ...tarjetas.map((t) => ({ item: t, ms: msDe(t.instante) })),
+    ...tarjetas.flatMap((t) =>
+      t.clave.startsWith(PIDE_ENTRAR)
+        ? t.eventos.map((e) => ({ item: t, ms: msDe(instanteDe(e)) }))
+        : [{ item: t, ms: msDe(t.instante) }],
+    ),
   ].sort((a, b) => b.ms - a.ms);
   const cuantas = Number.isFinite(novedades) ? Math.max(0, novedades) : 0;
   todo.slice(0, cuantas).forEach(({ item }) => {

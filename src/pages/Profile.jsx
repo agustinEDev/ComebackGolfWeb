@@ -48,6 +48,7 @@ import { formatCountryName } from '../services/countries';
 import { formatoDeIndice } from '../utils/formatoDeHandicap';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import { registraElFallo } from '../utils/registraElFallo';
+import { sinReducidas } from '../utils/sinReducidas';
 import { inicioSinSesion } from '../utils/standalone';
 
 const Profile = () => {
@@ -105,7 +106,8 @@ const Profile = () => {
             list = competitionsData.results;
           }
 
-          setCompetitionsCount(list.length);
+          // Sin las reducidas: una solicitud aún no es un torneo suyo
+          setCompetitionsCount(sinReducidas(list).length);
         } catch (error) {
           registraElFallo(
             'Profile.error-fetching-competitions-count',

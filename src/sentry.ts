@@ -24,6 +24,9 @@ import {
 import { sentryScrubbing } from './utils/sentryScrubbing';
 import { instrumentarRouterEnSentry } from './utils/navegacionesEnSentry';
 import { sentrySampleRates } from './utils/sentrySampleRates';
+import { whenReplayCanRecord } from './utils/stripSecretsFromAddressBar';
+import { paraReplayEnLosEnlaces } from './utils/replayFueraDeLosEnlaces';
+import { routerRegistrado } from './utils/routerParaSentry';
 
 // ============================================
 // CONFIGURACIÓN DE VARIABLES DE ENTORNO
@@ -67,40 +70,42 @@ if (!SENTRY_CONFIG.dsn) {
       enableLongTask: true,
       enableInp: true,
     }),
-
-    // Replay - Grabación de sesiones
-    replayIntegration({
-      // Texto enmascarado e imágenes bloqueadas en CUALQUIER entorno (25 oct
-      // 2026): Sentry es un tercero, y un entorno de pruebas con la clave y
-      // datos reales (el Kind con la copia de PRO) grababa el texto tal cual.
-      // Para depurar quedan las migas y la traza.
-      maskAllText: true,
-      blockAllMedia: true,
-
-      // Configuración de privacidad
-      // Nota: maskTextSelector y blockSelector removidos en Sentry 10
-      // Usar maskAllText: true para enmascarar todo el texto si es necesario
-
-      // Vacia a proposito (FE #385). Lo que esta lista abre no es la URL -esa
-      // Replay la graba siempre, junto al metodo, el estado y la duracion-,
-      // sino las CABECERAS Y LOS CUERPOS de lo que case. Con el origen propio
-      // dentro, en cualquier despliegue que sirva la API por el mismo host
-      // (proxy /api del Vite local, nginx del contenedor) eso son los perfiles,
-      // los correos y las listas de amigos enteros dentro de la grabacion.
-      // Para depurar ya estan los eventos de error con su breadcrumb.
-      networkDetailAllowUrls: [],
-
-      // La grabacion guarda sus propias URLs (el href inicial, las migas de
-      // clic, las navegaciones) sin pasar por beforeSend: el token del enlace
-      // de restablecimiento y el code de Google salian por aqui
-      beforeAddRecordingEvent: sentryScrubbing.beforeAddRecordingEvent,
-
-      // La caducidad normal de una sesión no sube grabación; los cierres raros, sí
-      beforeErrorSampling: grabaSoloLoQueNoEsNormal,
-
-      // Sample rates (ya configurados en init)
-    }),
   ];
+
+  // Replay - Grabación de sesiones. Aparte: en la página de un enlace de
+  // invitación, que lleva su token en la barra, espera a que se salga de ella
+  // (`whenReplayCanRecord`); lo demás de Sentry sale ya, con el token tapado
+  const replay = replayIntegration({
+    // Texto enmascarado e imágenes bloqueadas en CUALQUIER entorno (25 oct
+    // 2026): Sentry es un tercero, y un entorno de pruebas con la clave y
+    // datos reales (el Kind con la copia de PRO) grababa el texto tal cual.
+    // Para depurar quedan las migas y la traza.
+    maskAllText: true,
+    blockAllMedia: true,
+
+    // Configuración de privacidad
+    // Nota: maskTextSelector y blockSelector removidos en Sentry 10
+    // Usar maskAllText: true para enmascarar todo el texto si es necesario
+
+    // Vacia a proposito (FE #385). Lo que esta lista abre no es la URL -esa
+    // Replay la graba siempre, junto al metodo, el estado y la duracion-,
+    // sino las CABECERAS Y LOS CUERPOS de lo que case. Con el origen propio
+    // dentro, en cualquier despliegue que sirva la API por el mismo host
+    // (proxy /api del Vite local, nginx del contenedor) eso son los perfiles,
+    // los correos y las listas de amigos enteros dentro de la grabacion.
+    // Para depurar ya estan los eventos de error con su breadcrumb.
+    networkDetailAllowUrls: [],
+
+    // La grabacion guarda sus propias URLs (el href inicial, las migas de
+    // clic, las navegaciones) sin pasar por beforeSend: el token del enlace
+    // de restablecimiento y el code de Google salian por aqui
+    beforeAddRecordingEvent: sentryScrubbing.beforeAddRecordingEvent,
+
+    // La caducidad normal de una sesión no sube grabación; los cierres raros, sí
+    beforeErrorSampling: grabaSoloLoQueNoEsNormal,
+
+    // Sample rates (ya configurados en init)
+  });
 
   // Sin widget de feedback de Sentry (FE #792, 2 oct 2026): era un boton
   // flotante en ingles en todas las pantallas, y la app tiene su propio canal
@@ -124,6 +129,11 @@ if (!SENTRY_CONFIG.dsn) {
     // El router de la aplicación ya existe: con el seguimiento puesto, Sentry
     // lo instrumenta ahora (FE #647; antes lo hacía `withSentryReactRouterV7Routing`)
     instrumentarRouterEnSentry();
+    whenReplayCanRecord(() => {
+      existingClient.addIntegration(replay);
+      // Y se para si luego se navega a un enlace de invitación (y vuelve al salir)
+      paraReplayEnLosEnlaces(replay, routerRegistrado()?.router ?? null);
+    });
   } else {
     // Sin cliente (main.jsx no lo creó) no hay nada a lo que añadir integraciones
     console.warn('Sentry: no client, the heavy integrations were not added');

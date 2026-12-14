@@ -42,6 +42,8 @@ class QuickMatch {
   #finishedAt;
   #reopenedAt;
   #reopenUntil;
+  // Hasta cuándo se ocupa o libera un hueco de la terminada (48 h, API #164)
+  #slotsClaimableUntil;
   #canReopen;
   #reopensLeft;
   // null: no se sabe (backend viejo o copia guardada), y cancelar sigue como hoy
@@ -71,6 +73,7 @@ class QuickMatch {
     finishedAt = null,
     reopenedAt = null,
     reopenUntil = null,
+    slotsClaimableUntil,
     canReopen = false,
     reopensLeft = null,
     canCancel = null,
@@ -130,6 +133,9 @@ class QuickMatch {
     this.#finishedAt = finishedAt ? new Date(finishedAt) : null;
     this.#reopenedAt = reopenedAt ? new Date(reopenedAt) : null;
     this.#reopenUntil = reopenUntil ? new Date(reopenUntil) : null;
+    // undefined (no se sabe) se conserva; null es «sin huecos»
+    this.#slotsClaimableUntil =
+      slotsClaimableUntil && new Date(slotsClaimableUntil);
     // Lo que no llega, o no es lo que debe, no abre ninguna puerta
     this.#canReopen = canReopen === true;
     this.#reopensLeft = Number.isInteger(reopensLeft) ? reopensLeft : null;
@@ -256,6 +262,11 @@ class QuickMatch {
     return this.#reopenUntil;
   }
 
+  /** Hasta cuándo se ocupa o libera un hueco de la terminada, según el servidor. */
+  get slotsClaimableUntil() {
+    return this.#slotsClaimableUntil;
+  }
+
   /** Si QUIEN pregunta puede reabrirla ahora (lo decide el servidor). */
   get canReopen() {
     return this.#canReopen;
@@ -334,6 +345,8 @@ class QuickMatch {
       finishedAt: this.#finishedAt ? this.#finishedAt.toISOString() : null,
       reopenedAt: this.#reopenedAt ? this.#reopenedAt.toISOString() : null,
       reopenUntil: this.#reopenUntil ? this.#reopenUntil.toISOString() : null,
+      slotsClaimableUntil:
+        this.#slotsClaimableUntil && this.#slotsClaimableUntil.toISOString(),
       canReopen: this.#canReopen,
       reopensLeft: this.#reopensLeft,
       canCancel: this.#canCancel,

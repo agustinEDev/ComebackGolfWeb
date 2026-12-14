@@ -264,6 +264,23 @@ describe('PendingActionsCard', () => {
     });
   });
 
+  // Una tarjeta reducida (solo la solicitud, API 12 dic 2026) no hace a
+  // nadie organizador: no se piden sus sesiones sin partidos
+  it('con solo reducidas no se cuenta como organizador', async () => {
+    renderCard(baseUser, [
+      { limited: true, id: 'c-priv', name: 'Copa', status: 'ACTIVE' },
+    ]);
+    await waitFor(() => expect(mockListMyPendingEnvelopes).toHaveBeenCalled());
+    expect(mockListMySessionsWithoutMatches).not.toHaveBeenCalled();
+  });
+
+  it('con una entera sí se piden sus sesiones sin partidos', async () => {
+    renderCard(baseUser, [{ id: 'c-1', name: 'Copa', status: 'ACTIVE' }]);
+    await waitFor(() =>
+      expect(mockListMySessionsWithoutMatches).toHaveBeenCalled(),
+    );
+  });
+
   it('should not show enrollment requests for non-creator users', async () => {
     const competitions = [
       { id: 'comp-1', name: 'Summer Cup', status: 'ACTIVE' },

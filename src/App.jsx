@@ -164,6 +164,10 @@ const ConfirmEmailChange = lazyWithRetry(
 const LeaderboardPage = lazyWithRetry(
   () => import('./pages/public/LeaderboardPage'),
 );
+// El enlace de invitación por WhatsApp (ADR-066 del backend): público, con sesión opcional
+const InviteLinkPage = lazyWithRetry(
+  () => import('./pages/public/InviteLinkPage'),
+);
 const DraftRoomPage = lazyWithRetry(() => import('./pages/DraftRoomPage'));
 const EnvelopePage = lazyWithRetry(() => import('./pages/EnvelopePage'));
 const Pricing = lazyWithRetry(() => import('./pages/public/Pricing'));
@@ -505,6 +509,8 @@ export const rutasDeLaApp = createRoutesFromElements(
         path="/competitions/:id/leaderboard"
         element={<LeaderboardPage />}
       />
+      {/* El enlace de invitación por WhatsApp: público, con sesión opcional */}
+      <Route path="/i/:token" element={<InviteLinkPage />} />
 
       {/* Protected routes */}
       <Route

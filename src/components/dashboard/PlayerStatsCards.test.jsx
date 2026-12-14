@@ -280,6 +280,44 @@ describe('PlayerStatsCards', () => {
       );
     });
 
+    // 2.ª pasada en el Kind (B2.1): con solo una solicitud (tarjeta reducida)
+    // la API dice 0 desde la #164, y eso es lo que se pinta. La lista de la
+    // página no se vuelve a contar encima, ni un 0 cae al respaldo
+    it('con la API diciendo 0 torneos, pinta «0 · 0 activos», no el respaldo', () => {
+      const stats = PlayerStats.fromPersistence({
+        handicap: 14.2,
+        tournamentsTotal: 0,
+        tournamentsActive: 0,
+      });
+
+      render(
+        <MemoryRouter>
+          <PlayerStatsCards stats={stats} fallbackTournaments={1} />
+        </MemoryRouter>,
+      );
+
+      const tarjeta = screen.getByTestId('stat-card-tournaments');
+      expect(tarjeta).toHaveTextContent(/^statistics\.tournaments0/);
+      expect(tarjeta).toHaveTextContent('statistics.activeCount:0');
+    });
+
+    it('pinta los activos tal cual los da la API', () => {
+      const stats = PlayerStats.fromPersistence({
+        tournamentsTotal: 4,
+        tournamentsActive: 2,
+      });
+
+      render(
+        <MemoryRouter>
+          <PlayerStatsCards stats={stats} fallbackTournaments={9} />
+        </MemoryRouter>,
+      );
+
+      const tarjeta = screen.getByTestId('stat-card-tournaments');
+      expect(tarjeta).toHaveTextContent('4');
+      expect(tarjeta).toHaveTextContent('statistics.activeCount:2');
+    });
+
     it('does not blink through dashes while the stats are loading', () => {
       render(
         <MemoryRouter>

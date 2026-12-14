@@ -6,6 +6,7 @@ import { DIRECCION_NUEVA } from './mudanza';
 import { RUTAS_DE_LA_APLICACION } from './rutasDeLaAplicacion';
 import {
   PAGINAS_DEL_SITEMAP,
+  RUTAS_QUE_SE_RASTREAN,
   canonicaDe,
   robotsTxt,
   sitemapXml,
@@ -95,9 +96,17 @@ describe('S3: robots.txt', () => {
   });
 
   it.each(
-    RUTAS_DE_LA_APLICACION.filter((r) => !PAGINAS_DEL_SITEMAP.includes(r)),
+    RUTAS_DE_LA_APLICACION.filter(
+      (r) =>
+        !PAGINAS_DEL_SITEMAP.includes(r) && !RUTAS_QUE_SE_RASTREAN.includes(r),
+    ),
   )('bloquea %s, que no está en el sitemap', (patron) => {
     expect(bloqueada(robots, ejemplo(patron))).toBe(true);
+  });
+
+  it('solo se deja rastrear el enlace de invitación, fuera del sitemap', () => {
+    expect(RUTAS_QUE_SE_RASTREAN).toEqual(['/i/:token']);
+    expect(PAGINAS_DEL_SITEMAP).not.toContain('/i/:token');
   });
 
   it.each([
@@ -117,6 +126,9 @@ describe('S3: robots.txt', () => {
     '/images/compartir/comebackgolf-1200x630.png',
     '/manifest.webmanifest',
     '/config.js',
+    // El enlace de invitación: Twitterbot y LinkedInBot miran robots.txt antes de
+    // pedir la tarjeta (que ya lleva noindex) (ADR-066)
+    '/i/AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_',
   ])('no bloquea %s', (ruta) => {
     expect(bloqueada(robots, ruta)).toBe(false);
   });

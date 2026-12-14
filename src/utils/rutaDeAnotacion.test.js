@@ -21,4 +21,17 @@ describe('rutaDeAnotacion', () => {
       '/player/matches/m-1/scoring',
     );
   });
+
+  it('los ids van codificados (FE #150)', () => {
+    expect(rutaDeAnotacion({ id: 'm 1/x', competitionId: 'c' })).toBe(
+      '/player/matches/m%201%2Fx/scoring',
+    );
+    expect(
+      rutaDeAnotacion({
+        id: 'g?1',
+        competitionId: 'c&2',
+        esPartidaDeFranja: true,
+      }),
+    ).toBe('/player/groups/g%3F1/scoring?competition=c%262');
+  });
 });

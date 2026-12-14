@@ -42,3 +42,14 @@ describe('EnrollmentAssembler · hándicap fijado y categoría (FE #824)', () =>
     expect(d.category).toBeNull();
   });
 });
+
+describe('EnrollmentAssembler · entró con el enlace (ADR-066)', () => {
+  it.each([
+    [{ joined_via_link: true }, true],
+    [{ joined_via_link: false }, false],
+    [{ joined_via_link: 'true' }, false],
+    [{}, false],
+  ])('%o → %s', (extra, esperado) => {
+    expect(dto(api(extra)).joinedViaLink).toBe(esperado);
+  });
+});

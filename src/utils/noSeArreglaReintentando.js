@@ -1,3 +1,5 @@
+import { esNoEncontrada } from './noEncontrada';
+
 /**
  * Si una pantalla de anotación que no ha podido cargar debe ofrecer volver a la
  * lista en vez de «Reintentar» (26 nov 2026).
@@ -16,6 +18,6 @@
 export const noSeArreglaReintentando = (error, sondeoSinRespuesta = false) => {
   if (!error || sondeoSinRespuesta || error.deLaApi !== true) return false;
   const estado = error.status ?? error.response?.status;
-  if (estado === 404) return true;
+  if (esNoEncontrada(error)) return true;
   return estado === 403 && !error.errorCode;
 };

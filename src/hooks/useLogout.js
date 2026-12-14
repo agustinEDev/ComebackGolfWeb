@@ -8,6 +8,7 @@ import {
   olvidaLaUltimaCuenta,
   olvidaLaVueltaTrasEntrar,
 } from '../utils/vueltaTrasEntrar';
+import { olvidaLaEntradaPorEnlace } from '../utils/entradaPorEnlace';
 import { broadcastLogout } from '../utils/broadcastAuth';
 import { logoutUseCase } from '../composition';
 import { laPaginaSeVa } from '../services/sesionCompartida';
@@ -82,6 +83,8 @@ export const useLogout = () => {
       noAvisesDeCierres();
       // Y sin página a la que volver: la siguiente persona entra al panel (revisión)
       olvidaLaVueltaTrasEntrar();
+      // Ni al enlace de invitación que se abrió en esta pestaña (ADR-066)
+      olvidaLaEntradaPorEnlace();
       // Ni la última cuenta de la pestaña: quien entre después abre sus enlaces (FE #1064, R3)
       olvidaLaUltimaCuenta();
 
@@ -125,6 +128,8 @@ export const useLogout = () => {
       // Otra vez tras limpiar: un guardado que llegara durante la espera la habría vuelto a
       // anotar (revisión, FE #1064)
       olvidaLaUltimaCuenta();
+      // Y la entrada por un enlace, por lo mismo
+      olvidaLaEntradaPorEnlace();
       clearUserContext();
       // El número de Actividad y el del icono son de esta cuenta (FE-1)
       olvidaLasNovedades();

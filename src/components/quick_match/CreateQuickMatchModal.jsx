@@ -252,6 +252,7 @@ const CreateQuickMatchModal = ({
             guestForm={guestForm}
             onGuestFirstNameChange={jugadores.handleGuestFirstNameChange}
             onGuestLastNameChange={jugadores.handleGuestLastNameChange}
+            onGuestReservedChange={jugadores.handleGuestReservedChange}
             onAddGuest={jugadores.handleAddGuest}
             onOpenGuestHandicapPanel={() =>
               jugadores.setShowGuestHandicapPanel(true)

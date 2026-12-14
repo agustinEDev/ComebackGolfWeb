@@ -97,7 +97,13 @@ const TEE_COLOR_STYLES = {
 export const resolveTeeColor = (color) =>
   TEE_COLOR_STYLES[color?.toLowerCase()] ?? null;
 
-export const initialGuestForm = { firstName: '', lastName: '', handicap: '' };
+// `reserved`: un hueco que ocupará con el enlace de WhatsApp (ADR-066)
+export const initialGuestForm = {
+  firstName: '',
+  lastName: '',
+  handicap: '',
+  reserved: false,
+};
 
 /**
  * La forma de anotar: en match play el formato cambia quién puede anotar

@@ -289,6 +289,73 @@ describe('armaLaLineaDeActividad', () => {
     ]);
   });
 
+  // Cada solicitud por el enlace cuenta como una novedad en el servidor (una
+  // tarjeta por evento): la tarjeta que las junta gasta tantas como lleve
+  it('una tarjeta de «piden entrar» con 3 solicitudes gasta 3 novedades', () => {
+    const pide = (id, hora) =>
+      evento({
+        id,
+        groupKey: null,
+        type: 'INVITE_LINK_ENTRY_REQUESTED',
+        payload: { competition_id: 'c1', player_id: id },
+        publishedAt: new Date(2026, 9, 22, hora, 0),
+      });
+    const linea = armaLaLineaDeActividad({
+      eventos: [
+        pide('p1', 17),
+        pide('p2', 16),
+        pide('p3', 15),
+        evento({
+          id: 'vieja',
+          groupKey: 'vieja',
+          publishedAt: new Date(2026, 9, 22, 14, 0),
+        }),
+      ],
+      novedades: 3,
+      ahora: AHORA,
+    });
+    expect(tarjetasDe(linea).map((t) => [t.eventos.length, t.nueva])).toEqual([
+      [3, true],
+      [1, false],
+    ]);
+  });
+
+  it('una solicitud agrupada más vieja que otra tarjeta cuenta en su sitio', () => {
+    const pide = (id, hora) =>
+      evento({
+        id,
+        groupKey: null,
+        type: 'INVITE_LINK_ENTRY_REQUESTED',
+        payload: { competition_id: 'c1', player_id: id },
+        publishedAt: new Date(2026, 9, 22, hora, 0),
+      });
+    // 2 novedades: la solicitud de las 17:00 y el logro de las 16:00; la de
+    // las 15:00 ya se vio, pero va en la misma tarjeta (que es nueva)
+    const linea = armaLaLineaDeActividad({
+      eventos: [
+        pide('p1', 17),
+        evento({
+          id: 'logro',
+          groupKey: 'logro',
+          publishedAt: new Date(2026, 9, 22, 16, 0),
+        }),
+        pide('p2', 15),
+        evento({
+          id: 'vieja',
+          groupKey: 'vieja',
+          publishedAt: new Date(2026, 9, 22, 14, 0),
+        }),
+      ],
+      novedades: 2,
+      ahora: AHORA,
+    });
+    expect(tarjetasDe(linea).map((t) => [t.clave, t.nueva])).toEqual([
+      [expect.stringMatching(/^pide-entrar:c1:/), true],
+      ['logro', true],
+      ['vieja', false],
+    ]);
+  });
+
   it('marks nothing as new when there is nothing unseen', () => {
     const linea = armaLaLineaDeActividad({
       eventos: [evento()],

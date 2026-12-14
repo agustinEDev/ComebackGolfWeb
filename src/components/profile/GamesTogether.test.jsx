@@ -96,6 +96,8 @@ describe('GamesTogether — a tournament stroke play (J)', () => {
     ).toHaveTextContent('1st and 2nd (tied) of 16');
   });
 
+  // A su ficha: la partida no trae la visibilidad ni si sigue dentro. Si ya
+  // no la puede ver, la ficha lo dice (404 traducido, API 12 dic 2026)
   it('a tap goes to the tournament', () => {
     pinta(torneo());
     expect(fila()).toHaveAttribute('href', '/competitions/comp9');
@@ -104,6 +106,14 @@ describe('GamesTogether — a tournament stroke play (J)', () => {
   it('without competition_id the id is the tournament', () => {
     pinta(torneo({ competitionId: null }));
     expect(fila()).toHaveAttribute('href', '/competitions/comp9');
+  });
+
+  it('the id goes encoded', () => {
+    pinta(torneo({ competitionId: 'c 9' }));
+    expect(screen.getByTestId('player-profile-game-comp9')).toHaveAttribute(
+      'href',
+      '/competitions/c%209',
+    );
   });
 
   it('without the tournament name: «Torneo sin nombre» / «Unnamed tournament», never «Campo sin nombre»', () => {

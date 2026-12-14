@@ -1,3 +1,4 @@
+import { sinReducidas } from '../../utils/sinReducidas';
 import { AL_PASAR } from '../ui/clasesDeComportamiento';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
@@ -193,7 +194,8 @@ const PendingActionsCard = ({
   // Quien organiza algo (BE #361): el rol, o tener alguna competición. La
   // lista que recibe esta tarjeta son las suyas: creadas O en las que juega
   // (`findByCreator` pide `my_competitions`)
-  const organiza = Boolean(isCreator || competiciones.length > 0);
+  // Sin las reducidas (API, 12 dic 2026): con solo una solicitud no organiza nada
+  const organiza = Boolean(isCreator || sinReducidas(competiciones).length > 0);
 
   // De qué competiciones se piden las solicitudes (caso 12, Kind 5 dic 2026):
   // las que ha CREADO, sea o no administrador. Antes solo con el rol, y quien

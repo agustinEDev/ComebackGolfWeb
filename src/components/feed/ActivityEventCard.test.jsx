@@ -1110,12 +1110,15 @@ describe('ActivityEventCard — where a tap goes (case 12)', () => {
     });
   });
 
+  // Rechazado, quitado o con la solicitud cerrada: el aviso no dice si el
+  // torneo es privado (ni trae su visibilidad), así que se enlaza; la ficha de
+  // uno privado contesta con el aviso traducido de 404 (API, 12 dic 2026)
   it.each([
     'ENROLLMENT_APPROVED',
-    'INVITED_TO_TOURNAMENT',
     'ENROLLMENT_REQUEST_CLOSED',
     'ENROLLMENT_REJECTED',
     'ENROLLMENT_REMOVED',
+    'INVITED_TO_TOURNAMENT',
     'ENROLLED_IN_TOURNAMENT',
     'TOURNAMENT_FINAL_STANDING',
   ])('%s → the competition', (type) => {

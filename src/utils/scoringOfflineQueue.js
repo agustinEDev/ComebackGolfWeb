@@ -114,6 +114,25 @@ export const estaCaducada = (entrada, ahora = Date.now()) => {
   return ahora - cuando > CADUCIDAD_DE_LA_COLA_MS;
 };
 
+// Los golpes de una anotación, sin la decisión del jugador sobre un desacuerdo
+const golpesDe = (scoreData) =>
+  JSON.stringify(
+    Object.entries(scoreData ?? {})
+      .filter(([campo]) => campo !== 'decidido')
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+
+// Decidir un desacuerdo reencola los MISMOS golpes con `decidido`: no es
+// anotar otra vez, y conserva la hora (también su ausencia). Cualquier otra
+// anotación es de ahora, aunque repita el número: el envío directo no puede
+// mandar la hora de la anterior
+const horaDeLaAnotacion = (anterior, scoreData) =>
+  scoreData?.decidido === true &&
+  anterior &&
+  golpesDe(anterior.scoreData) === golpesDe(scoreData)
+    ? anterior.anotadoEn
+    : Date.now();
+
 /**
  * Get all queued scores from localStorage.
  * @returns {Array} Array of queued score entries
@@ -147,9 +166,10 @@ const tocadosTras = (anterior, tocados) => {
  * @param {string|null} [participantId] - A quién pertenece la anotación, en las
  *   partidas rápidas. Sin él, dos participantes del mismo hoyo se pisarían
  * @param {string|null} [userId] - De quién es la anotación
- * @param {{matchName?: string|null, matchNumber?: number|null}} [laPartida] -
+ * @param {{matchName?: string|null, matchNumber?: number|null, anotadoEn?: number}} [laPartida] -
  *   Cómo se llama la partida, para el aviso del panel. Va en un objeto y no
- *   como dos parámetros más porque ya son cinco por delante
+ *   como dos parámetros más porque ya son cinco por delante. Con `anotadoEn`
+ *   (aunque sea undefined), la hora de lo que se adopta al decidir
  * @returns {boolean} Si de verdad quedó guardada. Un iPhone sin espacio, o una
  *   ventana privada, rechazan el guardado: quien llame tiene que poder decirlo,
  *   porque callarlo hace desaparecer el golpe sin ningún aviso
@@ -194,12 +214,26 @@ export const enqueue = (
     ),
     { matchId, holeNumber, participantId, userId, scoreData },
   );
+  // Al decidir se puede decir de qué hora es lo que se adopta (también
+  // «ninguna»): una huérfana se reencola a nombre de quien decide, y no hay
+  // anterior suya de la que tomarla (CodeRabbit, PR #169)
+  const anotadoEn =
+    // `Object(...)`: hay quien pasa aún el nombre suelto, como texto
+    'anotadoEn' in Object(laPartida)
+      ? laPartida.anotadoEn
+      : horaDeLaAnotacion(anterior, scoreData);
   filtered.push({
     matchId,
     holeNumber,
     participantId,
     scoreData,
     timestamp: Date.now(),
+    // A qué hora se anotó este golpe, que la partida rápida manda como
+    // `annotated_at` (API #164): si el hueco cambió de manos antes de enviarlo,
+    // el servidor lo acepta solo si se anotó antes. No es `timestamp`, que se
+    // renueva al decidir un desacuerdo. Lo guardado por la versión anterior no
+    // la tiene, y sale sin ella
+    ...(anotadoEn === undefined ? {} : { anotadoEn }),
     // De quién es esta anotación. Sin esto, en un móvil compartido no hay forma
     // de saber a quién pertenece un golpe guardado, ni de impedir que lo envíe
     // otra persona con SU sesión (FE #521)

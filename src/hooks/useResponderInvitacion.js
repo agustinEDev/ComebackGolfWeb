@@ -10,6 +10,9 @@ import { claveDelFalloDeLaBarra } from '../utils/falloDeLaBarra';
 import { AVISO_ARRIBA } from '../utils/avisoArriba';
 import { aceptadaConPlaza } from '../utils/entraConPlaza';
 
+// De antes de que el organizador te quitara (API, 12 dic 2026): ya no vale
+const INVITACION_VIEJA = 'INVITATION_SUPERSEDED';
+
 // Sin plaza, o con los equipos ya formados (29 oct 2026): se dice por qué y
 // la pantalla se pone al día
 const MOTIVOS_PARA_NO_ENTRAR = {
@@ -41,9 +44,12 @@ const MOTIVOS_PARA_NO_ENTRAR = {
  * @param {{
  *   alAceptar: (resultado: object) => void,
  *   alCambiar: () => unknown,
+ *   alRechazar?: () => unknown,
  *   textoYaNoPendiente?: string,
  *   conEquipos?: boolean,
- * }} opciones - qué hacer al aceptar, cómo releer lo de la pantalla y con qué
+ * }} opciones - qué hacer al aceptar, cómo releer lo de la pantalla (o, si
+ *   se da, qué hacer al rechazar: la ficha de un privado sale de ella, que ya
+ *   no se puede ver), y con qué
  *   texto decir que ya no estaba pendiente. `conEquipos`: una Ryder (por
  *   defecto; «Mis invitaciones» no sabe la modalidad) o stroke play, para
  *   nombrar lo pendiente en un fallo de la barra
@@ -51,6 +57,7 @@ const MOTIVOS_PARA_NO_ENTRAR = {
 export const useResponderInvitacion = ({
   alAceptar,
   alCambiar,
+  alRechazar = alCambiar,
   textoYaNoPendiente = 'errors.notPendingAnymore',
   conEquipos = true,
 }) => {
@@ -101,6 +108,14 @@ export const useResponderInvitacion = ({
     });
 
   const avisarDelFallo = (error) => {
+    // De antes de que el organizador te quitara: ya no vale y el servidor la
+    // retira. Como al rechazarla: la lista se relee, y la ficha (de un privado,
+    // que ya no se ve) se deja (API, 12 dic 2026)
+    if (error?.errorCode === INVITACION_VIEJA) {
+      customToast.error(t('errors.invitationSuperseded'));
+      releer(alRechazar);
+      return;
+    }
     const motivo = MOTIVOS_PARA_NO_ENTRAR[error?.errorCode];
     if (motivo) {
       customToast.error(t(motivo));
@@ -207,6 +222,8 @@ export const useResponderInvitacion = ({
           error?.errorCode === 'INVITATION_NO_ROOM' ||
           (error?.status === 409 && !error?.errorCode)
         ) {
+          // Se relee y no se sale: la ficha puede seguir viéndose. Si ya no,
+          // la relectura da 404 y lo dice ella
           await releer(alCambiar);
           return;
         }
@@ -219,7 +236,7 @@ export const useResponderInvitacion = ({
         return;
       }
       customToast.success(t('success.declined'));
-      await releer(alCambiar);
+      await releer(alRechazar);
     } finally {
       terminar(invitationId);
     }

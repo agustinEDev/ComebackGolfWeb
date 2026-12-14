@@ -55,6 +55,15 @@ class QuickMatchMapper {
       // slope, course rating ni allowance.
       color: p.tee_color ?? null,
       teeGender: p.tee_gender ?? null,
+      // Los huecos del enlace de WhatsApp (ADR-066): reservado sin ocupar, el
+      // que alguien ocupó (y cómo se llamaba) y quien entró sin equipo
+      reservedForLink: !!p.reserved_for_link,
+      claimed: !!p.claimed,
+      slotName: p.slot_name ?? null,
+      teamPending: !!p.team_pending,
+      // Si entró por el enlace (solo lo ve el creador): al repetir, no «ya no
+      // es tu amigo» de quien nunca lo fue
+      joinedViaLink: !!p.joined_via_link,
     }));
 
     const holeScores = (apiData.hole_scores || []).map((hs) => ({
@@ -127,6 +136,12 @@ class QuickMatchMapper {
       finishedAt: instanteSiEsValido(apiData.finished_at),
       reopenedAt: instanteSiEsValido(apiData.reopened_at),
       reopenUntil: instanteSiEsValido(apiData.reopen_until),
+      // Hasta cuándo se ocupa o libera un hueco de la terminada (API #164)
+      // Sin el campo (API de antes), undefined: la ventana cae a `reopenUntil`
+      slotsClaimableUntil:
+        'slots_claimable_until' in apiData
+          ? instanteSiEsValido(apiData.slots_claimable_until)
+          : undefined,
       canReopen: apiData.can_reopen,
       reopensLeft: apiData.reopens_left,
       canCancel: apiData.can_cancel,

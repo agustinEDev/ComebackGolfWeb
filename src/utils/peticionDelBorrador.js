@@ -13,6 +13,8 @@ const jugadorDeLaPeticion = (p) =>
         team: p.team,
         teeColor: p.color,
         teeGender: p.teeGender,
+        // Un hueco que esa persona ocupará con el enlace (ADR-066)
+        ...(p.reservedForLink && { reservedForLink: true }),
       }
     : {
         kind: 'FRIEND',

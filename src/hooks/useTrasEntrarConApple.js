@@ -46,7 +46,8 @@ export function useTrasEntrarConApple() {
     if (isNewUser) {
       // Un alta es otra cuenta y no vuelve a ninguna página: la guardada se olvida
       olvidaLaVueltaTrasEntrar();
-      customToast.info(t('google.welcomeNewUser'));
+      // Con el id de la bienvenida: el enlace de invitación la cierra al entrar
+      customToast.info(t('google.welcomeNewUser'), { id: 'aviso-bienvenida' });
       navigate('/auth/complete-profile', {
         replace: true,
         state: nameMissing ? { faltaElNombre: true } : undefined,
@@ -87,7 +88,9 @@ export function useTrasEntrarConApple() {
       return;
     }
 
-    customToast.success(t('login.welcomeMessage', { name: user?.firstName }));
+    customToast.success(t('login.welcomeMessage', { name: user?.firstName }), {
+      id: 'aviso-bienvenida',
+    });
     navigate(destino, { replace: true });
   };
 }

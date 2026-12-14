@@ -52,7 +52,10 @@ class GetUpcomingTeeGroupsUseCase {
       competitions ?? (await this.#listUserCompetitionsUseCase.execute(userId));
     const deStrokePlay = (todas || []).filter(
       (c) =>
-        c.hasTeams === false && COMPETICIONES_CON_PARTIDAS.includes(c.status),
+        c.hasTeams === false &&
+        COMPETICIONES_CON_PARTIDAS.includes(c.status) &&
+        // Ni las de una reducida (privado con solo la solicitud): 404
+        !c.limited,
     );
     // De hoy en adelante: una franja que nadie cerró sigue «en juego» días
     // después, y en el banner taparía lo de hoy (revisor)

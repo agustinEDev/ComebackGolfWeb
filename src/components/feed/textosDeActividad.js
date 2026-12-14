@@ -37,7 +37,11 @@ export const personaDe = (id, autores, t) => {
   const nombre = nombreVisible(autor);
   if (!nombre) return { nombre: t('feed:player'), enlace: null };
   // El otro nombre, para pintarlo pequeño donde haya sitio (SB-08)
-  return { nombre, enlace: `/players/${id}`, pequeno: nombrePequeno(autor) };
+  return {
+    nombre,
+    enlace: `/players/${encodeURIComponent(id)}`,
+    pequeno: nombrePequeno(autor),
+  };
 };
 
 /** Un invitado de partida rápida: no tiene cuenta, va por su nombre o «un invitado». */

@@ -83,7 +83,9 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-vi.mock('react-router', () => ({
+vi.mock('react-router', async (original) => ({
+  // El emparejador de rutas, el de verdad (lo usan las utilidades de rutas)
+  matchRoutes: (await original()).matchRoutes,
   useNavigate: () => () => {},
   useLocation: () => ({ pathname: '/dashboard' }),
   // Deja rastro para poder comprobar a donde manda

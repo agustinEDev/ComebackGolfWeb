@@ -88,6 +88,31 @@ describe('loUltimoConocido, el panel', () => {
     });
   });
 
+  // Una tarjeta reducida (API, 12 dic 2026) se recuerda como tal: si no, al
+  // volver contaría como torneo suyo. Lo guardado antes no las tiene (con la web
+  // anterior una reducida no llegaba a la lista), así que sin el campo es entera
+  it('G30: guarda que es reducida, y lo de antes sin el campo es entera', () => {
+    recuerdaElPanel('u-1', {
+      competiciones: [competicion(1, { limited: true }), competicion(2)],
+    });
+    expect(elUltimoPanel('u-1').competiciones).toEqual([
+      competicion(1, { limited: true }),
+      competicion(2),
+    ]);
+  });
+
+  it('G31: una marca de reducida que no es un sí o un no se descarta', () => {
+    guardado.set(
+      'comebackgolf-ultimo-panel',
+      JSON.stringify({
+        v: 1,
+        usuarioId: 'u-1',
+        competiciones: [competicion(1, { limited: 'si' }), competicion(2)],
+      }),
+    );
+    expect(elUltimoPanel('u-1').competiciones).toEqual([competicion(2)]);
+  });
+
   it('G1b: sin nada guardado, nada', () => {
     expect(elUltimoPanel('u-1')).toBeNull();
   });

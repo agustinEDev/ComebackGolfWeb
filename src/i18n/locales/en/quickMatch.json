@@ -72,7 +72,13 @@
       "guestFallbackName": "the guest",
       "errorTeamFull": "That team is already full: pick the other one.",
       "errorGuestName": "Enter the guest's first and last name.",
-      "tabsLabel": "How to add players"
+      "tabsLabel": "How to add players",
+      "reservedLabel": "They will take it with the WhatsApp link",
+      "reservedHint": "Name and tee: they take it with the link, up to 48 h after finishing.",
+      "guestLastNameOptional": "Last name (optional)",
+      "reservedBadge": "Via WhatsApp",
+      "addReserved": "Reserve spot",
+      "errorReservedName": "Type the name of the person who will take the spot."
     },
     "scorers": {
       "heading": "Choose scorers",
@@ -132,7 +138,8 @@
       "botonDe": "Repeat «{{nombre}}»",
       "avisoFaltan": "This format needs more players: add them.",
       "avisoMiBarraNueva": "The course now has tees: choose yours.",
-      "avisoBarraNueva": "The course now has tees: add {{nombre}} again with theirs."
+      "avisoBarraNueva": "The course now has tees: add {{nombre}} again with theirs.",
+      "avisoNoEsAmigo": "{{nombre}} is not your friend: not copied."
     }
   },
   "dashboard": {
@@ -311,6 +318,13 @@
         "offline": "No connection. Reopen it when you're back online",
         "failed": "The match could not be reopened. Go back to your matches and check how it stands."
       }
+    },
+    "alreadyScored": {
+      "one": "Hole {{hole}} for {{name}} was already scored: theirs stays.",
+      "oneNoName": "Hole {{hole}} was already scored: the existing score stays.",
+      "item": "hole {{hole}} for {{name}}",
+      "itemNoName": "hole {{hole}}",
+      "several": "Already scored, so the existing scores stay: {{list}}."
     }
   },
   "shared": {

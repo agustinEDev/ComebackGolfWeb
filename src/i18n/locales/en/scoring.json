@@ -164,7 +164,8 @@
     "waitingForOthers": "Waiting for other players to submit",
     "backToSchedule": "Back to Schedule",
     "backToCompetition": "Back to Competition",
-    "back": "Go Back"
+    "back": "Go Back",
+    "backToMyCompetitions": "Back to my competitions"
   },
   "earlyEnd": {
     "title": "Match Decided",

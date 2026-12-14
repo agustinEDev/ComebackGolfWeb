@@ -85,7 +85,8 @@ export class ICompetitionRepository {
    * Finds all competitions for a specific user (creator).
    * @param {string} userId The ID of the user/creator.
    * @param {object} [filters] Optional filters (status, etc.)
-   * @returns {Promise<CompetitionWithExtras[]>} A list of competitions created by the user, each with its extras.
+   * @returns {Promise<Array<Partial<CompetitionWithExtras> & {reducida?: Object}>>} A list of competitions created by the user, each with its extras;
+   *   a private one where the user only has a request comes as `{reducida}` (API, 12 Dec 2026), without entity.
    * @throws {Error} If the method is not implemented.
    */
   async findByCreator(userId, filters = {}) {

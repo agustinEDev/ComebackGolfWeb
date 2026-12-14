@@ -317,4 +317,17 @@ describe('GetUpcomingTeeGroupsUseCase (FE #824, PR 7)', () => {
       new GetUpcomingTeeGroupsUseCase(casos({})).executeWithCompleteness(''),
     ).rejects.toThrow();
   });
+
+  // Como la agenda: `groups/me` de una tarjeta reducida ni se pide
+  it('no pide las partidas de una tarjeta reducida', async () => {
+    const c = casos({ a: [], b: [] });
+    const uc = new GetUpcomingTeeGroupsUseCase(c);
+    await uc.executeWithCompleteness('yo', [
+      competicion('a', { limited: true }),
+      competicion('b', { enrollment_status: 'WITHDRAWN' }),
+    ]);
+    expect(c.getMyTeeGroupsUseCase.execute.mock.calls.map((l) => l[0])).toEqual(
+      ['b'],
+    );
+  });
 });

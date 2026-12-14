@@ -4,6 +4,7 @@ import ListUserCompetitionsUseCase from './ListUserCompetitionsUseCase';
 // Mock the CompetitionAssembler
 vi.mock('../../assemblers/CompetitionAssembler', () => ({
   default: {
+    toLimitedDTO: vi.fn((reducida) => ({ limitada: true, id: reducida.id })),
     toSimpleDTO: vi.fn((competition) => ({
       id: competition.id,
       name: competition.name,
@@ -180,5 +181,25 @@ describe('ListUserCompetitionsUseCase', () => {
     await expect(
       listUserCompetitionsUseCase.execute(userId, filters),
     ).rejects.toThrow(errorMessage);
+  });
+});
+
+// La tarjeta reducida (API, 12 dic 2026): por su forma propia del assembler
+describe('ListUserCompetitionsUseCase · tarjeta reducida', () => {
+  it('la reducida por toLimitedDTO, la entera por toSimpleDTO', async () => {
+    const reducida = { limited: true, id: 'c-priv', name: 'Copa' };
+    const competitionRepository = {
+      findByCreator: vi
+        .fn()
+        .mockResolvedValue([
+          { reducida },
+          { entity: { id: 'c-pub', name: 'Abierto' }, extras: null },
+        ]),
+    };
+    const lista = await new ListUserCompetitionsUseCase({
+      competitionRepository,
+    }).execute('u-1');
+    expect(lista[0]).toEqual({ limitada: true, id: 'c-priv' });
+    expect(lista[1]).toMatchObject({ id: 'c-pub', name: 'Abierto' });
   });
 });

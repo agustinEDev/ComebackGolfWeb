@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   enqueue,
   getAll,
@@ -742,5 +742,125 @@ describe('scoringOfflineQueue · un hueco por marcado (quien marca a dos)', () =
     enqueue('m-1', 3, deCarlos, null, 'A');
 
     expect(getAll()[0].scoreData.ownScore).toBe(5);
+  });
+});
+
+// La hora a la que se anotó cada golpe (API #164): la cola la manda como
+// `annotated_at` para que lo anotado sin cobertura entre aunque el hueco haya
+// cambiado de manos antes de enviarlo
+describe('scoringOfflineQueue · la hora a la que se anotó', () => {
+  beforeEach(() => {
+    localStorageMock.clear();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-12T10:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('una anotación nueva guarda la hora en que se anotó', () => {
+    enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1');
+
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T10:00:00Z'));
+  });
+
+  it('una corrección del golpe se anota de nuevo: hora nueva', () => {
+    enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1');
+    vi.setSystemTime(new Date('2026-12-12T10:05:00Z'));
+    enqueue('qm-1', 3, { score: 6 }, 'p-1', 'u-1');
+
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T10:05:00Z'));
+  });
+
+  it('volver a anotar el MISMO número es anotar otra vez: hora nueva', () => {
+    // Revisión: solo conserva la hora decidir un desacuerdo. Una anotación del
+    // jugador, aunque repita el número, es de ahora: el envío directo no puede
+    // mandar la hora vieja
+    enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1');
+    vi.setSystemTime(new Date('2026-12-12T10:30:00Z'));
+    enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1');
+
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T10:30:00Z'));
+  });
+
+  it('decidir un desacuerdo no cambia la hora: el golpe es el mismo', () => {
+    enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1');
+    vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));
+    enqueue('qm-1', 3, { score: 5, decidido: true }, 'p-1', 'u-1');
+
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T10:00:00Z'));
+    expect(getAll()[0].scoreData.decidido).toBe(true);
+  });
+
+  it('el mismo golpe con las claves en otro orden sigue siendo el mismo', () => {
+    enqueue('qm-1', 3, { ownScore: 5, markedScore: 4 }, null, 'u-1');
+    vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));
+    enqueue(
+      'qm-1',
+      3,
+      { decidido: true, markedScore: 4, ownScore: 5 },
+      null,
+      'u-1',
+    );
+
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T10:00:00Z'));
+  });
+
+  it('al adoptar una entrada al decidir, la hora que se dice manda, también «ninguna»', () => {
+    // Una huérfana (sin dueño) se reencola a nombre de quien decide: no hay
+    // anterior del mismo dueño de la que tomar la hora, así que se la pasa
+    vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));
+    enqueue('qm-1', 3, { score: 5, decidido: true }, 'p-1', 'u-1', {
+      anotadoEn: Date.parse('2026-12-12T09:00:00Z'),
+    });
+    enqueue('qm-1', 4, { score: 5, decidido: true }, 'p-1', 'u-1', {
+      anotadoEn: undefined,
+    });
+
+    const [del3, del4] = getAll();
+    expect(del3.anotadoEn).toBe(Date.parse('2026-12-12T09:00:00Z'));
+    expect(del4).not.toHaveProperty('anotadoEn');
+  });
+
+  it('con el nombre suelto, como texto, no rompe y es de ahora', () => {
+    vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));
+    expect(enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1', 'Meis')).toBe(true);
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T11:00:00Z'));
+  });
+
+  it('sin decirla, una anotación nueva sigue siendo de ahora', () => {
+    vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));
+    enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1', { matchName: 'X' });
+
+    expect(getAll()[0].anotadoEn).toBe(Date.parse('2026-12-12T11:00:00Z'));
+  });
+
+  it('lo guardado por la versión anterior, sin hora, no la gana al decidirlo', () => {
+    localStorage.setItem(
+      'comebackgolf-scoring-queue',
+      JSON.stringify([
+        {
+          matchId: 'qm-1',
+          holeNumber: 3,
+          participantId: 'p-1',
+          scoreData: { score: 5 },
+          timestamp: Date.now(),
+          userId: 'u-1',
+        },
+      ]),
+    );
+    vi.setSystemTime(new Date('2026-12-12T11:00:00Z'));
+    enqueue('qm-1', 3, { score: 5, decidido: true }, 'p-1', 'u-1');
+
+    expect(getAll()[0]).not.toHaveProperty('anotadoEn');
+  });
+
+  it('un golpe del mismo hoyo de otra persona no presta su hora', () => {
+    enqueue('qm-1', 3, { score: 5 }, 'p-1', 'u-1');
+    vi.setSystemTime(new Date('2026-12-12T10:05:00Z'));
+    enqueue('qm-1', 3, { score: 5 }, 'p-2', 'u-1');
+
+    const deP2 = getAll().find((e) => e.participantId === 'p-2');
+    expect(deP2.anotadoEn).toBe(Date.parse('2026-12-12T10:05:00Z'));
   });
 });

@@ -40,6 +40,7 @@ import EtiquetaDelTipo from '../components/competition/EtiquetaDelTipo';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import BlockLoader from '../components/ui/BlockLoader';
 import EnrollmentStatus from '../domain/value_objects/EnrollmentStatus';
+import TarjetaDeSolicitud from '../components/competition/TarjetaDeSolicitud';
 import { CompetitionStatusEnum } from '../domain/value_objects/CompetitionStatus';
 import PortadaDeTorneo from '../components/competition/PortadaDeTorneo';
 import FiltrosDeLista from '../components/ui/FiltrosDeLista';
@@ -105,8 +106,15 @@ const Competitions = () => {
       ? { estado: 'ok', datos: llegoTarde.datos }
       : resultado;
   })();
+  // Las tarjetas reducidas retiradas: salen ya, sin esperar a releer. Solo
+  // valen para la lista en la que se retiraron: la siguiente ya viene sin
+  // ellas (o, si le re-invitaron, con una entera que se ve)
+  const [retiradas, setRetiradas] = useState({ de: null, ids: new Set() });
   // Memorizada: un `[]` nuevo en cada pintada rehacía los filtros sin parar
-  const competitions = useMemo(() => datos ?? [], [datos]);
+  const competitions = useMemo(() => {
+    const ocultas = retiradas.de === datos ? retiradas.ids : null;
+    return (datos ?? []).filter((c) => !(c.limited && ocultas?.has(c.id)));
+  }, [datos, retiradas]);
   const revalidador = useRevalidator();
   const reintentando = revalidador.state !== 'idle';
   // Sin red, el aviso ya lo da la barra de toda la aplicación; el de aquí es
@@ -369,6 +377,24 @@ const Competitions = () => {
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredCompetitions.map((competition) => {
+            // Un privado con solo la solicitud: su tarjeta reducida, que no
+            // abre la ficha (API, 12 dic 2026). Las enteras se abren todas: la
+            // API ya decidió qué se ve (un privado que no se ve no llega)
+            if (competition.limited)
+              return (
+                <TarjetaDeSolicitud
+                  key={competition.id}
+                  competition={competition}
+                  alRetirarse={(id) => {
+                    setRetiradas((antes) => ({
+                      de: datos,
+                      ids: new Set(antes.de === datos ? antes.ids : []).add(id),
+                    }));
+                    pideOtraVez(revalidador);
+                  }}
+                  alCambiar={() => pideOtraVez(revalidador)}
+                />
+              );
             // Una vez por tarjeta (`/code-review`)
             const papel = papelEn(competition);
             // La que se está jugando, en la superficie de realce. Sage y Sand

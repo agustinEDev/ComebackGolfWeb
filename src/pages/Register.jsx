@@ -195,7 +195,7 @@ const Register = () => {
         acceptTerms: acceptedTerms,
       });
 
-      customToast.success(t('register.success'));
+      customToast.success(t('register.success'), { id: 'aviso-cuenta-creada' });
 
       // Guardar timer ID para cleanup (prevenir memory leak)
       navigationTimerRef.current = setTimeout(() => {

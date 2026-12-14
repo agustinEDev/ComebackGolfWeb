@@ -22,6 +22,17 @@ vi.mock('./utils/navegacionesEnSentry', () => ({
   instrumentarRouterEnSentry: navegaciones.instrumentar,
 }));
 
+const vigilaReplay = vi.hoisted(() => ({ para: vi.fn() }));
+vi.mock('./utils/replayFueraDeLosEnlaces', () => ({
+  paraReplayEnLosEnlaces: vigilaReplay.para,
+}));
+const registro = vi.hoisted(() => ({ router: null }));
+vi.mock('./utils/routerParaSentry', async (original) => ({
+  ...(await original()),
+  routerRegistrado: () =>
+    registro.router ? { router: registro.router } : null,
+}));
+
 const cliente = vi.hoisted(() => ({ hay: true }));
 vi.mock('@sentry/react', () => ({
   init: vi.fn(),
@@ -57,6 +68,49 @@ describe('sentry', () => {
       ([integracion]) => integracion.name,
     );
     expect(nombres).not.toContain('Feedback');
+  });
+
+  it('R1: en la página de un enlace de invitación, las trazas ya; Replay, al salir de ella', async () => {
+    vi.useFakeTimers();
+    try {
+      window.history.replaceState(
+        null,
+        '',
+        '/i/AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_',
+      );
+      await import('./sentry');
+      const nombres = () =>
+        sentry.addIntegration.mock.calls.map(([i]) => i.name);
+      expect(nombres()).toContain('BrowserTracing');
+      expect(nombres()).not.toContain('Replay');
+      window.history.replaceState(null, '', '/competitions/7');
+      vi.advanceTimersByTime(1000);
+      expect(nombres()).toContain('Replay');
+    } finally {
+      window.history.replaceState(null, '', '/');
+      vi.useRealTimers();
+    }
+  });
+
+  it('R2: fuera de ella, Replay se añade ya', async () => {
+    window.history.replaceState(null, '', '/dashboard');
+    await import('./sentry');
+    expect(sentry.addIntegration.mock.calls.map(([i]) => i.name)).toContain(
+      'Replay',
+    );
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('R3: con Replay añadido, vigila las navegaciones al enlace con el router de la app', async () => {
+    registro.router = { subscribe: vi.fn() };
+    window.history.replaceState(null, '', '/dashboard');
+    await import('./sentry');
+    expect(vigilaReplay.para).toHaveBeenCalledTimes(1);
+    const [replay, router] = vigilaReplay.para.mock.calls[0];
+    expect(replay.name).toBe('Replay');
+    expect(router).toBe(registro.router);
+    registro.router = null;
+    window.history.replaceState(null, '', '/');
   });
 
   it('N8 (FE #647): con el seguimiento ya añadido, instrumenta el router de la aplicación', async () => {

@@ -29,7 +29,8 @@
  *    la pestaña: si entra otra, a su panel; sin cuenta apuntada, para cualquiera (FE #1064).
  */
 import { esLaPaginaDeConfirmar, rutaDeVuelta, rutaPropia } from './auth';
-import { esRutaPublica } from './rutasPublicas';
+import { esLaPaginaDeUnEnlace, esRutaPublica } from './rutasPublicas';
+import { rutaDeLaEntradaPorEnlace } from './entradaPorEnlace';
 import { seCierraLaSesionAPeticion } from './avisoDeCierreForzado';
 import { readStrippedSecret } from './stripSecretsFromAddressBar';
 import { leeLaAnotacionEnCurso } from './anotacionEnCurso';
@@ -125,7 +126,11 @@ export const estadoParaElLogin = (location) => ({
     pathname: location.pathname,
     search: location.search ?? '',
     hash: location.hash ?? '',
-    cuenta: ultimaCuentaDeEstaPestana(),
+    // La de un enlace de invitación no se ata a la cuenta: allí no se entra solo,
+    // así que volver a él con otra cuenta es seguro (y lo que se busca)
+    cuenta: esLaPaginaDeUnEnlace(location.pathname)
+      ? null
+      : ultimaCuentaDeEstaPestana(),
   },
 });
 
@@ -143,10 +148,14 @@ export const guardaLaVueltaTrasEntrar = ({ cuenta = null } = {}) => {
   // sin su token (regla 7, también en `rutaDeVuelta`), ni una página pública: la
   // portada, verificar o restablecer, que además llevan su token
   if (!ruta || rutaDeVuelta({ pathname: ruta }) === '/dashboard') return;
-  if (esRutaPublica(globalThis.location?.pathname ?? '')) return;
+  // Salvo la de un enlace de invitación: quien lo abre con la sesión caducada vuelve a
+  // él tras entrar, no al panel con el enlace perdido (W7, ADR-066)
+  const pagina = globalThis.location?.pathname ?? '';
+  if (esRutaPublica(pagina) && !esLaPaginaDeUnEnlace(pagina)) return;
   try {
-    // La cuenta primero: si escribir la página falla, no queda una página sin su cuenta
-    const id = aIdDeCuenta(cuenta);
+    // La cuenta primero: si escribir la página falla, no queda una página sin su cuenta.
+    // La de un enlace de invitación, sin cuenta: vale para quien entre (no entra solo)
+    const id = esLaPaginaDeUnEnlace(pagina) ? null : aIdDeCuenta(cuenta);
     if (id !== null) globalThis.sessionStorage.setItem(CLAVE_DE_LA_CUENTA, id);
     globalThis.sessionStorage.setItem(CLAVE, ruta);
   } catch {
@@ -236,6 +245,11 @@ export const vueltaTrasEntrar = (
       if (arranque) avisaDeLaVueltaALaAnotacion(anotacion);
       return ruta;
     }
+    // Quien abrió un enlace de invitación sin sesión y pulsó entrar o crear cuenta:
+    // de vuelta a él, también tras registrarse o entrar con Google o Apple (W7).
+    // Después de la anotación en curso, que es de esa cuenta y no se puede perder
+    const enlace = rutaDeLaEntradaPorEnlace();
+    if (enlace) return enlace;
   }
   return rutaDeVuelta(from ?? guardada ?? undefined);
 };

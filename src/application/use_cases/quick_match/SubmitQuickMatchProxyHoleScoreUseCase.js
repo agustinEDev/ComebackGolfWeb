@@ -17,7 +17,21 @@ class SubmitQuickMatchProxyHoleScoreUseCase {
     this.#quickMatchRepository = quickMatchRepository;
   }
 
-  async execute(quickMatchId, targetParticipantId, holeNumber, score) {
+  /**
+   * `annotatedAt`: la hora a la que se anotó (ISO en UTC), la de la cola
+   * @param {any} quickMatchId
+   * @param {any} targetParticipantId
+   * @param {any} holeNumber
+   * @param {any} score
+   * @param {{ annotatedAt?: string }} [opciones]
+   */
+  async execute(
+    quickMatchId,
+    targetParticipantId,
+    holeNumber,
+    score,
+    { annotatedAt } = {},
+  ) {
     if (!quickMatchId || !targetParticipantId || !holeNumber) {
       throw new Error(
         'quickMatchId, targetParticipantId and holeNumber are required',
@@ -29,6 +43,8 @@ class SubmitQuickMatchProxyHoleScoreUseCase {
       targetParticipantId,
       holeNumber,
       score,
+      // Siempre: si va en el cuerpo lo decide el repositorio
+      { annotatedAt },
     );
     return {
       holeNumber: result.hole_number,

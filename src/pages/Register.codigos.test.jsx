@@ -98,7 +98,9 @@ describe('Register · sin aviso de correo con cuenta (fase 3, BE #787)', () => {
     await enviar();
 
     await waitFor(() =>
-      expect(toastSuccess).toHaveBeenCalledWith('register.success'),
+      expect(toastSuccess).toHaveBeenCalledWith('register.success', {
+        id: 'aviso-cuenta-creada',
+      }),
     );
     expect(
       screen.queryByText(/register.emailHasAccount/),

@@ -1,8 +1,8 @@
 import { useEffect, useCallback } from 'react';
 import {
-  submitQuickMatchHoleScoreUseCase,
-  submitQuickMatchProxyHoleScoreUseCase,
-} from '../composition';
+  loQueYaEstaba,
+  mandaGolpeDePartidaRapida,
+} from '../services/mandaGolpeDePartidaRapida';
 import {
   PARO,
   avisoTrasElVaciado,
@@ -28,6 +28,7 @@ export const useVaciadoDePartidaRapida = ({
   setPerdidos,
   setPendientes,
   setAvisoDelVaciado,
+  apuntaLosYaAnotados,
 }) => {
   /**
    * Vacía lo guardado. Lo dispara el sondeo al responder: si responde, hay
@@ -67,6 +68,9 @@ export const useVaciadoDePartidaRapida = ({
             ),
         });
         setDiscrepancias(enConflicto);
+        // Los que no entraron porque el hoyo ya tenía golpe: un solo aviso
+        // suave al terminar, no uno por golpe
+        const yaEstaban = [];
 
         // El envío, la decisión y el borrado los hace el bucle único
         // (FE #551). Aquí solo se dice CÓMO se manda una anotación de partida
@@ -80,20 +84,26 @@ export const useVaciadoDePartidaRapida = ({
           : await vaciaAnotaciones({
               entradas: porEnviar,
               manda: async (entrada) => {
-                const golpe =
-                  entrada.participantId === miParticipanteId
-                    ? await submitQuickMatchHoleScoreUseCase.execute(
-                        quickMatchId,
-                        entrada.holeNumber,
-                        entrada.scoreData.score,
-                      )
-                    : await submitQuickMatchProxyHoleScoreUseCase.execute(
-                        quickMatchId,
-                        entrada.participantId,
-                        entrada.holeNumber,
-                        entrada.scoreData.score,
-                      );
+                // Con la hora a la que se anotó: si el hueco cambió de manos
+                // mientras tanto, el servidor decide si entra (API #164). Si el
+                // hoyo ya tenía golpe vuelve `null`, y sale de la cola como uno
+                // que llegó: la partida que se pide después pinta el que hay
+                const golpe = await mandaGolpeDePartidaRapida({
+                  quickMatchId,
+                  holeNumber: entrada.holeNumber,
+                  participantId: entrada.participantId,
+                  score: entrada.scoreData.score,
+                  esPropio: entrada.participantId === miParticipanteId,
+                  anotadoEn: entrada.anotadoEn,
+                });
                 pintaElGolpe(golpe);
+                const yaEstaba = loQueYaEstaba({
+                  golpe,
+                  holeNumber: entrada.holeNumber,
+                  participantId: entrada.participantId,
+                  score: entrada.scoreData.score,
+                });
+                if (yaEstaba) yaEstaban.push(yaEstaba);
               },
               alDescartar: (entrada) => {
                 // Solo si la pantalla sigue en esta partida: el envío tarda, y en
@@ -127,6 +137,7 @@ export const useVaciadoDePartidaRapida = ({
         // Lo mismo con todo lo que se pinta después del envío: sin esto, el
         // contador y el aviso de la partida anterior aterrizaban en la nueva
         if (quickMatchId !== idVigenteRef.current) return;
+        if (yaEstaban.length > 0) apuntaLosYaAnotados(yaEstaban);
         setPendientes(offlineQueue.size(quickMatchId, currentUserId));
         // Si el bucle paró porque el móvil no admite escrituras, se dice: el
         // contador no va a bajar y nadie más va a vaciar esta partida. Lo
@@ -159,6 +170,7 @@ export const useVaciadoDePartidaRapida = ({
       setPerdidos,
       setPendientes,
       setAvisoDelVaciado,
+      apuntaLosYaAnotados,
     ],
   );
 

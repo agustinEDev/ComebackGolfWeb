@@ -34,6 +34,30 @@ class CompetitionAssembler {
   }
 
   /**
+   * La tarjeta reducida del listado (API, 12 dic 2026): un privado en el que
+   * solo se tiene una solicitud. Su forma, aquí y solo aquí: lo documentado,
+   * en camelCase, y `limited: true` para distinguirla.
+   *
+   * @param {Object} reducida - Lo que llegó de la API, en camelCase
+   * @returns {Object}
+   */
+  static toLimitedDTO(reducida) {
+    return {
+      limited: true,
+      id: reducida.id,
+      name: reducida.name ?? null,
+      organizerName: reducida.organizerName ?? null,
+      startDate: reducida.startDate ?? null,
+      endDate: reducida.endDate ?? null,
+      tournamentType: reducida.tournamentType ?? null,
+      status: reducida.status ?? null,
+      visibility: reducida.visibility ?? null,
+      enrollmentStatus: reducida.userEnrollmentStatus ?? null,
+      myEnrollmentId: reducida.myEnrollmentId ?? null,
+    };
+  }
+
+  /**
    * Maps Competition entity to a simple DTO for UI presentation.
    *
    * @param {Competition} competition - Domain entity

@@ -7,4 +7,7 @@ export const conJugador = (ruta, jugador) =>
 
 /** La clasificación de una competición, en la fila de un jugador. */
 export const rutaEnSuFila = (competitionId, jugador) =>
-  conJugador(`/competitions/${competitionId}/leaderboard`, jugador);
+  conJugador(
+    `/competitions/${encodeURIComponent(competitionId)}/leaderboard`,
+    jugador,
+  );

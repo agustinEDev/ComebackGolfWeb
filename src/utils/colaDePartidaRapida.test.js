@@ -309,6 +309,20 @@ describe('colaDePartidaRapida', () => {
       });
     });
 
+    it('al terminar, el plazo de los huecos llega ya, sin esperar a la recarga (API #164)', () => {
+      const previa = {
+        id: 'q',
+        status: 'IN_PROGRESS',
+        slotsClaimableUntil: null,
+      };
+      expect(
+        conElEstadoDe(previa, {
+          ...actualizada,
+          slotsClaimableUntil: '2026-12-14T10:00:00.000Z',
+        }).slotsClaimableUntil,
+      ).toBe('2026-12-14T10:00:00.000Z');
+    });
+
     it('dado que no había partida, cuando se cierra, entonces es lo que devolvió el cierre', () => {
       expect(conElEstadoDe(null, actualizada)).toBe(actualizada);
     });

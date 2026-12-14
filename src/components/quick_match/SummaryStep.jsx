@@ -112,7 +112,11 @@ const SummaryStep = ({
                 )}
                 {p.isGuest && (
                   <span className="text-xs border border-current text-tinta-suave px-1.5 py-0.5 rounded flex-shrink-0">
-                    {t('create.participants.guestBadge')}
+                    {t(
+                      p.reservedForLink
+                        ? 'create.participants.reservedBadge'
+                        : 'create.participants.guestBadge',
+                    )}
                   </span>
                 )}
                 {isTeamFormat && p.team && (
