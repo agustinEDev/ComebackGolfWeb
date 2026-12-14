@@ -8,5 +8,5 @@ workers_dev = false
 
 [vars]
 # El origen de la API que sirve la tarjeta (público): https, sin ruta.
-# CAMBIA en la migración a comebackgolf.com: la API de ese dominio
-API_ORIGIN = "https://api.rydercupfriends.com"
+# La API de producción, en la misma zona que www (ver README: IP del robot)
+API_ORIGIN = "https://api.comebackgolf.com"
