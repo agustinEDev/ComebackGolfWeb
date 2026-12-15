@@ -118,7 +118,6 @@ const TRAMOS_FIJOS = new Set([
   'cancel',
   'captain',
   'captains',
-  'claim',
   'close-enrollments',
   // POST /auth/reauthenticate/code (ADR-061)
   'code',
@@ -173,6 +172,8 @@ const TRAMOS_FIJOS = new Set([
   'order',
   'participants',
   'pending',
+  // La invitación personal a un torneo (ADR-067)
+  'personal',
   'pending-envelopes',
   'picks',
   'places',

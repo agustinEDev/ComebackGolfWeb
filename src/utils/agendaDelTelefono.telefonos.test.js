@@ -3,9 +3,9 @@ import {
   apuntaLosTelefonos,
   olvidaLosTelefonos,
   telefonosDe,
-} from './telefonosDeLosInvitados';
+} from './agendaDelTelefono';
 
-describe('telefonosDeLosInvitados (solo en memoria)', () => {
+describe('los teléfonos de los invitados (solo en memoria)', () => {
   beforeEach(() => olvidaLosTelefonos());
 
   it('los de una partida, para la pantalla de anotar', () => {

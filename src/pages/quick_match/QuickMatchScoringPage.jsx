@@ -22,7 +22,7 @@ import CabeceraDePartidaRapida from '../../components/quick_match/CabeceraDePart
 import PestanaDeClasificacionRapida from '../../components/quick_match/PestanaDeClasificacionRapida';
 import QuickMatchScorecardTable from '../../components/quick_match/QuickMatchScorecardTable';
 import HuecosDeLaPartida from '../../components/invite_link/HuecosDeLaPartida';
-import { telefonosDe } from '../../utils/telefonosDeLosInvitados';
+import { telefonosDe } from '../../utils/agendaDelTelefono';
 import BlockLoader from '../../components/ui/BlockLoader';
 import {
   GrupoDePestanas,

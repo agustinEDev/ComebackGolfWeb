@@ -31,9 +31,7 @@ class InvitationMapper {
       ) ||
       !apiData.status
     ) {
-      throw new Error(
-        'InvitationMapper.toDomain: Missing required fields (id, competition_id, inviter_id, invitee_email or invitee_user_id, status)',
-      );
+      throw new Error('InvitationMapper.toDomain: Missing required fields');
     }
 
     return Invitation.fromPersistence({

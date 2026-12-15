@@ -60,10 +60,7 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import CreateQuickMatchModal from './CreateQuickMatchModal';
-import {
-  olvidaLosTelefonos,
-  telefonosDe,
-} from '../../utils/telefonosDeLosInvitados';
+import { olvidaLosTelefonos, telefonosDe } from '../../utils/agendaDelTelefono';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({

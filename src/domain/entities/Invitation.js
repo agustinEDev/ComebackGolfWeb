@@ -57,9 +57,7 @@ class Invitation {
       throw new TypeError('inviteeEmail must be a non-empty string or null');
     }
     if (!inviteeEmail && !inviteeUserId && !inviteeName) {
-      throw new TypeError(
-        'inviteeEmail, inviteeUserId or inviteeName is required',
-      );
+      throw new TypeError('invitee is required');
     }
     if (!(status instanceof InvitationStatus)) {
       throw new TypeError('status must be an InvitationStatus instance');

@@ -16,7 +16,7 @@ import { useEnvioDelBorrador } from './useEnvioDelBorrador';
 import { useAjustesDelBorrador } from './useAjustesDelBorrador';
 import { peticionDelBorrador } from '../../utils/peticionDelBorrador';
 import { alTocarElFondo } from '../ui/alTocarElFondo';
-import { apuntaLosTelefonos } from '../../utils/telefonosDeLosInvitados';
+import { apuntaLosTelefonos } from '../../utils/agendaDelTelefono';
 
 // Vive con la carga de tus partidas (`useBarrasDelCampo`); se sigue
 // exportando desde aquí, que es donde se buscaba
