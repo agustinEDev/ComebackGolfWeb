@@ -40,9 +40,16 @@ export const claveDelFallo = (error) => {
  * la de la aprobación de uno que ya se cambió por otro (o una más vieja que
  * otra aprobación posterior) no pisa nada.
  *
- * @param {{targetKind: string, targetId: string}} destino
+ * Con `personalFor`, el enlace personal de ese hueco o esa invitación
+ * (ADR-067); sin él, el de grupo.
+ *
+ * @param {{targetKind: string, targetId: string, personalFor?: string|null}} destino
  */
-export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
+export const useEnlaceDelCreador = ({
+  targetKind,
+  targetId,
+  personalFor = null,
+}) => {
   const [enlace, setEnlace] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [falloAlCargar, setFalloAlCargar] = useState(null);
@@ -64,7 +71,7 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
     const turno = ++vigente.current;
     const vale = () => turno === vigente.current;
     return getMyInviteLinkUseCase
-      .execute(targetKind, targetId)
+      .execute(targetKind, targetId, personalFor)
       .then(
         (mio) => {
           if (!vale()) return;
@@ -78,7 +85,7 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
       .finally(() => {
         if (vale()) setCargando(false);
       });
-  }, [targetKind, targetId]);
+  }, [targetKind, targetId, personalFor]);
 
   // Al montar ya está «cargando»; otro destino es otra pieza (va con su `key`)
   useEffect(() => {
@@ -112,7 +119,11 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
   // preguntarlo falla, se queda lo que hay (la aprobación ya se cambió)
   const comprobarQueSigueVivo = async (id, sigueSiendoEsta) => {
     try {
-      const vivo = await getMyInviteLinkUseCase.execute(targetKind, targetId);
+      const vivo = await getMyInviteLinkUseCase.execute(
+        targetKind,
+        targetId,
+        personalFor,
+      );
       if (vivo.id !== id && sigueSiendoEsta()) {
         ponElEnlace(vivo);
         setAviso('organiser.renewed');
@@ -146,7 +157,11 @@ export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
       return resultado;
     } catch (error) {
       if (error?.problem !== InviteLinkProblem.REVOKED) throw error;
-      const vivo = await getMyInviteLinkUseCase.execute(targetKind, targetId);
+      const vivo = await getMyInviteLinkUseCase.execute(
+        targetKind,
+        targetId,
+        personalFor,
+      );
       if (sigueSiendoEsta()) {
         ponElEnlace(vivo);
         setAviso('organiser.renewed');

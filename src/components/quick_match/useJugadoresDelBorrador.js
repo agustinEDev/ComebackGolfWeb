@@ -204,10 +204,21 @@ export const useJugadoresDelBorrador = ({
     setGuestForm((g) => ({ ...g, lastName: value }));
   };
 
-  // Un hueco para el enlace (ADR-066): basta el nombre, como en la API
+  // «Invitar por WhatsApp» (un sitio con su enlace personal, ADR-067) o
+  // «Añadir a mano»: basta el nombre, como en la API. A mano no hay teléfono
   const handleGuestReservedChange = (reserved) => {
     setError(null);
-    setGuestForm((g) => ({ ...g, reserved }));
+    setGuestForm((g) => ({
+      ...g,
+      reserved,
+      telefono: reserved ? g.telefono : null,
+    }));
+  };
+
+  // Un contacto de la agenda (Chrome de Android): su nombre y su teléfono
+  const handleGuestFromContacts = ({ firstName, lastName, telefono }) => {
+    setError(null);
+    setGuestForm((g) => ({ ...g, firstName, lastName, telefono }));
   };
 
   // Por qué no se puede añadir al invitado, o `null`
@@ -247,6 +258,7 @@ export const useJugadoresDelBorrador = ({
         color,
         teeGender,
         reservedForLink: guestForm.reserved,
+        telefono: guestForm.reserved ? guestForm.telefono : null,
       }),
     ]);
     setGuestForm(initialGuestForm);
@@ -310,6 +322,7 @@ export const useJugadoresDelBorrador = ({
     handleGuestFirstNameChange,
     handleGuestLastNameChange,
     handleGuestReservedChange,
+    handleGuestFromContacts,
     handleAddGuest,
     handleRemoveParticipant,
     handleBackToCourse,

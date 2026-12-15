@@ -223,7 +223,6 @@
     "title": "Invite via WhatsApp",
     "hint": "Anyone who taps the link is in straight away, even if it was forwarded to them.",
     "hintApproval": "Anyone who taps the link leaves a request, and you decide whether they are in.",
-    "hintMatch": "Each one picks their spot when joining and scores from there, keeping what has already been scored.",
     "loading": "Getting the link ready…",
     "share": "Invite via WhatsApp",
     "copy": "Copy link",
@@ -233,9 +232,7 @@
     "linkLabel": "Your link",
     "retry": "Try again",
     "message": {
-      "COMPETITION": "Join me in {{name}} on Comeback Golf. Use this link:",
-      "QUICK_MATCH": "Join my round at {{course}} on Comeback Golf. Use this link:",
-      "QUICK_MATCH_NoCourse": "Join my round of golf on Comeback Golf. Use this link:"
+      "COMPETITION": "Join me in {{name}} on Comeback Golf. Use this link:"
     },
     "confirm": {
       "rotateTitle": "Get a new link?",
@@ -263,14 +260,14 @@
       "offline": "No connection. Try again when you have coverage."
     },
     "slots": {
-      "free_one": "Free spot: {{names}}",
-      "free_other": "Free spots: {{names}}",
-      "claimedTitle": "They took their spot",
-      "claimedRow": "{{name}} took the spot for {{slot}}",
+      "free_one": "By WhatsApp: {{names}}",
+      "free_other": "By WhatsApp: {{names}}",
+      "claimedTitle": "Already in",
+      "claimedRow": "{{name}} joined as {{slot}}",
       "release": "Release",
-      "releaseAria": "Release the spot for {{slot}}",
-      "confirmTitle": "Release the spot for {{slot}}?",
-      "confirmBody": "{{name}} leaves the match and the spot is free again, keeping what has been scored.",
+      "releaseAria": "Release {{slot}}'s spot",
+      "confirmTitle": "Release {{slot}}'s spot?",
+      "confirmBody": "{{name}} leaves the match and the spot is free again, with what has been scored. If it was not them, get a new link.",
       "confirm": "Release",
       "released": "Spot released",
       "noTeamTitle": "No team",
@@ -283,14 +280,31 @@
         "offline": "No connection. Try again when you have coverage.",
         "generic": "It could not be completed. Please try again."
       },
-      "inviteAction": "Invite",
-      "claimedSummary_one": "{{count}} spot taken",
-      "claimedSummary_other": "{{count}} spots taken",
+      "claimedSummary_one": "{{count}} already in",
+      "claimedSummary_other": "{{count}} already in",
       "noTeamSummary_one": "{{count}} without a team",
-      "noTeamSummary_other": "{{count}} without a team"
+      "noTeamSummary_other": "{{count}} without a team",
+      "byWhatsApp": "By WhatsApp",
+      "send": "Send by WhatsApp",
+      "resend": "Send again",
+      "sendAria": "Send {{name}} the invitation by WhatsApp",
+      "resendAria": "Send {{name}} the invitation by WhatsApp again",
+      "rotateAria": "Get a new link for {{name}}",
+      "rotateTitle": "Get a new link for {{name}}?",
+      "rotateBody": "The one you sent will stop working: send them the new one.",
+      "pendingTitle": "Not in yet",
+      "pendingHint": "Until they join, you score for them like any guest.",
+      "sendAction": "Send",
+      "title": "Invited by WhatsApp"
     },
     "renewed": "That link had been cancelled: here is the new one.",
     "shareFailed": "The share sheet could not be opened.",
-    "openWhatsApp": "Open WhatsApp"
+    "openWhatsApp": "Open WhatsApp",
+    "personal": {
+      "message": "{{name}}, join me for a round of golf{{where}}{{when}} on Comeback Golf:",
+      "where": " at {{course}}",
+      "today": " today",
+      "onDay": " on {{day}}"
+    }
   }
 }

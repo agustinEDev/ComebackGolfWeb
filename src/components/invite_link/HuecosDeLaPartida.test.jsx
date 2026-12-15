@@ -10,46 +10,36 @@ import {
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 
 /**
- * Lo del enlace en la partida rápida, para su creador (W3-W5; ADR-066),
- * plegado bajo la cabecera.
+ * Los invitados por WhatsApp de la partida rápida, para su creador (R1-R5;
+ * ADR-067), plegados bajo la cabecera. Sin enlace de grupo.
  *
  *   #   | situación                                     | qué se ve / qué pasa
  *   ----|-----------------------------------------------|-----------------------------------
- *   Q1  | en juego con huecos libres                    | «Invitar por WhatsApp» de la partida,
- *       |                                               | con los huecos libres y el campo
- *   Q2  | en juego, sin huecos libres ni ocupados       | nada
- *   Q3  | terminada hace más de 7 días, con todo        | nada
- *   Q4  | pendiente sin huecos                          | invitar (entra en las plazas libres)
- *   Q5  | un hueco ocupado                              | «X ocupó el hueco de Y» y «Liberar»
- *   Q6  | liberar, confirmado                           | release(partida, jugador); «liberado»;
- *       |                                               | se relee
+ *   P1  | al entrar                                     | plegado: «Por WhatsApp: Juan · Enviar»;
+ *       |                                               | los enlaces, aún sin pedir
+ *   P2  | tocar la línea                                | se despliega y pide el enlace PERSONAL
+ *       |                                               | de cada uno; se pliega
+ *   Q1  | dos invitados                                 | una fila cada uno, con «Por WhatsApp»;
+ *       |                                               | ningún enlace de grupo
+ *   Q1b | «Enviar por WhatsApp» sin teléfono            | la hoja de compartir, con su mensaje;
+ *       |                                               | después, «Volver a enviar»
+ *   Q1c | con su teléfono de la agenda                  | su chat (`wa.me/<número>`)
+ *   Q1d | «Sacar otro enlace», confirmado               | rotate de su enlace
+ *   Q2  | sin invitados, ni ocupados                    | nada
+ *   Q3  | terminada hace más de 48 h                    | nada
+ *   Q4  | pendiente sin invitados                       | nada (ya no hay enlace de grupo)
+ *   Q5  | uno ya entró                                  | «X entró como Y» y «Liberar»
+ *   Q6  | liberar, confirmado                           | release; «liberado»; se relee
  *   Q7  | liberar fuera de plazo (409)                  | su aviso en el modal; no se relee
- *   Q8  | liberar uno que ya no estaba ocupado          | se cierra, se relee, sin error ni
- *       |                                               | «liberado»
- *   Q9  | pendiente, alguien sin equipo                 | «Sin equipo» y A / B; poner B → team(B);
- *       |                                               | se relee
- *   Q10 | en juego, alguien sin equipo (no puede pasar) | sin la sección de equipos
+ *   Q8  | liberar uno que ya no estaba ocupado          | se cierra, se relee, sin error
+ *   Q9  | pendiente, alguien sin equipo                 | «Sin equipo» y A / B
+ *   Q10 | en juego, alguien sin equipo                  | sin la sección de equipos
  *   Q11 | poner equipo falla sin red                    | aviso flotante de sin conexión
- *   Q12 | partida sin campo                             | el mensaje sin campo
- *   P1  | al entrar                                     | plegado: una línea «Huecos libres: Juan
- *       |                                               | · Invitar», aria-expanded false; lo de
- *       |                                               | dentro, oculto pero ya pidiendo el enlace
- *   P2  | tocar la línea                                | se despliega (aria-expanded true) y se pliega
- *   Q13 | pendiente y llena, sin huecos libres          | no se ofrece invitar (nada)
- *   Q14 | pendiente y llena con un hueco libre          | sí, por el hueco
- *   Q15 | se ocupa el último hueco con «Sacar otro»     | el modal sigue hasta que se cierra
- *       | abierto                                       |
+ *   Q13 | pendiente y llena, sin invitados              | nada
+ *   Q15 | entra con «Sacar otro enlace» abierto         | el modal sigue hasta que se cierra
  *   Q16 | se libera en otro sitio con «Liberar» abierto | el modal sigue hasta que se cierra
- *   F1  | liberado y quitada su fila                    | el foco, a la línea de plegar
- *   F2  | el foco se había movido                       | se respeta
- *   F3  | cancelar                                      | el foco vuelve a su «Liberar»
- *   F4  | «Liberar» abierto / cerrado                   | avisa true / false a la página
- *   F5  | «Sacar otro» abierto                          | avisa true
+ *   F1-F5 | el foco y los avisos de confirmación abierta|
  *   E1  | dos equipos en vuelo; acaba el segundo        | el primero sigue desactivado
- *   K1  | pendiente sin huecos libres                   | el enlace se pide al desplegar, no antes
- *   K2  | con huecos libres                             | se pide al entrar, una sola vez aunque
- *       |                                               | la relectura traiga otra partida igual
- *   K3  | se ocupa el hueco y luego se libera           | no se vuelve a pedir el enlace
  *   X1  | accesibilidad                                 | axe, sin nada
  */
 
@@ -76,7 +66,10 @@ const compartir = vi.hoisted(() => ({
   compartirEnlace: vi.fn().mockResolvedValue('compartido'),
   copiarEnlace: vi.fn(),
 }));
-vi.mock('../../utils/compartirEnlace', () => compartir);
+vi.mock('../../utils/compartirEnlace', async () => ({
+  ...(await vi.importActual('../../utils/compartirEnlace')),
+  ...compartir,
+}));
 
 const casos = vi.hoisted(() => ({
   getMine: vi.fn(),
@@ -140,8 +133,8 @@ const confirmar = () => screen.getByTestId('liberar-hueco-confirmar');
 
 const plegable = () => screen.getByTestId('huecos-de-la-partida-plegable');
 const desplegar = () => fireEvent.click(plegable());
-const compartirVisible = () =>
-  screen.findByRole('button', { name: 'organiser.share' });
+const enviarA = (nombre = 'Juan') =>
+  screen.findByRole('button', { name: `organiser.slots.sendAria|${nombre}` });
 const liberarDe = () =>
   screen.getByRole('button', { name: /organiser\.slots\.releaseAria/ });
 const confirmarLiberar = () =>
@@ -161,37 +154,153 @@ describe('HuecosDeLaPartida', () => {
     });
   });
 
-  it('P1: plegado al entrar, con el enlace ya pedido', async () => {
+  it('P1: plegado al entrar; los enlaces aún sin pedir', async () => {
     pinta(partida());
     expect(plegable()).toHaveAttribute('aria-expanded', 'false');
     expect(plegable()).toHaveTextContent(
-      'organiser.slots.free|1|Juan · organiser.slots.inviteAction',
+      'organiser.slots.free|1|Juan · organiser.slots.sendAction',
     );
-    await waitFor(() =>
-      expect(casos.getMine).toHaveBeenCalledWith('QUICK_MATCH', 'q1'),
-    );
-    expect(
-      screen.queryByRole('button', { name: 'organiser.share' }),
-    ).not.toBeInTheDocument();
+    await act(async () => {});
+    expect(casos.getMine).not.toHaveBeenCalled();
   });
 
-  it('P2: tocar la línea despliega y pliega', async () => {
+  it('P2: tocar la línea despliega (pide su enlace personal) y pliega', async () => {
     pinta(partida());
     desplegar();
     expect(plegable()).toHaveAttribute('aria-expanded', 'true');
-    await compartirVisible();
+    await enviarA();
+    expect(casos.getMine).toHaveBeenCalledWith('QUICK_MATCH', 'q1', 'g1');
     desplegar();
     expect(plegable()).toHaveAttribute('aria-expanded', 'false');
-    expect(
-      screen.queryByRole('button', { name: 'organiser.share' }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('invitado-por-whatsapp-g1')).not.toBeVisible();
   });
 
-  it('Q1: con huecos libres, invitar a la partida', async () => {
+  it('Q1: cada invitado por WhatsApp, con su nombre y «Por WhatsApp»; sin enlace de grupo', async () => {
+    pinta(
+      partida({
+        participants: [
+          yo,
+          libre,
+          { ...libre, participantId: 'g2', name: 'Luis' },
+        ],
+      }),
+    );
+    desplegar();
+    await enviarA('Juan');
+    await enviarA('Luis');
+    expect(casos.getMine).toHaveBeenCalledWith('QUICK_MATCH', 'q1', 'g2');
+    expect(casos.getMine).not.toHaveBeenCalledWith('QUICK_MATCH', 'q1');
+    expect(
+      within(screen.getByTestId('invitado-por-whatsapp-g1')).getByText(
+        'organiser.slots.byWhatsApp',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('invitar-por-whatsapp')).toBeNull();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  it('Q1b: «Enviar por WhatsApp» sin su teléfono: la hoja de compartir, con su mensaje y su enlace', async () => {
     pinta(partida());
     desplegar();
-    await compartirVisible();
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    fireEvent.click(await enviarA());
+    expect(compartir.compartirEnlace).toHaveBeenCalledWith({
+      texto: expect.stringContaining('organiser.personal.message|Juan'),
+      url: 'https://x/i/uno',
+    });
+    expect(
+      await screen.findByRole('button', {
+        name: 'organiser.slots.resendAria|Juan',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('Q1c: con su teléfono de la agenda, su chat de WhatsApp directamente', async () => {
+    const abre = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+    try {
+      render(
+        <HuecosDeLaPartida
+          quickMatch={partida({
+            participants: [yo, { ...libre, firstName: 'Juan', lastName: null }],
+          })}
+          courseName="El Saler"
+          refetch={refetch}
+          ahora={AHORA}
+          telefonos={[
+            { firstName: 'Juan', lastName: null, telefono: '+34 600 11 22 33' },
+          ]}
+        />,
+      );
+      desplegar();
+      fireEvent.click(await enviarA());
+      expect(abre).toHaveBeenCalledWith(
+        expect.stringMatching(/^https:\/\/wa\.me\/34600112233\?text=/),
+        '_blank',
+        'noopener,noreferrer',
+      );
+      expect(compartir.compartirEnlace).not.toHaveBeenCalled();
+    } finally {
+      abre.mockRestore();
+    }
+  });
+
+  it('Q1e: el teléfono es el de ese invitado, por su nombre', async () => {
+    const abre = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+    try {
+      render(
+        <HuecosDeLaPartida
+          quickMatch={partida({
+            participants: [
+              yo,
+              { ...libre, firstName: 'Juan', lastName: null },
+              {
+                ...libre,
+                participantId: 'g2',
+                name: 'Luis',
+                firstName: 'Luis',
+                lastName: null,
+              },
+            ],
+          })}
+          courseName="El Saler"
+          refetch={refetch}
+          ahora={AHORA}
+          telefonos={[
+            {
+              firstName: 'Luis',
+              lastName: null,
+              telefono: '+34 611 22 33 44',
+            },
+          ]}
+        />,
+      );
+      desplegar();
+      fireEvent.click(await enviarA('Juan'));
+      expect(abre).not.toHaveBeenCalled();
+      expect(compartir.compartirEnlace).toHaveBeenCalled();
+      fireEvent.click(await enviarA('Luis'));
+      expect(abre).toHaveBeenCalledWith(
+        expect.stringMatching(/^https:\/\/wa\.me\/34611223344\?/),
+        '_blank',
+        'noopener,noreferrer',
+      );
+    } finally {
+      abre.mockRestore();
+    }
+  });
+
+  it('Q1d: «Sacar otro enlace», confirmado, saca otro de ese invitado', async () => {
+    casos.rotate.mockResolvedValue({ id: 'l2', url: 'https://x/i/dos' });
+    pinta(partida());
+    desplegar();
+    await enviarA();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'organiser.slots.rotateAria|Juan' }),
+    );
+    const modal = screen.getByTestId('invitado-por-whatsapp-confirmar');
+    fireEvent.click(
+      within(modal).getByRole('button', { name: 'organiser.confirm.rotate' }),
+    );
+    await waitFor(() => expect(casos.rotate).toHaveBeenCalledWith('l1'));
   });
 
   it('Q2: sin huecos, nada', () => {
@@ -226,11 +335,11 @@ describe('HuecosDeLaPartida', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('Q4: pendiente sin huecos y con sitio, invitar', async () => {
-    pinta(partida({ status: 'PENDING', participants: [yo] }));
-    expect(plegable()).toHaveTextContent('organiser.title');
-    desplegar();
-    await compartirVisible();
+  it('Q4: pendiente sin invitados por WhatsApp: nada (ya no hay enlace de grupo)', () => {
+    const { container } = pinta(
+      partida({ status: 'PENDING', participants: [yo] }),
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('Q13: pendiente y llena, sin huecos libres, nada que invitar', () => {
@@ -243,18 +352,6 @@ describe('HuecosDeLaPartida', () => {
     );
     expect(container).toBeEmptyDOMElement();
     expect(casos.getMine).not.toHaveBeenCalled();
-  });
-
-  it('Q14: pendiente y llena con un hueco libre, invitar por el hueco', async () => {
-    pinta(
-      partida({
-        status: 'PENDING',
-        matchFormat: 'SINGLES',
-        participants: [yo, libre],
-      }),
-    );
-    desplegar();
-    await compartirVisible();
   });
 
   it('Q5: un hueco ocupado, con «Liberar»', () => {
@@ -391,7 +488,7 @@ describe('HuecosDeLaPartida', () => {
     await waitFor(() => expect(aviso).toHaveBeenLastCalledWith(false));
   });
 
-  it('F5: también con «Sacar otro» abierto', async () => {
+  it('F5: también con «Sacar otro enlace» abierto', async () => {
     const aviso = vi.fn();
     render(
       <HuecosDeLaPartida
@@ -403,8 +500,10 @@ describe('HuecosDeLaPartida', () => {
       />,
     );
     desplegar();
-    await compartirVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'organiser.rotate' }));
+    await enviarA();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'organiser.slots.rotateAria|Juan' }),
+    );
     await waitFor(() => expect(aviso).toHaveBeenLastCalledWith(true));
   });
 
@@ -482,34 +581,22 @@ describe('HuecosDeLaPartida', () => {
     expect(refetch).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['El Saler', 'organiser.message.QUICK_MATCH|El Saler'],
-    [null, 'organiser.message.QUICK_MATCH_NoCourse'],
-  ])('Q12: con campo %p, su mensaje', async (campo, mensaje) => {
-    pinta(partida(), campo);
-    desplegar();
-    fireEvent.click(await compartirVisible());
-    expect(compartir.compartirEnlace).toHaveBeenCalledWith({
-      texto: mensaje,
-      url: 'https://x/i/uno',
-    });
-  });
-
-  it('Q15: se ocupa el último hueco con «Sacar otro» abierto', async () => {
+  it('Q15: entra el invitado con «Sacar otro enlace» abierto: el modal sigue hasta cerrarlo', async () => {
     const { rerender } = pinta(partida());
     desplegar();
-    await compartirVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'organiser.rotate' }));
-    const lleno = partida({ participants: [yo, ocupado] });
+    await enviarA();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'organiser.slots.rotateAria|Juan' }),
+    );
     rerender(
       <HuecosDeLaPartida
-        quickMatch={{ ...lleno, participants: [yo] }}
+        quickMatch={partida({ participants: [yo] })}
         courseName="El Saler"
         refetch={refetch}
         ahora={AHORA}
       />,
     );
-    const modal = screen.getByTestId('invitar-por-whatsapp-confirmar');
+    const modal = screen.getByTestId('invitado-por-whatsapp-confirmar');
     fireEvent.click(
       within(modal).getByRole('button', { name: 'organiser.confirm.cancel' }),
     );
@@ -570,53 +657,6 @@ describe('HuecosDeLaPartida', () => {
     expect(de('Eva', 'B')).toBeDisabled();
   });
 
-  it('K1: pendiente sin huecos, el enlace se pide al desplegar', async () => {
-    pinta(partida({ status: 'PENDING', participants: [yo] }));
-    await act(async () => {});
-    expect(casos.getMine).not.toHaveBeenCalled();
-    desplegar();
-    await compartirVisible();
-    expect(casos.getMine).toHaveBeenCalledTimes(1);
-    desplegar();
-    desplegar();
-    expect(casos.getMine).toHaveBeenCalledTimes(1);
-  });
-
-  it('K2: con huecos libres se pide al entrar, una vez aunque se relea', async () => {
-    const { rerender } = pinta(partida());
-    await waitFor(() => expect(casos.getMine).toHaveBeenCalledTimes(1));
-    for (let i = 0; i < 3; i += 1)
-      rerender(
-        <HuecosDeLaPartida
-          quickMatch={partida({ participants: [{ ...yo }, { ...libre }] })}
-          courseName="El Saler"
-          refetch={refetch}
-          ahora={new Date(AHORA)}
-        />,
-      );
-    await act(async () => {});
-    expect(casos.getMine).toHaveBeenCalledTimes(1);
-  });
-
-  it('K3: se ocupa el hueco y se libera: el enlace no se vuelve a pedir', async () => {
-    const otra = (participants) => (
-      <HuecosDeLaPartida
-        quickMatch={partida({ participants })}
-        courseName="El Saler"
-        refetch={refetch}
-        ahora={AHORA}
-      />
-    );
-    const { rerender } = pinta(partida());
-    await waitFor(() => expect(casos.getMine).toHaveBeenCalledTimes(1));
-    rerender(otra([yo, ocupado]));
-    rerender(otra([yo, libre]));
-    await act(async () => {});
-    expect(casos.getMine).toHaveBeenCalledTimes(1);
-    desplegar();
-    await compartirVisible();
-  });
-
   it('X1: accesible', async () => {
     const { container } = pinta(
       partida({
@@ -626,7 +666,7 @@ describe('HuecosDeLaPartida', () => {
     );
     expect(await violacionesDeAccesibilidad(container)).toEqual([]);
     desplegar();
-    await compartirVisible();
+    await enviarA();
     expect(await violacionesDeAccesibilidad(container)).toEqual([]);
   });
 });

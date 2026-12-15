@@ -8,17 +8,15 @@ import {
   releaseReservedSlotUseCase,
   setQuickMatchParticipantTeamUseCase,
 } from '../../composition/enlacesDeInvitacion';
-import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 import { Team } from '../../domain/value_objects/Team';
 import QuickMatchStatus from '../../domain/value_objects/QuickMatchStatus';
 import {
-  cabeAlguienMas,
   huecosLibres,
   huecosOcupados,
   sinEquipo,
   ventanaDeLosHuecosAbierta,
 } from '../../domain/services/huecosDeLaPartida';
-import InvitarPorWhatsApp from './InvitarPorWhatsApp';
+import InvitadoPorWhatsApp from './InvitadoPorWhatsApp';
 import ConfirmacionDelEnlace from './ConfirmacionDelEnlace';
 import { useConfirmacion } from './useConfirmacion';
 
@@ -35,24 +33,35 @@ const textoDelFallo = (t) => (error) => {
   return t('organiser.slots.errors.generic');
 };
 
+/** El teléfono que trajo el asistente para ese invitado, por su nombre. */
+const telefonoDe = (telefonos, jugador) =>
+  telefonos.find(
+    (x) =>
+      (x.firstName ?? null) === (jugador.firstName ?? null) &&
+      (x.lastName ?? null) === (jugador.lastName ?? null),
+  )?.telefono ?? null;
+
 /**
- * Lo del enlace de WhatsApp en la partida rápida, para su creador (W3-W5,
- * ADR-066), PLEGADO bajo la cabecera: una línea («Huecos libres: Juan ·
- * Invitar») que se despliega al tocarla, para que la anotación casi no se
- * mueva (Agustín, 11 dic). Dentro: invitar mientras queden huecos libres (o la
- * partida no haya empezado y quepa alguien), liberar el hueco que alguien
- * ocupó y poner equipo a quien entró sin él. Hasta 7 días después de
- * terminar. Plegado, lo de dentro sigue montado: el enlace ya está pedido
- * cuando se pulsa «Invitar».
+ * Los invitados por WhatsApp de la partida rápida, para su creador (R1-R5,
+ * ADR-067), PLEGADOS bajo la cabecera: una línea («Por WhatsApp: Juan ·
+ * Enviar») que se despliega al tocarla, para que la anotación casi no se
+ * mueva. Dentro: cada invitado que aún no ha entrado, con su enlace personal
+ * («Enviar por WhatsApp», «Sacar otro enlace»); quien ya entró, con «Liberar»
+ * (si no era él, se libera y se le manda otro); y poner equipo a quien entró
+ * sin él (datos de antes). Hasta 48 h después de terminar. Ya no hay enlace
+ * de grupo en la partida rápida.
  *
- * Con una confirmación abierta no se desmonta aunque deje de haber huecos (la
- * relectura de cada 10 s): se queda hasta que se cierra.
+ * Desplegada una vez, cada invitado se queda montado (su enlace ya pedido). Con
+ * una confirmación abierta no se desmonta aunque la relectura de cada 10 s ya
+ * no lo traiga: se queda hasta que se cierra.
  *
  * @param {Object} props
  * @param {Object} props.quickMatch - El DTO de la partida
  * @param {string|null} props.courseName
  * @param {() => void} props.refetch
  * @param {Date} [props.ahora]
+ * @param {Array<{firstName: string, lastName: string|null, telefono: string}>} [props.telefonos]
+ *   - Los de la agenda que trajo el asistente al crearla, solo en memoria
  * @param {(abierta: boolean) => void} [props.alCambiarLaConfirmacion] - Si hay
  *   una confirmación abierta, para que la página no apile otro diálogo
  */
@@ -61,24 +70,23 @@ const HuecosDeLaPartida = ({
   courseName,
   refetch,
   ahora = new Date(),
+  telefonos = [],
   alCambiarLaConfirmacion,
 }) => {
   const { t } = useTranslation('invitations');
   const idContenido = useId();
   const tituloDeOcupados = useId();
+  const tituloPorEnviar = useId();
   const tituloSinEquipo = useId();
   const [abierto, setAbierto] = useState(false);
-  // La confirmación de «Sacar otro», que vive dentro de la tarjeta de invitar
-  const [confirmandoEnlace, setConfirmandoEnlace] = useState(false);
+  // Los invitados con «Sacar otro» abierto, por id, con sus datos: no se
+  // desmontan aunque la relectura ya no los traiga
+  const [conConfirmacion, setConConfirmacion] = useState(() => new Map());
   const confirmacion = useConfirmacion();
   // Los jugadores con su equipo en vuelo: uno que acaba no reactiva otro
   const [poniendoEquipo, setPoniendoEquipo] = useState(() => new Set());
-  // Si ya se desplegó alguna vez: una partida sin huecos libres no pide el
-  // enlace hasta entonces
+  // Si ya se desplegó alguna vez: hasta entonces no se piden los enlaces
   const [desplegada, setDesplegada] = useState(false);
-  // Pedido el enlace, la tarjeta de invitar se queda montada aunque la
-  // relectura de cada 10 s cambie los huecos: no se vuelve a pedir
-  const [conEnlace, setConEnlace] = useState(false);
 
   const enPlazo = ventanaDeLosHuecosAbierta(quickMatch, ahora);
   const jugadores = quickMatch.participants ?? [];
@@ -86,12 +94,21 @@ const HuecosDeLaPartida = ({
   const ocupados = enPlazo ? huecosOcupados(jugadores) : [];
   const pendiente = quickMatch.status === QuickMatchStatus.PENDING;
   const sinSuEquipo = enPlazo && pendiente ? sinEquipo(jugadores) : [];
-  const cabe = cabeAlguienMas(quickMatch);
-  const invitar = enPlazo && (libres.length > 0 || (pendiente && cabe));
-  // Se pide con huecos libres al entrar; sin ellos, al desplegar
-  if (invitar && !conEnlace && (libres.length > 0 || desplegada))
-    setConEnlace(true);
-  const conInvitar = invitar || confirmandoEnlace;
+  const porEnviar = [
+    ...libres,
+    ...[...conConfirmacion.values()].filter(
+      (p) => !libres.some((l) => l.participantId === p.participantId),
+    ),
+  ];
+  const confirmandoEnlace = conConfirmacion.size > 0;
+
+  const alCambiarLaDe = (jugador) => (abierta) =>
+    setConConfirmacion((antes) => {
+      const ahora = new Map(antes);
+      if (abierta) ahora.set(jugador.participantId, jugador);
+      else ahora.delete(jugador.participantId);
+      return ahora;
+    });
 
   // Si hay una confirmación abierta («Liberar» o «Sacar otro»): la página
   // aplaza las discrepancias hasta que se cierre
@@ -120,7 +137,7 @@ const HuecosDeLaPartida = ({
   }, [idsOcupados]);
 
   if (
-    !conInvitar &&
+    porEnviar.length === 0 &&
     ocupados.length === 0 &&
     sinSuEquipo.length === 0 &&
     !confirmacion.abierta
@@ -183,8 +200,8 @@ const HuecosDeLaPartida = ({
     sinSuEquipo.length > 0 &&
       t('organiser.slots.noTeamSummary', { count: sinSuEquipo.length }),
   ].filter(Boolean);
-  if (resumen.length === 0) resumen.push(t('organiser.title'));
-  else if (invitar) resumen.push(t('organiser.slots.inviteAction'));
+  if (libres.length > 0) resumen.push(t('organiser.slots.sendAction'));
+  if (resumen.length === 0) resumen.push(t('organiser.slots.title'));
 
   return (
     <div className="mb-4" data-testid="huecos-de-la-partida">
@@ -212,22 +229,34 @@ const HuecosDeLaPartida = ({
         hidden={!abierto}
         className="mt-2 flex flex-col gap-3"
       >
-        {conEnlace && (enPlazo || confirmandoEnlace) && (
-          <div hidden={!conInvitar}>
-            <InvitarPorWhatsApp
-              key={quickMatch.id}
-              margen=""
-              targetKind={InviteTargetKind.QUICK_MATCH}
-              targetId={quickMatch.id}
-              mensaje={
-                courseName
-                  ? t('organiser.message.QUICK_MATCH', { course: courseName })
-                  : t('organiser.message.QUICK_MATCH_NoCourse')
-              }
-              pista={t('organiser.hintMatch')}
-              alCambiarLaConfirmacion={setConfirmandoEnlace}
-            />
-          </div>
+        {desplegada && porEnviar.length > 0 && (
+          <section
+            aria-labelledby={tituloPorEnviar}
+            className="rounded-tarjeta border border-contorno bg-tarjeta p-4"
+          >
+            <h2
+              id={tituloPorEnviar}
+              className="text-base font-semibold text-tinta"
+            >
+              {t('organiser.slots.pendingTitle')}
+            </h2>
+            <p className="mt-1 text-sm text-tinta-suave">
+              {t('organiser.slots.pendingHint')}
+            </p>
+            <ul className="mt-3 flex flex-col gap-4">
+              {porEnviar.map((p) => (
+                <InvitadoPorWhatsApp
+                  key={p.participantId}
+                  quickMatchId={quickMatch.id}
+                  jugador={p}
+                  courseName={courseName}
+                  fecha={quickMatch.playedAt ?? quickMatch.createdAt ?? null}
+                  telefono={telefonoDe(telefonos, p)}
+                  alCambiarLaConfirmacion={alCambiarLaDe(p)}
+                />
+              ))}
+            </ul>
+          </section>
         )}
 
         {ocupados.length > 0 && (

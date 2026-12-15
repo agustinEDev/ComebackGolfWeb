@@ -3,6 +3,7 @@ import {
   compartirEnlace,
   copiarEnlace,
   direccionDeWhatsApp,
+  numeroDeWhatsApp,
   usaLaHojaDeCompartir,
 } from './compartirEnlace';
 
@@ -116,5 +117,38 @@ describe('copiarEnlace', () => {
     [{ clipboard: { writeText: vi.fn().mockRejectedValue(new Error('x')) } }],
   ])('S9: %o no copia', async (nav) => {
     await expect(copiarEnlace(URL, nav)).resolves.toBe(false);
+  });
+});
+
+// El enlace personal va al chat de esa persona si se sabe su teléfono
+// (ADR-067; R1-R5): `wa.me/<número>`, solo con el formato internacional
+describe('numeroDeWhatsApp', () => {
+  it.each([
+    ['+34 600 11 22 33', '34600112233'],
+    ['+34-600-112-233', '34600112233'],
+    ['0034 600112233', '34600112233'],
+    ['(+44) 7700 900123', '447700900123'],
+  ])('%s → %s', (telefono, numero) => {
+    expect(numeroDeWhatsApp(telefono)).toBe(numero);
+  });
+
+  it.each([
+    ['600 11 22 33', 'sin prefijo de país no se adivina'],
+    ['+34', 'demasiado corto'],
+    ['+1234567890123456', 'demasiado largo'],
+    ['', 'vacío'],
+    [null, 'nada'],
+    [undefined, 'nada'],
+    ['+34 600 ab 22 33', 'con letras'],
+  ])('%s: null (%s)', (telefono) => {
+    expect(numeroDeWhatsApp(telefono)).toBeNull();
+  });
+});
+
+describe('direccionDeWhatsApp con número', () => {
+  it('al chat de esa persona, con el mensaje', () => {
+    expect(direccionDeWhatsApp('Hola', 'https://x/i/t', '34600112233')).toBe(
+      `https://wa.me/34600112233?text=${encodeURIComponent('Hola https://x/i/t')}`,
+    );
   });
 });

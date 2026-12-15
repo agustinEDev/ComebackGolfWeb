@@ -50,7 +50,7 @@
  *   C5   más de 100 amigos                          | se piden todas las páginas
  *   Q1   invitado con nombre o apellido en blanco   | se avisa y no se añade (QA)
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   render,
   screen,
@@ -60,6 +60,10 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import CreateQuickMatchModal from './CreateQuickMatchModal';
+import {
+  olvidaLosTelefonos,
+  telefonosDe,
+} from '../../utils/telefonosDeLosInvitados';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -896,5 +900,63 @@ describe('CreateQuickMatchModal · borrador hasta «Confirmar e iniciar» (FE #8
     expect(
       screen.queryByTestId('quick-match-modal-error'),
     ).not.toBeInTheDocument();
+  });
+});
+
+// «Invitar por WhatsApp» con la agenda (R1-R5): el teléfono no viaja a la API;
+// pasa en memoria a la pantalla de anotar para abrir su chat
+describe('CreateQuickMatchModal · invitar por WhatsApp desde la agenda', () => {
+  afterEach(() => {
+    olvidaLosTelefonos();
+    delete globalThis.navigator.contacts;
+  });
+
+  it('W1: el contacto rellena el nombre; su teléfono, en memoria y no en la petición', async () => {
+    globalThis.navigator.contacts = {
+      select: vi
+        .fn()
+        .mockResolvedValue([
+          { name: ['Juan Pérez'], tel: ['+34 600 11 22 33'] },
+        ]),
+    };
+    mockIniciar.mockResolvedValue({ id: 'qm-1' });
+    const onStarted = vi.fn();
+    abre({ onStarted });
+    await alPaso2();
+    fireEvent.click(screen.getByTestId('quick-match-tab-guest'));
+    fireEvent.click(screen.getByTestId('quick-match-guest-reserved'));
+    fireEvent.click(screen.getByTestId('quick-match-guest-contacts'));
+    await waitFor(() =>
+      expect(screen.getByTestId('quick-match-guest-first-name')).toHaveValue(
+        'Juan',
+      ),
+    );
+    expect(screen.getByTestId('quick-match-guest-last-name')).toHaveValue(
+      'Pérez',
+    );
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    await alResumen();
+    fireEvent.click(screen.getByTestId('quick-match-start'));
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('qm-1'));
+
+    expect(JSON.stringify(peticion())).not.toContain('600');
+    expect(telefonosDe('qm-1')).toEqual([
+      { firstName: 'Juan', lastName: 'Pérez', telefono: '+34 600 11 22 33' },
+    ]);
+  });
+
+  it('W2: a mano, sin agenda ni teléfono', async () => {
+    globalThis.navigator.contacts = { select: vi.fn() };
+    mockIniciar.mockResolvedValue({ id: 'qm-1' });
+    const onStarted = vi.fn();
+    abre({ onStarted });
+    await alPaso2();
+    fireEvent.click(screen.getByTestId('quick-match-tab-guest'));
+    expect(screen.queryByTestId('quick-match-guest-contacts')).toBeNull();
+    anadeInvitado('Ana', 'Gil');
+    await alResumen();
+    fireEvent.click(screen.getByTestId('quick-match-start'));
+    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    expect(telefonosDe('qm-1')).toEqual([]);
   });
 });

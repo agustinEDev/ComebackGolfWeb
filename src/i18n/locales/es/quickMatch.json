@@ -73,12 +73,16 @@
       "errorTeamFull": "Ese equipo ya está completo: elige el otro.",
       "errorGuestName": "Escribe el nombre y los apellidos del invitado.",
       "tabsLabel": "Cómo añadir jugadores",
-      "reservedLabel": "Lo ocupará con el enlace de WhatsApp",
-      "reservedHint": "Nombre y barra: lo ocupa con el enlace, hasta 48 h después de terminar.",
+      "reservedHint": "Nombre y barra. Al crear la partida le mandas su enlace por WhatsApp; hasta que entre, le anotas tú.",
       "guestLastNameOptional": "Apellidos (opcional)",
       "reservedBadge": "Por WhatsApp",
-      "addReserved": "Reservar hueco",
-      "errorReservedName": "Escribe el nombre de quien ocupará el hueco."
+      "addReserved": "Añadir e invitar por WhatsApp",
+      "errorReservedName": "Escribe el nombre de quien vas a invitar.",
+      "guestModeLegend": "Cómo lo añades",
+      "guestModeManual": "Añadir a mano",
+      "guestModeWhatsApp": "Invitar por WhatsApp",
+      "pickContact": "Elegir de la agenda",
+      "reservedHintPhone": "Se abrirá su chat de WhatsApp ({{phone}}) para mandarle el enlace."
     },
     "scorers": {
       "heading": "Elegir anotadores",

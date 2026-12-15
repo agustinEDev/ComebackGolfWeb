@@ -1,5 +1,4 @@
 import QuickMatchStatus from '../value_objects/QuickMatchStatus';
-import { isTeamMatchFormat } from '../value_objects/MatchFormat';
 
 /**
  * Los huecos reservados de una partida rápida (ADR-066 del backend): un
@@ -38,23 +37,6 @@ export const ventanaDeLosHuecosAbierta = (partida, ahora) => {
   const hasta = new Date(plazo).getTime();
   // Como el servidor: hasta ese instante, incluido
   return !Number.isNaN(hasta) && ahora.getTime() <= hasta;
-};
-
-// Juego libre: como MAX_FREE_PLAY_PLAYERS del servidor
-const EN_JUEGO_LIBRE = 4;
-
-/**
- * Si cabe alguien más en la partida, como `free_places()` del servidor: por
- * parejas caben 4; individual, 2; en juego libre, 4.
- *
- * @param {{matchFormat?: string|null, participants?: Array}} partida
- * @returns {boolean}
- */
-export const cabeAlguienMas = (partida) => {
-  const formato = partida?.matchFormat;
-  let caben = EN_JUEGO_LIBRE;
-  if (formato) caben = isTeamMatchFormat(formato) ? 4 : 2;
-  return (partida?.participants?.length ?? 0) < caben;
 };
 
 /** Los huecos que nadie ha ocupado todavía. */

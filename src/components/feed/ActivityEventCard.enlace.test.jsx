@@ -127,8 +127,10 @@ describe('ActivityEventCard — avisos del enlace de WhatsApp', () => {
       }),
     );
     pinta(t);
-    expect(frase()).toBe('Juan ha ocupado su hueco en tu partida en El Saler');
-    expect(debajo().textContent).toBe('Era el hueco de «Juan P.»');
+    expect(frase()).toBe(
+      'Juan ha aceptado tu invitación por WhatsApp a tu partida en El Saler',
+    );
+    expect(debajo().textContent).toBe('Le invitaste como «Juan P.»');
     expect(enlace()).toHaveAttribute('href', '/quick-matches/q1/scoring');
   });
 
@@ -137,8 +139,20 @@ describe('ActivityEventCard — avisos del enlace de WhatsApp', () => {
       evento('INVITE_LINK_SLOT_CLAIMED', { quick_match_id: 'q1' }),
     );
     pinta(t);
-    expect(frase()).toBe('Juan ha ocupado su hueco en tu partida');
-    expect(screen.queryByText(/Era el hueco/)).toBeNull();
+    expect(frase()).toBe(
+      'Juan ha aceptado tu invitación por WhatsApp a tu partida',
+    );
+    expect(screen.queryByText(/Le invitaste/)).toBeNull();
+  });
+
+  // ADR-067: también en un torneo, por su invitación personal (R12)
+  it('L4c: acepta su invitación personal a un torneo', () => {
+    const [t] = tarjetaDe(
+      evento('INVITE_LINK_SLOT_CLAIMED', { ...AL_TORNEO, slot_name: 'Juan' }),
+    );
+    pinta(t);
+    expect(frase()).toBe('Juan ha aceptado tu invitación por WhatsApp a Copa');
+    expect(enlace()).toHaveAttribute('href', '/competitions/c1');
   });
 
   it('L5: pide entrar en un torneo', () => {
@@ -232,7 +246,9 @@ describe('ActivityEventCard — avisos del enlace de WhatsApp', () => {
       }),
     );
     const segunda = pinta(t2, 'en');
-    expect(frase()).toBe('Juan took their spot in your match at El Saler');
+    expect(frase()).toBe(
+      'Juan accepted your WhatsApp invitation to your match at El Saler',
+    );
     segunda.unmount();
     const [t3] = tarjetaDe(
       evento('INVITE_LINK_ENTRY_REQUESTED', AL_TORNEO),

@@ -16,6 +16,7 @@ import { useEnvioDelBorrador } from './useEnvioDelBorrador';
 import { useAjustesDelBorrador } from './useAjustesDelBorrador';
 import { peticionDelBorrador } from '../../utils/peticionDelBorrador';
 import { alTocarElFondo } from '../ui/alTocarElFondo';
+import { apuntaLosTelefonos } from '../../utils/telefonosDeLosInvitados';
 
 // Vive con la carga de tus partidas (`useBarrasDelCampo`); se sigue
 // exportando desde aquí, que es donde se buscaba
@@ -134,7 +135,21 @@ const CreateQuickMatchModal = ({
         playMode: ajustes.playMode,
         scorerIds: anotadores.scorerIds,
       }),
-    onStarted,
+    // Los teléfonos de la agenda de los invitados por WhatsApp, en memoria,
+    // para abrir su chat desde la pantalla de anotar (R1-R5)
+    onStarted: (id) => {
+      apuntaLosTelefonos(
+        id,
+        participants
+          .filter((p) => p.reservedForLink && p.telefono)
+          .map(({ firstName, lastName, telefono }) => ({
+            firstName,
+            lastName,
+            telefono,
+          })),
+      );
+      onStarted(id);
+    },
     t,
     ponElAviso,
   });
@@ -253,6 +268,7 @@ const CreateQuickMatchModal = ({
             onGuestFirstNameChange={jugadores.handleGuestFirstNameChange}
             onGuestLastNameChange={jugadores.handleGuestLastNameChange}
             onGuestReservedChange={jugadores.handleGuestReservedChange}
+            onGuestFromContacts={jugadores.handleGuestFromContacts}
             onAddGuest={jugadores.handleAddGuest}
             onOpenGuestHandicapPanel={() =>
               jugadores.setShowGuestHandicapPanel(true)

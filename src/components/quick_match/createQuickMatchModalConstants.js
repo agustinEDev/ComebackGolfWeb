@@ -102,7 +102,10 @@ export const initialGuestForm = {
   firstName: '',
   lastName: '',
   handicap: '',
+  // «Invitar por WhatsApp» en vez de «Añadir a mano» (R1-R5)
   reserved: false,
+  // El de la agenda, solo para abrir su chat (en memoria)
+  telefono: null,
 };
 
 /**

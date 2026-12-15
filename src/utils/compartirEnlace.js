@@ -10,9 +10,26 @@
  * bloquearía. Se devuelve `'fallo'` y la pantalla ofrece el enlace a mano.
  */
 
-/** La dirección de WhatsApp con el mensaje y el enlace. */
-export const direccionDeWhatsApp = (texto, url) =>
-  `https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`;
+/**
+ * La dirección de WhatsApp con el mensaje y el enlace. Con `numero` (solo
+ * dígitos, con su prefijo de país), al chat de esa persona (ADR-067).
+ */
+export const direccionDeWhatsApp = (texto, url, numero = null) =>
+  `https://wa.me/${numero ?? ''}?text=${encodeURIComponent(`${texto} ${url}`)}`;
+
+/**
+ * El número de un teléfono para `wa.me`: solo con su prefijo de país («+34…»
+ * o «0034…»), que WhatsApp no adivina; sin él, `null` y se elige el chat en
+ * la hoja de compartir. Espacios, guiones y paréntesis fuera.
+ *
+ * @param {string|null|undefined} telefono
+ * @returns {string|null}
+ */
+export const numeroDeWhatsApp = (telefono) => {
+  const limpio = String(telefono ?? '').replace(/[\s().-]/g, '');
+  const conPais = /^(?:\+|00)(\d{8,15})$/.exec(limpio);
+  return conPais ? conPais[1] : null;
+};
 
 /**
  * Si se usa la hoja de compartir: hay `share` y el puntero es un dedo. Un

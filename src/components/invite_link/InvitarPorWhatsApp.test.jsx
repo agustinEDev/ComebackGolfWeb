@@ -117,7 +117,7 @@ describe('InvitarPorWhatsApp', () => {
     pinta();
     expect(screen.getByRole('status')).toHaveTextContent('organiser.loading');
     await listo();
-    expect(casos.getMine).toHaveBeenCalledWith('COMPETITION', 'c1');
+    expect(casos.getMine).toHaveBeenCalledWith('COMPETITION', 'c1', null);
     expect(
       screen.getByText('https://www.comebackgolf.com/i/uno'),
     ).toBeInTheDocument();
@@ -529,7 +529,7 @@ describe('InvitarPorWhatsApp', () => {
         await screen.findByText('https://www.comebackgolf.com/i/cuatro'),
       ).toBeInTheDocument();
       expect(screen.getByText('organiser.renewed')).toBeInTheDocument();
-      expect(casos.getMine).toHaveBeenLastCalledWith('COMPETITION', 'c1');
+      expect(casos.getMine).toHaveBeenLastCalledWith('COMPETITION', 'c1', null);
     });
 
     it('A10b: al apagarla, si el vivo es el mismo, sin aviso', async () => {

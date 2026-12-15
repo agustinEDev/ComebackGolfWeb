@@ -246,6 +246,50 @@ describe('useJugadoresDelBorrador', () => {
     expect(result.current.guestForm.reserved).toBe(false);
   });
 
+  it('J16: de la agenda, nombre y teléfono; el teléfono va con el invitado por WhatsApp', () => {
+    const { result } = renderHook(() => useConJugadores());
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() =>
+      result.current.handleGuestFromContacts({
+        firstName: 'Juan',
+        lastName: 'Pérez',
+        telefono: '+34 600',
+      }),
+    );
+    expect(result.current.guestForm).toEqual(
+      expect.objectContaining({
+        firstName: 'Juan',
+        lastName: 'Pérez',
+        telefono: '+34 600',
+      }),
+    );
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(result.current.participants[1].telefono).toBe('+34 600');
+    // Y el formulario, limpio
+    expect(result.current.guestForm.telefono).toBeNull();
+  });
+
+  it('J17: pasar a «Añadir a mano» quita el teléfono, y a mano no lo lleva', () => {
+    const { result } = renderHook(() => useConJugadores());
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() =>
+      result.current.handleGuestFromContacts({
+        firstName: 'Ana',
+        lastName: 'Gil',
+        telefono: '+34 600',
+      }),
+    );
+    act(() => result.current.handleGuestReservedChange(false));
+    expect(result.current.guestForm.telefono).toBeNull();
+    expect(result.current.guestForm.firstName).toBe('Ana');
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(result.current.participants[1]).not.toHaveProperty('telefono');
+  });
+
   it('J11b: un hueco con apellidos los conserva', () => {
     const { result } = renderHook(() => useConJugadores());
     act(() => result.current.handleCourseNext());

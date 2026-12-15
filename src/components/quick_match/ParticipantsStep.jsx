@@ -5,7 +5,8 @@ import {
   claseDePestana,
 } from '../ui/clasesDeComportamiento';
 import { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { BookUser, Plus, Trash2 } from 'lucide-react';
+import { eligeDeLaAgenda, hayAgenda } from '../../utils/agendaDelTelefono';
 import TeeSelectField from './TeeSelectField';
 import TeeSelectPanel from './TeeSelectPanel';
 import TeeColorBadge from '../golf_course/TeeColorBadge';
@@ -48,6 +49,7 @@ const ParticipantsStep = ({
   onGuestLastNameChange,
   // Un hueco que ocupará con el enlace de WhatsApp: basta el nombre (ADR-066)
   onGuestReservedChange = () => {},
+  onGuestFromContacts = () => {},
   onAddGuest,
   onOpenGuestHandicapPanel,
   guestTeeKey,
@@ -256,6 +258,55 @@ const ParticipantsStep = ({
               onSubmit={onAddGuest}
               className="space-y-2"
             >
+              {/* «Añadir a mano» (le anotas tú) o «Invitar por WhatsApp» (su
+                  enlace personal; mientras no entra, le anotas tú): R1-R5 */}
+              <fieldset className="grid grid-cols-2 gap-2">
+                <legend className="sr-only">
+                  {t('create.participants.guestModeLegend')}
+                </legend>
+                {[
+                  [false, 'create.participants.guestModeManual', 'manual'],
+                  [true, 'create.participants.guestModeWhatsApp', 'reserved'],
+                ].map(([valor, clave, id]) => (
+                  <label
+                    key={id}
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm text-tinta ${
+                      (guestForm.reserved === true) === valor
+                        ? 'border-tinta font-semibold'
+                        : 'border-borde'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="quick-match-guest-mode"
+                      checked={(guestForm.reserved === true) === valor}
+                      onChange={() => onGuestReservedChange(valor)}
+                      data-testid={
+                        valor
+                          ? 'quick-match-guest-reserved'
+                          : 'quick-match-guest-manual'
+                      }
+                      className="size-4 shrink-0 accent-tinta"
+                    />
+                    {t(clave)}
+                  </label>
+                ))}
+              </fieldset>
+              {guestForm.reserved && hayAgenda() && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    eligeDeLaAgenda().then((contacto) => {
+                      if (contacto) onGuestFromContacts(contacto);
+                    })
+                  }
+                  data-testid="quick-match-guest-contacts"
+                  className={`inline-flex min-h-11 w-full items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton ${AL_PASAR}`}
+                >
+                  <BookUser aria-hidden="true" className="size-4" />
+                  {t('create.participants.pickContact')}
+                </button>
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
@@ -280,19 +331,13 @@ const ParticipantsStep = ({
                   className="bg-fondo px-3 py-2 border border-borde rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-tinta"
                 />
               </div>
-              <label className="flex min-h-11 items-center gap-2 text-sm text-tinta">
-                <input
-                  type="checkbox"
-                  checked={guestForm.reserved === true}
-                  onChange={(e) => onGuestReservedChange(e.target.checked)}
-                  data-testid="quick-match-guest-reserved"
-                  className="size-4 shrink-0 accent-tinta"
-                />
-                {t('create.participants.reservedLabel')}
-              </label>
               {guestForm.reserved && (
                 <p className="text-xs text-tinta-suave">
-                  {t('create.participants.reservedHint')}
+                  {guestForm.telefono
+                    ? t('create.participants.reservedHintPhone', {
+                        phone: guestForm.telefono,
+                      })
+                    : t('create.participants.reservedHint')}
                 </p>
               )}
               <button
