@@ -1,0 +1,427 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+
+/**
+ * «Añadir por WhatsApp» en el asistente de partida rápida (ADR-067; Agustín,
+ * 15 dic 2026): todo en el asistente, en un toque.
+ *
+ *   #   | situación                                  | qué pasa
+ *   ----|--------------------------------------------|-------------------------------------
+ *   A1  | abrir el formulario de WhatsApp            | se guarda la partida sin empezar (su id,
+ *       |                                            | sus ajustes), se prepara un sitio y se
+ *       |                                            | pide su enlace; el botón espera
+ *   A2  | «Añadir y enviar» con su teléfono          | WhatsApp a su chat en ese toque; se
+ *       |                                            | confirma el sitio; queda «Por WhatsApp»
+ *   A3  | sin teléfono                               | wa.me sin número (en el ordenador)
+ *   A4  | volver a mano sin enviar                   | se quita su sitio
+ *   A5  | con un invitado por WhatsApp               | ajustes del paso 1 bloqueados, dicho
+ *   A6  | «Confirmar e iniciar»                      | se empieza la guardada, sin repetirle
+ *   A7  | «Cancelar» con invitados                   | confirmación y se borra la partida
+ *   A8  | PLAYERS_BLOCKED al empezar                 | su aviso
+ *   A9  | abrir, cerrar y empezar sin invitados      | la guardada se borra y se crea otra
+ *   A10 | no se pudo confirmar su sitio              | fuera de la lista, con aviso
+ */
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key, params) =>
+      params?.name !== undefined ? `${key}|${params.name}` : key,
+    i18n: { language: 'es' },
+  }),
+}));
+
+vi.mock('../golf_course/GolfCourseSearchBox', () => ({
+  default: ({ onCourseSelect }) => (
+    <button
+      type="button"
+      data-testid="select-course-stub"
+      onClick={() => onCourseSelect({ id: 'course-1', name: 'Abama' })}
+    >
+      Select course
+    </button>
+  ),
+}));
+
+const toast = vi.hoisted(() => ({
+  info: vi.fn(),
+  error: vi.fn(),
+  success: vi.fn(),
+}));
+vi.mock('../../utils/toast', () => ({ default: toast }));
+
+const casos = vi.hoisted(() => ({
+  iniciar: vi.fn(),
+  guarda: vi.fn(),
+  prepara: vi.fn(),
+  confirma: vi.fn(),
+  quita: vi.fn(),
+  borra: vi.fn(),
+  enlace: vi.fn(),
+}));
+vi.mock('../../composition', () => ({
+  createAndStartQuickMatchUseCase: { execute: (...a) => casos.iniciar(...a) },
+  listFriendsUseCase: {
+    execute: () => Promise.resolve({ friendships: [], totalCount: 0 }),
+  },
+  getGolfCourseUseCase: {
+    execute: () =>
+      Promise.resolve({
+        tees: [
+          {
+            color: 'YELLOW',
+            gender: 'MALE',
+            identifier: null,
+            courseRating: 71,
+            slopeRating: 128,
+          },
+        ],
+      }),
+  },
+  listMyQuickMatchesUseCase: {
+    execute: () => Promise.resolve({ quickMatches: [] }),
+  },
+}));
+vi.mock('../../composition/enlacesDeInvitacion', () => ({
+  getMyInviteLinkUseCase: { execute: (...a) => casos.enlace(...a) },
+  invitarDesdeElAsistenteUseCase: {
+    guardaLaPartida: (...a) => casos.guarda(...a),
+    preparaUnSitio: (...a) => casos.prepara(...a),
+    confirmaElSitio: (...a) => casos.confirma(...a),
+    quitaElSitio: (...a) => casos.quita(...a),
+    borraLaPartida: (...a) => casos.borra(...a),
+  },
+}));
+
+const { default: CreateQuickMatchModal } =
+  await import('./CreateQuickMatchModal');
+
+const yo = {
+  id: 'user-1',
+  country_code: 'ES',
+  display_name: 'Yo',
+  handicap: 10,
+};
+
+const abre = (props = {}) =>
+  render(
+    <MemoryRouter>
+      <CreateQuickMatchModal
+        onClose={vi.fn()}
+        onStarted={vi.fn()}
+        currentUser={yo}
+        {...props}
+      />
+    </MemoryRouter>,
+  );
+
+const eligeBarra = (testId) => {
+  fireEvent.click(screen.getByTestId(testId));
+  fireEvent.click(
+    screen.getByTestId('quick-match-tee-panel-option-YELLOW|MALE'),
+  );
+};
+
+const alPaso2 = async () => {
+  fireEvent.click(screen.getByTestId('scoring-format-option-STABLEFORD'));
+  fireEvent.click(screen.getByTestId('select-course-stub'));
+  await screen.findByTestId('quick-match-creator-tee');
+  eligeBarra('quick-match-creator-tee');
+  fireEvent.click(screen.getByTestId('quick-match-course-next'));
+  await screen.findByTestId('quick-match-participants-next');
+};
+
+const abreWhatsApp = async () => {
+  fireEvent.click(screen.getByTestId('quick-match-tab-guest'));
+  fireEvent.click(screen.getByTestId('quick-match-guest-reserved'));
+};
+
+const listo = () =>
+  waitFor(() =>
+    expect(screen.getByTestId('quick-match-add-guest')).toHaveTextContent(
+      'create.participants.addReserved',
+    ),
+  );
+
+const rellena = (nombre = 'Juan') => {
+  fireEvent.change(screen.getByTestId('quick-match-guest-first-name'), {
+    target: { value: nombre },
+  });
+  eligeBarra('quick-match-guest-tee');
+};
+
+const idGuardada = () => casos.guarda.mock.calls.at(-1)[0].quickMatchId;
+const sitio = () => casos.prepara.mock.calls.at(-1)[1];
+
+describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
+  let abreVentana;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    casos.iniciar.mockResolvedValue({ id: 'qm-x' });
+    casos.guarda.mockResolvedValue(undefined);
+    casos.prepara.mockResolvedValue(undefined);
+    casos.confirma.mockResolvedValue(undefined);
+    casos.quita.mockResolvedValue(undefined);
+    casos.borra.mockResolvedValue(undefined);
+    casos.enlace.mockResolvedValue({ id: 'l1', url: 'https://x/i/juan' });
+    abreVentana = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+  });
+  afterEach(() => {
+    abreVentana.mockRestore();
+    delete globalThis.navigator.contacts;
+  });
+
+  it('A1: abrir el formulario guarda la partida, prepara su sitio y pide su enlace; el botón espera', async () => {
+    let suelta;
+    casos.enlace.mockReturnValue(
+      new Promise((r) => {
+        suelta = r;
+      }),
+    );
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    const boton = screen.getByTestId('quick-match-add-guest');
+    expect(boton).toBeDisabled();
+    expect(boton).toHaveTextContent('create.participants.whatsappPreparing');
+    await waitFor(() => expect(casos.enlace).toHaveBeenCalled());
+    expect(casos.guarda).toHaveBeenCalledWith(
+      expect.objectContaining({
+        quickMatchId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        golfCourseId: 'course-1',
+        scoringFormat: 'STABLEFORD',
+        creatorTeeColor: 'YELLOW',
+        creatorTeeGender: 'MALE',
+      }),
+    );
+    expect(casos.prepara).toHaveBeenCalledWith(
+      idGuardada(),
+      expect.stringMatching(/^[0-9a-f-]{36}$/),
+    );
+    expect(casos.enlace).toHaveBeenCalledWith(
+      'QUICK_MATCH',
+      idGuardada(),
+      sitio(),
+    );
+    suelta({ id: 'l1', url: 'https://x/i/juan' });
+    await listo();
+    expect(screen.getByTestId('quick-match-add-guest')).toBeEnabled();
+  });
+
+  it('A2: «Añadir y enviar» con su teléfono abre su chat en ese toque y confirma su sitio', async () => {
+    globalThis.navigator.contacts = {
+      select: vi
+        .fn()
+        .mockResolvedValue([
+          { name: ['Juan Pérez'], tel: ['+34 600 11 22 33'] },
+        ]),
+    };
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    fireEvent.click(screen.getByTestId('quick-match-guest-contacts'));
+    await waitFor(() =>
+      expect(screen.getByTestId('quick-match-guest-first-name')).toHaveValue(
+        'Juan',
+      ),
+    );
+    eligeBarra('quick-match-guest-tee');
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    // En el mismo toque, sin esperar a nada
+    expect(abreVentana).toHaveBeenCalledWith(
+      expect.stringMatching(/^https:\/\/wa\.me\/34600112233\?text=.*juan/),
+      '_blank',
+      'noopener,noreferrer',
+    );
+    expect(casos.confirma).toHaveBeenCalledWith(idGuardada(), sitio(), {
+      firstName: 'Juan',
+      lastName: 'Pérez',
+      teeColor: 'YELLOW',
+      teeGender: 'MALE',
+      team: null,
+      telefono: '+34 600 11 22 33',
+    });
+    expect(
+      screen.getByText('create.participants.reservedBadge'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Juan Pérez')).toBeInTheDocument();
+  });
+
+  it('A2b: en la lista, «Volver a enviar» su mismo enlace (si no le llegó)', async () => {
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    rellena('Ana');
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    const suSitio = sitio();
+    const reenviar = await screen.findByRole('button', {
+      name: 'organiser.slots.resendAria|Ana',
+    });
+    expect(casos.enlace).toHaveBeenLastCalledWith(
+      'QUICK_MATCH',
+      idGuardada(),
+      suSitio,
+    );
+    abreVentana.mockClear();
+    fireEvent.click(reenviar);
+    expect(abreVentana).toHaveBeenCalledWith(
+      expect.stringMatching(/^https:\/\/wa\.me\/\?text=/),
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('A3: sin teléfono, WhatsApp sin número (en el ordenador)', async () => {
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    rellena('Ana');
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    expect(abreVentana).toHaveBeenCalledWith(
+      expect.stringMatching(/^https:\/\/wa\.me\/\?text=/),
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('A4: volver a «a mano» sin enviar quita su sitio', async () => {
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-guest-manual'));
+    await waitFor(() =>
+      expect(casos.quita).toHaveBeenCalledWith(idGuardada(), sitio()),
+    );
+  });
+
+  it('A5: con un invitado por WhatsApp, los ajustes del paso 1 quedan bloqueados', async () => {
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    rellena();
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    fireEvent.click(screen.getByTestId('quick-match-participants-back'));
+    expect(
+      await screen.findByTestId('quick-match-ajustes-bloqueados'),
+    ).toHaveTextContent('create.course.lockedByWhatsApp');
+    expect(screen.getByTestId('select-course-stub')).toBeDisabled();
+    expect(
+      screen.getByTestId('scoring-format-option-STABLEFORD'),
+    ).toBeDisabled();
+    expect(screen.getByTestId('quick-match-course-next')).toBeEnabled();
+  });
+
+  const hastaElResumen = async () => {
+    fireEvent.click(screen.getByTestId('quick-match-participants-next'));
+    fireEvent.click(await screen.findByTestId('quick-match-scorers-next'));
+    return screen.findByTestId('quick-match-start');
+  };
+
+  it('A6: «Confirmar e iniciar» empieza la guardada, sin volver a mandar al invitado', async () => {
+    const onStarted = vi.fn();
+    abre({ onStarted });
+    await alPaso2();
+    await abreWhatsApp();
+    rellena();
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    fireEvent.click(await hastaElResumen());
+    await waitFor(() => expect(casos.iniciar).toHaveBeenCalled());
+    const peticion = casos.iniciar.mock.calls[0][0];
+    expect(peticion.quickMatchId).toBe(idGuardada());
+    expect(peticion.participants).toEqual([]);
+    expect(casos.borra).not.toHaveBeenCalled();
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('qm-x'));
+  });
+
+  it('A7: «Cancelar» con invitados pide confirmación y borra la partida', async () => {
+    const onClose = vi.fn();
+    abre({ onClose });
+    await alPaso2();
+    await abreWhatsApp();
+    rellena();
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'create.participants.back' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'create.cancel' }));
+    const modal = screen.getByRole('dialog', {
+      name: 'create.cancelWithWhatsApp.title',
+    });
+    expect(
+      within(modal).getByText('create.cancelWithWhatsApp.body'),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(within(modal).getByTestId('confirm-modal-confirm'));
+    await waitFor(() => expect(casos.borra).toHaveBeenCalledWith(idGuardada()));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it('A8: PLAYERS_BLOCKED al empezar: su aviso', async () => {
+    casos.iniciar.mockRejectedValue(
+      Object.assign(new Error('x'), {
+        status: 409,
+        errorCode: 'PLAYERS_BLOCKED',
+      }),
+    );
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    rellena();
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    fireEvent.click(await hastaElResumen());
+    expect(
+      await screen.findByText('create.errors.playersBlocked'),
+    ).toBeInTheDocument();
+  });
+
+  it('A9: abrir y cerrar sin enviar, y empezar: la guardada se borra y se crea otra', async () => {
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    await listo();
+    const guardada = idGuardada();
+    fireEvent.click(screen.getByTestId('quick-match-guest-manual'));
+    fireEvent.change(screen.getByTestId('quick-match-guest-first-name'), {
+      target: { value: 'Ana' },
+    });
+    fireEvent.change(screen.getByTestId('quick-match-guest-last-name'), {
+      target: { value: 'Gil' },
+    });
+    eligeBarra('quick-match-guest-tee');
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    fireEvent.click(await hastaElResumen());
+    await waitFor(() => expect(casos.iniciar).toHaveBeenCalled());
+    expect(casos.borra).toHaveBeenCalledWith(guardada);
+    expect(casos.iniciar.mock.calls[0][0].quickMatchId).not.toBe(guardada);
+  });
+
+  it('A10: si no se pudo confirmar su sitio, sale de la lista con su aviso', async () => {
+    casos.confirma.mockRejectedValue(new Error('x'));
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    rellena();
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'organiser.wizard.notSaved|Juan',
+      ),
+    );
+    expect(screen.queryByText('create.participants.reservedBadge')).toBeNull();
+    expect(casos.quita).toHaveBeenCalledWith(idGuardada(), sitio());
+  });
+});

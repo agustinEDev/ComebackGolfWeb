@@ -40,15 +40,11 @@ export const jugadorInvitado = ({
   color = null,
   teeGender = null,
   reservedForLink = false,
-  telefono = null,
 }) => ({
   participantId: `invitado-${idAleatorio()}`,
   userId: null,
   name: lastName ? `${firstName} ${lastName}` : firstName,
   ...(reservedForLink && { reservedForLink: true }),
-  // El de la agenda (R1-R5): solo para abrir su chat al enviarle el enlace.
-  // No viaja a la API (`peticionDelBorrador` elige los campos)
-  ...(reservedForLink && telefono && { telefono }),
   firstName,
   lastName,
   handicap,

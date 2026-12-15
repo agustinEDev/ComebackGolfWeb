@@ -184,9 +184,7 @@
       "TERMS_PENDING": "To join, first accept the updated Terms.",
       "OFFLINE": "No connection. Try again when you have coverage.",
       "USED": "This invitation has already been used.",
-      "ALREADY_USED": "This invitation has already been used.",
-      "TEE_LOCKED": "The match has already started: you play from the tee saved for you.",
-      "INVALID_TEE": "That tee is not on this course."
+      "ALREADY_USED": "This invitation has already been used."
     },
     "missing": {
       "genderTitle": "To join, tell us your gender",
@@ -260,8 +258,6 @@
       "offline": "No connection. Try again when you have coverage."
     },
     "slots": {
-      "free_one": "By WhatsApp: {{names}}",
-      "free_other": "By WhatsApp: {{names}}",
       "claimedTitle": "Already in",
       "claimedRow": "{{name}} joined as {{slot}}",
       "release": "Release",
@@ -289,13 +285,7 @@
       "resend": "Send again",
       "sendAria": "Send {{name}} the invitation by WhatsApp",
       "resendAria": "Send {{name}} the invitation by WhatsApp again",
-      "rotateAria": "Get a new link for {{name}}",
-      "rotateTitle": "Get a new link for {{name}}?",
-      "rotateBody": "The one you sent will stop working: send them the new one.",
-      "pendingTitle": "Not in yet",
-      "pendingHint": "Until they join, you score for them like any guest.",
-      "sendAction": "Send",
-      "title": "Invited by WhatsApp"
+      "title": "By WhatsApp"
     },
     "renewed": "That link had been cancelled: here is the new one.",
     "shareFailed": "The share sheet could not be opened.",
@@ -316,6 +306,9 @@
       },
       "messageCompetition": "{{name}}, join me at {{competition}} on Comeback Golf:"
     },
-    "groupTitle": "Link for a group"
+    "groupTitle": "Link for a group",
+    "wizard": {
+      "notSaved": "{{name}} could not be added: the link you sent does not work. Add them again."
+    }
   }
 }

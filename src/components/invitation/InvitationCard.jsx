@@ -59,6 +59,9 @@ const InvitationCard = ({
   onReinvite,
   isProcessing,
   t,
+  // Algo más del organizador al final de la tarjeta: «Enviar por WhatsApp» de
+  // una invitación personal (ADR-067)
+  extra = null,
 }) => {
   const showActions = mode === 'player' && invitation.isPending;
   // En lista de espera (15 nov 2026): no se acepta hasta que se reabra; se
@@ -224,6 +227,8 @@ const InvitationCard = ({
             {t('actions.withdraw')}
           </button>
         )}
+
+        {extra}
 
         {/* Volver a invitar (release social 2): la página decide a cuáles */}
         {mode === 'creator' && onReinvite && (

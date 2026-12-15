@@ -8,7 +8,11 @@
       "notFound": "Ya no se encuentra el campo o alguno de tus amigos. Revisa la partida.",
       "notFriends": "Alguno de los jugadores ya no está entre tus amigos. Quítalo y vuelve a intentarlo.",
       "conflict": "Hay un jugador repetido, o esa partida ya existe. Revisa la plantilla.",
-      "invalid": "Algo de la partida no vale: revisa las barras, los equipos y quién anota."
+      "invalid": "Algo de la partida no vale: revisa las barras, los equipos y quién anota.",
+      "playersBlocked": "Hay jugadores que no pueden estar en la misma partida.",
+      "slotNotConfirmed": "Un invitado por WhatsApp no llegó a guardarse: quítalo y vuelve a añadirlo.",
+      "settingsChanged": "Los ajustes no son los de la partida guardada: cancela y empieza otra.",
+      "cancelFailed": "No se ha podido cancelar la partida. Inténtalo de nuevo."
     },
     "course": {
       "heading": "Campo y formato",
@@ -43,7 +47,8 @@
         "FOURSOMES": "Foursomes",
         "STABLEFORD": "Stableford",
         "MEDAL": "Medal"
-      }
+      },
+      "lockedByWhatsApp": "Con invitados por WhatsApp, el campo y estos ajustes ya no se cambian."
     },
     "participants": {
       "heading": "Añadir participantes",
@@ -73,16 +78,19 @@
       "errorTeamFull": "Ese equipo ya está completo: elige el otro.",
       "errorGuestName": "Escribe el nombre y los apellidos del invitado.",
       "tabsLabel": "Cómo añadir jugadores",
-      "reservedHint": "Nombre y barra. Al crear la partida le mandas su enlace por WhatsApp; hasta que entre, le anotas tú.",
+      "reservedHint": "Nombre y barra. Al añadirlo se abre WhatsApp con su enlace; hasta que entre, le anotas tú.",
       "guestLastNameOptional": "Apellidos (opcional)",
       "reservedBadge": "Por WhatsApp",
-      "addReserved": "Añadir e invitar por WhatsApp",
+      "addReserved": "Añadir y enviar",
       "errorReservedName": "Escribe el nombre de quien vas a invitar.",
       "guestModeLegend": "Cómo lo añades",
       "guestModeManual": "Añadir a mano",
-      "guestModeWhatsApp": "Invitar por WhatsApp",
+      "guestModeWhatsApp": "Añadir por WhatsApp",
       "pickContact": "Elegir de la agenda",
-      "reservedHintPhone": "Se abrirá su chat de WhatsApp ({{phone}}) para mandarle el enlace."
+      "reservedHintPhone": "Se abrirá su chat de WhatsApp ({{phone}}) para mandarle el enlace.",
+      "whatsappPreparing": "Preparando…",
+      "whatsappFailed": "No se ha podido preparar su invitación.",
+      "whatsappRetry": "Reintentar"
     },
     "scorers": {
       "heading": "Elegir anotadores",
@@ -143,7 +151,13 @@
       "avisoFaltan": "Faltan jugadores para este formato: añádelos.",
       "avisoMiBarraNueva": "El campo ahora tiene barras: elige la tuya.",
       "avisoBarraNueva": "El campo ahora tiene barras: vuelve a añadir a {{nombre}} con la suya.",
-      "avisoNoEsAmigo": "{{nombre}} no es tu amigo: no se ha copiado."
+      "avisoNoEsAmigo": "{{nombre}} no es tu amigo: no se ha copiado.",
+      "avisoPorWhatsApp": "{{nombre}} iba por WhatsApp: vuelve a invitarle."
+    },
+    "cancelWithWhatsApp": {
+      "title": "¿Cancelar la partida?",
+      "body": "Se borrará la partida y los enlaces enviados dejarán de valer.",
+      "confirm": "Cancelar la partida"
     }
   },
   "dashboard": {

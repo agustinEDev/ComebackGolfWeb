@@ -20,8 +20,16 @@ const pudoLlegar = (err) =>
 
 // El aviso de un fallo al empezar. Los nuestros, por clave (cambian de idioma
 // con la página); solo el motivo que manda el servidor va como texto (revisor)
+// Los de empezar la partida guardada para WhatsApp (ADR-067), por su código
+const MOTIVO_POR_ERROR = {
+  PLAYERS_BLOCKED: 'create.errors.playersBlocked',
+  SLOT_NOT_CONFIRMED: 'create.errors.slotNotConfirmed',
+  PENDING_SETTINGS_CHANGED: 'create.errors.settingsChanged',
+};
+
 const avisoDelFallo = (err) => {
-  const motivo = MOTIVO_POR_CODIGO[err?.status];
+  const motivo =
+    MOTIVO_POR_ERROR[err?.errorCode] ?? MOTIVO_POR_CODIGO[err?.status];
   if (motivo) return { clave: motivo };
   const deLaRegla = motivoDelError(err);
   if (deLaRegla === 'sinConexion')
@@ -40,6 +48,8 @@ const avisoDelFallo = (err) => {
  * @param {(id: string) => void} opciones.onStarted - Con la partida empezada
  * @param {Function} opciones.t - El de quickMatch
  * @param {Function} opciones.ponElAviso - Pone el aviso tal cual
+ * @param {string|null} [opciones.idFijo] - El de la partida ya guardada para
+ *   WhatsApp (ADR-067): se empieza esa
  * @returns {{ isProcessing: boolean, handleStart: () => Promise<void> }}
  */
 export const useEnvioDelBorrador = ({
@@ -47,6 +57,7 @@ export const useEnvioDelBorrador = ({
   onStarted,
   t,
   ponElAviso,
+  idFijo = null,
 }) => {
   // El id del último intento y lo que se mandó: reintentar LO MISMO tras un
   // fallo reusa el id —si la respuesta se perdió, el servidor devuelve la que
@@ -74,18 +85,20 @@ export const useEnvioDelBorrador = ({
     ponElAviso(null);
     try {
       const peticion = armaLaPeticion();
-      const quickMatchId = idDelIntento(peticion);
+      const quickMatchId = idFijo ?? idDelIntento(peticion);
       // Con el id de un intento que quizá se creó y el borrador cambiado, el
       // servidor devuelve la que ya hay: se dice que valió lo de antes
+      // La guardada para WhatsApp no tiene esa duda: su id es siempre el mismo
+      const intento = idFijo ? null : ultimoIntento.current;
       const cambiado =
-        ultimoIntento.current.quizaCreada &&
-        ultimoIntento.current.firma !== JSON.stringify(peticion);
+        Boolean(intento?.quizaCreada) &&
+        intento.firma !== JSON.stringify(peticion);
       const started = await createAndStartQuickMatchUseCase.execute({
         quickMatchId,
         ...peticion,
       });
       // Ya existe: si lo de después falla, reintentar no puede crear otra
-      ultimoIntento.current.quizaCreada = true;
+      if (intento) intento.quizaCreada = true;
       if (cambiado) customToast.info(t('create.alreadyCreated'));
       onStarted(started.id);
       // Todo bien: ya no hay duda que arrastrar

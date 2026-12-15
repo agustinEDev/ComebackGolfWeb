@@ -220,6 +220,8 @@ const TRAMOS_FIJOS = new Set([
   'seen',
   'sessions-without-matches',
   'shared',
+  // El sitio de un invitado por WhatsApp del asistente (ADR-067)
+  'slot',
   'social',
   'start',
   'stats',

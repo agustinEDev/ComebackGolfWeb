@@ -10,24 +10,15 @@ import {
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 
 /**
- * Los invitados por WhatsApp de la partida rápida, para su creador (R1-R5;
- * ADR-067), plegados bajo la cabecera. Sin enlace de grupo.
+ * Quien entró por WhatsApp en la partida rápida, para su creador (ADR-067),
+ * plegado bajo la cabecera. Invitar y enviar los enlaces es del asistente.
  *
  *   #   | situación                                     | qué se ve / qué pasa
  *   ----|-----------------------------------------------|-----------------------------------
- *   P1  | al entrar                                     | plegado: «Por WhatsApp: Juan · Enviar»;
- *       |                                               | los enlaces, aún sin pedir
- *   P2  | tocar la línea                                | se despliega y pide el enlace PERSONAL
- *       |                                               | de cada uno; se pliega
- *   Q1  | dos invitados                                 | una fila cada uno, con «Por WhatsApp»;
- *       |                                               | ningún enlace de grupo
- *   Q1b | «Enviar por WhatsApp» sin teléfono            | la hoja de compartir, con su mensaje;
- *       |                                               | después, «Volver a enviar»
- *   Q1c | con su teléfono de la agenda                  | su chat (`wa.me/<número>`)
- *   Q1d | «Sacar otro enlace», confirmado               | rotate de su enlace
- *   Q2  | sin invitados, ni ocupados                    | nada
+ *   P1  | invitados por WhatsApp aún sin entrar         | nada
+ *   P2  | uno ya entró                                  | plegado «1 ya ha entrado»; despliega
+ *   Q2  | sin nadie                                     | nada
  *   Q3  | terminada hace más de 48 h                    | nada
- *   Q4  | pendiente sin invitados                       | nada (ya no hay enlace de grupo)
  *   Q5  | uno ya entró                                  | «X entró como Y» y «Liberar»
  *   Q6  | liberar, confirmado                           | release; «liberado»; se relee
  *   Q7  | liberar fuera de plazo (409)                  | su aviso en el modal; no se relee
@@ -35,10 +26,8 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *   Q9  | pendiente, alguien sin equipo                 | «Sin equipo» y A / B
  *   Q10 | en juego, alguien sin equipo                  | sin la sección de equipos
  *   Q11 | poner equipo falla sin red                    | aviso flotante de sin conexión
- *   Q13 | pendiente y llena, sin invitados              | nada
- *   Q15 | entra con «Sacar otro enlace» abierto         | el modal sigue hasta que se cierra
  *   Q16 | se libera en otro sitio con «Liberar» abierto | el modal sigue hasta que se cierra
- *   F1-F5 | el foco y los avisos de confirmación abierta|
+ *   F1-F4 | el foco y el aviso de confirmación abierta  |
  *   E1  | dos equipos en vuelo; acaba el segundo        | el primero sigue desactivado
  *   X1  | accesibilidad                                 | axe, sin nada
  */
@@ -119,22 +108,13 @@ const partida = (extra = {}) => ({
 });
 
 const refetch = vi.fn();
-const pinta = (qm, courseName = 'El Saler') =>
-  render(
-    <HuecosDeLaPartida
-      quickMatch={qm}
-      courseName={courseName}
-      refetch={refetch}
-      ahora={AHORA}
-    />,
-  );
+const pinta = (qm) =>
+  render(<HuecosDeLaPartida quickMatch={qm} refetch={refetch} ahora={AHORA} />);
 
 const confirmar = () => screen.getByTestId('liberar-hueco-confirmar');
 
 const plegable = () => screen.getByTestId('huecos-de-la-partida-plegable');
 const desplegar = () => fireEvent.click(plegable());
-const enviarA = (nombre = 'Juan') =>
-  screen.findByRole('button', { name: `organiser.slots.sendAria|${nombre}` });
 const liberarDe = () =>
   screen.getByRole('button', { name: /organiser\.slots\.releaseAria/ });
 const confirmarLiberar = () =>
@@ -152,155 +132,6 @@ describe('HuecosDeLaPartida', () => {
       url: 'https://x/i/uno',
       requiresApproval: false,
     });
-  });
-
-  it('P1: plegado al entrar; los enlaces aún sin pedir', async () => {
-    pinta(partida());
-    expect(plegable()).toHaveAttribute('aria-expanded', 'false');
-    expect(plegable()).toHaveTextContent(
-      'organiser.slots.free|1|Juan · organiser.slots.sendAction',
-    );
-    await act(async () => {});
-    expect(casos.getMine).not.toHaveBeenCalled();
-  });
-
-  it('P2: tocar la línea despliega (pide su enlace personal) y pliega', async () => {
-    pinta(partida());
-    desplegar();
-    expect(plegable()).toHaveAttribute('aria-expanded', 'true');
-    await enviarA();
-    expect(casos.getMine).toHaveBeenCalledWith('QUICK_MATCH', 'q1', 'g1');
-    desplegar();
-    expect(plegable()).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByTestId('invitado-por-whatsapp-g1')).not.toBeVisible();
-  });
-
-  it('Q1: cada invitado por WhatsApp, con su nombre y «Por WhatsApp»; sin enlace de grupo', async () => {
-    pinta(
-      partida({
-        participants: [
-          yo,
-          libre,
-          { ...libre, participantId: 'g2', name: 'Luis' },
-        ],
-      }),
-    );
-    desplegar();
-    await enviarA('Juan');
-    await enviarA('Luis');
-    expect(casos.getMine).toHaveBeenCalledWith('QUICK_MATCH', 'q1', 'g2');
-    expect(casos.getMine).not.toHaveBeenCalledWith('QUICK_MATCH', 'q1');
-    expect(
-      within(screen.getByTestId('invitado-por-whatsapp-g1')).getByText(
-        'organiser.slots.byWhatsApp',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId('invitar-por-whatsapp')).toBeNull();
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-  });
-
-  it('Q1b: «Enviar por WhatsApp» sin su teléfono: la hoja de compartir, con su mensaje y su enlace', async () => {
-    pinta(partida());
-    desplegar();
-    fireEvent.click(await enviarA());
-    expect(compartir.compartirEnlace).toHaveBeenCalledWith({
-      texto: expect.stringContaining('organiser.personal.message|Juan'),
-      url: 'https://x/i/uno',
-    });
-    expect(
-      await screen.findByRole('button', {
-        name: 'organiser.slots.resendAria|Juan',
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it('Q1c: con su teléfono de la agenda, su chat de WhatsApp directamente', async () => {
-    const abre = vi.spyOn(globalThis, 'open').mockReturnValue(null);
-    try {
-      render(
-        <HuecosDeLaPartida
-          quickMatch={partida({
-            participants: [yo, { ...libre, firstName: 'Juan', lastName: null }],
-          })}
-          courseName="El Saler"
-          refetch={refetch}
-          ahora={AHORA}
-          telefonos={[
-            { firstName: 'Juan', lastName: null, telefono: '+34 600 11 22 33' },
-          ]}
-        />,
-      );
-      desplegar();
-      fireEvent.click(await enviarA());
-      expect(abre).toHaveBeenCalledWith(
-        expect.stringMatching(/^https:\/\/wa\.me\/34600112233\?text=/),
-        '_blank',
-        'noopener,noreferrer',
-      );
-      expect(compartir.compartirEnlace).not.toHaveBeenCalled();
-    } finally {
-      abre.mockRestore();
-    }
-  });
-
-  it('Q1e: el teléfono es el de ese invitado, por su nombre', async () => {
-    const abre = vi.spyOn(globalThis, 'open').mockReturnValue(null);
-    try {
-      render(
-        <HuecosDeLaPartida
-          quickMatch={partida({
-            participants: [
-              yo,
-              { ...libre, firstName: 'Juan', lastName: null },
-              {
-                ...libre,
-                participantId: 'g2',
-                name: 'Luis',
-                firstName: 'Luis',
-                lastName: null,
-              },
-            ],
-          })}
-          courseName="El Saler"
-          refetch={refetch}
-          ahora={AHORA}
-          telefonos={[
-            {
-              firstName: 'Luis',
-              lastName: null,
-              telefono: '+34 611 22 33 44',
-            },
-          ]}
-        />,
-      );
-      desplegar();
-      fireEvent.click(await enviarA('Juan'));
-      expect(abre).not.toHaveBeenCalled();
-      expect(compartir.compartirEnlace).toHaveBeenCalled();
-      fireEvent.click(await enviarA('Luis'));
-      expect(abre).toHaveBeenCalledWith(
-        expect.stringMatching(/^https:\/\/wa\.me\/34611223344\?/),
-        '_blank',
-        'noopener,noreferrer',
-      );
-    } finally {
-      abre.mockRestore();
-    }
-  });
-
-  it('Q1d: «Sacar otro enlace», confirmado, saca otro de ese invitado', async () => {
-    casos.rotate.mockResolvedValue({ id: 'l2', url: 'https://x/i/dos' });
-    pinta(partida());
-    desplegar();
-    await enviarA();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'organiser.slots.rotateAria|Juan' }),
-    );
-    const modal = screen.getByTestId('invitado-por-whatsapp-confirmar');
-    fireEvent.click(
-      within(modal).getByRole('button', { name: 'organiser.confirm.rotate' }),
-    );
-    await waitFor(() => expect(casos.rotate).toHaveBeenCalledWith('l1'));
   });
 
   it('Q2: sin huecos, nada', () => {
@@ -335,11 +166,22 @@ describe('HuecosDeLaPartida', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('Q4: pendiente sin invitados por WhatsApp: nada (ya no hay enlace de grupo)', () => {
-    const { container } = pinta(
-      partida({ status: 'PENDING', participants: [yo] }),
-    );
+  it('P1: invitados por WhatsApp que aún no han entrado: nada (se invita en el asistente)', () => {
+    const { container } = pinta(partida());
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('P2: uno ya entró: plegado «1 ya ha entrado»; tocar despliega y pliega', () => {
+    pinta(partida({ participants: [yo, libre, ocupado] }));
+    expect(plegable()).toHaveAttribute('aria-expanded', 'false');
+    expect(plegable()).toHaveTextContent('organiser.slots.claimedSummary|1');
+    desplegar();
+    expect(plegable()).toHaveAttribute('aria-expanded', 'true');
+    expect(liberarDe()).toBeVisible();
+    desplegar();
+    expect(plegable()).toHaveAttribute('aria-expanded', 'false');
+    expect(casos.getMine).not.toHaveBeenCalled();
+    expect(screen.queryByText(/organiser\.slots\.send/)).toBeNull();
   });
 
   it('Q13: pendiente y llena, sin huecos libres, nada que invitar', () => {
@@ -396,9 +238,20 @@ describe('HuecosDeLaPartida', () => {
 
   it('F1: liberado y quitada su fila, el foco va a la línea de plegar', async () => {
     casos.release.mockResolvedValue(undefined);
-    const { rerender } = pinta(partida({ participants: [yo, libre, ocupado] }));
+    const otro = {
+      ...ocupado,
+      participantId: 'u5',
+      userId: 'u5',
+      name: 'Ana Ruiz',
+      slotName: 'Ana R.',
+    };
+    const { rerender } = pinta(
+      partida({ participants: [yo, libre, ocupado, otro] }),
+    );
     desplegar();
-    const suBoton = liberarDe();
+    const suBoton = screen.getByRole('button', {
+      name: 'organiser.slots.releaseAria|Pedro G.',
+    });
     suBoton.focus();
     fireEvent.click(suBoton);
     confirmarLiberar();
@@ -410,8 +263,7 @@ describe('HuecosDeLaPartida', () => {
     );
     rerender(
       <HuecosDeLaPartida
-        quickMatch={partida({ participants: [yo, libre] })}
-        courseName="El Saler"
+        quickMatch={partida({ participants: [yo, libre, otro] })}
         refetch={refetch}
         ahora={AHORA}
       />,
@@ -440,7 +292,6 @@ describe('HuecosDeLaPartida', () => {
       rerender(
         <HuecosDeLaPartida
           quickMatch={partida({ participants: [yo, libre] })}
-          courseName="El Saler"
           refetch={refetch}
           ahora={AHORA}
         />,
@@ -471,7 +322,6 @@ describe('HuecosDeLaPartida', () => {
     render(
       <HuecosDeLaPartida
         quickMatch={partida({ participants: [yo, ocupado] })}
-        courseName="El Saler"
         refetch={refetch}
         ahora={AHORA}
         alCambiarLaConfirmacion={aviso}
@@ -486,25 +336,6 @@ describe('HuecosDeLaPartida', () => {
       }),
     );
     await waitFor(() => expect(aviso).toHaveBeenLastCalledWith(false));
-  });
-
-  it('F5: también con «Sacar otro enlace» abierto', async () => {
-    const aviso = vi.fn();
-    render(
-      <HuecosDeLaPartida
-        quickMatch={partida()}
-        courseName="El Saler"
-        refetch={refetch}
-        ahora={AHORA}
-        alCambiarLaConfirmacion={aviso}
-      />,
-    );
-    desplegar();
-    await enviarA();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'organiser.slots.rotateAria|Juan' }),
-    );
-    await waitFor(() => expect(aviso).toHaveBeenLastCalledWith(true));
   });
 
   it('Q7: fuera de plazo, el aviso dentro y sin releer', async () => {
@@ -581,30 +412,6 @@ describe('HuecosDeLaPartida', () => {
     expect(refetch).not.toHaveBeenCalled();
   });
 
-  it('Q15: entra el invitado con «Sacar otro enlace» abierto: el modal sigue hasta cerrarlo', async () => {
-    const { rerender } = pinta(partida());
-    desplegar();
-    await enviarA();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'organiser.slots.rotateAria|Juan' }),
-    );
-    rerender(
-      <HuecosDeLaPartida
-        quickMatch={partida({ participants: [yo] })}
-        courseName="El Saler"
-        refetch={refetch}
-        ahora={AHORA}
-      />,
-    );
-    const modal = screen.getByTestId('invitado-por-whatsapp-confirmar');
-    fireEvent.click(
-      within(modal).getByRole('button', { name: 'organiser.confirm.cancel' }),
-    );
-    await waitFor(() =>
-      expect(screen.queryByTestId('huecos-de-la-partida')).toBeNull(),
-    );
-  });
-
   it('Q16: se libera en otro sitio con «Liberar» abierto', async () => {
     const { rerender } = pinta(partida({ participants: [yo, ocupado] }));
     desplegar();
@@ -612,7 +419,6 @@ describe('HuecosDeLaPartida', () => {
     rerender(
       <HuecosDeLaPartida
         quickMatch={partida({ participants: [yo] })}
-        courseName="El Saler"
         refetch={refetch}
         ahora={AHORA}
       />,
@@ -666,7 +472,6 @@ describe('HuecosDeLaPartida', () => {
     );
     expect(await violacionesDeAccesibilidad(container)).toEqual([]);
     desplegar();
-    await enviarA();
     expect(await violacionesDeAccesibilidad(container)).toEqual([]);
   });
 });

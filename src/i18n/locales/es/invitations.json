@@ -184,9 +184,7 @@
       "TERMS_PENDING": "Para entrar, acepta antes los Términos actualizados.",
       "OFFLINE": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura.",
       "USED": "Esta invitación ya se ha usado.",
-      "ALREADY_USED": "Esta invitación ya se ha usado.",
-      "TEE_LOCKED": "La partida ya ha empezado: juegas con la barra que te guardaron.",
-      "INVALID_TEE": "Esa barra no es de este campo."
+      "ALREADY_USED": "Esta invitación ya se ha usado."
     },
     "missing": {
       "genderTitle": "Para entrar, indica tu género",
@@ -260,8 +258,6 @@
       "offline": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura."
     },
     "slots": {
-      "free_one": "Por WhatsApp: {{names}}",
-      "free_other": "Por WhatsApp: {{names}}",
       "claimedTitle": "Ya han entrado",
       "claimedRow": "{{name}} entró como {{slot}}",
       "release": "Liberar",
@@ -289,13 +285,7 @@
       "resend": "Volver a enviar",
       "sendAria": "Enviar a {{name}} su invitación por WhatsApp",
       "resendAria": "Volver a enviar a {{name}} su invitación por WhatsApp",
-      "rotateAria": "Sacar otro enlace para {{name}}",
-      "rotateTitle": "¿Sacar otro enlace para {{name}}?",
-      "rotateBody": "El que le mandaste dejará de valer: mándale el nuevo.",
-      "pendingTitle": "Aún no han entrado",
-      "pendingHint": "Mientras no entran, les anotas tú, como a cualquier invitado.",
-      "sendAction": "Enviar",
-      "title": "Invitados por WhatsApp"
+      "title": "Por WhatsApp"
     },
     "renewed": "Ese enlace se había anulado: aquí tienes el nuevo.",
     "shareFailed": "No se ha podido abrir para compartir.",
@@ -316,6 +306,9 @@
       },
       "messageCompetition": "{{name}}, te invito a {{competition}} con Comeback Golf:"
     },
-    "groupTitle": "Enlace para un grupo"
+    "groupTitle": "Enlace para un grupo",
+    "wizard": {
+      "notSaved": "No se ha podido añadir a {{name}}: el enlace que le has mandado no vale. Vuelve a añadirlo."
+    }
   }
 }

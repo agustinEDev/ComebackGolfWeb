@@ -78,6 +78,7 @@ export const useJugadoresDelBorrador = ({
   teesLoading,
   creatorTeeKey,
   setError,
+  whatsapp = null,
 }) => {
   const [participants, setParticipants] = useState(copia?.participants ?? []);
   const plantillaDe = useRef(plantillaCopiada(copia));
@@ -206,6 +207,7 @@ export const useJugadoresDelBorrador = ({
 
   // «Invitar por WhatsApp» (un sitio con su enlace personal, ADR-067) o
   // «Añadir a mano»: basta el nombre, como en la API. A mano no hay teléfono
+  // Abrir el de WhatsApp prepara su sitio por detrás; volver a mano, lo quita
   const handleGuestReservedChange = (reserved) => {
     setError(null);
     setGuestForm((g) => ({
@@ -213,6 +215,16 @@ export const useJugadoresDelBorrador = ({
       reserved,
       telefono: reserved ? g.telefono : null,
     }));
+    if (reserved) whatsapp?.abre(participants.some((p) => p.reservedForLink));
+    else whatsapp?.cierra();
+  };
+
+  // Salir del formulario de WhatsApp sin enviar (otra pestaña, otro paso): su
+  // sitio se quita y el formulario vuelve a «a mano»
+  const cierraElDeWhatsApp = () => {
+    if (!guestForm.reserved) return;
+    setGuestForm((g) => ({ ...g, reserved: false, telefono: null }));
+    whatsapp?.cierra();
   };
 
   // Un contacto de la agenda (Chrome de Android): su nombre y su teléfono
@@ -229,9 +241,12 @@ export const useJugadoresDelBorrador = ({
       return 'create.participants.errorReservedName';
     if (!firstName || (!lastName && !guestForm.reserved))
       return 'create.participants.errorGuestName';
-    // También un hueco: su barra se elige al reservarlo, como la de cualquier
-    // jugador (Agustín, 12 dic 2026)
-    if (courseTees.length > 0 && guestTeeKey === NO_TEE_KEY)
+    // También un invitado por WhatsApp: su barra la pone quien crea y es fija
+    // (ADR-067); la API la exige aunque el campo no tenga barras que elegir
+    if (
+      (courseTees.length > 0 || guestForm.reserved) &&
+      guestTeeKey === NO_TEE_KEY
+    )
       return 'create.participants.errorTeeRequired';
     if (teamIsFull()) return 'create.participants.errorTeamFull';
     return null;
@@ -248,25 +263,52 @@ export const useJugadoresDelBorrador = ({
     }
     setError(null);
     const { color, teeGender } = parseTeeKey(guestTeeKey);
-    setParticipants((prev) => [
-      ...prev,
-      jugadorInvitado({
-        firstName,
-        lastName: lastName || null,
-        handicap: guestForm.handicap.trim() ? Number(guestForm.handicap) : null,
-        team: isTeamFormat ? selectedTeam : null,
-        color,
-        teeGender,
-        reservedForLink: guestForm.reserved,
-        telefono: guestForm.reserved ? guestForm.telefono : null,
-      }),
-    ]);
+    const team = isTeamFormat ? selectedTeam : null;
+    const nuevo = jugadorInvitado({
+      firstName,
+      lastName: lastName || null,
+      handicap: guestForm.handicap.trim() ? Number(guestForm.handicap) : null,
+      team,
+      color,
+      teeGender,
+      reservedForLink: guestForm.reserved,
+    });
+    if (guestForm.reserved) {
+      // «Añadir y enviar»: WhatsApp se abre en este mismo toque, y su sitio
+      // pasa a ser el del invitado. Si luego no se pudo confirmar, fuera
+      const suSitio = whatsapp?.envia(
+        {
+          firstName,
+          lastName: lastName || null,
+          teeColor: color,
+          teeGender,
+          team,
+          telefono: guestForm.telefono,
+        },
+        (fuera) =>
+          setParticipants((prev) =>
+            prev.filter((p) => p.participantId !== fuera),
+          ),
+      );
+      if (!suSitio) return;
+      nuevo.participantId = suSitio;
+      nuevo.handicap = null;
+    }
+    setParticipants((prev) => [...prev, nuevo]);
     setGuestForm(initialGuestForm);
     setGuestTeeKey(NO_TEE_KEY);
   };
 
   const handleRemoveParticipant = (participantId) => {
     setError(null);
+    // Un invitado por WhatsApp sale también de la partida guardada: su enlace
+    // deja de valer
+    if (
+      participants.some(
+        (p) => p.participantId === participantId && p.reservedForLink,
+      )
+    )
+      whatsapp?.quita(participantId);
     // Los anotadores se ajustan al entrar en el paso 3 (`goToScorers`)
     setParticipants((prev) =>
       prev.filter((p) => p.participantId !== participantId),
@@ -278,6 +320,7 @@ export const useJugadoresDelBorrador = ({
   // si no, se conserva (`handleCourseNext`, 3 nov 2026)
   const handleBackToCourse = () => {
     setError(null);
+    cierraElDeWhatsApp();
     setGuestTeeKey(NO_TEE_KEY);
     setGuestForm(initialGuestForm);
     setStep(1);
@@ -323,6 +366,7 @@ export const useJugadoresDelBorrador = ({
     handleGuestLastNameChange,
     handleGuestReservedChange,
     handleGuestFromContacts,
+    cierraElDeWhatsApp,
     handleAddGuest,
     handleRemoveParticipant,
     handleBackToCourse,

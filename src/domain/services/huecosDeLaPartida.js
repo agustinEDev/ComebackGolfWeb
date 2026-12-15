@@ -39,10 +39,6 @@ export const ventanaDeLosHuecosAbierta = (partida, ahora) => {
   return !Number.isNaN(hasta) && ahora.getTime() <= hasta;
 };
 
-/** Los huecos que nadie ha ocupado todavía. */
-export const huecosLibres = (jugadores) =>
-  (jugadores ?? []).filter((p) => p.reservedForLink);
-
 /** Los jugadores que ocuparon su hueco con su cuenta (se pueden liberar). */
 export const huecosOcupados = (jugadores) =>
   (jugadores ?? []).filter((p) => p.claimed);

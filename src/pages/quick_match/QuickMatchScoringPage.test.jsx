@@ -9,10 +9,6 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import QuickMatchScoringPage from './QuickMatchScoringPage';
-import {
-  apuntaLosTelefonos,
-  olvidaLosTelefonos,
-} from '../../utils/agendaDelTelefono';
 import PersonalRoundCalculator from '../../domain/services/PersonalRoundCalculator';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 
@@ -70,10 +66,9 @@ vi.mock('../../components/scoring/mapa/VentanaDelMapa', () => ({
 }));
 // Lo del enlace de WhatsApp tiene sus tests; aquí, solo si la página lo pinta
 vi.mock('../../components/invite_link/HuecosDeLaPartida', () => ({
-  default: ({ quickMatch, courseName, alCambiarLaConfirmacion, telefonos }) => (
+  default: ({ quickMatch, alCambiarLaConfirmacion }) => (
     <div data-testid="huecos-de-la-partida">
-      {quickMatch.id}|{courseName}|
-      {(telefonos ?? []).map((x) => x.telefono).join(',')}
+      {quickMatch.id}
       <button type="button" onClick={() => alCambiarLaConfirmacion(true)}>
         abre-confirmacion-de-huecos
       </button>
@@ -271,28 +266,8 @@ describe('QuickMatchScoringPage', () => {
     });
     renderPage();
     const huecos = screen.queryByTestId('huecos-de-la-partida');
-    if (se) expect(huecos).toHaveTextContent('qm-1|Real Club de Golf|');
+    if (se) expect(huecos).toHaveTextContent('qm-1');
     else expect(huecos).not.toBeInTheDocument();
-  });
-
-  // Los teléfonos de la agenda que trajo el asistente (R1-R5), en memoria
-  it('a la barra le llegan los teléfonos de los invitados de esta partida', () => {
-    apuntaLosTelefonos('qm-1', [
-      { firstName: 'Juan', lastName: null, telefono: '+34 600' },
-    ]);
-    mockUseQuickMatchScoring.mockReturnValue({
-      ...baseHookState,
-      isCreator: true,
-      setCurrentHole: vi.fn(),
-      submitScore: vi.fn(),
-      completeMatch: vi.fn(),
-      refetch: vi.fn(),
-    });
-    renderPage();
-    expect(screen.getByTestId('huecos-de-la-partida')).toHaveTextContent(
-      'qm-1|Real Club de Golf|+34 600',
-    );
-    olvidaLosTelefonos();
   });
 
   it('should show the golf course the match was played on', () => {

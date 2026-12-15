@@ -51,7 +51,6 @@ describe('aVistaPrevia', () => {
         personal: true,
         tee_color: 'YELLOW',
         tee_gender: 'MALE',
-        tee_editable: true,
       }),
     ).toEqual({
       targetKind: 'QUICK_MATCH',
@@ -67,7 +66,6 @@ describe('aVistaPrevia', () => {
       personal: true,
       teeColor: 'YELLOW',
       teeGender: 'MALE',
-      teeEditable: true,
     });
   });
 
@@ -92,14 +90,12 @@ describe('aVistaPrevia', () => {
       personal: false,
       teeColor: null,
       teeGender: null,
-      teeEditable: false,
     });
   });
 
   it.each([
     ['requires_approval', 'requiresApproval'],
     ['personal', 'personal'],
-    ['tee_editable', 'teeEditable'],
   ])('%s solo vale si es true (no una cadena)', (deLaApi, nuestro) => {
     expect(
       aVistaPrevia({ state: 'OPEN', token: 't', [deLaApi]: 'true' })[nuestro],
@@ -277,16 +273,13 @@ describe('problemaDelError', () => {
   });
 });
 
-describe('problemaDelError · la barra al entrar (ADR-067)', () => {
-  it('409 TEE_LOCKED: la partida ya empezó', () => {
-    expect(problemaDelError(deLaApi(409, { error_code: 'TEE_LOCKED' }))).toBe(
-      'TEE_LOCKED',
-    );
-  });
-
-  it('422 INVALID_TEE: esa barra no es del campo', () => {
-    expect(problemaDelError(deLaApi(422, { error_code: 'INVALID_TEE' }))).toBe(
-      'INVALID_TEE',
+describe('problemaDelError · lo que se quitó (ADR-067)', () => {
+  it.each([
+    [409, 'TEE_LOCKED'],
+    [422, 'INVALID_TEE'],
+  ])('%s %s: la barra es fija, ya no hay problema propio', (status, codigo) => {
+    expect(problemaDelError(deLaApi(status, { error_code: codigo }))).toBe(
+      'UNKNOWN',
     );
   });
 

@@ -1,10 +1,9 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookUser } from 'lucide-react';
 import { AL_PASAR } from '../ui/clasesDeComportamiento';
 import { sendPersonalInvitationUseCase } from '../../composition/enlacesDeInvitacion';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
-import { eligeDeLaAgenda, hayAgenda } from '../../utils/agendaDelTelefono';
+import { eligeDeLaAgenda, hayAgenda } from '../../utils/compartirEnlace';
 import { esFalloDeRed } from '../../utils/sinCobertura';
 import InvitadoPorWhatsApp from './InvitadoPorWhatsApp';
 
@@ -103,7 +102,6 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
         />
         {hayAgenda() && (
           <button type="button" onClick={deLaAgenda} className={BOTON}>
-            <BookUser aria-hidden="true" className="size-4" />
             {t('organiser.personal.pickContact')}
           </button>
         )}
@@ -136,7 +134,6 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
                 competition: competition.name,
               })}
               telefono={inv.telefono}
-              conSacarOtro={false}
             />
           ))}
         </ul>

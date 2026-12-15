@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  huecosLibres,
   huecosOcupados,
   sinEquipo,
   ventanaDeLosHuecosAbierta,
@@ -118,10 +117,6 @@ describe('los jugadores de los huecos', () => {
     { participantId: 'd', teamPending: true },
   ];
 
-  it('libres: los reservados sin ocupar', () => {
-    expect(huecosLibres(jugadores).map((p) => p.participantId)).toEqual(['b']);
-  });
-
   it('ocupados: los que entraron por su hueco', () => {
     expect(huecosOcupados(jugadores).map((p) => p.participantId)).toEqual([
       'c',
@@ -133,7 +128,6 @@ describe('los jugadores de los huecos', () => {
   });
 
   it.each([[null], [undefined]])('sin lista, nada (%p)', (lista) => {
-    expect(huecosLibres(lista)).toEqual([]);
     expect(huecosOcupados(lista)).toEqual([]);
     expect(sinEquipo(lista)).toEqual([]);
   });

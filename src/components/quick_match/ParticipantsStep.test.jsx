@@ -177,17 +177,16 @@ describe('ParticipantsStep · hueco para el enlace', () => {
     expect(onGuestReservedChange).toHaveBeenCalledWith(true);
   });
 
-  it('W3: marcada, basta el nombre', () => {
+  const porWhatsApp = {
+    firstName: 'Juan',
+    lastName: '',
+    handicap: '',
+    reserved: true,
+  };
+
+  it('W3: por WhatsApp, basta el nombre; sin hándicap; «Añadir y enviar» con su enlace listo', () => {
     render(
-      <Paso
-        handicap=""
-        guestForm={{
-          firstName: 'Juan',
-          lastName: '',
-          handicap: '',
-          reserved: true,
-        }}
-      />,
+      <Paso handicap="" guestForm={porWhatsApp} estadoDeWhatsApp="listo" />,
     );
     expect(casilla()).toBeChecked();
     expect(apellidos()).not.toBeRequired();
@@ -195,12 +194,58 @@ describe('ParticipantsStep · hueco para el enlace', () => {
       'placeholder',
       'create.participants.guestLastNameOptional',
     );
-    expect(screen.getByTestId('quick-match-add-guest')).toHaveTextContent(
-      'create.participants.addReserved',
-    );
+    const boton = screen.getByTestId('quick-match-add-guest');
+    expect(boton).toHaveTextContent('create.participants.addReserved');
+    expect(boton).toBeEnabled();
+    expect(
+      screen.queryByTestId('quick-match-guest-handicap-button'),
+    ).toBeNull();
     expect(
       screen.getByText('create.participants.reservedHint'),
     ).toBeInTheDocument();
+  });
+
+  it('W3b: con su enlace aún preparándose, el botón espera deshabilitado', () => {
+    render(
+      <Paso
+        handicap=""
+        guestForm={porWhatsApp}
+        estadoDeWhatsApp="preparando"
+      />,
+    );
+    const boton = screen.getByTestId('quick-match-add-guest');
+    expect(boton).toBeDisabled();
+    expect(boton).toHaveTextContent('create.participants.whatsappPreparing');
+  });
+
+  it('W3c: si no se pudo preparar, lo dice y «Reintentar»', () => {
+    const onRetryWhatsApp = vi.fn();
+    render(
+      <Paso
+        handicap=""
+        guestForm={porWhatsApp}
+        estadoDeWhatsApp="fallo"
+        onRetryWhatsApp={onRetryWhatsApp}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'create.participants.whatsappFailed',
+    );
+    expect(screen.getByTestId('quick-match-add-guest')).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'create.participants.whatsappRetry' }),
+    );
+    expect(onRetryWhatsApp).toHaveBeenCalled();
+  });
+
+  it('W3d: a mano, con su hándicap y el botón de siempre', () => {
+    render(<Paso handicap="" />);
+    expect(
+      screen.getByTestId('quick-match-guest-handicap-button'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('quick-match-add-guest')).toHaveTextContent(
+      'create.participants.addGuest',
+    );
   });
 
   it('W4: un hueco en la lista dice «Por WhatsApp»', () => {

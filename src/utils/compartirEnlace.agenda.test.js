@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { eligeDeLaAgenda, hayAgenda } from './agendaDelTelefono';
+import { eligeDeLaAgenda, hayAgenda } from './compartirEnlace';
 
 const conAgenda = (resultado) => ({
   contacts: {
@@ -11,7 +11,7 @@ const conAgenda = (resultado) => ({
   },
 });
 
-describe('agendaDelTelefono (Contact Picker)', () => {
+describe('la agenda del teléfono (Contact Picker)', () => {
   it('hay agenda solo con contacts.select', () => {
     expect(hayAgenda(conAgenda([]))).toBe(true);
     expect(hayAgenda({})).toBe(false);

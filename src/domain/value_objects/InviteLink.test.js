@@ -82,8 +82,6 @@ describe('los valores del contrato', () => {
         'RELOAD',
         'REVOKED',
         'SESSION_EXPIRED',
-        'TEE_LOCKED',
-        'INVALID_TEE',
         'TERMS_PENDING',
         'TOO_MANY_REQUESTS',
         'UNKNOWN',

@@ -109,6 +109,13 @@ vi.mock('../../composition', () => ({
 vi.mock('../../utils/toast', () => ({
   default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
+// El enlace personal de cada invitación personal (ADR-067; R11)
+const mockEnlace = vi.fn();
+vi.mock('../../composition/enlacesDeInvitacion', () => ({
+  getMyInviteLinkUseCase: { execute: (...a) => mockEnlace(...a) },
+  rotateInviteLinkUseCase: { execute: vi.fn() },
+  setInviteLinkApprovalUseCase: { execute: vi.fn() },
+}));
 
 const InvitationsPage = (await import('./InvitationsPage')).default;
 const customToast = (await import('../../utils/toast')).default;
@@ -225,6 +232,65 @@ describe('InvitationsPage · volver a invitar (release social 2)', () => {
     expect(await screen.findByText(/Juan/)).toBeInTheDocument();
     await trasSaberLaSituacion();
     expect(volverAInvitar()).toBeNull();
+  });
+
+  it('R11c: personal pendiente: «Enviar por WhatsApp» con su enlace, ya pedido', async () => {
+    mockEnlace.mockResolvedValue({ id: 'l9', url: 'https://x/i/juan' });
+    const abre = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+    try {
+      conLista([
+        invitacion('PENDING', {
+          id: 'inv-9',
+          inviteeEmail: null,
+          inviteeUserId: null,
+          inviteeName: 'Juan',
+        }),
+      ]);
+      pinta();
+      const enviar = await screen.findByRole('button', {
+        name: /organiser\.slots\.sendAria/,
+      });
+      expect(mockEnlace).toHaveBeenCalledWith('COMPETITION', 'comp-1', 'inv-9');
+      fireEvent.click(enviar);
+      expect(abre).toHaveBeenCalledWith(
+        expect.stringMatching(/^https:\/\/wa\.me\/\?text=.*juan/),
+        '_blank',
+        'noopener,noreferrer',
+      );
+    } finally {
+      abre.mockRestore();
+    }
+  });
+
+  it.each([
+    ['por correo', { inviteeEmail: 'a@b.es', inviteeUserId: null }],
+    ['por cuenta', { inviteeEmail: null, inviteeUserId: 'u-2' }],
+  ])(
+    'R11d: una invitación %s no tiene «Enviar por WhatsApp»',
+    async (_c, extra) => {
+      conLista([invitacion('PENDING', extra)]);
+      pinta();
+      expect(await screen.findByText(/Player One/)).toBeInTheDocument();
+      await act(async () => {});
+      expect(
+        screen.queryByRole('button', { name: /organiser\.slots\.sendAria/ }),
+      ).toBeNull();
+      expect(mockEnlace).not.toHaveBeenCalled();
+    },
+  );
+
+  it('R11e: una personal ya aceptada (atada a su cuenta) tampoco', async () => {
+    conLista([
+      invitacion('ACCEPTED', {
+        inviteeEmail: null,
+        inviteeUserId: 'u-7',
+        inviteeName: 'Juan',
+      }),
+    ]);
+    pinta();
+    expect(await screen.findByText(/Juan/)).toBeInTheDocument();
+    await act(async () => {});
+    expect(mockEnlace).not.toHaveBeenCalled();
   });
 
   it('R11b: personal ya atada a una cuenta: por su id, nunca por correo', async () => {

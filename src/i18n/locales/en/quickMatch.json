@@ -8,7 +8,11 @@
       "notFound": "The course or one of your friends can no longer be found. Check the match.",
       "notFriends": "One of the players is no longer your friend. Remove them and try again.",
       "conflict": "A player is repeated, or that match already exists. Check the roster.",
-      "invalid": "Something in the match is not valid: check the tees, the teams and who keeps score."
+      "invalid": "Something in the match is not valid: check the tees, the teams and who keeps score.",
+      "playersBlocked": "Some players cannot be in the same match.",
+      "slotNotConfirmed": "A WhatsApp guest was not saved: remove them and add them again.",
+      "settingsChanged": "The settings are not those of the saved match: cancel and start another.",
+      "cancelFailed": "The match could not be cancelled. Try again."
     },
     "course": {
       "heading": "Course and format",
@@ -43,7 +47,8 @@
         "FOURSOMES": "Foursomes",
         "STABLEFORD": "Stableford",
         "MEDAL": "Medal"
-      }
+      },
+      "lockedByWhatsApp": "With guests invited by WhatsApp, the course and these settings can no longer change."
     },
     "participants": {
       "heading": "Add participants",
@@ -73,16 +78,19 @@
       "errorTeamFull": "That team is already full: pick the other one.",
       "errorGuestName": "Enter the guest's first and last name.",
       "tabsLabel": "How to add players",
-      "reservedHint": "Name and tee. Once the match is created you send them their link by WhatsApp; until they join, you score for them.",
+      "reservedHint": "Name and tee. Adding them opens WhatsApp with their link; until they join, you score for them.",
       "guestLastNameOptional": "Last name (optional)",
       "reservedBadge": "Via WhatsApp",
-      "addReserved": "Add and invite by WhatsApp",
+      "addReserved": "Add and send",
       "errorReservedName": "Type the name of the person you are inviting.",
       "guestModeLegend": "How you add them",
       "guestModeManual": "Add by hand",
-      "guestModeWhatsApp": "Invite by WhatsApp",
+      "guestModeWhatsApp": "Add by WhatsApp",
       "pickContact": "Pick from contacts",
-      "reservedHintPhone": "Their WhatsApp chat ({{phone}}) will open to send them the link."
+      "reservedHintPhone": "Their WhatsApp chat ({{phone}}) will open to send them the link.",
+      "whatsappPreparing": "Preparing…",
+      "whatsappFailed": "Their invitation could not be prepared.",
+      "whatsappRetry": "Retry"
     },
     "scorers": {
       "heading": "Choose scorers",
@@ -143,7 +151,13 @@
       "avisoFaltan": "This format needs more players: add them.",
       "avisoMiBarraNueva": "The course now has tees: choose yours.",
       "avisoBarraNueva": "The course now has tees: add {{nombre}} again with theirs.",
-      "avisoNoEsAmigo": "{{nombre}} is not your friend: not copied."
+      "avisoNoEsAmigo": "{{nombre}} is not your friend: not copied.",
+      "avisoPorWhatsApp": "{{nombre}} was invited by WhatsApp: invite them again."
+    },
+    "cancelWithWhatsApp": {
+      "title": "Cancel the match?",
+      "body": "The match will be deleted and the links you sent will stop working.",
+      "confirm": "Cancel the match"
     }
   },
   "dashboard": {

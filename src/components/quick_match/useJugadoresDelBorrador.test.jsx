@@ -61,6 +61,14 @@ const useConJugadores = (inicial = {}) => {
 
 const evento = { preventDefault: () => {} };
 
+// El de WhatsApp del asistente, de mentira: `envia` devuelve el id de su sitio
+const conWhatsApp = (sitio = 'sitio-1') => ({
+  abre: vi.fn(),
+  cierra: vi.fn(),
+  quita: vi.fn(),
+  envia: vi.fn(() => sitio),
+});
+
 describe('useJugadoresDelBorrador', () => {
   beforeEach(() => {
     mockLeeTodosLosAmigos.mockReset();
@@ -225,29 +233,100 @@ describe('useJugadoresDelBorrador', () => {
     expect(result.current.participants).toHaveLength(1);
   });
 
-  it('J11: un hueco para el enlace entra con solo el nombre', () => {
-    const { result } = renderHook(() => useConJugadores());
+  it('J11: por WhatsApp, abrir prepara su sitio y «Añadir y enviar» lo envía con su nombre y su barra', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = renderHook(() => useConJugadores({ whatsapp }));
     act(() => result.current.handleCourseNext());
     act(() => result.current.handleGuestReservedChange(true));
+    expect(whatsapp.abre).toHaveBeenCalledWith(false);
     act(() => result.current.handleGuestFirstNameChange(' Juan '));
     act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
     act(() => result.current.handleAddGuest(evento));
     expect(result.current.error).toBeNull();
+    expect(whatsapp.envia).toHaveBeenCalledWith(
+      {
+        firstName: 'Juan',
+        lastName: null,
+        teeColor: 'YELLOW',
+        teeGender: 'MALE',
+        team: null,
+        telefono: null,
+      },
+      expect.any(Function),
+    );
     expect(result.current.participants[1]).toEqual(
       expect.objectContaining({
+        participantId: 'sitio-1',
         isGuest: true,
         reservedForLink: true,
         firstName: 'Juan',
         lastName: null,
         name: 'Juan',
+        handicap: null,
       }),
     );
-    // El formulario vuelve a ser el de un invitado normal
+    // El formulario vuelve a ser el de a mano
     expect(result.current.guestForm.reserved).toBe(false);
   });
 
-  it('J16: de la agenda, nombre y teléfono; el teléfono va con el invitado por WhatsApp', () => {
-    const { result } = renderHook(() => useConJugadores());
+  it('J11c: con su sitio aún sin preparar no se añade nada', () => {
+    const whatsapp = { ...conWhatsApp(), envia: vi.fn(() => null) };
+    const { result } = renderHook(() => useConJugadores({ whatsapp }));
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.handleGuestFirstNameChange('Juan'));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(result.current.participants).toHaveLength(1);
+    expect(result.current.guestForm.reserved).toBe(true);
+  });
+
+  it('J11d: si no se pudo confirmar su sitio, sale de la lista', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = renderHook(() => useConJugadores({ whatsapp }));
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.handleGuestFirstNameChange('Juan'));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(result.current.participants).toHaveLength(2);
+    const alFallar = whatsapp.envia.mock.calls[0][1];
+    act(() => alFallar('sitio-1'));
+    expect(result.current.participants).toHaveLength(1);
+  });
+
+  it('J11e: quitar de la lista a un invitado por WhatsApp quita su sitio; a uno a mano, no', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = renderHook(() => useConJugadores({ whatsapp }));
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.handleGuestFirstNameChange('Juan'));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    act(() => result.current.handleRemoveParticipant('sitio-1'));
+    expect(whatsapp.quita).toHaveBeenCalledWith('sitio-1');
+    expect(result.current.participants).toHaveLength(1);
+  });
+
+  it('J11f: volver a mano, o salir del formulario, quita su sitio', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = renderHook(() => useConJugadores({ whatsapp }));
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.handleGuestReservedChange(false));
+    expect(whatsapp.cierra).toHaveBeenCalledTimes(1);
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.cierraElDeWhatsApp());
+    expect(whatsapp.cierra).toHaveBeenCalledTimes(2);
+    expect(result.current.guestForm.reserved).toBe(false);
+    // Sin el formulario abierto no hay nada que cerrar
+    act(() => result.current.cierraElDeWhatsApp());
+    expect(whatsapp.cierra).toHaveBeenCalledTimes(2);
+  });
+
+  it('J16: de la agenda, nombre y teléfono; el teléfono va a WhatsApp, no a la lista', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = renderHook(() => useConJugadores({ whatsapp }));
     act(() => result.current.handleCourseNext());
     act(() => result.current.handleGuestReservedChange(true));
     act(() =>
@@ -266,8 +345,8 @@ describe('useJugadoresDelBorrador', () => {
     );
     act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
     act(() => result.current.handleAddGuest(evento));
-    expect(result.current.participants[1].telefono).toBe('+34 600');
-    // Y el formulario, limpio
+    expect(whatsapp.envia.mock.calls[0][0].telefono).toBe('+34 600');
+    expect(result.current.participants[1]).not.toHaveProperty('telefono');
     expect(result.current.guestForm.telefono).toBeNull();
   });
 
@@ -288,10 +367,12 @@ describe('useJugadoresDelBorrador', () => {
     act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
     act(() => result.current.handleAddGuest(evento));
     expect(result.current.participants[1]).not.toHaveProperty('telefono');
+    expect(result.current.participants[1].reservedForLink).toBeUndefined();
   });
 
-  it('J11b: un hueco con apellidos los conserva', () => {
-    const { result } = renderHook(() => useConJugadores());
+  it('J11b: por WhatsApp con apellidos los conserva', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = renderHook(() => useConJugadores({ whatsapp }));
     act(() => result.current.handleCourseNext());
     act(() => result.current.handleGuestReservedChange(true));
     act(() => result.current.handleGuestFirstNameChange('Juan'));
@@ -311,6 +392,19 @@ describe('useJugadoresDelBorrador', () => {
     act(() => result.current.handleAddGuest(evento));
     expect(result.current.error).toBe('create.participants.errorTeeRequired');
     expect(result.current.participants).toHaveLength(1);
+  });
+
+  it('J18: por WhatsApp hace falta barra aunque el campo no tenga para elegir', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = renderHook(() =>
+      useConJugadores({ whatsapp, courseTees: [] }),
+    );
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.handleGuestFirstNameChange('Ana'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(result.current.error).toBe('create.participants.errorTeeRequired');
+    expect(whatsapp.envia).not.toHaveBeenCalled();
   });
 
   it('J15: un invitado normal sigue necesitando su barra', () => {

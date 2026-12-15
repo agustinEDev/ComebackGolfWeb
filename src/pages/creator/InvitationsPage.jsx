@@ -32,6 +32,8 @@ import { mensajeDelError } from '../../utils/mensajeDelError';
 import { registraElFallo } from '../../utils/registraElFallo';
 import { puedeGestionarLaCompeticion } from '../../utils/puedeGestionarLaCompeticion';
 import { ESTADOS_DEL_FILTRO } from '../../components/invitation/estadosDelFiltro';
+import InvitadoPorWhatsApp from '../../components/invite_link/InvitadoPorWhatsApp';
+import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 
 // Ni `/friends/me` ni el listado de invitaciones dan más de 100 filas por
 // página. Pedir una sola dejaba fuera al amigo 101 y a la invitación pendiente
@@ -746,6 +748,26 @@ const InvitationsPage = () => {
                 onWithdraw={setRetirando}
                 onReinvite={
                   puedeReinvitar(invitation) ? handleReinvitar : undefined
+                }
+                extra={
+                  // Una personal (ADR-067) que nadie ha usado: su enlace se
+                  // manda por WhatsApp desde aquí
+                  invitation.isPending &&
+                  !invitation.inviteeEmail &&
+                  !invitation.inviteeUserId ? (
+                    <InvitadoPorWhatsApp
+                      como="div"
+                      conNombre={false}
+                      targetKind={InviteTargetKind.COMPETITION}
+                      targetId={id}
+                      personalFor={invitation.id}
+                      nombre={quienEsElInvitado(invitation, t)}
+                      mensaje={t('organiser.personal.messageCompetition', {
+                        name: quienEsElInvitado(invitation, t),
+                        competition: competition?.name ?? '',
+                      })}
+                    />
+                  ) : null
                 }
                 isProcessing={retirandoEnCurso || isProcessing}
                 t={t}

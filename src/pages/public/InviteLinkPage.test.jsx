@@ -67,7 +67,7 @@ import {
  *   P3  | personal, con sesión                        | entra directo a su sitio, solo con el token
  *   P4  | USED / ALREADY_PLAYING / CLOSED / FULL /    | su texto, sin entrar
  *       | REVOKED                                     |
- *   P6  | TEE_LOCKED / INVALID_TEE al entrar          | su texto
+ *   P6  | ALREADY_PLAYING al entrar                   | su texto
  *   P7  | sin la app                                  | banner de la App Store con este enlace
  *   P8  | Google Play sin publicar                    | sin botón
  *   E1  | vuelve con sesión y su entrada apuntada     | NO entra sola (Agustín, 11 dic): pulsa
@@ -851,7 +851,6 @@ describe('InviteLinkPage', () => {
           personal: true,
           teeColor: 'YELLOW',
           teeGender: 'MALE',
-          teeEditable: true,
           ...extra,
         }),
       );
@@ -967,7 +966,7 @@ describe('InviteLinkPage', () => {
       expect(screen.queryByText(/inviteLink\.invitedAnonymous/)).toBeNull();
     });
 
-    it.each(['TEE_LOCKED', 'INVALID_TEE', 'ALREADY_PLAYING'])(
+    it.each(['ALREADY_PLAYING'])(
       'P6: %s al entrar: su texto',
       async (problema) => {
         conSesion();
