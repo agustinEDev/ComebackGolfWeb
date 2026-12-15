@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  cabeAlguienMas,
-  huecosLibres,
   huecosOcupados,
   sinEquipo,
   ventanaDeLosHuecosAbierta,
@@ -119,10 +117,6 @@ describe('los jugadores de los huecos', () => {
     { participantId: 'd', teamPending: true },
   ];
 
-  it('libres: los reservados sin ocupar', () => {
-    expect(huecosLibres(jugadores).map((p) => p.participantId)).toEqual(['b']);
-  });
-
   it('ocupados: los que entraron por su hueco', () => {
     expect(huecosOcupados(jugadores).map((p) => p.participantId)).toEqual([
       'c',
@@ -134,28 +128,7 @@ describe('los jugadores de los huecos', () => {
   });
 
   it.each([[null], [undefined]])('sin lista, nada (%p)', (lista) => {
-    expect(huecosLibres(lista)).toEqual([]);
     expect(huecosOcupados(lista)).toEqual([]);
     expect(sinEquipo(lista)).toEqual([]);
-  });
-});
-
-describe('cabeAlguienMas', () => {
-  const con = (n) =>
-    Array.from({ length: n }, (_, i) => ({ participantId: `p${i}` }));
-  it.each([
-    ['SINGLES', 1, true],
-    ['SINGLES', 2, false],
-    ['FOURBALL', 3, true],
-    ['FOURBALL', 4, false],
-    ['FOURSOMES', 4, false],
-    [null, 3, true],
-    [null, 4, false],
-  ])('%s con %i: %s', (matchFormat, n, cabe) => {
-    expect(cabeAlguienMas({ matchFormat, participants: con(n) })).toBe(cabe);
-  });
-
-  it('sin jugadores, cabe', () => {
-    expect(cabeAlguienMas({ matchFormat: 'SINGLES' })).toBe(true);
   });
 });

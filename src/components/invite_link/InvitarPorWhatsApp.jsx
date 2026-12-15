@@ -1,7 +1,10 @@
 import { useId, useState } from 'react';
+import {
+  BOTON_SECUNDARIO_DE_WHATSAPP,
+  BOTON_DE_WHATSAPP,
+} from '../ui/clasesDeComportamiento';
 import { useTranslation } from 'react-i18next';
 import { Copy, RefreshCw, Share2 } from 'lucide-react';
-import { AL_PASAR } from '../ui/clasesDeComportamiento';
 import customToast from '../../utils/toast';
 import {
   compartirEnlace,
@@ -12,8 +15,6 @@ import { useEnlaceDelCreador, claveDelFallo } from './useEnlaceDelCreador';
 import { useConfirmacion } from './useConfirmacion';
 import ConfirmacionDelEnlace from './ConfirmacionDelEnlace';
 import AprobarCadaEntrada from './AprobarCadaEntrada';
-
-const SECUNDARIO = `inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton disabled:opacity-50 ${AL_PASAR}`;
 
 /**
  * «Invitar por WhatsApp» (W1, ADR-066 del backend): solo para quien creó el
@@ -32,9 +33,7 @@ const SECUNDARIO = `inline-flex min-h-11 items-center justify-center gap-2 px-3 
  * @param {boolean} [props.conAprobacion] - Ofrecer «Aprobar cada entrada»
  * @param {number} [props.pendientesPorEnlace] - Solicitudes por el enlace
  * @param {(n: number) => void} [props.alApagarLaAprobacion] - Cuántas entraron
- * @param {(abierta: boolean) => void} [props.alCambiarLaConfirmacion] - Para
- *   que quien la contiene no la desmonte con la confirmación abierta
- * @param {string} [props.margen] - El margen de la tarjeta en su pantalla
+ * @param {string} [props.titulo] - Su título; por defecto, «Invitar por WhatsApp»
  */
 const InvitarPorWhatsApp = ({
   targetKind,
@@ -45,14 +44,13 @@ const InvitarPorWhatsApp = ({
   conAprobacion = false,
   pendientesPorEnlace = 0,
   alApagarLaAprobacion,
-  alCambiarLaConfirmacion,
-  margen = 'mx-4 my-2',
+  titulo: suTitulo,
 }) => {
   const { t } = useTranslation('invitations');
   const titulo = useId();
   const creador = useEnlaceDelCreador({ targetKind, targetId });
   const { enlace, cargando, falloAlCargar, aviso } = creador;
-  const confirmacion = useConfirmacion(alCambiarLaConfirmacion);
+  const confirmacion = useConfirmacion();
   // La hoja de compartir falló: WhatsApp, con un toque propio
   const [sinHoja, setSinHoja] = useState(false);
 
@@ -83,10 +81,10 @@ const InvitarPorWhatsApp = ({
     <section
       aria-labelledby={titulo}
       data-testid="invitar-por-whatsapp"
-      className={`${margen} rounded-tarjeta border border-contorno bg-tarjeta p-4`}
+      className={`mx-4 my-2 rounded-tarjeta border border-contorno bg-tarjeta p-4`}
     >
       <h2 id={titulo} className="text-base font-semibold text-tinta">
-        {t('organiser.title')}
+        {suTitulo ?? t('organiser.title')}
       </h2>
       <p className="mt-1 text-sm text-tinta-suave">
         {conAprobacion && enlace?.requiresApproval ? pistaConAprobacion : pista}
@@ -103,7 +101,11 @@ const InvitarPorWhatsApp = ({
           <p role="alert" className="text-sm text-error">
             {t(falloAlCargar)}
           </p>
-          <button type="button" onClick={creador.cargar} className={SECUNDARIO}>
+          <button
+            type="button"
+            onClick={creador.cargar}
+            className={BOTON_SECUNDARIO_DE_WHATSAPP}
+          >
             {t('organiser.retry')}
           </button>
         </div>
@@ -115,7 +117,7 @@ const InvitarPorWhatsApp = ({
             type="button"
             onClick={compartir}
             data-testid="invitar-por-whatsapp-compartir"
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-sobre-contraste bg-contraste rounded-boton hover:opacity-90"
+            className={`w-full ${BOTON_DE_WHATSAPP}`}
           >
             <Share2 aria-hidden="true" className="size-4" />
             {t('organiser.share')}
@@ -147,14 +149,18 @@ const InvitarPorWhatsApp = ({
             </span>
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={copiar} className={SECUNDARIO}>
+            <button
+              type="button"
+              onClick={copiar}
+              className={BOTON_SECUNDARIO_DE_WHATSAPP}
+            >
               <Copy aria-hidden="true" className="size-4" />
               {t('organiser.copy')}
             </button>
             <button
               type="button"
               onClick={() => confirmacion.abrir('rotate')}
-              className={SECUNDARIO}
+              className={BOTON_SECUNDARIO_DE_WHATSAPP}
             >
               <RefreshCw aria-hidden="true" className="size-4" />
               {t('organiser.rotate')}

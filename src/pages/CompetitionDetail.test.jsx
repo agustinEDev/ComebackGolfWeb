@@ -16,6 +16,12 @@ import {
 import { aparecenInvisibles } from '../pruebas/aparecenInvisibles';
 import CompetitionDetail from './CompetitionDetail';
 
+// Invitar (por WhatsApp o con el enlace de grupo) tiene sus propios tests: aquí
+// no pide nada ni pone campos de texto que se confundan con el del hándicap
+vi.mock('../components/invite_link/InvitarAlTorneo', () => ({
+  default: () => null,
+}));
+
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     i18n: { language: 'es' },

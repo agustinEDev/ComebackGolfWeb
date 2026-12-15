@@ -18,9 +18,11 @@ const MODALIDADES = [
  * El título de lo que se ofrece: el torneo o la partida por su nombre; una
  * partida sin nombre, por su campo. Uno anulado no dice nada de su destino.
  */
+// Anulado o ya usado (ADR-067): solo su tipo y su estado, nada del destino
+const SIN_DATOS = new Set([InviteLinkState.REVOKED, InviteLinkState.USED]);
+
 const tituloDelEnlace = (vista, t) => {
-  if (vista.state === InviteLinkState.REVOKED)
-    return t('inviteLink.genericTitle');
+  if (SIN_DATOS.has(vista.state)) return t('inviteLink.genericTitle');
   if (vista.targetName) return vista.targetName;
   if (vista.targetKind === InviteTargetKind.QUICK_MATCH) {
     return vista.courseName
@@ -41,12 +43,39 @@ const Dato = ({ Icono, etiqueta, children }) => (
 );
 
 /**
+ * Quién invita. Uno personal es para una persona (ADR-067): «Ana te ha invitado
+ * a la partida en Abama»; el de grupo, «Ana te invita».
+ */
+const quienInvita = (vista, t) => {
+  if (!vista.personal) {
+    return vista.inviterName
+      ? t('inviteLink.invitedBy', { name: vista.inviterName })
+      : t('inviteLink.invitedAnonymous');
+  }
+  const donde =
+    vista.targetKind === InviteTargetKind.QUICK_MATCH && vista.courseName
+      ? 'QUICK_MATCH'
+      : vista.targetKind === InviteTargetKind.COMPETITION && vista.targetName
+        ? 'COMPETITION'
+        : 'generic';
+  return t(
+    `inviteLink.personal.${vista.inviterName ? 'by' : 'anonymous'}.${donde}`,
+    {
+      name: vista.inviterName,
+      course: vista.courseName,
+      competition: vista.targetName,
+    },
+  );
+};
+
+/**
  * La ficha de un enlace de invitación (W6): qué es, quién invita y lo justo del
- * torneo o la partida. Uno anulado solo trae su tipo: no se pinta nada más.
+ * torneo o la partida. Uno anulado, o uno personal ya usado, solo trae su tipo:
+ * no se pinta nada más.
  */
 const FichaDelEnlace = ({ vista }) => {
   const { t, i18n } = useTranslation('invitations');
-  const anulado = vista.state === InviteLinkState.REVOKED;
+  const anulado = SIN_DATOS.has(vista.state);
   const dia = anulado ? null : diaCorto(vista.date, i18n?.language);
   const modalidad = MODALIDADES.includes(vista.format) ? vista.format : null;
   const conPlazas =
@@ -65,11 +94,7 @@ const FichaDelEnlace = ({ vista }) => {
         {tituloDelEnlace(vista, t)}
       </h1>
       {!anulado && (
-        <p className="mt-2 break-words text-tinta">
-          {vista.inviterName
-            ? t('inviteLink.invitedBy', { name: vista.inviterName })
-            : t('inviteLink.invitedAnonymous')}
-        </p>
+        <p className="mt-2 break-words text-tinta">{quienInvita(vista, t)}</p>
       )}
       {!anulado && (dia || vista.courseName || modalidad) && (
         <dl className="mt-4 grid gap-3 sm:grid-cols-2">

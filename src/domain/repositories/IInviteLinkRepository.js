@@ -22,22 +22,15 @@ class IInviteLinkRepository {
   }
 
   /**
-   * Ocupar un hueco reservado de la partida del enlace.
-   * @param {string} token
-   * @param {string} participantId
-   * @returns {Promise<{targetKind: string, targetId: string, alreadyIn: boolean, pendingApproval: boolean}>}
-   */
-  async claim(token, participantId) {
-    throw new Error('Method not implemented: claim');
-  }
-
-  /**
-   * El enlace del creador para su torneo o su partida; si no tiene, se crea.
+   * El enlace del creador; si no tiene, se crea. Con `personalFor`, el personal
+   * de ese hueco de la partida o esa invitación del torneo (ADR-067); sin él,
+   * el de grupo (solo torneos).
    * @param {string} targetKind - Un valor de `InviteTargetKind`
    * @param {string} targetId
-   * @returns {Promise<{id: string, url: string, requiresApproval: boolean, approvedCount: number}>}
+   * @param {string|null} [personalFor]
+   * @returns {Promise<{id: string, url: string, requiresApproval: boolean, approvedCount: number, personalFor: string|null, usedAt: string|null}>}
    */
-  async getMine(targetKind, targetId) {
+  async getMine(targetKind, targetId, personalFor = null) {
     throw new Error('Method not implemented: getMine');
   }
 

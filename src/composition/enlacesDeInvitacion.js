@@ -1,5 +1,8 @@
 import ApiInviteLinkRepository from '../infrastructure/repositories/ApiInviteLinkRepository';
 import ApiReservedSlotRepository from '../infrastructure/repositories/ApiReservedSlotRepository';
+import ApiPersonalInvitationRepository from '../infrastructure/repositories/ApiPersonalInvitationRepository';
+import ApiPendingQuickMatchRepository from '../infrastructure/repositories/ApiPendingQuickMatchRepository';
+import CachedInviteLinkRepository from '../infrastructure/repositories/CachedInviteLinkRepository';
 import PreviewInviteLinkUseCase from '../application/use_cases/invite_link/PreviewInviteLinkUseCase';
 import JoinByInviteLinkUseCase from '../application/use_cases/invite_link/JoinByInviteLinkUseCase';
 import GetMyInviteLinkUseCase from '../application/use_cases/invite_link/GetMyInviteLinkUseCase';
@@ -7,7 +10,15 @@ import RotateInviteLinkUseCase from '../application/use_cases/invite_link/Rotate
 import SetInviteLinkApprovalUseCase from '../application/use_cases/invite_link/SetInviteLinkApprovalUseCase';
 import ReleaseReservedSlotUseCase from '../application/use_cases/quick_match/ReleaseReservedSlotUseCase';
 import SetQuickMatchParticipantTeamUseCase from '../application/use_cases/quick_match/SetQuickMatchParticipantTeamUseCase';
+import SendPersonalInvitationUseCase from '../application/use_cases/invitation/SendPersonalInvitationUseCase';
+import SavePendingQuickMatchUseCase from '../application/use_cases/quick_match/SavePendingQuickMatchUseCase';
+import DeletePendingQuickMatchUseCase from '../application/use_cases/quick_match/DeletePendingQuickMatchUseCase';
+import ReserveSlotUseCase from '../application/use_cases/quick_match/ReserveSlotUseCase';
+import ConfirmSlotUseCase from '../application/use_cases/quick_match/ConfirmSlotUseCase';
+import RemoveSlotUseCase from '../application/use_cases/quick_match/RemoveSlotUseCase';
+import { creaElAsistenteDeWhatsApp } from '../application/services/asistenteDeWhatsApp';
 
+import { InviteTargetKind } from '../domain/value_objects/InviteLink';
 /**
  * Los casos de uso de los enlaces de invitación por WhatsApp (ADR-066 del
  * backend), aparte de la composition root del arranque, como `./barras`: solo
@@ -15,7 +26,10 @@ import SetQuickMatchParticipantTeamUseCase from '../application/use_cases/quick_
  * torneo y la partida rápida), que ya se cargan aparte, así que no pesan en el
  * arranque (#374).
  */
-const inviteLinkRepository = new ApiInviteLinkRepository();
+// Los enlaces personales, guardados un rato y de tres en tres (ADR-067)
+const inviteLinkRepository = new CachedInviteLinkRepository(
+  new ApiInviteLinkRepository(),
+);
 const reservedSlotRepository = new ApiReservedSlotRepository();
 
 export const previewInviteLinkUseCase = new PreviewInviteLinkUseCase({
@@ -36,9 +50,50 @@ export const setInviteLinkApprovalUseCase = new SetInviteLinkApprovalUseCase({
   inviteLinkRepository,
 });
 
-// Los huecos y los equipos de quien entra por el enlace de una partida rápida
-export const releaseReservedSlotUseCase = new ReleaseReservedSlotUseCase({
-  reservedSlotRepository,
-});
+// Los huecos y los equipos de quien entra por el enlace de una partida rápida.
+// Liberar uno olvida su enlace guardado (su estado cambia): solo el suyo
+const liberar = new ReleaseReservedSlotUseCase({ reservedSlotRepository });
+export const releaseReservedSlotUseCase = {
+  execute: (quickMatchId, participantId) =>
+    liberar
+      .execute(quickMatchId, participantId)
+      .finally(() =>
+        inviteLinkRepository.olvida(
+          InviteTargetKind.QUICK_MATCH,
+          quickMatchId,
+          participantId,
+        ),
+      ),
+};
 export const setQuickMatchParticipantTeamUseCase =
   new SetQuickMatchParticipantTeamUseCase({ reservedSlotRepository });
+
+// La invitación personal a un torneo, la de su enlace de WhatsApp (ADR-067)
+export const sendPersonalInvitationUseCase = new SendPersonalInvitationUseCase({
+  personalInvitationRepository: new ApiPersonalInvitationRepository(),
+});
+
+// Invitar por WhatsApp desde el asistente de partida rápida (ADR-067): un
+// caso de uso por paso, y el servicio que los orquesta
+const pendingQuickMatchRepository = new ApiPendingQuickMatchRepository();
+const casosDelAsistente = {
+  guardaLaPartida: new SavePendingQuickMatchUseCase({
+    pendingQuickMatchRepository,
+  }),
+  borraLaPartida: new DeletePendingQuickMatchUseCase({
+    pendingQuickMatchRepository,
+  }),
+  preparaUnSitio: new ReserveSlotUseCase({ reservedSlotRepository }),
+  confirmaElSitio: new ConfirmSlotUseCase({ reservedSlotRepository }),
+  quitaElSitio: new RemoveSlotUseCase({ reservedSlotRepository }),
+  enlacePersonal: getMyInviteLinkUseCase,
+};
+
+/**
+ * El asistente de WhatsApp de un asistente de partida rápida, con sus casos
+ * de uso (`application/services/asistenteDeWhatsApp`).
+ *
+ * @param {Omit<Parameters<typeof creaElAsistenteDeWhatsApp>[0], 'casos'>} opciones
+ */
+export const creaElWhatsAppDelAsistente = (opciones) =>
+  creaElAsistenteDeWhatsApp({ casos: casosDelAsistente, ...opciones });

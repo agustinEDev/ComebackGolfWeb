@@ -63,10 +63,13 @@ describe('los valores del contrato', () => {
       CLOSED: 'CLOSED',
       FULL: 'FULL',
       REVOKED: 'REVOKED',
+      USED: 'USED',
+      ALREADY_PLAYING: 'ALREADY_PLAYING',
     });
     expect(Object.keys(InviteLinkProblem).sort()).toEqual(
       [
         'ALREADY_PLAYING',
+        'ALREADY_USED',
         'APPROVAL_NOT_SUPPORTED',
         'CLOSED',
         'FULL',
@@ -79,7 +82,6 @@ describe('los valores del contrato', () => {
         'RELOAD',
         'REVOKED',
         'SESSION_EXPIRED',
-        'SLOT_TAKEN',
         'TERMS_PENDING',
         'TOO_MANY_REQUESTS',
         'UNKNOWN',

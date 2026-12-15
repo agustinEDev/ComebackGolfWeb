@@ -3,6 +3,17 @@ import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import ParticipantsStep from './ParticipantsStep';
 
+// «Volver a enviar» por dentro tiene sus propios tests: aquí, lo que recibe
+vi.mock('../invite_link/InvitadoPorWhatsApp', async (importOriginal) => ({
+  ...(await importOriginal()),
+  default: (props) => (
+    <div
+      data-testid={`reenviar-${props.personalFor}`}
+      data-props={Object.keys(props).sort().join(',')}
+    />
+  ),
+}));
+
 /**
  * El botón del hándicap del invitado enseña el índice como el resumen: un plus
  * guardado como «-2» se lee «+2.0» (FE #797). Lo guardado no cambia.
@@ -170,6 +181,20 @@ describe('ParticipantsStep · hueco para el enlace', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('W1b: en un campo sin barras, WhatsApp deshabilitado y explicado', () => {
+    const { rerender } = render(<Paso handicap="" sinBarrasParaWhatsApp />);
+    expect(casilla()).toBeDisabled();
+    expect(
+      screen.getByTestId('quick-match-whatsapp-sin-barras'),
+    ).toHaveTextContent('create.participants.whatsappNeedsTees');
+    expect(screen.getByTestId('quick-match-guest-manual')).toBeEnabled();
+    rerender(<Paso handicap="" />);
+    expect(casilla()).toBeEnabled();
+    expect(
+      screen.queryByTestId('quick-match-whatsapp-sin-barras'),
+    ).not.toBeInTheDocument();
+  });
+
   it('W2: marcarla avisa', () => {
     const onGuestReservedChange = vi.fn();
     render(<Paso handicap="" onGuestReservedChange={onGuestReservedChange} />);
@@ -177,17 +202,16 @@ describe('ParticipantsStep · hueco para el enlace', () => {
     expect(onGuestReservedChange).toHaveBeenCalledWith(true);
   });
 
-  it('W3: marcada, basta el nombre', () => {
+  const porWhatsApp = {
+    firstName: 'Juan',
+    lastName: '',
+    handicap: '',
+    reserved: true,
+  };
+
+  it('W3: por WhatsApp, basta el nombre; sin hándicap; «Añadir y enviar» con su enlace listo', () => {
     render(
-      <Paso
-        handicap=""
-        guestForm={{
-          firstName: 'Juan',
-          lastName: '',
-          handicap: '',
-          reserved: true,
-        }}
-      />,
+      <Paso handicap="" guestForm={porWhatsApp} estadoDeWhatsApp="listo" />,
     );
     expect(casilla()).toBeChecked();
     expect(apellidos()).not.toBeRequired();
@@ -195,12 +219,58 @@ describe('ParticipantsStep · hueco para el enlace', () => {
       'placeholder',
       'create.participants.guestLastNameOptional',
     );
-    expect(screen.getByTestId('quick-match-add-guest')).toHaveTextContent(
-      'create.participants.addReserved',
-    );
+    const boton = screen.getByTestId('quick-match-add-guest');
+    expect(boton).toHaveTextContent('create.participants.addReserved');
+    expect(boton).toBeEnabled();
+    expect(
+      screen.queryByTestId('quick-match-guest-handicap-button'),
+    ).toBeNull();
     expect(
       screen.getByText('create.participants.reservedHint'),
     ).toBeInTheDocument();
+  });
+
+  it('W3b: con su enlace aún preparándose, el botón espera deshabilitado', () => {
+    render(
+      <Paso
+        handicap=""
+        guestForm={porWhatsApp}
+        estadoDeWhatsApp="preparando"
+      />,
+    );
+    const boton = screen.getByTestId('quick-match-add-guest');
+    expect(boton).toBeDisabled();
+    expect(boton).toHaveTextContent('create.participants.whatsappPreparing');
+  });
+
+  it('W3c: si no se pudo preparar, lo dice y «Reintentar»', () => {
+    const onRetryWhatsApp = vi.fn();
+    render(
+      <Paso
+        handicap=""
+        guestForm={porWhatsApp}
+        estadoDeWhatsApp="fallo"
+        onRetryWhatsApp={onRetryWhatsApp}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'create.participants.whatsappFailed',
+    );
+    expect(screen.getByTestId('quick-match-add-guest')).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'create.participants.whatsappRetry' }),
+    );
+    expect(onRetryWhatsApp).toHaveBeenCalled();
+  });
+
+  it('W3d: a mano, con su hándicap y el botón de siempre', () => {
+    render(<Paso handicap="" />);
+    expect(
+      screen.getByTestId('quick-match-guest-handicap-button'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('quick-match-add-guest')).toHaveTextContent(
+      'create.participants.addGuest',
+    );
   });
 
   it('W4: un hueco en la lista dice «Por WhatsApp»', () => {
@@ -234,5 +304,54 @@ describe('ParticipantsStep · hueco para el enlace', () => {
     expect(
       within(filas[1]).getByText('create.participants.guestBadge'),
     ).toBeInTheDocument();
+  });
+
+  it('W5: «Volver a enviar» con su sitio y su mensaje, sin teléfono', () => {
+    render(
+      <Paso
+        handicap=""
+        idDeLaPartidaGuardada="qm-1"
+        mensajeDeWhatsApp={(n) => n}
+        participants={[
+          {
+            participantId: 's1',
+            userId: null,
+            name: 'Juan',
+            isGuest: true,
+            reservedForLink: true,
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId('reenviar-s1')).toHaveAttribute(
+      'data-props',
+      'como,conNombre,mensaje,nombre,personalFor,targetId,targetKind,yaEnviado',
+    );
+  });
+
+  it('W6: si no se pudo preparar, su aviso; por demasiadas seguidas (429), el suyo', () => {
+    const reservado = {
+      firstName: '',
+      lastName: '',
+      handicap: '',
+      reserved: true,
+    };
+    const { rerender } = render(
+      <Paso handicap="" guestForm={reservado} estadoDeWhatsApp="fallo" />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'create.participants.whatsappFailed',
+    );
+    rerender(
+      <Paso
+        handicap=""
+        guestForm={reservado}
+        estadoDeWhatsApp="fallo"
+        demasiadasDeWhatsApp
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'create.participants.whatsappTooMany',
+    );
   });
 });

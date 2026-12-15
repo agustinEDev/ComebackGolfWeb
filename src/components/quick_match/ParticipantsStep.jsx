@@ -3,10 +3,15 @@ import {
   CLASE_DE_LA_LISTA_DE_PESTANAS,
   COLOR_DE_LO_ELEGIDO,
   claseDePestana,
+  BOTON_SECUNDARIO_DE_WHATSAPP,
 } from '../ui/clasesDeComportamiento';
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import TeeSelectField from './TeeSelectField';
+import InvitadoPorWhatsApp, {
+  BotonDeLaAgenda,
+} from '../invite_link/InvitadoPorWhatsApp';
+import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 import TeeSelectPanel from './TeeSelectPanel';
 import TeeColorBadge from '../golf_course/TeeColorBadge';
 import { formatoDeIndice } from '../../utils/formatoDeHandicap';
@@ -48,6 +53,13 @@ const ParticipantsStep = ({
   onGuestLastNameChange,
   // Un hueco que ocupará con el enlace de WhatsApp: basta el nombre (ADR-066)
   onGuestReservedChange = () => {},
+  sinBarrasParaWhatsApp = false,
+  onGuestFromContacts = () => {},
+  estadoDeWhatsApp = null,
+  demasiadasDeWhatsApp = false,
+  onRetryWhatsApp = () => {},
+  idDeLaPartidaGuardada = null,
+  mensajeDeWhatsApp = () => '',
   onAddGuest,
   onOpenGuestHandicapPanel,
   guestTeeKey,
@@ -128,6 +140,22 @@ const ParticipantsStep = ({
                 {p.color && (
                   <div className="mt-1">
                     <TeeColorBadge color={p.color} gender={p.teeGender} />
+                  </div>
+                )}
+                {/* Volver a mandarle su enlace (el mismo) si no le llegó:
+                    WhatsApp se cerró sin enviar, o la hoja de compartir falló */}
+                {p.reservedForLink && idDeLaPartidaGuardada && (
+                  <div className="mt-2">
+                    <InvitadoPorWhatsApp
+                      como="div"
+                      conNombre={false}
+                      yaEnviado
+                      targetKind={InviteTargetKind.QUICK_MATCH}
+                      targetId={idDeLaPartidaGuardada}
+                      personalFor={p.participantId}
+                      nombre={p.name}
+                      mensaje={mensajeDeWhatsApp(p.name)}
+                    />
                   </div>
                 )}
               </div>
@@ -256,6 +284,56 @@ const ParticipantsStep = ({
               onSubmit={onAddGuest}
               className="space-y-2"
             >
+              {/* «Añadir a mano» (le anotas tú) o «Invitar por WhatsApp» (su
+                  enlace personal; mientras no entra, le anotas tú): R1-R5 */}
+              <fieldset className="grid grid-cols-2 gap-2">
+                <legend className="sr-only">
+                  {t('create.participants.guestModeLegend')}
+                </legend>
+                {[
+                  [false, 'create.participants.guestModeManual', 'manual'],
+                  [true, 'create.participants.guestModeWhatsApp', 'reserved'],
+                ].map(([valor, clave, id]) => (
+                  <label
+                    key={id}
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm text-tinta ${
+                      (guestForm.reserved === true) === valor
+                        ? 'border-tinta font-semibold'
+                        : 'border-borde'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="quick-match-guest-mode"
+                      checked={(guestForm.reserved === true) === valor}
+                      onChange={() => onGuestReservedChange(valor)}
+                      disabled={valor && sinBarrasParaWhatsApp}
+                      data-testid={
+                        valor
+                          ? 'quick-match-guest-reserved'
+                          : 'quick-match-guest-manual'
+                      }
+                      className="size-4 shrink-0 accent-tinta"
+                    />
+                    {t(clave)}
+                  </label>
+                ))}
+              </fieldset>
+              {sinBarrasParaWhatsApp && (
+                <p
+                  className="text-xs text-tinta-suave"
+                  data-testid="quick-match-whatsapp-sin-barras"
+                >
+                  {t('create.participants.whatsappNeedsTees')}
+                </p>
+              )}
+              {guestForm.reserved && (
+                <BotonDeLaAgenda
+                  etiqueta={t('create.participants.pickContact')}
+                  alElegir={onGuestFromContacts}
+                  testId="quick-match-guest-contacts"
+                />
+              )}
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
@@ -280,32 +358,26 @@ const ParticipantsStep = ({
                   className="bg-fondo px-3 py-2 border border-borde rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-tinta"
                 />
               </div>
-              <label className="flex min-h-11 items-center gap-2 text-sm text-tinta">
-                <input
-                  type="checkbox"
-                  checked={guestForm.reserved === true}
-                  onChange={(e) => onGuestReservedChange(e.target.checked)}
-                  data-testid="quick-match-guest-reserved"
-                  className="size-4 shrink-0 accent-tinta"
-                />
-                {t('create.participants.reservedLabel')}
-              </label>
               {guestForm.reserved && (
                 <p className="text-xs text-tinta-suave">
                   {t('create.participants.reservedHint')}
                 </p>
               )}
-              <button
-                type="button"
-                onClick={onOpenGuestHandicapPanel}
-                data-testid="quick-match-guest-handicap-button"
-                className={`w-full px-3 py-2 border border-borde bg-fondo rounded-lg text-sm text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta ${
-                  indiceDelInvitado == null ? 'text-tinta-suave' : 'text-tinta'
-                }`}
-              >
-                {/* Como en el resumen: un plus guardado «-2» se lee «+2.0» */}
-                {indiceDelInvitado ?? t('create.participants.guestHandicap')}
-              </button>
+              {!guestForm.reserved && (
+                <button
+                  type="button"
+                  onClick={onOpenGuestHandicapPanel}
+                  data-testid="quick-match-guest-handicap-button"
+                  className={`w-full px-3 py-2 border border-borde bg-fondo rounded-lg text-sm text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta ${
+                    indiceDelInvitado == null
+                      ? 'text-tinta-suave'
+                      : 'text-tinta'
+                  }`}
+                >
+                  {/* Como en el resumen: un plus guardado «-2» se lee «+2.0» */}
+                  {indiceDelInvitado ?? t('create.participants.guestHandicap')}
+                </button>
+              )}
               {courseTees.length > 0 && (
                 <TeeSelectField
                   value={guestTeeKey}
@@ -319,16 +391,41 @@ const ParticipantsStep = ({
                   testIdPrefix="quick-match-guest-tee"
                 />
               )}
+              {guestForm.reserved && estadoDeWhatsApp === 'fallo' && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p role="alert" className="text-sm text-error">
+                    {t(
+                      demasiadasDeWhatsApp
+                        ? 'create.participants.whatsappTooMany'
+                        : 'create.participants.whatsappFailed',
+                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onRetryWhatsApp}
+                    className={BOTON_SECUNDARIO_DE_WHATSAPP}
+                  >
+                    {t('create.participants.whatsappRetry')}
+                  </button>
+                </div>
+              )}
               <button
                 type="submit"
-                disabled={isProcessing}
+                // Por WhatsApp, solo con su enlace ya listo: abrirlo tras
+                // esperar lo bloquea el navegador
+                disabled={
+                  isProcessing ||
+                  (guestForm.reserved && estadoDeWhatsApp !== 'listo')
+                }
                 data-testid="quick-match-add-guest"
                 className="w-full px-4 py-2 text-sm font-medium text-sobre-contraste bg-contraste rounded-boton disabled:opacity-50 transition-opacity hover:opacity-90"
               >
                 {t(
-                  guestForm.reserved
-                    ? 'create.participants.addReserved'
-                    : 'create.participants.addGuest',
+                  !guestForm.reserved
+                    ? 'create.participants.addGuest'
+                    : estadoDeWhatsApp === 'listo'
+                      ? 'create.participants.addReserved'
+                      : 'create.participants.whatsappPreparing',
                 )}
               </button>
             </PanelDePestana>
