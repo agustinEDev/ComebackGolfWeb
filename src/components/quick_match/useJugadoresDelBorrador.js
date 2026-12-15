@@ -195,20 +195,25 @@ export const useJugadoresDelBorrador = ({
     ]);
   };
 
-  // Al corregirlo, el aviso de nombre en blanco ya no tiene razón de ser
+  // Al corregirlo, el aviso de nombre en blanco ya no tiene razón de ser. Y
+  // otro nombre a mano ya no es el del contacto: su teléfono se va
   const handleGuestFirstNameChange = (value) => {
     setError(null);
-    setGuestForm((g) => ({ ...g, firstName: value }));
+    setGuestForm((g) => ({ ...g, firstName: value, telefono: null }));
   };
   const handleGuestLastNameChange = (value) => {
     setError(null);
-    setGuestForm((g) => ({ ...g, lastName: value }));
+    setGuestForm((g) => ({ ...g, lastName: value, telefono: null }));
   };
+
+  const sinBarrasParaWhatsApp = courseTees.length === 0;
 
   // «Invitar por WhatsApp» (un sitio con su enlace personal, ADR-067) o
   // «Añadir a mano»: basta el nombre, como en la API. A mano no hay teléfono
   // Abrir el de WhatsApp prepara su sitio por detrás; volver a mano, lo quita
   const handleGuestReservedChange = (reserved) => {
+    // Su sitio lleva la barra: sin barras en el campo, no hay WhatsApp
+    if (reserved && sinBarrasParaWhatsApp) return;
     setError(null);
     setGuestForm((g) => ({
       ...g,
@@ -293,6 +298,9 @@ export const useJugadoresDelBorrador = ({
       if (!suSitio) return;
       nuevo.participantId = suSitio;
       nuevo.handicap = null;
+      // Para «Volver a enviar» a su chat: solo en memoria, nunca al servidor
+      // (la petición deja fuera a los de WhatsApp) ni a ningún almacén
+      if (guestForm.telefono) nuevo.telefono = guestForm.telefono;
     }
     setParticipants((prev) => [...prev, nuevo]);
     setGuestForm(initialGuestForm);
@@ -365,6 +373,7 @@ export const useJugadoresDelBorrador = ({
     handleGuestFirstNameChange,
     handleGuestLastNameChange,
     handleGuestReservedChange,
+    sinBarrasParaWhatsApp,
     handleGuestFromContacts,
     cierraElDeWhatsApp,
     handleAddGuest,

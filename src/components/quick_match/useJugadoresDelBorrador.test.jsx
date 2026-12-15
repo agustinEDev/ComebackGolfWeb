@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useState } from 'react';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useJugadoresDelBorrador } from './useJugadoresDelBorrador';
+import { peticionDelBorrador } from '../../utils/peticionDelBorrador';
 
 /**
  * Los jugadores del borrador (paso 2):
@@ -324,7 +325,7 @@ describe('useJugadoresDelBorrador', () => {
     expect(whatsapp.cierra).toHaveBeenCalledTimes(2);
   });
 
-  it('J16: de la agenda, nombre y teléfono; el teléfono va a WhatsApp, no a la lista', () => {
+  it('J16: de la agenda, nombre y teléfono; el teléfono va a WhatsApp y queda en memoria, nunca en la petición', () => {
     const whatsapp = conWhatsApp();
     const { result } = renderHook(() => useConJugadores({ whatsapp }));
     act(() => result.current.handleCourseNext());
@@ -346,9 +347,51 @@ describe('useJugadoresDelBorrador', () => {
     act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
     act(() => result.current.handleAddGuest(evento));
     expect(whatsapp.envia.mock.calls[0][0].telefono).toBe('+34 600');
-    expect(result.current.participants[1]).not.toHaveProperty('telefono');
+    // Para «Volver a enviar» a su chat
+    expect(result.current.participants[1].telefono).toBe('+34 600');
     expect(result.current.guestForm.telefono).toBeNull();
+    const peticion = peticionDelBorrador({
+      participants: result.current.participants,
+      currentUserId: 'u1',
+      creatorTeeKey: 'YELLOW|MALE',
+      selectedCourse: { id: 'c1' },
+      isFreePlay: true,
+      matchFormat: 'SINGLES',
+      scoringFormat: 'STROKE_PLAY',
+      matchName: '',
+      nombreSugerido: 'x',
+      allowancePercentage: 100,
+      playMode: 'x',
+      scorerIds: [],
+    });
+    expect(JSON.stringify(peticion)).not.toContain('600');
   });
+
+  it.each([
+    ['nombre', 'handleGuestFirstNameChange'],
+    ['apellidos', 'handleGuestLastNameChange'],
+  ])(
+    'J16b: cambiar el %s a mano tras la agenda quita su teléfono',
+    (_, cambia) => {
+      const whatsapp = conWhatsApp();
+      const { result } = renderHook(() => useConJugadores({ whatsapp }));
+      act(() => result.current.handleCourseNext());
+      act(() => result.current.handleGuestReservedChange(true));
+      act(() =>
+        result.current.handleGuestFromContacts({
+          firstName: 'Juan',
+          lastName: 'Pérez',
+          telefono: '+34 600',
+        }),
+      );
+      act(() => result.current[cambia]('Luis'));
+      expect(result.current.guestForm.telefono).toBeNull();
+      act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+      act(() => result.current.handleAddGuest(evento));
+      expect(whatsapp.envia.mock.calls[0][0].telefono).toBeNull();
+      expect(result.current.participants[1]).not.toHaveProperty('telefono');
+    },
+  );
 
   it('J17: pasar a «Añadir a mano» quita el teléfono, y a mano no lo lleva', () => {
     const { result } = renderHook(() => useConJugadores());
@@ -394,17 +437,29 @@ describe('useJugadoresDelBorrador', () => {
     expect(result.current.participants).toHaveLength(1);
   });
 
-  it('J18: por WhatsApp hace falta barra aunque el campo no tenga para elegir', () => {
+  it('J18: en un campo sin barras no hay WhatsApp: su sitio lleva la barra', () => {
     const whatsapp = conWhatsApp();
     const { result } = renderHook(() =>
       useConJugadores({ whatsapp, courseTees: [] }),
     );
     act(() => result.current.handleCourseNext());
+    expect(result.current.sinBarrasParaWhatsApp).toBe(true);
     act(() => result.current.handleGuestReservedChange(true));
+    expect(result.current.guestForm.reserved).toBeFalsy();
+    expect(whatsapp.abre).not.toHaveBeenCalled();
     act(() => result.current.handleGuestFirstNameChange('Ana'));
     act(() => result.current.handleAddGuest(evento));
-    expect(result.current.error).toBe('create.participants.errorTeeRequired');
     expect(whatsapp.envia).not.toHaveBeenCalled();
+  });
+
+  it('J18b: con barras, sí', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = renderHook(() => useConJugadores({ whatsapp }));
+    expect(result.current.sinBarrasParaWhatsApp).toBe(false);
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(result.current.guestForm.reserved).toBe(true);
+    expect(whatsapp.abre).toHaveBeenCalled();
   });
 
   it('J15: un invitado normal sigue necesitando su barra', () => {

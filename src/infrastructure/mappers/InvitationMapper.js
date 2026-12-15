@@ -31,9 +31,7 @@ class InvitationMapper {
       ) ||
       !apiData.status
     ) {
-      throw new Error(
-        'InvitationMapper: missing id, competition_id, inviter_id, status or invitee (email, user or name)',
-      );
+      throw new Error('InvitationMapper: missing required fields');
     }
 
     return Invitation.fromPersistence({

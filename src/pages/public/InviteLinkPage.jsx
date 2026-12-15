@@ -41,9 +41,6 @@ import { ENLACE_DE_LA_APP_STORE } from '../../utils/tiendaDeApple';
 
 const ESTADOS_CONOCIDOS = Object.values(InviteLinkState);
 
-// El id de la app en la App Store, el de la insignia de la landing
-const ID_DE_LA_APP = /id(\d+)/.exec(ENLACE_DE_LA_APP_STORE)?.[1];
-
 const problemaDe = (error) => error?.problem ?? InviteLinkProblem.UNKNOWN;
 
 /** Dentro del torneo o de la partida en que se ha entrado. */
@@ -165,10 +162,16 @@ const PaginaDelEnlace = ({ token }) => {
       }
       setFalta(null);
       setProblemaAlEntrar(problema);
+      // Ya usado o ya dentro: la ficha se pone al día, sin espera
+      if (
+        problema === InviteLinkProblem.ALREADY_USED ||
+        problema === InviteLinkProblem.ALREADY_PLAYING
+      )
+        recargar({ silenciosa: true });
     } finally {
       setEnviando(false);
     }
-  }, [vista, t, navigate, user]);
+  }, [vista, t, navigate, user, recargar]);
 
   // De vuelta con sesión tras crear la cuenta o entrar, la entrada apuntada de
   // este enlace ya ha servido para volver aquí: se gasta, y NO entra sola (Agustín,
@@ -212,7 +215,9 @@ const PaginaDelEnlace = ({ token }) => {
   // El banner de la App Store (Smart App Banner, R16): sin la app, «Ver» la
   // instala; con ella, «Abrir» le pasa este enlace. Solo mientras la página está
   // montada (React 19 lo lleva al <head>), que es donde Replay no graba
-  const deLaApp = `app-id=${ID_DE_LA_APP}${
+  // El id, el de la insignia de la landing: sin él, sin banner
+  const idDeLaApp = /id(\d+)/.exec(ENLACE_DE_LA_APP_STORE)?.[1];
+  const deLaApp = `app-id=${idDeLaApp}${
     vista?.token
       ? `, app-argument=${globalThis.location.origin}/i/${vista.token}`
       : ''
@@ -225,7 +230,7 @@ const PaginaDelEnlace = ({ token }) => {
             vista previa pidan la tarjeta (el Worker también manda noindex). React 19
             lo lleva al <head> mientras la página está montada */}
         <meta name="robots" content="noindex" />
-        <meta name="apple-itunes-app" content={deLaApp} />
+        {idDeLaApp && <meta name="apple-itunes-app" content={deLaApp} />}
         {user ? <HeaderAuth user={user} /> : <Header />}
         <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-8 pb-[calc(3rem+env(safe-area-inset-bottom))]">
           {cargando && !vista ? (

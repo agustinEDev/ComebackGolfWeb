@@ -53,6 +53,7 @@ const ParticipantsStep = ({
   onGuestLastNameChange,
   // Un hueco que ocupará con el enlace de WhatsApp: basta el nombre (ADR-066)
   onGuestReservedChange = () => {},
+  sinBarrasParaWhatsApp = false,
   onGuestFromContacts = () => {},
   estadoDeWhatsApp = null,
   onRetryWhatsApp = () => {},
@@ -153,6 +154,7 @@ const ParticipantsStep = ({
                       personalFor={p.participantId}
                       nombre={p.name}
                       mensaje={mensajeDeWhatsApp(p.name)}
+                      telefono={p.telefono}
                     />
                   </div>
                 )}
@@ -305,6 +307,7 @@ const ParticipantsStep = ({
                       name="quick-match-guest-mode"
                       checked={(guestForm.reserved === true) === valor}
                       onChange={() => onGuestReservedChange(valor)}
+                      disabled={valor && sinBarrasParaWhatsApp}
                       data-testid={
                         valor
                           ? 'quick-match-guest-reserved'
@@ -316,6 +319,14 @@ const ParticipantsStep = ({
                   </label>
                 ))}
               </fieldset>
+              {sinBarrasParaWhatsApp && (
+                <p
+                  className="text-xs text-tinta-suave"
+                  data-testid="quick-match-whatsapp-sin-barras"
+                >
+                  {t('create.participants.whatsappNeedsTees')}
+                </p>
+              )}
               {guestForm.reserved && (
                 <BotonDeLaAgenda
                   etiqueta={t('create.participants.pickContact')}

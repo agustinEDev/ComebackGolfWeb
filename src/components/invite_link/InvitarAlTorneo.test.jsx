@@ -378,6 +378,42 @@ describe('InvitarAlTorneo', () => {
       }
     });
 
+    it('T14b: cambiar el nombre a mano tras la agenda quita su teléfono', async () => {
+      globalThis.navigator.contacts = {
+        select: vi
+          .fn()
+          .mockResolvedValue([
+            { name: ['Juan Pérez'], tel: ['+34 600 11 22 33'] },
+          ]),
+      };
+      try {
+        casos.personal.mockResolvedValue({ id: 'i9', inviteeName: 'Luis' });
+        pinta();
+        fireEvent.click(
+          screen.getByRole('button', {
+            name: 'organiser.personal.pickContact',
+          }),
+        );
+        await waitFor(() =>
+          expect(
+            screen.getByLabelText('organiser.personal.nameLabel'),
+          ).toHaveValue('Juan Pérez'),
+        );
+        escribe('Luis');
+        crea();
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'organiser.slots.sendAria|Luis',
+          }),
+        );
+        expect(
+          compartir.enviaPorWhatsApp.mock.calls[0][0].telefono,
+        ).toBeFalsy();
+      } finally {
+        delete globalThis.navigator.contacts;
+      }
+    });
+
     it('T15: quien no es el creador no ve ninguna de las dos', () => {
       const { container } = pinta({ isCreator: false });
       expect(container).toBeEmptyDOMElement();

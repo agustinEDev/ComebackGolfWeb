@@ -27,6 +27,9 @@ import { MemoryRouter } from 'react-router';
  *   A8  | PLAYERS_BLOCKED al empezar                 | su aviso
  *   A9  | abrir, cerrar y empezar sin invitados      | la guardada se borra y se crea otra
  *   A10 | no se pudo confirmar su sitio              | fuera de la lista, con aviso
+ *   A14 | cancelar falla                             | aviso; la guardada y sus filas siguen
+ *   A18 | se desmonta sin empezar ni cancelar        | se borra la guardada, sin aviso
+ *   A18b| se desmonta ya empezada                    | no se borra nada
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -248,7 +251,6 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
       teeColor: 'YELLOW',
       teeGender: 'MALE',
       team: null,
-      telefono: '+34 600 11 22 33',
     });
     expect(
       screen.getByText('create.participants.reservedBadge'),
@@ -276,6 +278,36 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     fireEvent.click(reenviar);
     expect(abreVentana).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/wa\.me\/\?text=/),
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('A2c: de la agenda, «Volver a enviar» también va a su chat', async () => {
+    globalThis.navigator.contacts = {
+      select: vi
+        .fn()
+        .mockResolvedValue([{ name: ['Ana'], tel: ['+34 600 11 22 33'] }]),
+    };
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    fireEvent.click(screen.getByTestId('quick-match-guest-contacts'));
+    await waitFor(() =>
+      expect(screen.getByTestId('quick-match-guest-first-name')).toHaveValue(
+        'Ana',
+      ),
+    );
+    eligeBarra('quick-match-guest-tee');
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    const reenviar = await screen.findByRole('button', {
+      name: 'organiser.slots.resendAria|Ana',
+    });
+    abreVentana.mockClear();
+    fireEvent.click(reenviar);
+    expect(abreVentana).toHaveBeenCalledWith(
+      expect.stringMatching(/^https:\/\/wa\.me\/34600112233\?text=/),
       '_blank',
       'noopener,noreferrer',
     );
@@ -529,6 +561,44 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
       await screen.findByText('create.errors.cancelFailed'),
     ).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
+    // Todo como estaba: la misma guardada, y su fila con «Volver a enviar»
+    const guardada = idGuardada();
+    fireEvent.click(screen.getByTestId('quick-match-course-next'));
+    expect(
+      await screen.findByRole('button', {
+        name: 'organiser.slots.resendAria|Juan',
+      }),
+    ).toBeInTheDocument();
+    expect(casos.guarda).toHaveBeenCalledTimes(1);
+    casos.borra.mockResolvedValue(undefined);
+    fireEvent.click(screen.getByTestId('quick-match-participants-back'));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'create.cancel' }),
+    );
+    fireEvent.click(screen.getByTestId('confirm-modal-confirm'));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(casos.borra).toHaveBeenLastCalledWith(guardada);
+  });
+
+  it('A18: si el asistente se va sin empezar ni cancelar, la guardada se borra sin aviso', async () => {
+    casos.borra.mockRejectedValue(new Error('x'));
+    const { unmount } = abre();
+    await conUnInvitado();
+    const guardada = idGuardada();
+    unmount();
+    await waitFor(() => expect(casos.borra).toHaveBeenCalledWith(guardada));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('A18b: ya empezada, al irse no se borra', async () => {
+    const onStarted = vi.fn();
+    const { unmount } = abre({ onStarted });
+    await conUnInvitado();
+    fireEvent.click(await hastaElResumen());
+    await waitFor(() => expect(onStarted).toHaveBeenCalled());
+    unmount();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(casos.borra).not.toHaveBeenCalled();
   });
 
   it('A15: quitar al último invitado libera los ajustes, y volver a invitar guarda otra partida', async () => {

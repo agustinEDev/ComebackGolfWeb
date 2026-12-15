@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { invitarDesdeElAsistenteUseCase } from '../../composition/enlacesDeInvitacion';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
@@ -48,7 +48,15 @@ export const useWhatsAppDelAsistente = ({ ajustesDeLaPartida, campo }) => {
   // pudieron quitar y las confirmaciones en vuelo
   const preparados = useRef(new Set());
   const pendientesDeQuitar = useRef(new Map());
-  const confirmando = useRef(new Set());
+  // Las confirmaciones en vuelo, por sitio, y los que se quitaron a propósito
+  // (de la lista) mientras se confirmaban
+  const confirmando = useRef(new Map());
+  const quitadosAProposito = useRef(new Set());
+  // Si la guardada se mandó a empezar y no se sabe si empezó: no se borra, y
+  // se vuelve a intentar con ella. Y si se está borrando o ya se empezó
+  const quizaEmpezada = useRef(false);
+  const borrando = useRef(false);
+  const empezada = useRef(false);
 
   const olvidaLaGuardada = () => {
     const antes = guardada.current;
@@ -74,7 +82,8 @@ export const useWhatsAppDelAsistente = ({ ajustesDeLaPartida, campo }) => {
   };
 
   const guarda = (conInvitados) => {
-    if (guardada.current && conInvitados) return guardada.current.promesa;
+    if (guardada.current && (conInvitados || quizaEmpezada.current))
+      return guardada.current.promesa;
     const vieja = olvidaLaGuardada();
     if (vieja)
       vieja.promesa
@@ -196,23 +205,33 @@ export const useWhatsAppDelAsistente = ({ ajustesDeLaPartida, campo }) => {
     setSitio(null);
     preparados.current.delete(participantId);
     const id = guardada.current.id;
+    // Su teléfono, solo para abrir su chat: al servidor nunca
+    const { firstName, lastName, teeColor, teeGender, team } = datos;
+    const paraElServidor = { firstName, lastName, teeColor, teeGender, team };
     const confirmacion = invitarDesdeElAsistenteUseCase
-      .confirmaElSitio(id, participantId, datos)
+      .confirmaElSitio(id, participantId, paraElServidor)
       .catch(() => {
+        // Ya lo quitó quien crea: lo quita `quita`, sin aviso
+        if (quitadosAProposito.current.has(participantId)) return undefined;
         // Sin nombre ni barra su enlace no vale: fuera de la lista y del servidor
         customToast.error(t('organiser.wizard.notSaved', { name: nombre }));
         alFallar(participantId);
         return quitaElSitio(id, participantId);
       })
-      .finally(() => confirmando.current.delete(confirmacion));
-    confirmando.current.add(confirmacion);
+      .finally(() => confirmando.current.delete(participantId));
+    confirmando.current.set(participantId, confirmacion);
     return participantId;
   };
 
   /** Quita de la partida guardada a un invitado por WhatsApp de la lista. */
   const quita = (participantId) => {
-    guardada.current?.promesa
-      .then((id) => quitaElSitio(id, participantId))
+    quitadosAProposito.current.add(participantId);
+    // Tras su confirmación, si va en vuelo: si no, la confirmación llegaría
+    // después y lo dejaría puesto
+    const enVuelo = confirmando.current.get(participantId);
+    Promise.resolve(enVuelo)
+      .then(() => guardada.current?.promesa)
+      .then((id) => id && quitaElSitio(id, participantId))
       .catch(sinAviso);
   };
 
@@ -225,7 +244,7 @@ export const useWhatsAppDelAsistente = ({ ajustesDeLaPartida, campo }) => {
    * @returns {Promise<boolean>} Si había algo que quitar
    */
   const antesDeEmpezar = async ({ enLaLista = null } = {}) => {
-    await Promise.allSettled([...confirmando.current]);
+    await Promise.allSettled([...confirmando.current.values()]);
     const id = guardada.current?.id;
     if (!id) return false;
     const sobran = new Set(pendientesDeQuitar.current.keys());
@@ -241,24 +260,54 @@ export const useWhatsAppDelAsistente = ({ ajustesDeLaPartida, campo }) => {
    * sus enlaces. Resuelve cuando el servidor contesta.
    */
   const borra = () => {
-    const vieja = olvidaLaGuardada();
-    turno.current += 1;
-    setSitio(null);
-    preparados.current.clear();
-    pendientesDeQuitar.current.clear();
-    if (!vieja) return Promise.resolve();
-    return vieja.promesa.then((id) =>
-      invitarDesdeElAsistenteUseCase.borraLaPartida(id),
-    );
+    const vieja = guardada.current;
+    if (!vieja || quizaEmpezada.current) return Promise.resolve();
+    borrando.current = true;
+    // Solo cuando el servidor la ha borrado se olvida todo: si falla, todo
+    // queda como estaba (el asistente sigue, con sus invitados)
+    return vieja.promesa
+      .then((id) => invitarDesdeElAsistenteUseCase.borraLaPartida(id))
+      .then(
+        () => {
+          if (guardada.current === vieja) olvidaLaGuardada();
+          turno.current += 1;
+          setSitio(null);
+          preparados.current.clear();
+          pendientesDeQuitar.current.clear();
+        },
+        (error) => {
+          borrando.current = false;
+          throw error;
+        },
+      );
   };
+
+  // El asistente se cierra sin empezar ni cancelar (otra pantalla, o se
+  // desmonta): se borra lo guardado por si acaso, sin aviso. Si no, la API la
+  // borra sola a las 24 h
+  const alDesmontar = useEffectEvent(() => {
+    if (empezada.current || borrando.current) return;
+    borra().catch(sinAviso);
+  });
+  useEffect(() => () => alDesmontar(), []);
 
   return {
     sitio,
     hayGuardada: idGuardada !== null,
     idGuardada,
     mensajeDe,
-    // Con invitados se empieza la guardada; sin ellos, una nueva
-    idParaEmpezar: (conInvitados) => (conInvitados ? idGuardada : null),
+    // Con invitados se empieza la guardada; sin ellos, una nueva. Si se mandó
+    // a empezar y no se sabe si empezó, otra vez esa
+    idParaEmpezar: (conInvitados) =>
+      conInvitados || quizaEmpezada.current ? idGuardada : null,
+    /** Se mandó a empezar sin respuesta: quizá ya empezó (no se borra). */
+    quizaEmpezo: () => {
+      quizaEmpezada.current = true;
+    },
+    /** Ya empezó: al desmontarse no se borra nada. */
+    empezo: () => {
+      empezada.current = true;
+    },
     abre,
     cierra,
     reintenta,

@@ -18,6 +18,8 @@ import { useEnvioDelBorrador } from './useEnvioDelBorrador';
  *   E9  sin respuesta → sin red → bien                      | el mismo id las tres veces
  *   E10 sin respuesta → bien → borrador cambiado            | la duda acabó: id nuevo, sin aviso
  *   E11 creada, pero falla lo de después (onStarted)        | ya existe: otro borrador, el mismo id
+ *   E12 la guardada (idFijo) sin respuesta / con un 4xx       | quizaEmpezo / nada
+ *   E13 la guardada no toca la duda de los intentos sin ella  | ni la crea ni la quita
  */
 const mockCrear = vi.fn();
 vi.mock('../../composition', () => ({
@@ -239,5 +241,63 @@ describe('useEnvioDelBorrador', () => {
     });
     expect(mockCrear).not.toHaveBeenCalled();
     expect(result.current.isProcessing).toBe(false);
+  });
+
+  // Con la partida guardada para WhatsApp (ADR-067)
+  const usaEnvioConLaGuardada = (peticion) => {
+    const quizaEmpezo = vi.fn();
+    const hook = renderHook(
+      ({ idFijo }) =>
+        useEnvioDelBorrador({
+          armaLaPeticion: () => peticion.actual,
+          onStarted: vi.fn(),
+          t,
+          ponElAviso: vi.fn(),
+          idFijo,
+          quizaEmpezo,
+        }),
+      { initialProps: { idFijo: 'guardada' } },
+    );
+    return { ...hook, quizaEmpezo };
+  };
+
+  it('E12: la guardada sin respuesta quizá empezó; con un 4xx, no', async () => {
+    const { result, quizaEmpezo } = usaEnvioConLaGuardada({ actual: {} });
+    mockCrear.mockRejectedValueOnce(fallo(422));
+    await empieza(result);
+    expect(quizaEmpezo).not.toHaveBeenCalled();
+    mockCrear.mockRejectedValueOnce(fallo(503));
+    await empieza(result);
+    expect(quizaEmpezo).toHaveBeenCalledTimes(1);
+    expect(idsMandados()).toEqual(['guardada', 'guardada']);
+  });
+
+  it('E13: la guardada no crea ni quita la duda de los intentos sin ella', async () => {
+    const peticion = { actual: { name: 'A' } };
+    const { result, rerender } = usaEnvioConLaGuardada(peticion);
+    // Sin ella, un 4xx: sin duda
+    rerender({ idFijo: null });
+    mockCrear.mockRejectedValueOnce(fallo(422));
+    await empieza(result);
+    // Con ella, sin respuesta: la duda es de la guardada, no de aquel
+    rerender({ idFijo: 'guardada' });
+    mockCrear.mockRejectedValueOnce(fallo(503));
+    await empieza(result);
+    rerender({ idFijo: null });
+    peticion.actual = { name: 'B' };
+    mockCrear.mockRejectedValueOnce(fallo(503));
+    await empieza(result);
+    const [primero, , tercero] = idsMandados();
+    expect(tercero).not.toBe(primero);
+    // Ese sí quedó en duda; que la guardada salga bien no la quita
+    rerender({ idFijo: 'guardada' });
+    mockCrear.mockResolvedValueOnce({ id: 'guardada' });
+    await empieza(result);
+    rerender({ idFijo: null });
+    peticion.actual = { name: 'C' };
+    mockCrear.mockResolvedValueOnce({ id: 'x' });
+    await empieza(result);
+    expect(idsMandados()[4]).toBe(tercero);
+    expect(mockInfo).toHaveBeenCalledWith('create.alreadyCreated');
   });
 });

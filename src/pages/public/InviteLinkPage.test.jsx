@@ -44,7 +44,8 @@ import {
  *       |                                             | ni salir de la página
  *   C4  | partida rápida                              | a su anotación
  *   C5  | 409 con cada motivo                         | su aviso; se queda
- *   C6  | 409 ALREADY_USED                            | su aviso, sin volver a pedir la vista
+ *   C6  | 409 ALREADY_USED / ALREADY_PLAYING          | su aviso, y la vista otra vez, sin espera
+ *   C6b | otro 409 (CLOSED)                           | su aviso, sin volver a pedir la vista
  *   C7  | 400 GENDER_REQUIRED                         | pide el género aquí; guardar lo manda y
  *       |                                             | vuelve a entrar
  *   C8  | 400 HANDICAP_REQUIRED                       | pide el hándicap; guardar lo manda y
@@ -139,6 +140,19 @@ vi.mock('../../composition/enlacesDeInvitacion', () => ({
   previewInviteLinkUseCase: { execute: (...a) => casos.preview(...a) },
   joinByInviteLinkUseCase: { execute: (...a) => casos.join(...a) },
 }));
+
+// La dirección de la App Store, cambiable por test (P7b)
+const tienda = vi.hoisted(() => ({ enlace: null }));
+vi.mock('../../utils/tiendaDeApple', async (importOriginal) => {
+  const original = await importOriginal();
+  tienda.enlace = original.ENLACE_DE_LA_APP_STORE;
+  return {
+    ...original,
+    get ENLACE_DE_LA_APP_STORE() {
+      return tienda.enlace;
+    },
+  };
+});
 
 const { default: InviteLinkPage } = await import('./InviteLinkPage');
 
@@ -511,15 +525,49 @@ describe('InviteLinkPage', () => {
       },
     );
 
-    it('C6: ya usada por otro (ALREADY_USED): su aviso, sin volver a pedir', async () => {
+    it.each(['ALREADY_USED', 'ALREADY_PLAYING'])(
+      'C6: %s al entrar: su aviso, y la ficha se pone al día sin espera',
+      async (motivo) => {
+        casos.join.mockRejectedValue(fallo(motivo));
+        abrir();
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'inviteLink.actions.join',
+          }),
+        );
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          `inviteLink.problems.${motivo}`,
+        );
+        await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+        expect(screen.queryByText('inviteLink.loading')).toBeNull();
+      },
+    );
+
+    it('C6c: si esa recarga falla, se queda la ficha que había', async () => {
       casos.join.mockRejectedValue(fallo('ALREADY_USED'));
       abrir();
       fireEvent.click(
         await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
       );
-      expect(await screen.findByRole('alert')).toHaveTextContent(
+      casos.preview.mockRejectedValue(fallo('NOT_FOUND'));
+      await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(screen.getByRole('alert')).toHaveTextContent(
         'inviteLink.problems.ALREADY_USED',
       );
+      expect(screen.queryByText('inviteLink.problems.NOT_FOUND')).toBeNull();
+    });
+
+    it('C6b: otro fallo al entrar no vuelve a pedir la ficha', async () => {
+      casos.join.mockRejectedValue(fallo('CLOSED'));
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'inviteLink.problems.CLOSED',
+      );
+      await new Promise((r) => setTimeout(r, 0));
       expect(casos.preview).toHaveBeenCalledTimes(1);
     });
 
@@ -996,6 +1044,21 @@ describe('InviteLinkPage', () => {
       expect(
         document.head.querySelector('meta[name="apple-itunes-app"]'),
       ).toBeNull();
+    });
+
+    it('P7b: sin el id de la app, sin banner (nunca «app-id=undefined»)', async () => {
+      const antes = tienda.enlace;
+      tienda.enlace = 'https://apps.apple.com/app/comeback-golf';
+      try {
+        personal();
+        abrir();
+        await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana');
+        expect(
+          document.head.querySelector('meta[name="apple-itunes-app"]'),
+        ).toBeNull();
+      } finally {
+        tienda.enlace = antes;
+      }
     });
 
     it('P8: sin Google Play publicada, ningún botón de Google Play', async () => {

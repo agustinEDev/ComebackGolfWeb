@@ -177,7 +177,12 @@ const CreateQuickMatchModal = ({
         playMode: ajustes.playMode,
         scorerIds: anotadores.scorerIds,
       }),
-    onStarted,
+    // Sin respuesta, la guardada quizá empezó: ni se borra ni se cambia
+    quizaEmpezo: whatsapp.quizaEmpezo,
+    onStarted: (id) => {
+      whatsapp.empezo();
+      onStarted(id);
+    },
     t,
     ponElAviso,
   });
@@ -328,6 +333,7 @@ const CreateQuickMatchModal = ({
             onGuestFirstNameChange={jugadores.handleGuestFirstNameChange}
             onGuestLastNameChange={jugadores.handleGuestLastNameChange}
             onGuestReservedChange={jugadores.handleGuestReservedChange}
+            sinBarrasParaWhatsApp={jugadores.sinBarrasParaWhatsApp}
             onGuestFromContacts={jugadores.handleGuestFromContacts}
             estadoDeWhatsApp={whatsapp.sitio?.estado ?? null}
             idDeLaPartidaGuardada={whatsapp.idGuardada}

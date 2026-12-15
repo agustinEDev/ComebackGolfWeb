@@ -83,6 +83,8 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
           maxLength={100}
           onChange={(e) => {
             setNombre(e.target.value);
+            // Otro nombre a mano: ya no es el del contacto, ni su teléfono
+            setTelefono(null);
             setFallo(null);
           }}
           className="bg-fondo px-3 py-2 border border-borde rounded-md text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-tinta"

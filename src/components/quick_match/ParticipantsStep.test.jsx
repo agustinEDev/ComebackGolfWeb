@@ -3,6 +3,17 @@ import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import ParticipantsStep from './ParticipantsStep';
 
+// «Volver a enviar» por dentro tiene sus propios tests: aquí, lo que recibe
+vi.mock('../invite_link/InvitadoPorWhatsApp', async (importOriginal) => ({
+  ...(await importOriginal()),
+  default: ({ telefono, personalFor }) => (
+    <div
+      data-testid={`reenviar-${personalFor}`}
+      data-telefono={telefono ?? ''}
+    />
+  ),
+}));
+
 /**
  * El botón del hándicap del invitado enseña el índice como el resumen: un plus
  * guardado como «-2» se lee «+2.0» (FE #797). Lo guardado no cambia.
@@ -170,6 +181,20 @@ describe('ParticipantsStep · hueco para el enlace', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('W1b: en un campo sin barras, WhatsApp deshabilitado y explicado', () => {
+    const { rerender } = render(<Paso handicap="" sinBarrasParaWhatsApp />);
+    expect(casilla()).toBeDisabled();
+    expect(
+      screen.getByTestId('quick-match-whatsapp-sin-barras'),
+    ).toHaveTextContent('create.participants.whatsappNeedsTees');
+    expect(screen.getByTestId('quick-match-guest-manual')).toBeEnabled();
+    rerender(<Paso handicap="" />);
+    expect(casilla()).toBeEnabled();
+    expect(
+      screen.queryByTestId('quick-match-whatsapp-sin-barras'),
+    ).not.toBeInTheDocument();
+  });
+
   it('W2: marcarla avisa', () => {
     const onGuestReservedChange = vi.fn();
     render(<Paso handicap="" onGuestReservedChange={onGuestReservedChange} />);
@@ -299,5 +324,32 @@ describe('ParticipantsStep · hueco para el enlace', () => {
     expect(
       within(filas[1]).getByText('create.participants.guestBadge'),
     ).toBeInTheDocument();
+  });
+
+  it('W5: «Volver a enviar» lleva su teléfono, si lo tiene', () => {
+    const porWhatsApp = (participantId, telefono) => ({
+      participantId,
+      userId: null,
+      name: 'Juan',
+      isGuest: true,
+      reservedForLink: true,
+      telefono,
+    });
+    render(
+      <Paso
+        handicap=""
+        idDeLaPartidaGuardada="qm-1"
+        mensajeDeWhatsApp={(n) => n}
+        participants={[porWhatsApp('s1', '+34600111222'), porWhatsApp('s2')]}
+      />,
+    );
+    expect(screen.getByTestId('reenviar-s1')).toHaveAttribute(
+      'data-telefono',
+      '+34600111222',
+    );
+    expect(screen.getByTestId('reenviar-s2')).toHaveAttribute(
+      'data-telefono',
+      '',
+    );
   });
 });

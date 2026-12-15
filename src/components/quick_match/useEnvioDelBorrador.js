@@ -55,6 +55,8 @@ const avisoDelFallo = (err) => {
  *   botón ya esperando
  * @param {(err: any) => Promise<boolean>} [opciones.reintentaSi] - Si tras ese
  *   fallo se puede arreglar algo y reintentar, una vez
+ * @param {() => void} [opciones.quizaEmpezo] - Con `idFijo`, si falló sin
+ *   respuesta: pudo empezar, y la guardada no se borra
  * @returns {{ isProcessing: boolean, handleStart: () => Promise<void> }}
  */
 export const useEnvioDelBorrador = ({
@@ -65,6 +67,7 @@ export const useEnvioDelBorrador = ({
   idFijo = null,
   antesDeEmpezar = null,
   reintentaSi = null,
+  quizaEmpezo = null,
 }) => {
   // El id del último intento y lo que se mandó: reintentar LO MISMO tras un
   // fallo reusa el id —si la respuesta se perdió, el servidor devuelve la que
@@ -117,12 +120,15 @@ export const useEnvioDelBorrador = ({
       if (intento) intento.quizaCreada = true;
       if (cambiado) customToast.info(t('create.alreadyCreated'));
       onStarted(started.id);
-      // Todo bien: ya no hay duda que arrastrar
-      ultimoIntento.current = null;
+      // Todo bien: ya no hay duda que arrastrar (la de la guardada es suya)
+      if (!idFijo) ultimoIntento.current = null;
     } catch (err) {
       // La duda no se borra con un fallo posterior: un 4xx o un fallo en el
       // móvil hablan de ESTE intento, no de si se creó uno anterior
-      if (ultimoIntento.current)
+      // La guardada lleva su propia duda (no se borra y se reintenta con ella)
+      if (idFijo) {
+        if (pudoLlegar(err)) quizaEmpezo?.();
+      } else if (ultimoIntento.current)
         ultimoIntento.current.quizaCreada ||= pudoLlegar(err);
       if (puedeReintentar && reintentaSi && (await reintentaSi(err))) {
         await intenta(false);
