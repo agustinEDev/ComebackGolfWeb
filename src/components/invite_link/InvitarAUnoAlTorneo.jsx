@@ -9,7 +9,7 @@ import InvitadoPorWhatsApp, { BotonDeLaAgenda } from './InvitadoPorWhatsApp';
 
 /**
  * «Invitar a alguien por WhatsApp» en la ficha del torneo (R11, ADR-067): su
- * nombre (en Chrome de Android, también de la agenda, con su teléfono) crea
+ * nombre (en Chrome de Android, también de la agenda; solo el nombre) crea
  * una invitación personal; después, «Enviar por WhatsApp» le manda su enlace
  * personal. La invitación sale también en la lista del organizador, con su
  * nombre. Las de esta visita se quedan aquí para volver a enviarlas.
@@ -21,8 +21,6 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
   const titulo = useId();
   const campo = useId();
   const [nombre, setNombre] = useState('');
-  // El de la agenda, solo en memoria
-  const [telefono, setTelefono] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState(null);
   const [invitados, setInvitados] = useState([]);
@@ -46,11 +44,9 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
         {
           id: invitacion.id,
           nombre: invitacion.inviteeName ?? limpio,
-          telefono,
         },
       ]);
       setNombre('');
-      setTelefono(null);
     } catch (error) {
       setFallo(
         esFalloDeRed(error)
@@ -85,20 +81,17 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
           maxLength={100}
           onChange={(e) => {
             setNombre(e.target.value);
-            // Otro nombre a mano: ya no es el del contacto, ni su teléfono
-            setTelefono(null);
             setFallo(null);
           }}
           className="bg-fondo px-3 py-2 border border-borde rounded-md text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-tinta"
         />
         <BotonDeLaAgenda
           etiqueta={t('organiser.personal.pickContact')}
-          alElegir={(contacto) => {
+          alElegir={(contacto) =>
             setNombre(
               [contacto.firstName, contacto.lastName].filter(Boolean).join(' '),
-            );
-            setTelefono(contacto.telefono);
-          }}
+            )
+          }
         />
         {fallo && (
           <p role="alert" className="text-sm text-error">
@@ -124,7 +117,6 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
                 nombre: inv.nombre,
                 torneo: competition.name,
               })}
-              telefono={inv.telefono}
             />
           ))}
         </ul>

@@ -88,7 +88,6 @@
       "guestModeWhatsApp": "Add by WhatsApp",
       "whatsappNeedsTees": "WhatsApp needs a course with tees: their spot comes with one.",
       "pickContact": "Pick from contacts",
-      "reservedHintPhone": "Their WhatsApp chat ({{phone}}) will open to send them the link.",
       "whatsappPreparing": "Preparing…",
       "whatsappTooMany": "You have prepared too many invitations in a row; wait a while.",
       "whatsappFailed": "Their invitation could not be prepared.",

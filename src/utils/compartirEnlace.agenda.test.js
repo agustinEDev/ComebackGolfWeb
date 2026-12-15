@@ -19,7 +19,7 @@ describe('la agenda del teléfono (Contact Picker)', () => {
     expect(hayAgenda(undefined)).toBe(false);
   });
 
-  it('pide un solo contacto, con nombre y teléfono', async () => {
+  it('pide un solo contacto, solo su nombre: el teléfono ni se pide ni se guarda', async () => {
     const nav = conAgenda([
       { name: ['Juan Pérez Gil'], tel: ['+34 600 11 22 33', '+34 911'] },
     ]);
@@ -27,17 +27,10 @@ describe('la agenda del teléfono (Contact Picker)', () => {
     await expect(eligeDeLaAgenda(nav)).resolves.toEqual({
       firstName: 'Juan Pérez Gil',
       lastName: '',
-      telefono: '+34 600 11 22 33',
     });
-    expect(nav.contacts.select).toHaveBeenCalledWith(['name', 'tel'], {
+    expect(nav.contacts.select).toHaveBeenCalledWith(['name'], {
       multiple: false,
     });
-  });
-
-  it('sin teléfono, el nombre solo', async () => {
-    await expect(
-      eligeDeLaAgenda(conAgenda([{ name: ['Ana'], tel: [] }])),
-    ).resolves.toEqual({ firstName: 'Ana', lastName: '', telefono: null });
   });
 
   it('B2: un nombre largo se recorta a lo que cabe en el campo (100)', async () => {

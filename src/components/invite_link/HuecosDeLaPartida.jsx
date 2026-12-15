@@ -7,6 +7,7 @@ import {
 } from '../ui/clasesDeComportamiento';
 import customToast from '../../utils/toast';
 import { esFalloDeRed } from '../../utils/sinCobertura';
+import { mensajeDeLaInvitacion } from '../../utils/mensajeDeLaInvitacion';
 import {
   releaseReservedSlotUseCase,
   setQuickMatchParticipantTeamUseCase,
@@ -19,6 +20,7 @@ import {
   ventanaDeLosHuecosAbierta,
 } from '../../domain/services/huecosDeLaPartida';
 import ConfirmacionDelEnlace from './ConfirmacionDelEnlace';
+import { OtroEnlace } from './InvitadoPorWhatsApp';
 import { useConfirmacion } from './useConfirmacion';
 
 // Ya lo liberó otro (u otra pestaña): no es un fallo
@@ -38,8 +40,8 @@ const textoDelFallo = (t) => (error) => {
  * tocarla, para que la anotación casi no se mueva. Dentro: quien ya entró con
  * su enlace personal, con «Liberar» (si no era él, el creador le libera), y
  * poner equipo a quien entró sin él (datos de antes). Hasta 48 h después de
- * terminar. Invitar y enviar los enlaces es del asistente, no de aquí (Agustín,
- * 15 dic 2026).
+ * terminar. Tras «Liberar», junto a ese sitio, «Enviar otro enlace»: lo único
+ * de enviar que hay aquí; invitar es del asistente (Agustín, 15 dic 2026).
  *
  * Con una confirmación abierta no se desmonta aunque la relectura de cada 10 s
  * ya no traiga a nadie: se queda hasta que se cierra.
@@ -47,6 +49,7 @@ const textoDelFallo = (t) => (error) => {
  * @param {Object} props
  * @param {Object} props.quickMatch - El DTO de la partida
  * @param {() => void} props.refetch
+ * @param {string|null} [props.courseName] - Para el mensaje del enlace nuevo
  * @param {Date} [props.ahora]
  * @param {(abierta: boolean) => void} [props.alCambiarLaConfirmacion] - Si hay
  *   una confirmación abierta, para que la página no apile otro diálogo
@@ -54,6 +57,7 @@ const textoDelFallo = (t) => (error) => {
 const HuecosDeLaPartida = ({
   quickMatch,
   refetch,
+  courseName = null,
   ahora = new Date(),
   alCambiarLaConfirmacion,
 }) => {
@@ -63,11 +67,19 @@ const HuecosDeLaPartida = ({
   const tituloSinEquipo = useId();
   const [abierto, setAbierto] = useState(false);
   const confirmacion = useConfirmacion();
+  // Los sitios liberados en esta visita: cada uno, con su enlace nuevo
+  const [liberados, setLiberados] = useState([]);
   // Los jugadores con su equipo en vuelo: uno que acaba no reactiva otro
   const [poniendoEquipo, setPoniendoEquipo] = useState(() => new Set());
   const enPlazo = ventanaDeLosHuecosAbierta(quickMatch, ahora);
   const jugadores = quickMatch.participants ?? [];
   const ocupados = enPlazo ? huecosOcupados(jugadores) : [];
+  // Si alguien vuelve a ocuparlo, deja de estar libre
+  const libres = enPlazo
+    ? liberados.filter(
+        (l) => !ocupados.some((p) => p.participantId === l.participantId),
+      )
+    : [];
   const pendiente = quickMatch.status === QuickMatchStatus.PENDING;
   const sinSuEquipo = enPlazo && pendiente ? sinEquipo(jugadores) : [];
   // Si hay una confirmación de «Liberar» abierta: la página
@@ -99,6 +111,7 @@ const HuecosDeLaPartida = ({
   if (
     ocupados.length === 0 &&
     sinSuEquipo.length === 0 &&
+    libres.length === 0 &&
     !confirmacion.abierta
   )
     return null;
@@ -121,6 +134,13 @@ const HuecosDeLaPartida = ({
       .then((bien) => {
         if (!bien) return;
         focoTrasLiberar.current = jugador.participantId;
+        setLiberados((antes) => [
+          ...antes.filter((l) => l.participantId !== jugador.participantId),
+          {
+            participantId: jugador.participantId,
+            slot: jugador.slotName ?? jugador.name,
+          },
+        ]);
         if (!yaEstabaLibre) customToast.success(t('organiser.slots.released'));
         refetch();
       });
@@ -181,7 +201,7 @@ const HuecosDeLaPartida = ({
         hidden={!abierto}
         className="mt-2 flex flex-col gap-3"
       >
-        {ocupados.length > 0 && (
+        {(ocupados.length > 0 || libres.length > 0) && (
           <section
             aria-labelledby={tituloDeOcupados}
             className="rounded-tarjeta border border-contorno bg-tarjeta p-4"
@@ -215,6 +235,19 @@ const HuecosDeLaPartida = ({
                     {t('organiser.slots.release')}
                   </button>
                 </li>
+              ))}
+              {libres.map((l) => (
+                <OtroEnlace
+                  key={l.participantId}
+                  quickMatchId={quickMatch.id}
+                  participantId={l.participantId}
+                  slot={l.slot}
+                  mensaje={mensajeDeLaInvitacion(t, {
+                    nombre: l.slot,
+                    campo: courseName,
+                    fecha: new Date(),
+                  })}
+                />
               ))}
             </ul>
           </section>

@@ -211,8 +211,8 @@ export const creaElAsistenteDeWhatsApp = ({
 
     /**
      * «Añadir y enviar»: devuelve su sitio y su enlace para abrir WhatsApp en
-     * este mismo toque, y confirma el sitio con su nombre y su barra (el
-     * teléfono no viaja). `null` si aún no está listo. Si no se pudo
+     * este mismo toque, y confirma el sitio con su nombre y su barra.
+     * `null` si aún no está listo. Si no se pudo
      * confirmar (y no lo quitaron a propósito), `alFallar` y fuera.
      *
      * @param {{firstName: string, lastName: string|null, teeColor: string, teeGender: string|null, team: string|null}} datos
@@ -226,15 +226,8 @@ export const creaElAsistenteDeWhatsApp = ({
       ponElSitio(null);
       preparados.delete(participantId);
       const id = guardada.id;
-      const { firstName, lastName, teeColor, teeGender, team } = datos;
       const confirmacion = casos.confirmaElSitio
-        .execute(id, participantId, {
-          firstName,
-          lastName,
-          teeColor,
-          teeGender,
-          team,
-        })
+        .execute(id, participantId, datos)
         .catch((error) => {
           // Ya lo quitó quien crea: lo quita `quita`, sin aviso
           if (quitadosAProposito.has(participantId)) return undefined;

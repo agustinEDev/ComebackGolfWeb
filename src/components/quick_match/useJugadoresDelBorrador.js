@@ -195,31 +195,26 @@ export const useJugadoresDelBorrador = ({
     ]);
   };
 
-  // Al corregirlo, el aviso de nombre en blanco ya no tiene razón de ser. Y
-  // otro nombre a mano ya no es el del contacto: su teléfono se va
+  // Al corregirlo, el aviso de nombre en blanco ya no tiene razón de ser
   const handleGuestFirstNameChange = (value) => {
     setError(null);
-    setGuestForm((g) => ({ ...g, firstName: value, telefono: null }));
+    setGuestForm((g) => ({ ...g, firstName: value }));
   };
   const handleGuestLastNameChange = (value) => {
     setError(null);
-    setGuestForm((g) => ({ ...g, lastName: value, telefono: null }));
+    setGuestForm((g) => ({ ...g, lastName: value }));
   };
 
   const sinBarrasParaWhatsApp = courseTees.length === 0;
 
   // «Invitar por WhatsApp» (un sitio con su enlace personal, ADR-067) o
-  // «Añadir a mano»: basta el nombre, como en la API. A mano no hay teléfono
+  // «Añadir a mano»: basta el nombre, como en la API
   // Abrir el de WhatsApp prepara su sitio por detrás; volver a mano, lo quita
   const handleGuestReservedChange = (reserved) => {
     // Su sitio lleva la barra: sin barras en el campo, no hay WhatsApp
     if (reserved && sinBarrasParaWhatsApp) return;
     setError(null);
-    setGuestForm((g) => ({
-      ...g,
-      reserved,
-      telefono: reserved ? g.telefono : null,
-    }));
+    setGuestForm((g) => ({ ...g, reserved }));
     if (reserved) whatsapp?.abre(participants.some((p) => p.reservedForLink));
     else whatsapp?.cierra();
   };
@@ -228,14 +223,14 @@ export const useJugadoresDelBorrador = ({
   // sitio se quita y el formulario vuelve a «a mano»
   const cierraElDeWhatsApp = () => {
     if (!guestForm.reserved) return;
-    setGuestForm((g) => ({ ...g, reserved: false, telefono: null }));
+    setGuestForm((g) => ({ ...g, reserved: false }));
     whatsapp?.cierra();
   };
 
-  // Un contacto de la agenda (Chrome de Android): su nombre y su teléfono
-  const handleGuestFromContacts = ({ firstName, lastName, telefono }) => {
+  // Un contacto de la agenda (Chrome de Android): solo su nombre
+  const handleGuestFromContacts = ({ firstName, lastName }) => {
     setError(null);
-    setGuestForm((g) => ({ ...g, firstName, lastName, telefono }));
+    setGuestForm((g) => ({ ...g, firstName, lastName }));
   };
 
   // Por qué no se puede añadir al invitado, o `null`
@@ -288,7 +283,6 @@ export const useJugadoresDelBorrador = ({
           teeColor: color,
           teeGender,
           team,
-          telefono: guestForm.telefono,
         },
         (fuera) =>
           setParticipants((prev) =>
@@ -298,9 +292,6 @@ export const useJugadoresDelBorrador = ({
       if (!suSitio) return;
       nuevo.participantId = suSitio;
       nuevo.handicap = null;
-      // Para «Volver a enviar» a su chat: solo en memoria, nunca al servidor
-      // (la petición deja fuera a los de WhatsApp) ni a ningún almacén
-      if (guestForm.telefono) nuevo.telefono = guestForm.telefono;
     }
     setParticipants((prev) => [...prev, nuevo]);
     setGuestForm(initialGuestForm);

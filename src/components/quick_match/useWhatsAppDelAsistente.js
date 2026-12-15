@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { creaElWhatsAppDelAsistente } from '../../composition/enlacesDeInvitacion';
 import { idAleatorio } from '../../utils/idAleatorio';
-import { enviaPorWhatsApp } from '../../utils/compartirEnlace';
+import { compartirEnlace } from '../../utils/compartirEnlace';
 import { mensajeDeLaInvitacion } from '../../utils/mensajeDeLaInvitacion';
 import { registraElFallo } from '../../utils/registraElFallo';
 import customToast from '../../utils/toast';
@@ -44,12 +44,12 @@ export const useWhatsAppDelAsistente = ({ ajustesDeLaPartida, campo }) => {
     });
 
   /**
-   * «Añadir y enviar», en el mismo toque: abre WhatsApp con su enlace (al chat
-   * de su teléfono si lo lleva con prefijo de país; si no, la hoja de
-   * compartir) y confirma el sitio. Devuelve el id de su sitio, o `null` si
+   * «Añadir y enviar», en el mismo toque: abre WhatsApp (la hoja de compartir,
+   * o WhatsApp Web) con el mensaje y su enlace ya escritos, y el contacto se
+   * elige en WhatsApp; a la vez confirma el sitio. Devuelve el id de su sitio, o `null` si
    * aún no está listo (y entonces no abre nada).
    *
-   * @param {{firstName: string, lastName: string|null, teeColor: string, teeGender: string|null, team: string|null, telefono?: string|null}} datos
+   * @param {{firstName: string, lastName: string|null, teeColor: string, teeGender: string|null, team: string|null}} datos
    * @param {(participantId: string) => void} alFallar - Si no se pudo confirmar
    */
   const envia = (datos, alFallar) => {
@@ -60,14 +60,12 @@ export const useWhatsAppDelAsistente = ({ ajustesDeLaPartida, campo }) => {
       alFallar(participantId);
     });
     if (!enviado) return null;
-    enviaPorWhatsApp({
-      texto: mensajeDe(nombre),
-      url: enviado.url,
-      telefono: datos.telefono,
-    }).then((como) => {
-      // Desde su fila, «Volver a enviar» lo intenta otra vez
-      if (como === 'fallo') customToast.error(t('organiser.shareFailed'));
-    });
+    compartirEnlace({ texto: mensajeDe(nombre), url: enviado.url }).then(
+      (como) => {
+        // Desde su fila, «Volver a enviar» lo intenta otra vez
+        if (como === 'fallo') customToast.error(t('organiser.shareFailed'));
+      },
+    );
     return enviado.participantId;
   };
 

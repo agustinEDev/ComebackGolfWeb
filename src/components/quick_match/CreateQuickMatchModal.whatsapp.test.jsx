@@ -17,9 +17,9 @@ import { MemoryRouter } from 'react-router';
  *   A1  | abrir el formulario de WhatsApp            | se guarda la partida sin empezar (su id,
  *       |                                            | sus ajustes), se prepara un sitio y se
  *       |                                            | pide su enlace; el botón espera
- *   A2  | «Añadir y enviar» con su teléfono          | WhatsApp a su chat en ese toque; se
+ *   A2  | «Añadir y enviar» (agenda: solo nombre)    | WhatsApp sin número en ese toque; se
  *       |                                            | confirma el sitio; queda «Por WhatsApp»
- *   A3  | sin teléfono                               | wa.me sin número (en el ordenador)
+ *   A3  | nombre a mano                              | wa.me sin número (en el ordenador)
  *   A4  | volver a mano sin enviar                   | se quita su sitio
  *   A5  | con un invitado por WhatsApp               | ajustes del paso 1 bloqueados, dicho
  *   A6  | «Confirmar e iniciar»                      | se empieza la guardada, sin repetirle
@@ -239,7 +239,7 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     expect(screen.getByTestId('quick-match-add-guest')).toBeEnabled();
   });
 
-  it('A2: «Añadir y enviar» con su teléfono abre su chat en ese toque y confirma su sitio', async () => {
+  it('A2: de la agenda solo el nombre; «Añadir y enviar» abre WhatsApp sin número en ese toque y confirma su sitio', async () => {
     globalThis.navigator.contacts = {
       select: vi
         .fn()
@@ -262,7 +262,7 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     fireEvent.click(screen.getByTestId('quick-match-add-guest'));
     // En el mismo toque, sin esperar a nada
     expect(abreVentana).toHaveBeenCalledWith(
-      expect.stringMatching(/^https:\/\/wa\.me\/34600112233\?text=.*juan/),
+      expect.stringMatching(/^https:\/\/wa\.me\/\?text=.*juan/),
       '_blank',
       'noopener,noreferrer',
     );
@@ -304,37 +304,7 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     );
   });
 
-  it('A2c: de la agenda, «Volver a enviar» también va a su chat', async () => {
-    globalThis.navigator.contacts = {
-      select: vi
-        .fn()
-        .mockResolvedValue([{ name: ['Ana'], tel: ['+34 600 11 22 33'] }]),
-    };
-    abre();
-    await alPaso2();
-    await abreWhatsApp();
-    fireEvent.click(screen.getByTestId('quick-match-guest-contacts'));
-    await waitFor(() =>
-      expect(screen.getByTestId('quick-match-guest-first-name')).toHaveValue(
-        'Ana',
-      ),
-    );
-    eligeBarra('quick-match-guest-tee');
-    await listo();
-    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
-    const reenviar = await screen.findByRole('button', {
-      name: 'organiser.slots.resendAria|Ana',
-    });
-    abreVentana.mockClear();
-    fireEvent.click(reenviar);
-    expect(abreVentana).toHaveBeenCalledWith(
-      expect.stringMatching(/^https:\/\/wa\.me\/34600112233\?text=/),
-      '_blank',
-      'noopener,noreferrer',
-    );
-  });
-
-  it('A3: sin teléfono, WhatsApp sin número (en el ordenador)', async () => {
+  it('A3: a mano, WhatsApp sin número (en el ordenador)', async () => {
     abre();
     await alPaso2();
     await abreWhatsApp();

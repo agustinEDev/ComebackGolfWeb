@@ -37,7 +37,10 @@ class CachedInviteLinkRepository extends IInviteLinkRepository {
     return this.#dentro.join(token);
   }
 
+  // Sacar otro deja viejo el guardado de su destino, que no se sabe por el
+  // id: se olvidan todos (se vuelven a pedir)
   rotate(linkId) {
+    this.#porDestino.clear();
     return this.#dentro.rotate(linkId);
   }
 

@@ -150,21 +150,16 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
       );
       continue;
     }
+    // Quien entró por WhatsApp con su cuenta (`claimed`) se repite como
+    // cualquier jugador con cuenta: si es amigo, como amigo; si no, como un no
+    // amigo (Agustín, 15 dic 2026)
     const amigo = amigos.find((a) => a.otherUserId === p.userId);
-    // Entró por WhatsApp y no es amigo: tampoco se copia; se le vuelve a
-    // invitar desde el asistente (ADR-067)
-    if (!amigo && p.claimed && p.slotName) {
-      avisos.push({
-        tipo: 'porWhatsApp',
-        nombre: p.slotName,
-        paso: PASO_DE_LOS_JUGADORES,
-      });
-      continue;
-    }
     if (!amigo) {
       // «Ya no es tu amigo» solo si lo fue: lo añadió quien repite, que
-      // creó la partida. Si entró por el enlace, o la creó otro, no lo fue
-      const loFue = partida.creatorId === yo.id && !p.joinedViaLink;
+      // creó la partida. Si entró por el enlace (de grupo o el suyo), o la
+      // creó otro, no lo fue
+      const loFue =
+        partida.creatorId === yo.id && !p.joinedViaLink && !p.claimed;
       avisos.push({
         tipo: loFue ? 'noAmigo' : 'noEsAmigo',
         nombre: p.name,

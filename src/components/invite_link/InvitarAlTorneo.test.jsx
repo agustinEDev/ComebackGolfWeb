@@ -41,7 +41,6 @@ vi.mock('../../utils/toast', () => ({
 }));
 const compartir = vi.hoisted(() => ({
   compartirEnlace: vi.fn().mockResolvedValue('compartido'),
-  enviaPorWhatsApp: vi.fn().mockResolvedValue('compartido'),
   copiarEnlace: vi.fn(),
 }));
 vi.mock('../../utils/compartirEnlace', async () => ({
@@ -291,11 +290,10 @@ describe('InvitarAlTorneo', () => {
       });
       expect(casos.getMine).toHaveBeenCalledWith('COMPETITION', 'c1', 'i9');
       fireEvent.click(enviar);
-      // Sin teléfono: la hoja de compartir (lo decide `enviaPorWhatsApp`)
-      expect(compartir.enviaPorWhatsApp).toHaveBeenCalledWith({
+      // La hoja de compartir con el mensaje y el enlace: el contacto, en WhatsApp
+      expect(compartir.compartirEnlace).toHaveBeenCalledWith({
         texto: 'organiser.personal.messageCompetition|Juan',
         url: 'https://x/i/juan',
-        telefono: null,
       });
       // En un torneo no se saca otro enlace de una invitación
       expect(
@@ -337,7 +335,7 @@ describe('InvitarAlTorneo', () => {
       ).toBeInTheDocument();
     });
 
-    it('T14: de la agenda, nombre y teléfono: su chat directamente', async () => {
+    it('T14: de la agenda, solo el nombre: el envío no lleva teléfono', async () => {
       globalThis.navigator.contacts = {
         select: vi
           .fn()
@@ -362,54 +360,23 @@ describe('InvitarAlTorneo', () => {
             screen.getByLabelText('organiser.personal.nameLabel'),
           ).toHaveValue('Juan Pérez'),
         );
+        expect(globalThis.navigator.contacts.select).toHaveBeenCalledWith(
+          ['name'],
+          { multiple: false },
+        );
         crea();
         fireEvent.click(
           await screen.findByRole('button', {
             name: 'organiser.slots.sendAria|Juan Pérez',
           }),
         );
-        expect(compartir.enviaPorWhatsApp).toHaveBeenCalledWith(
-          expect.objectContaining({ telefono: '+34 600 11 22 33' }),
-        );
+        expect(compartir.compartirEnlace.mock.calls[0][0]).toEqual({
+          texto: 'organiser.personal.messageCompetition|Juan Pérez',
+          url: expect.any(String),
+        });
         expect(abre).not.toHaveBeenCalled();
       } finally {
         abre.mockRestore();
-        delete globalThis.navigator.contacts;
-      }
-    });
-
-    it('T14b: cambiar el nombre a mano tras la agenda quita su teléfono', async () => {
-      globalThis.navigator.contacts = {
-        select: vi
-          .fn()
-          .mockResolvedValue([
-            { name: ['Juan Pérez'], tel: ['+34 600 11 22 33'] },
-          ]),
-      };
-      try {
-        casos.personal.mockResolvedValue({ id: 'i9', inviteeName: 'Luis' });
-        pinta();
-        fireEvent.click(
-          screen.getByRole('button', {
-            name: 'organiser.personal.pickContact',
-          }),
-        );
-        await waitFor(() =>
-          expect(
-            screen.getByLabelText('organiser.personal.nameLabel'),
-          ).toHaveValue('Juan Pérez'),
-        );
-        escribe('Luis');
-        crea();
-        fireEvent.click(
-          await screen.findByRole('button', {
-            name: 'organiser.slots.sendAria|Luis',
-          }),
-        );
-        expect(
-          compartir.enviaPorWhatsApp.mock.calls[0][0].telefono,
-        ).toBeFalsy();
-      } finally {
         delete globalThis.navigator.contacts;
       }
     });

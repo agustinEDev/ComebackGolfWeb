@@ -326,6 +326,7 @@ const QuickMatchScoringPage = () => {
         {isCreator && quickMatch && (
           <HuecosDeLaPartida
             quickMatch={quickMatch}
+            courseName={courseName}
             refetch={refetch}
             alCambiarLaConfirmacion={setConfirmandoHuecos}
           />

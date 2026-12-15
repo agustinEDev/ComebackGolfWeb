@@ -6,10 +6,10 @@ import ParticipantsStep from './ParticipantsStep';
 // «Volver a enviar» por dentro tiene sus propios tests: aquí, lo que recibe
 vi.mock('../invite_link/InvitadoPorWhatsApp', async (importOriginal) => ({
   ...(await importOriginal()),
-  default: ({ telefono, personalFor }) => (
+  default: (props) => (
     <div
-      data-testid={`reenviar-${personalFor}`}
-      data-telefono={telefono ?? ''}
+      data-testid={`reenviar-${props.personalFor}`}
+      data-props={Object.keys(props).sort().join(',')}
     />
   ),
 }));
@@ -230,26 +230,6 @@ describe('ParticipantsStep · hueco para el enlace', () => {
     ).toBeInTheDocument();
   });
 
-  it.each([
-    ['+34 600 11 22 33', 'create.participants.reservedHintPhone'],
-    ['0034 600112233', 'create.participants.reservedHintPhone'],
-    ['600 11 22 33', 'create.participants.reservedHint'],
-    [null, 'create.participants.reservedHint'],
-  ])(
-    'W3e: con el teléfono %p, la pista es %s (su chat solo con prefijo de país)',
-    (telefono, pista) => {
-      render(
-        <Paso
-          handicap=""
-          guestForm={{ ...porWhatsApp, telefono }}
-          estadoDeWhatsApp="listo"
-        />,
-      );
-      // t devuelve la clave tal cual: el texto es exactamente una de las dos
-      expect(screen.getByText(pista)).toBeInTheDocument();
-    },
-  );
-
   it('W3b: con su enlace aún preparándose, el botón espera deshabilitado', () => {
     render(
       <Paso
@@ -326,30 +306,26 @@ describe('ParticipantsStep · hueco para el enlace', () => {
     ).toBeInTheDocument();
   });
 
-  it('W5: «Volver a enviar» lleva su teléfono, si lo tiene', () => {
-    const porWhatsApp = (participantId, telefono) => ({
-      participantId,
-      userId: null,
-      name: 'Juan',
-      isGuest: true,
-      reservedForLink: true,
-      telefono,
-    });
+  it('W5: «Volver a enviar» con su sitio y su mensaje, sin teléfono', () => {
     render(
       <Paso
         handicap=""
         idDeLaPartidaGuardada="qm-1"
         mensajeDeWhatsApp={(n) => n}
-        participants={[porWhatsApp('s1', '+34600111222'), porWhatsApp('s2')]}
+        participants={[
+          {
+            participantId: 's1',
+            userId: null,
+            name: 'Juan',
+            isGuest: true,
+            reservedForLink: true,
+          },
+        ]}
       />,
     );
     expect(screen.getByTestId('reenviar-s1')).toHaveAttribute(
-      'data-telefono',
-      '+34600111222',
-    );
-    expect(screen.getByTestId('reenviar-s2')).toHaveAttribute(
-      'data-telefono',
-      '',
+      'data-props',
+      'como,conNombre,mensaje,nombre,personalFor,targetId,targetKind,yaEnviado',
     );
   });
 

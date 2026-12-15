@@ -10,26 +10,9 @@
  * bloquearía. Se devuelve `'fallo'` y la pantalla ofrece el enlace a mano.
  */
 
-/**
- * La dirección de WhatsApp con el mensaje y el enlace. Con `numero` (solo
- * dígitos, con su prefijo de país), al chat de esa persona (ADR-067).
- */
-export const direccionDeWhatsApp = (texto, url, numero = null) =>
-  `https://wa.me/${numero ?? ''}?text=${encodeURIComponent(`${texto} ${url}`)}`;
-
-/**
- * El número de un teléfono para `wa.me`: solo con su prefijo de país («+34…»
- * o «0034…»), que WhatsApp no adivina; sin él, `null` y se elige el chat en
- * la hoja de compartir. Espacios, guiones y paréntesis fuera.
- *
- * @param {string|null|undefined} telefono
- * @returns {string|null}
- */
-export const numeroDeWhatsApp = (telefono) => {
-  const limpio = String(telefono ?? '').replace(/[\s().-]/g, '');
-  const conPais = /^(?:\+|00)(\d{8,15})$/.exec(limpio);
-  return conPais ? conPais[1] : null;
-};
+/** La dirección de WhatsApp con el mensaje y el enlace. */
+export const direccionDeWhatsApp = (texto, url) =>
+  `https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`;
 
 /**
  * Si se usa la hoja de compartir: hay `share` y el puntero es un dedo. Un
@@ -70,33 +53,6 @@ export const compartirEnlace = ({
 };
 
 /**
- * Manda un enlace personal por WhatsApp (ADR-067): con su teléfono (con
- * prefijo de país), a su chat (`wa.me/<número>`); sin él, la hoja de
- * compartir, o WhatsApp Web en el ordenador. Se llama SIN esperar nada antes,
- * en el mismo toque. Si la hoja falla, `'fallo'`: quien llama ofrece «Abrir
- * WhatsApp» con `direccionDeWhatsApp`.
- *
- * @param {{texto: string, url: string, telefono?: string|null, nav?: Navigator, ventana?: Window}} opciones
- * @returns {Promise<'compartido'|'cancelado'|'whatsapp'|'fallo'>}
- */
-export const enviaPorWhatsApp = ({
-  texto,
-  url,
-  telefono = null,
-  nav = globalThis.navigator,
-  ventana = globalThis,
-}) => {
-  const numero = numeroDeWhatsApp(telefono);
-  if (!numero) return compartirEnlace({ texto, url, nav, ventana });
-  ventana.open(
-    direccionDeWhatsApp(texto, url, numero),
-    '_blank',
-    'noopener,noreferrer',
-  );
-  return Promise.resolve('whatsapp');
-};
-
-/**
  * Copia el enlace. Sin portapapeles (o si el navegador no deja), `false`: la
  * pantalla lo enseña escrito para copiarlo a mano.
  *
@@ -114,8 +70,8 @@ export const copiarEnlace = async (url, nav = globalThis.navigator) => {
 
 /**
  * La agenda del teléfono en el navegador (Contact Picker API): hoy solo en
- * Chrome de Android (R1-R5). Coge el nombre y el teléfono de un contacto para
- * invitarle por WhatsApp; donde no existe, el nombre se escribe a mano.
+ * Chrome de Android (R1-R5). Solo para rellenar el nombre de quien se invita
+ * por WhatsApp: su teléfono ni se pide. Donde no existe, se escribe a mano.
  */
 
 /** Si el navegador deja elegir de la agenda. */
@@ -123,14 +79,14 @@ export const hayAgenda = (nav = globalThis.navigator) =>
   typeof nav?.contacts?.select === 'function';
 
 /**
- * Un contacto: su nombre entero y su primer teléfono. `null` si se cancela, no hay contacto o el
+ * El nombre entero de un contacto. `null` si se cancela, no hay contacto o el
  * navegador no deja.
  *
- * @returns {Promise<{firstName: string, lastName: string, telefono: string|null}|null>}
+ * @returns {Promise<{firstName: string, lastName: string}|null>}
  */
 export const eligeDeLaAgenda = async (nav = globalThis.navigator) => {
   try {
-    const [contacto] = await nav.contacts.select(['name', 'tel'], {
+    const [contacto] = await nav.contacts.select(['name'], {
       multiple: false,
     });
     // Como mucho lo que cabe en el campo del nombre (100), como al escribirlo
@@ -139,14 +95,9 @@ export const eligeDeLaAgenda = async (nav = globalThis.navigator) => {
       .slice(0, 100)
       .trim();
     if (!nombre) return null;
-    const telefono = contacto?.tel?.[0];
     // Entero en el nombre, sin adivinar dónde empiezan los apellidos (un
     // nombre compuesto se partía mal), como al repetir una partida
-    return {
-      firstName: nombre,
-      lastName: '',
-      telefono: typeof telefono === 'string' && telefono ? telefono : null,
-    };
+    return { firstName: nombre, lastName: '' };
   } catch {
     return null;
   }

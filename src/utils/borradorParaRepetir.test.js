@@ -523,7 +523,7 @@ describe('borradorParaRepetir', () => {
     expect(luis.reservedForLink).toBeUndefined();
   });
 
-  it('W3: entró por WhatsApp y no es amigo: no se copia, con su aviso por su nombre de invitado', () => {
+  it('W3: entró por WhatsApp con su cuenta y no es amigo: como un no amigo, por su nombre', () => {
     const b = repite({
       partida: partida({
         participants: [
@@ -539,9 +539,27 @@ describe('borradorParaRepetir', () => {
       }),
     });
     expect(b.avisos).toEqual([
-      { tipo: 'porWhatsApp', nombre: 'Marta', paso: 2 },
+      { tipo: 'noEsAmigo', nombre: 'Elena Esteban', paso: 2 },
     ]);
     expect(b.inicial.participants).toHaveLength(2);
+  });
+
+  it('W3b: aunque no traiga «por el enlace», quien ocupó su sitio nunca «fue» tu amigo', () => {
+    const b = repite({
+      partida: partida({
+        participants: [
+          jugador('u-yo'),
+          jugador('u-elena', {
+            name: 'Elena Esteban',
+            claimed: true,
+            slotName: 'Marta',
+          }),
+        ],
+      }),
+    });
+    expect(b.avisos).toEqual([
+      { tipo: 'noEsAmigo', nombre: 'Elena Esteban', paso: 2 },
+    ]);
   });
 
   it('W5: un no amigo que entró por el enlace no «ya no es» tu amigo', () => {

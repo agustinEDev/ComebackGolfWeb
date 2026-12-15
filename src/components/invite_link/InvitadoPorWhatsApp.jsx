@@ -6,19 +6,22 @@ import {
 import { useTranslation } from 'react-i18next';
 import { BookUser, Send } from 'lucide-react';
 import {
+  compartirEnlace,
   direccionDeWhatsApp,
   eligeDeLaAgenda,
-  enviaPorWhatsApp,
   hayAgenda,
-  numeroDeWhatsApp,
 } from '../../utils/compartirEnlace';
-import { getMyInviteLinkUseCase } from '../../composition/enlacesDeInvitacion';
+import {
+  getMyInviteLinkUseCase,
+  rotateInviteLinkUseCase,
+} from '../../composition/enlacesDeInvitacion';
+import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 
 /**
- * «Elegir de la agenda» (Chrome de Android): nombre y teléfono de un contacto.
+ * «Elegir de la agenda» (Chrome de Android): solo el nombre de un contacto.
  * Donde el navegador no deja, no sale.
  *
- * @param {{etiqueta: string, alElegir: (contacto: {firstName: string, lastName: string, telefono: string|null}) => void, testId?: string}} props
+ * @param {{etiqueta: string, alElegir: (contacto: {firstName: string, lastName: string}) => void, testId?: string}} props
  */
 export const BotonDeLaAgenda = ({ etiqueta, alElegir, testId }) =>
   hayAgenda() ? (
@@ -38,12 +41,114 @@ export const BotonDeLaAgenda = ({ etiqueta, alElegir, testId }) =>
   ) : null;
 
 /**
+ * Un enlace personal NUEVO para el sitio que se acaba de liberar (ADR-067: el
+ * creador libera y saca otro): el de antes ya se usó, así que se pide el vivo
+ * y, si está usado, se saca otro (el usado deja de valer). Se prepara al
+ * montar, ANTES del toque: «Enviar otro enlace» abre la hoja de compartir (o
+ * WhatsApp Web) con el mensaje y el enlace, y el contacto se elige en
+ * WhatsApp; si la hoja falla, «Abrir WhatsApp».
+ *
+ * @param {{quickMatchId: string, participantId: string, slot: string, mensaje: string}} props
+ */
+export const OtroEnlace = ({ quickMatchId, participantId, slot, mensaje }) => {
+  const { t } = useTranslation('invitations');
+  const [lectura, setLectura] = useState({ enlace: null, fallo: false });
+  const [vuelta, setVuelta] = useState(0);
+  const [sinHoja, setSinHoja] = useState(false);
+  const { enlace, fallo } = lectura;
+
+  useEffect(() => {
+    let vale = true;
+    getMyInviteLinkUseCase
+      .execute(InviteTargetKind.QUICK_MATCH, quickMatchId, participantId)
+      .then((vivo) =>
+        vivo.usedAt ? rotateInviteLinkUseCase.execute(vivo.id) : vivo,
+      )
+      .then(
+        (nuevo) => {
+          if (vale) setLectura({ enlace: nuevo, fallo: false });
+        },
+        () => {
+          if (vale) setLectura({ enlace: null, fallo: true });
+        },
+      );
+    return () => {
+      vale = false;
+    };
+  }, [quickMatchId, participantId, vuelta]);
+
+  const enviar = () => {
+    setSinHoja(false);
+    compartirEnlace({ texto: mensaje, url: enlace.url }).then((como) =>
+      setSinHoja(como === 'fallo'),
+    );
+  };
+
+  return (
+    <li
+      className="flex flex-col gap-2"
+      data-testid={`otro-enlace-${participantId}`}
+    >
+      <span className="text-sm text-tinta break-words">
+        {t('organiser.slots.releasedRow', { slot })}
+      </span>
+      {fallo ? (
+        <span className="flex flex-wrap items-center gap-3">
+          <span role="alert" className="text-sm text-error">
+            {t('organiser.errors.generic')}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setLectura({ enlace: null, fallo: false });
+              setVuelta((n) => n + 1);
+            }}
+            className={BOTON_SECUNDARIO_DE_WHATSAPP}
+          >
+            {t('organiser.retry')}
+          </button>
+        </span>
+      ) : (
+        <button
+          type="button"
+          disabled={!enlace}
+          onClick={enviar}
+          aria-label={t('organiser.slots.sendNewAria', { slot })}
+          className={`self-start ${BOTON_DE_WHATSAPP}`}
+        >
+          {enlace ? t('organiser.slots.sendNew') : t('organiser.loading')}
+        </button>
+      )}
+      {sinHoja && (
+        <p role="status" className="text-sm text-tinta">
+          {t('organiser.shareFailed')}{' '}
+          <button
+            type="button"
+            onClick={() =>
+              globalThis.open(
+                direccionDeWhatsApp(mensaje, enlace.url),
+                '_blank',
+                'noopener,noreferrer',
+              )
+            }
+            className="min-h-11 font-semibold underline"
+          >
+            {t('organiser.openWhatsApp')}
+          </button>
+        </p>
+      )}
+    </li>
+  );
+};
+
+/**
  * Alguien invitado por WhatsApp que aún no ha entrado (ADR-067): su enlace
  * PERSONAL se tiene antes del toque (la hoja de compartir sale del mismo
  * toque; tras un `await` el navegador la bloquea), guardado un rato en memoria
- * por destino (`CachedInviteLinkRepository`). «Enviar por WhatsApp» abre su chat si se sabe
- * su teléfono con prefijo de país; si no, la hoja de compartir (o WhatsApp
- * Web), y si falla, «Abrir WhatsApp». Después, «Volver a enviar». Si ya lo
+ * por destino (`CachedInviteLinkRepository`). «Enviar por WhatsApp» abre la
+ * hoja de compartir (o WhatsApp Web) con el mensaje y el enlace ya escritos,
+ * y el contacto se elige en WhatsApp (el teléfono no se usa nunca); si falla,
+ * «Abrir WhatsApp». Después, «Volver a enviar». Si ya lo
  * usó, «Ya ha entrado» y nada que enviar.
  *
  * @param {Object} props
@@ -52,7 +157,6 @@ export const BotonDeLaAgenda = ({ etiqueta, alElegir, testId }) =>
  * @param {string} props.personalFor - Su invitación o su sitio
  * @param {string} props.nombre
  * @param {string} props.mensaje - El texto que va delante del enlace
- * @param {string|null} [props.telefono] - El de la agenda, solo en memoria
  * @param {boolean} [props.conNombre] - Pintar su nombre con «Por WhatsApp»
  *   (en las listas ya lo dice su fila)
  * @param {'li'|'div'} [props.como] - El elemento que lo contiene
@@ -64,7 +168,6 @@ const InvitadoPorWhatsApp = ({
   personalFor,
   nombre,
   mensaje,
-  telefono = null,
   conNombre = true,
   como: Elemento = 'li',
   yaEnviado = false,
@@ -98,7 +201,7 @@ const InvitadoPorWhatsApp = ({
 
   const abrirWhatsApp = () =>
     globalThis.open(
-      direccionDeWhatsApp(mensaje, enlace.url, numeroDeWhatsApp(telefono)),
+      direccionDeWhatsApp(mensaje, enlace.url),
       '_blank',
       'noopener,noreferrer',
     );
@@ -106,8 +209,8 @@ const InvitadoPorWhatsApp = ({
   const enviar = () => {
     setEnviado(true);
     setSinHoja(false);
-    enviaPorWhatsApp({ texto: mensaje, url: enlace.url, telefono }).then(
-      (como) => setSinHoja(como === 'fallo'),
+    compartirEnlace({ texto: mensaje, url: enlace.url }).then((como) =>
+      setSinHoja(como === 'fallo'),
     );
   };
 

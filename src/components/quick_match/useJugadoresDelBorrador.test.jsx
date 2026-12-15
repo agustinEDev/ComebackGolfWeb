@@ -251,7 +251,6 @@ describe('useJugadoresDelBorrador', () => {
         teeColor: 'YELLOW',
         teeGender: 'MALE',
         team: null,
-        telefono: null,
       },
       expect.any(Function),
     );
@@ -325,7 +324,7 @@ describe('useJugadoresDelBorrador', () => {
     expect(whatsapp.cierra).toHaveBeenCalledTimes(2);
   });
 
-  it('J16: de la agenda, nombre y teléfono; el teléfono va a WhatsApp y queda en memoria, nunca en la petición', () => {
+  it('J16: de la agenda, solo el nombre: ningún teléfono en el formulario, la fila ni la petición', () => {
     const whatsapp = conWhatsApp();
     const { result } = renderHook(() => useConJugadores({ whatsapp }));
     act(() => result.current.handleCourseNext());
@@ -338,18 +337,13 @@ describe('useJugadoresDelBorrador', () => {
       }),
     );
     expect(result.current.guestForm).toEqual(
-      expect.objectContaining({
-        firstName: 'Juan',
-        lastName: 'Pérez',
-        telefono: '+34 600',
-      }),
+      expect.objectContaining({ firstName: 'Juan', lastName: 'Pérez' }),
     );
+    expect(result.current.guestForm).not.toHaveProperty('telefono');
     act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
     act(() => result.current.handleAddGuest(evento));
-    expect(whatsapp.envia.mock.calls[0][0].telefono).toBe('+34 600');
-    // Para «Volver a enviar» a su chat
-    expect(result.current.participants[1].telefono).toBe('+34 600');
-    expect(result.current.guestForm.telefono).toBeNull();
+    expect(whatsapp.envia.mock.calls[0][0]).not.toHaveProperty('telefono');
+    expect(result.current.participants[1]).not.toHaveProperty('telefono');
     const peticion = peticionDelBorrador({
       participants: result.current.participants,
       currentUserId: 'u1',
@@ -367,33 +361,7 @@ describe('useJugadoresDelBorrador', () => {
     expect(JSON.stringify(peticion)).not.toContain('600');
   });
 
-  it.each([
-    ['nombre', 'handleGuestFirstNameChange'],
-    ['apellidos', 'handleGuestLastNameChange'],
-  ])(
-    'J16b: cambiar el %s a mano tras la agenda quita su teléfono',
-    (_, cambia) => {
-      const whatsapp = conWhatsApp();
-      const { result } = renderHook(() => useConJugadores({ whatsapp }));
-      act(() => result.current.handleCourseNext());
-      act(() => result.current.handleGuestReservedChange(true));
-      act(() =>
-        result.current.handleGuestFromContacts({
-          firstName: 'Juan',
-          lastName: 'Pérez',
-          telefono: '+34 600',
-        }),
-      );
-      act(() => result.current[cambia]('Luis'));
-      expect(result.current.guestForm.telefono).toBeNull();
-      act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
-      act(() => result.current.handleAddGuest(evento));
-      expect(whatsapp.envia.mock.calls[0][0].telefono).toBeNull();
-      expect(result.current.participants[1]).not.toHaveProperty('telefono');
-    },
-  );
-
-  it('J17: pasar a «Añadir a mano» quita el teléfono, y a mano no lo lleva', () => {
+  it('J17: pasar a «Añadir a mano» conserva el nombre, sin WhatsApp', () => {
     const { result } = renderHook(() => useConJugadores());
     act(() => result.current.handleCourseNext());
     act(() => result.current.handleGuestReservedChange(true));
@@ -401,15 +369,12 @@ describe('useJugadoresDelBorrador', () => {
       result.current.handleGuestFromContacts({
         firstName: 'Ana',
         lastName: 'Gil',
-        telefono: '+34 600',
       }),
     );
     act(() => result.current.handleGuestReservedChange(false));
-    expect(result.current.guestForm.telefono).toBeNull();
     expect(result.current.guestForm.firstName).toBe('Ana');
     act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
     act(() => result.current.handleAddGuest(evento));
-    expect(result.current.participants[1]).not.toHaveProperty('telefono');
     expect(result.current.participants[1].reservedForLink).toBeUndefined();
   });
 

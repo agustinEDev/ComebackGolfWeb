@@ -7,7 +7,6 @@ import {
 } from '../ui/clasesDeComportamiento';
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { numeroDeWhatsApp } from '../../utils/compartirEnlace';
 import TeeSelectField from './TeeSelectField';
 import InvitadoPorWhatsApp, {
   BotonDeLaAgenda,
@@ -156,7 +155,6 @@ const ParticipantsStep = ({
                       personalFor={p.participantId}
                       nombre={p.name}
                       mensaje={mensajeDeWhatsApp(p.name)}
-                      telefono={p.telefono}
                     />
                   </div>
                 )}
@@ -362,12 +360,7 @@ const ParticipantsStep = ({
               </div>
               {guestForm.reserved && (
                 <p className="text-xs text-tinta-suave">
-                  {/* Solo si se le puede abrir su chat: con prefijo de país */}
-                  {numeroDeWhatsApp(guestForm.telefono)
-                    ? t('create.participants.reservedHintPhone', {
-                        phone: guestForm.telefono,
-                      })
-                    : t('create.participants.reservedHint')}
+                  {t('create.participants.reservedHint')}
                 </p>
               )}
               {!guestForm.reserved && (

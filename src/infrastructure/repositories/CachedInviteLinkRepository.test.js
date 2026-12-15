@@ -98,6 +98,13 @@ describe('CachedInviteLinkRepository', () => {
     expect(dentro.setApproval).toHaveBeenCalledWith('l', true);
   });
 
+  it('K6: sacar otro olvida lo guardado: el siguiente se vuelve a pedir', async () => {
+    await repo.getMine('QUICK_MATCH', 'q1', 'p1');
+    await repo.rotate('l1');
+    await repo.getMine('QUICK_MATCH', 'q1', 'p1');
+    expect(dentro.getMine).toHaveBeenCalledTimes(2);
+  });
+
   it('clear: empieza sin nada guardado', async () => {
     await repo.getMine('COMPETITION', 'c1', 'i1');
     repo.clear();

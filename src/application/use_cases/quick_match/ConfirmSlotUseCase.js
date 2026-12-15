@@ -5,7 +5,7 @@ const recorta = (texto) =>
 
 /**
  * Le pone nombre, barra y equipo al sitio de un invitado por WhatsApp
- * (ADR-067): sin ellos su enlace no vale. Solo eso viaja (su teléfono no).
+ * (ADR-067): sin ellos su enlace no vale. Solo eso viaja.
  */
 class ConfirmSlotUseCase {
   #reservedSlotRepository;

@@ -27,6 +27,12 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *   Q10 | en juego, alguien sin equipo                  | sin la sección de equipos
  *   Q11 | poner equipo falla sin red                    | aviso flotante de sin conexión
  *   Q16 | se libera en otro sitio con «Liberar» abierto | el modal sigue hasta que se cierra
+ *   N1  | liberado: su enlace estaba usado              | se saca otro ANTES del toque; «Enviar
+ *       |                                               | otro enlace» abre la hoja sin teléfono
+ *   N2  | el vivo no estaba usado                       | ese mismo, sin sacar otro
+ *   N3  | no se puede preparar                          | su aviso y «Reintentar»
+ *   N4  | la hoja falla                                 | «Abrir WhatsApp» con el enlace nuevo
+ *   N5  | alguien vuelve a ocupar el sitio              | su fila de enlace nuevo se va
  *   F1-F4 | el foco y el aviso de confirmación abierta  |
  *   E1  | dos equipos en vuelo; acaba el segundo        | el primero sigue desactivado
  *   X1  | accesibilidad                                 | axe, sin nada
@@ -473,5 +479,157 @@ describe('HuecosDeLaPartida', () => {
     expect(await violacionesDeAccesibilidad(container)).toEqual([]);
     desplegar();
     expect(await violacionesDeAccesibilidad(container)).toEqual([]);
+  });
+
+  // «Enviar otro enlace» tras liberar (ADR-067: el creador libera y saca otro)
+  describe('N: otro enlace para el sitio liberado', () => {
+    const enPlazo = {
+      status: 'COMPLETED',
+      finishedAt: '2026-12-10T10:00:00Z',
+      slotsClaimableUntil: '2026-12-12T10:00:00Z',
+    };
+    const liberado = { ...libre, participantId: 'u3', name: 'Pedro G.' };
+    const pintaConCampo = (qm) =>
+      render(
+        <HuecosDeLaPartida
+          quickMatch={qm}
+          refetch={refetch}
+          ahora={AHORA}
+          courseName="Abama"
+        />,
+      );
+    // Libera a Pedro y la relectura ya lo trae libre
+    const liberaAPedro = async () => {
+      casos.release.mockResolvedValue(undefined);
+      const vista = pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, ocupado] }),
+      );
+      desplegar();
+      expect(
+        screen.queryByRole('button', { name: /organiser\.slots\.sendNewAria/ }),
+      ).toBeNull();
+      fireEvent.click(liberarDe());
+      confirmarLiberar();
+      await waitFor(() => expect(refetch).toHaveBeenCalled());
+      vista.rerender(
+        <HuecosDeLaPartida
+          quickMatch={partida({ ...enPlazo, participants: [yo, liberado] })}
+          refetch={refetch}
+          ahora={AHORA}
+          courseName="Abama"
+        />,
+      );
+      return vista;
+    };
+    const enviarOtro = () =>
+      screen.getByRole('button', {
+        name: 'organiser.slots.sendNewAria|Pedro G.',
+      });
+
+    it('N1: su enlace usado: se saca otro antes del toque, y se envía sin teléfono', async () => {
+      casos.getMine.mockResolvedValue({
+        id: 'l1',
+        url: 'https://x/i/usado',
+        usedAt: '2026-12-10T09:00:00Z',
+      });
+      casos.rotate.mockResolvedValue({ id: 'l2', url: 'https://x/i/nuevo' });
+      const abre = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+      try {
+        await liberaAPedro();
+        expect(
+          screen.getByText('organiser.slots.releasedRow|Pedro G.'),
+        ).toBeInTheDocument();
+        await waitFor(() => expect(enviarOtro()).toBeEnabled());
+        expect(enviarOtro()).toHaveTextContent('organiser.slots.sendNew');
+        expect(casos.getMine).toHaveBeenCalledWith('QUICK_MATCH', 'q1', 'u3');
+        expect(casos.rotate).toHaveBeenCalledWith('l1');
+        expect(compartir.compartirEnlace).not.toHaveBeenCalled();
+        fireEvent.click(enviarOtro());
+        expect(compartir.compartirEnlace).toHaveBeenCalledWith({
+          texto: expect.stringContaining('Pedro G.'),
+          url: 'https://x/i/nuevo',
+        });
+        expect(compartir.compartirEnlace.mock.calls[0][0].texto).toContain(
+          'Abama',
+        );
+        expect(abre).not.toHaveBeenCalled();
+      } finally {
+        abre.mockRestore();
+      }
+    });
+
+    it('N2: si el vivo no estaba usado, ese mismo', async () => {
+      casos.getMine.mockResolvedValue({ id: 'l1', url: 'https://x/i/vivo' });
+      await liberaAPedro();
+      await waitFor(() => expect(enviarOtro()).toBeEnabled());
+      expect(casos.rotate).not.toHaveBeenCalled();
+      fireEvent.click(enviarOtro());
+      expect(compartir.compartirEnlace.mock.calls[0][0].url).toBe(
+        'https://x/i/vivo',
+      );
+    });
+
+    it('N3: si no se puede preparar, su aviso y «Reintentar»', async () => {
+      casos.getMine.mockResolvedValue({
+        id: 'l1',
+        url: 'u',
+        usedAt: '2026-12-10T09:00:00Z',
+      });
+      casos.rotate
+        .mockRejectedValueOnce(new Error('x'))
+        .mockResolvedValue({ id: 'l2', url: 'https://x/i/nuevo' });
+      await liberaAPedro();
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'organiser.errors.generic',
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'organiser.retry' }));
+      await waitFor(() => expect(enviarOtro()).toBeEnabled());
+      expect(casos.rotate).toHaveBeenCalledTimes(2);
+    });
+
+    it('N4: si la hoja falla, «Abrir WhatsApp» con el enlace nuevo', async () => {
+      casos.getMine.mockResolvedValue({
+        id: 'l1',
+        url: 'u',
+        usedAt: '2026-12-10T09:00:00Z',
+      });
+      casos.rotate.mockResolvedValue({ id: 'l2', url: 'https://x/i/nuevo' });
+      compartir.compartirEnlace.mockResolvedValueOnce('fallo');
+      const abre = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+      try {
+        await liberaAPedro();
+        await waitFor(() => expect(enviarOtro()).toBeEnabled());
+        fireEvent.click(enviarOtro());
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'organiser.openWhatsApp',
+          }),
+        );
+        expect(abre).toHaveBeenCalledWith(
+          expect.stringMatching(/^https:\/\/wa\.me\/\?text=.*nuevo/),
+          '_blank',
+          'noopener,noreferrer',
+        );
+      } finally {
+        abre.mockRestore();
+      }
+    });
+
+    it('N5: si alguien vuelve a ocupar el sitio, su fila se va', async () => {
+      casos.getMine.mockResolvedValue({ id: 'l1', url: 'https://x/i/vivo' });
+      const vista = await liberaAPedro();
+      await waitFor(() => expect(enviarOtro()).toBeEnabled());
+      vista.rerender(
+        <HuecosDeLaPartida
+          quickMatch={partida({ ...enPlazo, participants: [yo, ocupado] })}
+          refetch={refetch}
+          ahora={AHORA}
+          courseName="Abama"
+        />,
+      );
+      expect(
+        screen.queryByRole('button', { name: /organiser\.slots\.sendNewAria/ }),
+      ).toBeNull();
+    });
   });
 });

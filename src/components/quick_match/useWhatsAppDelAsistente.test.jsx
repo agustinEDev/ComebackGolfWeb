@@ -448,10 +448,7 @@ describe('useWhatsAppDelAsistente', () => {
     casos.borra.mockRejectedValue(fallo);
     const { result, unmount } = await conUnaGuardada();
     act(() => {
-      result.current.envia(
-        { firstName: 'Juan', teeColor: 'YELLOW', telefono: '+34600111222' },
-        vi.fn(),
-      );
+      result.current.envia({ firstName: 'Juan', teeColor: 'YELLOW' }, vi.fn());
     });
     await waitFor(() =>
       expect(registraElFallo).toHaveBeenCalledWith(
