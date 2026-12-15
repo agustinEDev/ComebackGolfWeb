@@ -18,6 +18,7 @@ import ConfirmSlotUseCase from '../application/use_cases/quick_match/ConfirmSlot
 import RemoveSlotUseCase from '../application/use_cases/quick_match/RemoveSlotUseCase';
 import { creaElAsistenteDeWhatsApp } from '../application/services/asistenteDeWhatsApp';
 
+import { InviteTargetKind } from '../domain/value_objects/InviteLink';
 /**
  * Los casos de uso de los enlaces de invitación por WhatsApp (ADR-066 del
  * backend), aparte de la composition root del arranque, como `./barras`: solo
@@ -49,10 +50,21 @@ export const setInviteLinkApprovalUseCase = new SetInviteLinkApprovalUseCase({
   inviteLinkRepository,
 });
 
-// Los huecos y los equipos de quien entra por el enlace de una partida rápida
-export const releaseReservedSlotUseCase = new ReleaseReservedSlotUseCase({
-  reservedSlotRepository,
-});
+// Los huecos y los equipos de quien entra por el enlace de una partida rápida.
+// Liberar uno olvida su enlace guardado (su estado cambia): solo el suyo
+const liberar = new ReleaseReservedSlotUseCase({ reservedSlotRepository });
+export const releaseReservedSlotUseCase = {
+  execute: (quickMatchId, participantId) =>
+    liberar
+      .execute(quickMatchId, participantId)
+      .finally(() =>
+        inviteLinkRepository.olvida(
+          InviteTargetKind.QUICK_MATCH,
+          quickMatchId,
+          participantId,
+        ),
+      ),
+};
 export const setQuickMatchParticipantTeamUseCase =
   new SetQuickMatchParticipantTeamUseCase({ reservedSlotRepository });
 

@@ -21,12 +21,18 @@ import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
  * «Elegir de la agenda» (Chrome de Android): solo el nombre de un contacto.
  * Donde el navegador no deja, no sale.
  *
- * @param {{etiqueta: string, alElegir: (contacto: {firstName: string, lastName: string}) => void, testId?: string}} props
+ * @param {{etiqueta: string, alElegir: (contacto: {firstName: string, lastName: string}) => void, testId?: string, disabled?: boolean}} props
  */
-export const BotonDeLaAgenda = ({ etiqueta, alElegir, testId }) =>
+export const BotonDeLaAgenda = ({
+  etiqueta,
+  alElegir,
+  testId,
+  disabled = false,
+}) =>
   hayAgenda() ? (
     <button
       type="button"
+      disabled={disabled}
       onClick={() =>
         eligeDeLaAgenda().then((contacto) => {
           if (contacto) alElegir(contacto);

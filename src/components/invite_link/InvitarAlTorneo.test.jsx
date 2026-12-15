@@ -36,6 +36,21 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'es' },
   }),
 }));
+const sesion = vi.hoisted(() => ({
+  user: { id: 'u1', email: 'yo@x.es' },
+  refetch: vi.fn(),
+}));
+vi.mock('../../hooks/useAuth', () => ({
+  useAuth: () => ({ ...sesion, loading: false }),
+}));
+vi.mock('../../hooks/useReenvioDeVerificacion', () => ({
+  useReenvioDeVerificacion: () => ({
+    reenviar: vi.fn(),
+    enviando: false,
+    mensaje: null,
+    esError: false,
+  }),
+}));
 vi.mock('../../utils/toast', () => ({
   default: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
@@ -377,6 +392,86 @@ describe('InvitarAlTorneo', () => {
         expect(abre).not.toHaveBeenCalled();
       } finally {
         abre.mockRestore();
+        delete globalThis.navigator.contacts;
+      }
+    });
+
+    it('T16: sin el correo verificado, su aviso con «reenviar», sin fallo que reintentar', async () => {
+      casos.personal.mockRejectedValueOnce(
+        Object.assign(new Error('x'), {
+          status: 403,
+          errorCode: 'EMAIL_NOT_VERIFIED',
+        }),
+      );
+      pinta();
+      escribe('Juan');
+      crea();
+      expect(
+        await screen.findByTestId('aviso-verificar-para-llegar-a-otros'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'emailVerification.resend' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('organiser.errors.generic')).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: 'organiser.retry' }),
+      ).toBeNull();
+    });
+
+    it('T16b: con la copia sin verificar, se pregunta antes; si sigue sin verificar, el aviso y no se crea', async () => {
+      sesion.user = { id: 'u1', email: 'yo@x.es', email_verified: false };
+      sesion.refetch.mockResolvedValueOnce({ id: 'u1', email_verified: false });
+      try {
+        pinta();
+        escribe('Juan');
+        crea();
+        expect(
+          await screen.findByTestId('aviso-verificar-para-llegar-a-otros'),
+        ).toBeInTheDocument();
+        expect(sesion.refetch).toHaveBeenCalled();
+        expect(casos.personal).not.toHaveBeenCalled();
+        // Ya verificado (desde el correo): se crea
+        sesion.refetch.mockResolvedValueOnce({
+          id: 'u1',
+          email_verified: true,
+        });
+        casos.personal.mockResolvedValueOnce({ id: 'i9', inviteeName: 'Juan' });
+        crea();
+        await waitFor(() =>
+          expect(casos.personal).toHaveBeenCalledWith('c1', 'Juan'),
+        );
+      } finally {
+        sesion.user = { id: 'u1', email: 'yo@x.es' };
+      }
+    });
+
+    it('T17: mientras se crea, ni el nombre ni la agenda cambian', async () => {
+      globalThis.navigator.contacts = { select: vi.fn() };
+      let suelta;
+      casos.personal.mockReturnValueOnce(
+        new Promise((r) => {
+          suelta = r;
+        }),
+      );
+      try {
+        pinta();
+        escribe('Juan');
+        crea();
+        expect(
+          screen.getByLabelText('organiser.personal.nameLabel'),
+        ).toBeDisabled();
+        expect(
+          screen.getByRole('button', {
+            name: 'organiser.personal.pickContact',
+          }),
+        ).toBeDisabled();
+        await act(async () => {
+          suelta({ id: 'i9', inviteeName: 'Juan' });
+        });
+        expect(
+          screen.getByLabelText('organiser.personal.nameLabel'),
+        ).toBeEnabled();
+      } finally {
         delete globalThis.navigator.contacts;
       }
     });

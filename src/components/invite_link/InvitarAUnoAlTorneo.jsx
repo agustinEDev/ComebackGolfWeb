@@ -6,6 +6,13 @@ import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 import { esFalloDeRed } from '../../utils/sinCobertura';
 import { mensajeDelTorneo } from '../../utils/mensajeDeLaInvitacion';
 import InvitadoPorWhatsApp, { BotonDeLaAgenda } from './InvitadoPorWhatsApp';
+import AvisoVerificaParaLlegarAOtros from '../auth/AvisoVerificaParaLlegarAOtros';
+import { useAuth } from '../../hooks/useAuth';
+import { useCorreoVerificado } from '../../hooks/useCorreoVerificado';
+
+// Sin el correo verificado la API no deja crearla (B-17): su aviso, con el
+// botón de reenviar, y no un fallo que reintentar
+const SIN_VERIFICAR = 'EMAIL_NOT_VERIFIED';
 
 /**
  * «Invitar a alguien por WhatsApp» en la ficha del torneo (R11, ADR-067): su
@@ -18,6 +25,9 @@ import InvitadoPorWhatsApp, { BotonDeLaAgenda } from './InvitadoPorWhatsApp';
  */
 const InvitarAUnoAlTorneo = ({ competition }) => {
   const { t } = useTranslation('invitations');
+  const { user } = useAuth();
+  // Como al invitar desde la lista: si la copia dice que no, se pregunta antes
+  const { sinVerificar, confirma } = useCorreoVerificado();
   const titulo = useId();
   const campo = useId();
   const [nombre, setNombre] = useState('');
@@ -32,8 +42,15 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
       setFallo('organiser.personal.errors.name');
       return;
     }
-    setEnviando(true);
     setFallo(null);
+    const verificado = sinVerificar ? await confirma() : true;
+    // Un segundo toque mientras se pregunta no cuenta
+    if (verificado === null) return;
+    if (!verificado) {
+      setFallo(SIN_VERIFICAR);
+      return;
+    }
+    setEnviando(true);
     try {
       const invitacion = await sendPersonalInvitationUseCase.execute(
         competition.id,
@@ -48,11 +65,13 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
       ]);
       setNombre('');
     } catch (error) {
-      setFallo(
-        esFalloDeRed(error)
-          ? 'organiser.errors.offline'
-          : 'organiser.errors.generic',
-      );
+      if (error?.errorCode === SIN_VERIFICAR) setFallo(SIN_VERIFICAR);
+      else
+        setFallo(
+          esFalloDeRed(error)
+            ? 'organiser.errors.offline'
+            : 'organiser.errors.generic',
+        );
     } finally {
       setEnviando(false);
     }
@@ -79,6 +98,8 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
           type="text"
           value={nombre}
           maxLength={100}
+          // Mientras se crea, el nombre no cambia: es el que se manda
+          disabled={enviando}
           onChange={(e) => {
             setNombre(e.target.value);
             setFallo(null);
@@ -86,6 +107,7 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
           className="bg-fondo px-3 py-2 border border-borde rounded-md text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-tinta"
         />
         <BotonDeLaAgenda
+          disabled={enviando}
           etiqueta={t('organiser.personal.pickContact')}
           alElegir={(contacto) =>
             setNombre(
@@ -93,7 +115,10 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
             )
           }
         />
-        {fallo && (
+        {fallo === SIN_VERIFICAR && (
+          <AvisoVerificaParaLlegarAOtros correo={user?.email} />
+        )}
+        {fallo && fallo !== SIN_VERIFICAR && (
           <p role="alert" className="text-sm text-error">
             {t(fallo)}
           </p>

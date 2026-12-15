@@ -198,7 +198,7 @@ describe('useWhatsAppDelAsistente', () => {
 
   it('uno que ya no existe (404) no queda pendiente', async () => {
     casos.quita.mockRejectedValueOnce(
-      Object.assign(new Error('x'), { status: 404 }),
+      Object.assign(new Error('x'), { status: 404, deLaApi: true }),
     );
     const { result } = monta();
     act(() => result.current.abre(false));
@@ -216,7 +216,9 @@ describe('useWhatsAppDelAsistente', () => {
   it('si el segundo intento dice que ya no está (404), tampoco queda pendiente', async () => {
     casos.quita
       .mockRejectedValueOnce(new Error('red'))
-      .mockRejectedValueOnce(Object.assign(new Error('x'), { status: 404 }));
+      .mockRejectedValueOnce(
+        Object.assign(new Error('x'), { status: 404, deLaApi: true }),
+      );
     const { result } = monta();
     act(() => result.current.abre(false));
     await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
@@ -499,5 +501,184 @@ describe('useWhatsAppDelAsistente', () => {
       'asistente-preparar-sitio',
       fallo,
     );
+  });
+
+  // Revisión de CodeRabbit (PR #177)
+  const de404 = () =>
+    Object.assign(new Error('x'), { status: 404, deLaApi: true });
+  const sinRespuesta = () => Object.assign(new Error('x'), { status: 503 });
+
+  it('C1: mandada a empezar, ni cancelar ni salir la borran; si dijo que no, sí', async () => {
+    const { result, unmount } = await conUnaGuardada();
+    act(() => result.current.empieza());
+    expect(result.current.bloqueada()).toBe(true);
+    let dicho;
+    await act(async () => {
+      dicho = await result.current.borra();
+    });
+    expect(dicho).toBe('bloqueado');
+    expect(casos.borra).not.toHaveBeenCalled();
+    act(() => result.current.noEmpezo());
+    expect(result.current.bloqueada()).toBe(false);
+    unmount();
+    await waitFor(() => expect(casos.borra).toHaveBeenCalledTimes(1));
+  });
+
+  it('C1b: en vuelo, al salir tampoco se borra', async () => {
+    const { result, unmount } = await conUnaGuardada();
+    act(() => result.current.empieza());
+    unmount();
+    await act(async () => {});
+    expect(casos.borra).not.toHaveBeenCalled();
+  });
+
+  it('C2: un 404 que no viene de la API no cuenta como quitado', async () => {
+    casos.quita.mockRejectedValue(
+      Object.assign(new Error('x'), { status: 404 }),
+    );
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    act(() => result.current.cierra());
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledTimes(2));
+    casos.quita.mockResolvedValue(undefined);
+    let habia;
+    await act(async () => {
+      habia = await result.current.antesDeEmpezar();
+    });
+    expect(habia).toBe(true);
+  });
+
+  it('C3: un pendiente cuyo segundo intento dice que ya no está sale de pendientes', async () => {
+    casos.quita
+      .mockRejectedValueOnce(sinRespuesta())
+      .mockRejectedValueOnce(sinRespuesta());
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    act(() => result.current.cierra());
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledTimes(2));
+    casos.quita
+      .mockRejectedValueOnce(sinRespuesta())
+      .mockRejectedValueOnce(de404());
+    await act(async () => {
+      await result.current.antesDeEmpezar();
+    });
+    expect(casos.quita).toHaveBeenCalledTimes(4);
+    let habia;
+    await act(async () => {
+      habia = await result.current.antesDeEmpezar();
+    });
+    expect(habia).toBe(false);
+    expect(casos.quita).toHaveBeenCalledTimes(4);
+  });
+
+  it('C4: un guardado sin respuesta clara pudo crearse: cancelar la borra; un 4xx, no', async () => {
+    casos.guarda.mockRejectedValueOnce(sinRespuesta());
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    const dudosa = casos.guarda.mock.calls[0][0].quickMatchId;
+    expect(result.current.hayGuardada).toBe(false);
+    await act(async () => {
+      await result.current.borra();
+    });
+    expect(casos.borra).toHaveBeenCalledWith(dudosa);
+    casos.guarda.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { status: 422 }),
+    );
+    act(() => result.current.reintenta(false));
+    await waitFor(() => expect(casos.guarda).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    const rechazada = casos.guarda.mock.calls[1][0].quickMatchId;
+    await act(async () => {
+      await result.current.borra();
+    });
+    expect(casos.borra).not.toHaveBeenCalledWith(rechazada);
+  });
+
+  it('C4b: sustituirla (otros ajustes) también borra la dudosa', async () => {
+    casos.guarda.mockRejectedValueOnce(sinRespuesta());
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    const dudosa = casos.guarda.mock.calls[0][0].quickMatchId;
+    act(() => result.current.reintenta(false));
+    await waitFor(() => expect(casos.borra).toHaveBeenCalledWith(dudosa));
+  });
+
+  it('C5: si su enlace falla con el formulario ya cerrado, el sitio se quita', async () => {
+    const enlace = diferido();
+    casos.enlace.mockReturnValue(enlace.promesa);
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(casos.enlace).toHaveBeenCalled());
+    const [id, sitio] = casos.prepara.mock.calls[0];
+    act(() => result.current.cierra());
+    await act(async () => {
+      enlace.falla(new Error('x'));
+    });
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledWith(id, sitio));
+    expect(casos.quita).toHaveBeenCalledTimes(1);
+  });
+
+  it('C6: cada pendiente se quita de SU partida', async () => {
+    casos.quita
+      .mockRejectedValueOnce(sinRespuesta())
+      .mockRejectedValueOnce(sinRespuesta());
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    const [primera, sitio] = casos.prepara.mock.calls[0];
+    act(() => result.current.cierra());
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledTimes(2));
+    ajustes = { golfCourseId: 'c2' };
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    expect(result.current.idGuardada).not.toBe(primera);
+    await act(async () => {
+      await result.current.antesDeEmpezar();
+    });
+    expect(casos.quita).toHaveBeenLastCalledWith(primera, sitio);
+  });
+
+  it('C7: preparar el sitio sin respuesta: pudo crearse y se quita; un 4xx, no', async () => {
+    casos.prepara.mockRejectedValueOnce(sinRespuesta());
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    const [id, sitio] = casos.prepara.mock.calls[0];
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledWith(id, sitio));
+    casos.prepara.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { status: 409 }),
+    );
+    act(() => result.current.reintenta(false));
+    await waitFor(() => expect(casos.prepara).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    expect(casos.quita).toHaveBeenCalledTimes(1);
+  });
+
+  it('C8: empezar espera también a lo que se está quitando', async () => {
+    const quitado = diferido();
+    casos.quita.mockReturnValueOnce(quitado.promesa);
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    act(() => result.current.cierra());
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledTimes(1));
+    let listo = false;
+    let espera;
+    act(() => {
+      espera = result.current.antesDeEmpezar().then(() => {
+        listo = true;
+      });
+    });
+    await act(async () => {});
+    expect(listo).toBe(false);
+    await act(async () => {
+      quitado.suelta();
+      await espera;
+    });
+    expect(listo).toBe(true);
   });
 });

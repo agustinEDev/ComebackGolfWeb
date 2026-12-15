@@ -509,4 +509,20 @@ describe('useJugadoresDelBorrador', () => {
     act(() => result.current.handleConfirmParticipantHandicap(null));
     expect(result.current.participants[0].handicap).toBe(10);
   });
+
+  it('J19: el hándicap de un invitado por WhatsApp no se edita (juega con el de su perfil); a mano, sí', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = renderHook(() => useConJugadores({ whatsapp }));
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.handleGuestFirstNameChange('Juan'));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    const porWhatsApp = result.current.participants[1];
+    expect(porWhatsApp.reservedForLink).toBe(true);
+    act(() => result.current.setEditingHandicapParticipant(porWhatsApp));
+    act(() => result.current.handleConfirmParticipantHandicap(5));
+    expect(result.current.participants[1].handicap).toBeNull();
+    expect(result.current.editingHandicapParticipant).toBeNull();
+  });
 });

@@ -1,10 +1,19 @@
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
+import { esNoEncontrada } from '../../utils/noEncontrada';
 
 /** Lo que pasa en segundo plano y no tiene arreglo aquí: no se dice nada. */
 const sinAviso = () => {};
 
-// Un sitio que ya no existe (otro lo quitó, o se borró la partida) ya está quitado
-const yaNoEsta = (error) => error?.status === 404;
+// Un sitio que ya no existe (otro lo quitó, o se borró la partida) ya está
+// quitado: solo si lo dice la API (el 404 de un proxy no ha preguntado)
+const yaNoEsta = esNoEncontrada;
+
+// Un fallo sin respuesta clara (sin red, cortado, un 5xx): pudo hacerse. Un
+// 4xx de la API dice que no
+const pudoHacerse = (error) => !(error?.status >= 400 && error.status < 500);
+
+/** Lo que devuelve `borra()` si no puede borrar: quizá ya empezó. */
+export const BORRADO_BLOQUEADO = 'bloqueado';
 
 /**
  * «Añadir por WhatsApp» en el asistente de partida rápida (ADR-067; Agustín,
@@ -50,6 +59,11 @@ export const creaElAsistenteDeWhatsApp = ({
   // pudieron quitar
   const preparados = new Set();
   const pendientesDeQuitar = new Map();
+  // Los quitados en vuelo, que empezar también espera
+  const quitando = new Set();
+  // Las guardadas cuyo guardado no dio respuesta clara: pudieron crearse, y
+  // al cancelar o sustituir se borran también (un 404 dice que no existían)
+  const dudosas = new Set();
   // Las confirmaciones en vuelo, por sitio, y los que se quitaron a propósito
   // (de la lista) mientras se confirmaban
   const confirmando = new Map();
@@ -59,6 +73,9 @@ export const creaElAsistenteDeWhatsApp = ({
   let quizaEmpezada = false;
   let borrando = false;
   let empezada = false;
+  // Mandada a empezar, sin respuesta aún: ni se borra mientras tanto
+  let empezando = false;
+  const bloqueada = () => quizaEmpezada || empezando;
 
   const avisa = () => alCambiar({ sitio, idGuardada: guardada?.id ?? null });
   const ponElSitio = (nuevo) => {
@@ -76,14 +93,32 @@ export const creaElAsistenteDeWhatsApp = ({
   const quitaElSitio = (id, participantId) => {
     preparados.delete(participantId);
     const intenta = () => casos.quitaElSitio.execute(id, participantId);
-    return intenta()
+    const enVuelo = intenta()
       .catch((error) => (yaNoEsta(error) ? undefined : intenta()))
       .then(
         () => pendientesDeQuitar.delete(participantId),
         (error) => {
-          if (yaNoEsta(error)) return;
+          // El segundo intento dice que ya no está: quitado
+          if (yaNoEsta(error)) {
+            pendientesDeQuitar.delete(participantId);
+            return;
+          }
           pendientesDeQuitar.set(participantId, id);
           alFallarDeFondo('asistente-quitar-sitio', error);
+        },
+      )
+      .finally(() => quitando.delete(enVuelo));
+    quitando.add(enVuelo);
+    return enVuelo;
+  };
+
+  /** Borra las guardadas dudosas, sin esperar ni avisar. */
+  const borraLasDudosas = () => {
+    for (const id of dudosas)
+      casos.borraLaPartida.execute(id).then(
+        () => dudosas.delete(id),
+        (error) => {
+          if (yaNoEsta(error)) dudosas.delete(id);
         },
       );
   };
@@ -93,6 +128,7 @@ export const creaElAsistenteDeWhatsApp = ({
     if (guardada && (conInvitados || quizaEmpezada || guardada.firma === firma))
       return guardada.promesa;
     const vieja = ponLaGuardada(null);
+    borraLasDudosas();
     if (vieja)
       vieja.promesa
         .then((id) => casos.borraLaPartida.execute(id))
@@ -103,8 +139,10 @@ export const creaElAsistenteDeWhatsApp = ({
       .then(() => id);
     const nueva = { id, firma, promesa };
     ponLaGuardada(nueva);
-    // Si no se pudo guardar, la siguiente vez se intenta otra
-    promesa.catch(() => {
+    // Si no se pudo guardar, la siguiente vez se intenta otra. Sin respuesta
+    // clara pudo crearse: su id se queda para borrarla al cancelar o sustituir
+    promesa.catch((error) => {
+      if (pudoHacerse(error)) dudosas.add(id);
       if (guardada === nueva) ponLaGuardada(null);
     });
     return promesa;
@@ -115,12 +153,23 @@ export const creaElAsistenteDeWhatsApp = ({
     const este = ++turno;
     const esEste = () => turno === este;
     ponElSitio({ participantId, estado: 'preparando', url: null });
+    // La partida de este sitio, en cuanto se sabe
+    let suPartida = null;
     guarda(conInvitados, ajustes)
       .then(async (id) => {
         // Cerrado antes de preparar el sitio: no se prepara
         if (!esEste()) return null;
-        await casos.preparaUnSitio.execute(id, participantId);
+        suPartida = id;
+        // Quizá reservado desde antes de pedirlo: si la respuesta no llega,
+        // pudo crearse y se quita (un 404 al quitarlo dice que no se creó)
         preparados.add(participantId);
+        try {
+          await casos.preparaUnSitio.execute(id, participantId);
+        } catch (error) {
+          if (pudoHacerse(error)) quitaElSitio(id, participantId);
+          else preparados.delete(participantId);
+          throw error;
+        }
         // Cerrado mientras se preparaba: se quita aquí mismo
         if (!esEste()) {
           quitaElSitio(id, participantId);
@@ -144,7 +193,12 @@ export const creaElAsistenteDeWhatsApp = ({
         },
         (error) => {
           alFallarDeFondo('asistente-preparar-sitio', error);
-          if (!esEste()) return;
+          if (!esEste()) {
+            // Falló su enlace con el formulario ya cerrado: el sitio, fuera
+            if (suPartida && preparados.has(participantId))
+              quitaElSitio(suPartida, participantId);
+            return;
+          }
           ponElSitio({
             participantId,
             estado: 'fallo',
@@ -171,10 +225,15 @@ export const creaElAsistenteDeWhatsApp = ({
       .catch(sinAviso);
   };
 
-  /** Borra la guardada; solo si el servidor la borra se olvida todo. */
+  /**
+   * Borra la guardada; solo si el servidor la borra se olvida todo. Si se
+   * mandó a empezar (en vuelo, o sin respuesta), no: `BORRADO_BLOQUEADO`.
+   */
   const borra = () => {
+    if (bloqueada()) return Promise.resolve(BORRADO_BLOQUEADO);
+    borraLasDudosas();
     const vieja = guardada;
-    if (!vieja || quizaEmpezada) return Promise.resolve();
+    if (!vieja) return Promise.resolve();
     borrando = true;
     return vieja.promesa
       .then((id) => casos.borraLaPartida.execute(id))
@@ -258,13 +317,17 @@ export const creaElAsistenteDeWhatsApp = ({
      * @returns {Promise<boolean>}
      */
     antesDeEmpezar: async ({ enLaLista = null } = {}) => {
-      await Promise.allSettled([...confirmando.values()]);
+      await Promise.allSettled([...confirmando.values(), ...quitando]);
       const id = guardada?.id;
       if (!id) return false;
-      const sobran = new Set(pendientesDeQuitar.keys());
+      // Cada pendiente, en SU partida; los preparados, en la guardada
+      const sobran = new Map(pendientesDeQuitar);
       if (enLaLista)
-        for (const p of preparados) if (!enLaLista.includes(p)) sobran.add(p);
-      await Promise.allSettled([...sobran].map((p) => quitaElSitio(id, p)));
+        for (const p of preparados)
+          if (!enLaLista.includes(p) && !sobran.has(p)) sobran.set(p, id);
+      await Promise.allSettled(
+        [...sobran].map(([p, suId]) => quitaElSitio(suId, p)),
+      );
       return sobran.size > 0;
     },
 
@@ -276,14 +339,26 @@ export const creaElAsistenteDeWhatsApp = ({
      */
     idParaEmpezar: (conInvitados) =>
       conInvitados || quizaEmpezada ? (guardada?.id ?? null) : null,
+    /** Se manda a empezar: hasta saberlo, no se borra. */
+    empieza: () => {
+      empezando = true;
+    },
     /** Se mandó a empezar sin respuesta: quizá ya empezó (no se borra). */
     quizaEmpezo: () => {
+      empezando = false;
       quizaEmpezada = true;
+    },
+    /** No empezó (el servidor dijo que no): se puede borrar otra vez. */
+    noEmpezo: () => {
+      empezando = false;
     },
     /** Ya empezó: al salir no se borra nada. */
     empezo: () => {
+      empezando = false;
       empezada = true;
     },
+    /** Si cancelar no puede borrarla: quizá empezó, o se está empezando. */
+    bloqueada,
     /**
      * El asistente se va sin empezar ni cancelar: se borra lo guardado por si
      * acaso, sin aviso. Si no, la API la borra sola a las 24 h.

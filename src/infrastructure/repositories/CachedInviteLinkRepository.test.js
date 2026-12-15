@@ -98,11 +98,28 @@ describe('CachedInviteLinkRepository', () => {
     expect(dentro.setApproval).toHaveBeenCalledWith('l', true);
   });
 
-  it('K6: sacar otro olvida lo guardado: el siguiente se vuelve a pedir', async () => {
+  it('K6: sacar otro de uno personal: el nuevo es el guardado de su sitio', async () => {
     await repo.getMine('QUICK_MATCH', 'q1', 'p1');
-    await repo.rotate('l1');
+    const nuevo = {
+      id: 'l2',
+      url: 'n',
+      targetKind: 'QUICK_MATCH',
+      targetId: 'q1',
+      personalFor: 'p1',
+    };
+    dentro.rotate.mockResolvedValueOnce(nuevo);
+    await expect(repo.rotate('l1')).resolves.toBe(nuevo);
+    await expect(repo.getMine('QUICK_MATCH', 'q1', 'p1')).resolves.toBe(nuevo);
+    expect(dentro.getMine).toHaveBeenCalledTimes(1);
+  });
+
+  it('K7: olvidar un sitio (al liberarlo) solo olvida ese', async () => {
     await repo.getMine('QUICK_MATCH', 'q1', 'p1');
-    expect(dentro.getMine).toHaveBeenCalledTimes(2);
+    await repo.getMine('QUICK_MATCH', 'q1', 'p2');
+    repo.olvida('QUICK_MATCH', 'q1', 'p1');
+    await repo.getMine('QUICK_MATCH', 'q1', 'p1');
+    await repo.getMine('QUICK_MATCH', 'q1', 'p2');
+    expect(dentro.getMine).toHaveBeenCalledTimes(3);
   });
 
   it('clear: empieza sin nada guardado', async () => {

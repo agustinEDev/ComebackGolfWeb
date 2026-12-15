@@ -1,4 +1,10 @@
-import { useState, useEffect, useEffectEvent } from 'react';
+import {
+  useState,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import HandicapInputPanel from './HandicapInputPanel';
@@ -180,8 +186,12 @@ const CreateQuickMatchModal = ({
       }),
     // Sin respuesta, la guardada quizá empezó: ni se borra ni se cambia
     quizaEmpezo: whatsapp.quizaEmpezo,
-    onStarted: (id) => {
-      whatsapp.empezo();
+    empieza: whatsapp.empieza,
+    noEmpezo: whatsapp.noEmpezo,
+    // Valió un intento anterior (`deOtroIntento`): la guardada no empezó, y al
+    // salir se borra
+    onStarted: (id, { deOtroIntento = false } = {}) => {
+      if (!deOtroIntento) whatsapp.empezo();
       onStarted(id);
     },
     t,
@@ -191,7 +201,18 @@ const CreateQuickMatchModal = ({
   // Sin nada guardado, cerrar es solo cerrar. Con la partida guardada para
   // WhatsApp, cancelar la borra (con sus sitios y sus enlaces): si ya hay
   // invitados, después de confirmarlo
+  // Mandada a empezar y sin saber si empezó: cancelar no la puede borrar, y el
+  // asistente sigue abierto con su aviso (comprobar las partidas)
+  const avisaSiQuizaEmpezo = () => {
+    if (!whatsapp.bloqueada()) return false;
+    ponElAviso({ clave: 'create.errors.maybeStarted' });
+    return true;
+  };
+  // Quien abrió la confirmación de cancelar: el foco vuelve a él al cerrarla
+  const quienAbrioCancelar = useRef(null);
+  const avisoDeCancelar = useRef(null);
   const handleClose = () => {
+    if (avisaSiQuizaEmpezo()) return;
     if (conInvitadosPorWhatsApp) {
       setConfirmandoCancelar(true);
       return;
@@ -199,7 +220,24 @@ const CreateQuickMatchModal = ({
     if (whatsapp.hayGuardada) whatsapp.borra().catch(() => {});
     onClose();
   };
+  // Antes de pintar (con el asistente ya `inert` el navegador aún no ha movido
+  // el foco): se apunta quién la abrió y el foco va al «Cancelar» del aviso,
+  // no a lo que no tiene vuelta
+  useLayoutEffect(() => {
+    if (confirmandoCancelar) {
+      quienAbrioCancelar.current = document.activeElement;
+      avisoDeCancelar.current?.querySelector('button')?.focus();
+      return;
+    }
+    const quien = quienAbrioCancelar.current;
+    quienAbrioCancelar.current = null;
+    if (quien?.isConnected) quien.focus();
+  }, [confirmandoCancelar]);
   const cancelaDeVerdad = () => {
+    if (avisaSiQuizaEmpezo()) {
+      setConfirmandoCancelar(false);
+      return;
+    }
     setCancelando(true);
     whatsapp.borra().then(
       () => onClose(),
@@ -245,6 +283,8 @@ const CreateQuickMatchModal = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-match-modal-title"
+        // Con la confirmación de cancelar encima, el asistente no responde
+        inert={confirmandoCancelar}
       >
         <CabeceraDelAsistente
           titulo={borrador ? t('create.repetir.titulo') : t('create.title')}
@@ -403,16 +443,18 @@ const CreateQuickMatchModal = ({
         )}
       </div>
 
-      <ConfirmModal
-        isOpen={confirmandoCancelar}
-        title={t('create.cancelWithWhatsApp.title')}
-        message={t('create.cancelWithWhatsApp.body')}
-        confirmText={t('create.cancelWithWhatsApp.confirm')}
-        isDestructive
-        isLoading={cancelando}
-        onConfirm={cancelaDeVerdad}
-        onCancel={() => setConfirmandoCancelar(false)}
-      />
+      <div ref={avisoDeCancelar}>
+        <ConfirmModal
+          isOpen={confirmandoCancelar}
+          title={t('create.cancelWithWhatsApp.title')}
+          message={t('create.cancelWithWhatsApp.body')}
+          confirmText={t('create.cancelWithWhatsApp.confirm')}
+          isDestructive
+          isLoading={cancelando}
+          onConfirm={cancelaDeVerdad}
+          onCancel={() => setConfirmandoCancelar(false)}
+        />
+      </div>
 
       {jugadores.showGuestHandicapPanel && (
         <HandicapInputPanel

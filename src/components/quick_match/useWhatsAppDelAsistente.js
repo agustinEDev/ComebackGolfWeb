@@ -75,8 +75,11 @@ export const useWhatsAppDelAsistente = ({ ajustesDeLaPartida, campo }) => {
     idGuardada,
     mensajeDe,
     idParaEmpezar: asistente.idParaEmpezar,
+    empieza: asistente.empieza,
     quizaEmpezo: asistente.quizaEmpezo,
+    noEmpezo: asistente.noEmpezo,
     empezo: asistente.empezo,
+    bloqueada: asistente.bloqueada,
     // Con los ajustes de ahora: si cambiaron, otra partida guardada
     abre: (conInvitados) => asistente.abre(conInvitados, ajustesDeLaPartida()),
     cierra: asistente.cierra,

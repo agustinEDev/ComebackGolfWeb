@@ -20,10 +20,15 @@ import { useEnvioDelBorrador } from './useEnvioDelBorrador';
  *   E11 creada, pero falla lo de después (onStarted)        | ya existe: otro borrador, el mismo id
  *   E12 la guardada (idFijo) sin respuesta / con un 4xx       | quizaEmpezo / nada
  *   E13 la guardada no toca la duda de los intentos sin ella  | ni la crea ni la quita
+ *   E14 un intento dudoso antes de empezar la guardada        | se relee: existe → vale aquel;
+ *                                                           | 404 → la guardada; sin red → aviso
+ *   E15 la guardada: se avisa al mandarla y si dijo que no    | empieza / noEmpezo
  */
 const mockCrear = vi.fn();
+const mockLeer = vi.fn();
 vi.mock('../../composition', () => ({
   createAndStartQuickMatchUseCase: { execute: (...a) => mockCrear(...a) },
+  getQuickMatchUseCase: { execute: (...a) => mockLeer(...a) },
 }));
 const mockInfo = vi.fn();
 vi.mock('../../utils/toast', () => ({
@@ -58,6 +63,7 @@ describe('useEnvioDelBorrador', () => {
   beforeEach(() => {
     mockCrear.mockReset();
     mockInfo.mockReset();
+    mockLeer.mockReset();
   });
 
   it('E1: bien, avisa a quien abrió el asistente con el id', async () => {
@@ -246,19 +252,25 @@ describe('useEnvioDelBorrador', () => {
   // Con la partida guardada para WhatsApp (ADR-067)
   const usaEnvioConLaGuardada = (peticion) => {
     const quizaEmpezo = vi.fn();
+    const empiezaLa = vi.fn();
+    const noEmpezo = vi.fn();
+    const onStarted = vi.fn();
+    const ponElAviso = vi.fn();
     const hook = renderHook(
       ({ idFijo }) =>
         useEnvioDelBorrador({
           armaLaPeticion: () => peticion.actual,
-          onStarted: vi.fn(),
+          onStarted,
           t,
-          ponElAviso: vi.fn(),
+          ponElAviso,
           idFijo,
           quizaEmpezo,
+          empieza: empiezaLa,
+          noEmpezo,
         }),
       { initialProps: { idFijo: 'guardada' } },
     );
-    return { ...hook, quizaEmpezo };
+    return { ...hook, quizaEmpezo, empiezaLa, noEmpezo, onStarted, ponElAviso };
   };
 
   it('E12: la guardada sin respuesta quizá empezó; con un 4xx, no', async () => {
@@ -289,15 +301,76 @@ describe('useEnvioDelBorrador', () => {
     await empieza(result);
     const [primero, , tercero] = idsMandados();
     expect(tercero).not.toBe(primero);
-    // Ese sí quedó en duda; que la guardada salga bien no la quita
-    rerender({ idFijo: 'guardada' });
-    mockCrear.mockResolvedValueOnce({ id: 'guardada' });
-    await empieza(result);
-    rerender({ idFijo: null });
-    peticion.actual = { name: 'C' };
-    mockCrear.mockResolvedValueOnce({ id: 'x' });
-    await empieza(result);
-    expect(idsMandados()[4]).toBe(tercero);
+    // Ese sí quedó en duda: lo resuelve empezar la guardada (E14)
+  });
+
+  // Deja un intento normal en duda (sin respuesta) y vuelve a la guardada
+  const conUnIntentoDudoso = async () => {
+    const peticion = { actual: { name: 'A' } };
+    const hook = usaEnvioConLaGuardada(peticion);
+    hook.rerender({ idFijo: null });
+    mockCrear.mockRejectedValueOnce(fallo(503));
+    await empieza(hook.result);
+    const dudoso = idsMandados()[0];
+    peticion.actual = { name: 'B' };
+    hook.rerender({ idFijo: 'guardada' });
+    return { ...hook, dudoso, peticion };
+  };
+
+  it('E14a: el intento dudoso existía: vale aquel, se dice y no se empieza la guardada', async () => {
+    const h = await conUnIntentoDudoso();
+    mockLeer.mockResolvedValueOnce({ id: 'qm-1' });
+    await empieza(h.result);
+    expect(mockLeer).toHaveBeenCalledWith(h.dudoso);
+    expect(mockCrear).toHaveBeenCalledTimes(1);
     expect(mockInfo).toHaveBeenCalledWith('create.alreadyCreated');
+    expect(h.onStarted).toHaveBeenCalledWith('qm-1', { deOtroIntento: true });
+    expect(h.empiezaLa).not.toHaveBeenCalled();
+  });
+
+  it('E14b: no existía (404 de la API): se empieza la guardada y la duda acaba', async () => {
+    const h = await conUnIntentoDudoso();
+    mockLeer.mockRejectedValueOnce(
+      Object.assign(fallo(404), { deLaApi: true }),
+    );
+    mockCrear.mockResolvedValueOnce({ id: 'guardada' });
+    await empieza(h.result);
+    expect(idsMandados()[1]).toBe('guardada');
+    expect(h.onStarted).toHaveBeenCalledWith('guardada');
+    // Un intento normal después estrena id: ya no hay duda
+    h.rerender({ idFijo: null });
+    mockCrear.mockResolvedValueOnce({ id: 'x' });
+    await empieza(h.result);
+    expect(idsMandados()[2]).not.toBe(h.dudoso);
+  });
+
+  it('E14c: sin poder releerlo, su aviso y no se empieza nada', async () => {
+    const h = await conUnIntentoDudoso();
+    mockLeer.mockRejectedValueOnce(
+      Object.assign(new TypeError('Failed to fetch'), { sinConexion: true }),
+    );
+    await empieza(h.result);
+    expect(mockCrear).toHaveBeenCalledTimes(1);
+    expect(h.ponElAviso).toHaveBeenLastCalledWith({
+      clave: 'sinConexion.mensaje',
+      comun: true,
+    });
+    // Un 404 que no viene de la API tampoco dice que no se creó
+    mockLeer.mockRejectedValueOnce(fallo(404));
+    await empieza(h.result);
+    expect(mockCrear).toHaveBeenCalledTimes(1);
+  });
+
+  it('E15: la guardada avisa al mandarse, y si el servidor dice que no', async () => {
+    const h = usaEnvioConLaGuardada({ actual: {} });
+    mockCrear.mockRejectedValueOnce(fallo(409));
+    await empieza(h.result);
+    expect(h.empiezaLa).toHaveBeenCalledTimes(1);
+    expect(h.noEmpezo).toHaveBeenCalledTimes(1);
+    expect(h.quizaEmpezo).not.toHaveBeenCalled();
+    mockCrear.mockRejectedValueOnce(fallo(503));
+    await empieza(h.result);
+    expect(h.noEmpezo).toHaveBeenCalledTimes(1);
+    expect(h.quizaEmpezo).toHaveBeenCalledTimes(1);
   });
 });

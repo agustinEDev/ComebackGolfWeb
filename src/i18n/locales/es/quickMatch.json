@@ -12,7 +12,8 @@
       "playersBlocked": "Hay jugadores que no pueden estar en la misma partida.",
       "slotNotConfirmed": "Un invitado por WhatsApp no llegó a guardarse: quítalo y vuelve a añadirlo.",
       "settingsChanged": "Los ajustes no son los de la partida guardada: cancela y empieza otra.",
-      "cancelFailed": "No se ha podido cancelar la partida. Inténtalo de nuevo."
+      "cancelFailed": "No se ha podido cancelar la partida. Inténtalo de nuevo.",
+      "maybeStarted": "No sabemos si la partida llegó a empezar; comprueba tus partidas."
     },
     "course": {
       "heading": "Campo y formato",
@@ -117,6 +118,7 @@
       "allowanceNotApplied": "No se aplica",
       "participantsLabel": "Jugadores",
       "handicapPlaceholder": "Sin hándicap",
+      "handicapFromProfile": "De su perfil",
       "editHandicapNamed": "Editar hándicap de {{name}}",
       "scorersLabel": "Anotadores",
       "back": "Atrás",

@@ -325,12 +325,16 @@ export const useJugadoresDelBorrador = ({
     setStep(1);
   };
 
+  // El de un invitado por WhatsApp no se edita: su sitio no lleva hándicap,
+  // juega con el de su perfil (decisión conservadora, 16 dic 2026)
   const handleConfirmParticipantHandicap = (newHandicap) => {
     const { participantId } = editingHandicapParticipant;
     setEditingHandicapParticipant(null);
     setParticipants((prev) =>
       prev.map((p) =>
-        p.participantId === participantId ? conHandicap(p, newHandicap) : p,
+        p.participantId === participantId && !p.reservedForLink
+          ? conHandicap(p, newHandicap)
+          : p,
       ),
     );
   };

@@ -60,6 +60,7 @@ vi.mock('../../utils/toast', () => ({ default: toast }));
 
 const casos = vi.hoisted(() => ({
   iniciar: vi.fn(),
+  leer: vi.fn(),
   guarda: vi.fn(),
   prepara: vi.fn(),
   confirma: vi.fn(),
@@ -69,6 +70,7 @@ const casos = vi.hoisted(() => ({
 }));
 vi.mock('../../composition', () => ({
   createAndStartQuickMatchUseCase: { execute: (...a) => casos.iniciar(...a) },
+  getQuickMatchUseCase: { execute: (...a) => casos.leer(...a) },
   listFriendsUseCase: {
     execute: () => Promise.resolve({ friendships: [], totalCount: 0 }),
   },
@@ -644,6 +646,113 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
       screen.getByRole('button', { name: 'create.participants.whatsappRetry' }),
     );
     await listo();
+  });
+
+  it('A20: con la confirmación de cancelar abierta, el asistente queda inerte y el foco va a «Cancelar»; al cerrarla vuelve', async () => {
+    abre();
+    await conUnInvitado();
+    fireEvent.click(screen.getByTestId('quick-match-participants-back'));
+    const abridor = await screen.findByRole('button', {
+      name: 'create.cancel',
+    });
+    abridor.focus();
+    fireEvent.click(abridor);
+    const aviso = screen.getByRole('dialog', {
+      name: 'create.cancelWithWhatsApp.title',
+    });
+    const cancelarDelAviso = within(aviso).getByRole('button', {
+      name: 'modal.cancel',
+    });
+    expect(cancelarDelAviso).toHaveFocus();
+    expect(
+      document.querySelector('[aria-labelledby="quick-match-modal-title"]'),
+    ).toHaveAttribute('inert');
+    fireEvent.click(cancelarDelAviso);
+    expect(
+      document.querySelector('[aria-labelledby="quick-match-modal-title"]'),
+    ).not.toHaveAttribute('inert');
+    expect(abridor).toHaveFocus();
+  });
+
+  it('A21: si se mandó a empezar sin respuesta, cancelar no la borra: el asistente sigue con su aviso', async () => {
+    casos.iniciar.mockRejectedValue(
+      Object.assign(new Error('x'), { status: 503 }),
+    );
+    const onClose = vi.fn();
+    abre({ onClose });
+    await conUnInvitado();
+    fireEvent.click(await hastaElResumen());
+    await waitFor(() => expect(casos.iniciar).toHaveBeenCalled());
+    fireEvent.click(await screen.findByTestId('quick-match-summary-back'));
+    fireEvent.click(await screen.findByTestId('quick-match-scorers-back'));
+    fireEvent.click(await screen.findByTestId('quick-match-participants-back'));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'create.cancel' }),
+    );
+    expect(
+      await screen.findByText('create.errors.maybeStarted'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'create.cancelWithWhatsApp.title' }),
+    ).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(casos.borra).not.toHaveBeenCalled();
+  });
+
+  it('A22: en el resumen, el hándicap de un invitado por WhatsApp no se edita: «De su perfil»', async () => {
+    abre();
+    await conUnInvitado();
+    await hastaElResumen();
+    const suSitio = sitio();
+    expect(
+      screen.getByTestId(`quick-match-handicap-profile-${suSitio}`),
+    ).toHaveTextContent('create.summary.handicapFromProfile');
+    expect(
+      screen.queryByTestId(`quick-match-handicap-button-${suSitio}`),
+    ).toBeNull();
+    // Quien crea sí lo edita
+    expect(
+      screen.getAllByRole('button', {
+        name: /create\.summary\.editHandicapNamed/,
+      }),
+    ).toHaveLength(1);
+  });
+
+  it('A23: un intento anterior quizá creado y releído: vale aquel, y la guardada se borra al salir', async () => {
+    const onStarted = vi.fn();
+    const { unmount } = abre({ onStarted });
+    await alPaso2();
+    // Sin WhatsApp: a mano, y sin respuesta al empezar
+    fireEvent.click(screen.getByTestId('quick-match-tab-guest'));
+    fireEvent.change(screen.getByTestId('quick-match-guest-first-name'), {
+      target: { value: 'Ana' },
+    });
+    fireEvent.change(screen.getByTestId('quick-match-guest-last-name'), {
+      target: { value: 'Gil' },
+    });
+    eligeBarra('quick-match-guest-tee');
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    casos.iniciar.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { status: 503 }),
+    );
+    fireEvent.click(await hastaElResumen());
+    await waitFor(() => expect(casos.iniciar).toHaveBeenCalledTimes(1));
+    const dudoso = casos.iniciar.mock.calls[0][0].quickMatchId;
+    // Ahora con uno por WhatsApp: se relee aquel antes de empezar la guardada
+    fireEvent.click(await screen.findByTestId('quick-match-summary-back'));
+    fireEvent.click(await screen.findByTestId('quick-match-scorers-back'));
+    await abreWhatsApp();
+    rellena('Juan');
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+    const guardada = idGuardada();
+    casos.leer.mockResolvedValueOnce({ id: 'qm-antes' });
+    fireEvent.click(await hastaElResumen());
+    await waitFor(() => expect(onStarted).toHaveBeenCalledWith('qm-antes'));
+    expect(casos.leer).toHaveBeenCalledWith(dudoso);
+    expect(casos.iniciar).toHaveBeenCalledTimes(1);
+    unmount();
+    await waitFor(() => expect(casos.borra).toHaveBeenCalledWith(guardada));
   });
 
   it('A16: ya entró (su enlace usado): «Ya ha entrado», sin nada que enviar', async () => {

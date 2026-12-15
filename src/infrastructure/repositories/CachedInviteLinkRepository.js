@@ -37,11 +37,16 @@ class CachedInviteLinkRepository extends IInviteLinkRepository {
     return this.#dentro.join(token);
   }
 
-  // Sacar otro deja viejo el guardado de su destino, que no se sabe por el
-  // id: se olvidan todos (se vuelven a pedir)
+  // Sacar otro de uno personal: el nuevo pasa a ser el guardado de su sitio
   rotate(linkId) {
-    this.#porDestino.clear();
-    return this.#dentro.rotate(linkId);
+    return this.#dentro.rotate(linkId).then((nuevo) => {
+      if (nuevo?.personalFor)
+        this.#porDestino.set(
+          `${nuevo.targetKind}|${nuevo.targetId}|${nuevo.personalFor}`,
+          { promesa: Promise.resolve(nuevo), desde: this.#ahora() },
+        );
+      return nuevo;
+    });
   }
 
   setApproval(linkId, requiresApproval) {
@@ -63,6 +68,14 @@ class CachedInviteLinkRepository extends IInviteLinkRepository {
       if (this.#porDestino.get(clave) === nuevo) this.#porDestino.delete(clave);
     });
     return promesa;
+  }
+
+  /**
+   * Olvida el de un sitio (al liberarlo, su enlace cambia de estado): el
+   * siguiente se vuelve a pedir. Los demás se quedan.
+   */
+  olvida(targetKind, targetId, personalFor) {
+    this.#porDestino.delete(`${targetKind}|${targetId}|${personalFor}`);
   }
 
   /** Utilidad de los tests: empezar sin nada guardado. */

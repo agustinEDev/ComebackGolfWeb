@@ -12,7 +12,8 @@
       "playersBlocked": "Some players cannot be in the same match.",
       "slotNotConfirmed": "A WhatsApp guest was not saved: remove them and add them again.",
       "settingsChanged": "The settings are not those of the saved match: cancel and start another.",
-      "cancelFailed": "The match could not be cancelled. Try again."
+      "cancelFailed": "The match could not be cancelled. Try again.",
+      "maybeStarted": "We do not know whether the match started; check your matches."
     },
     "course": {
       "heading": "Course and format",
@@ -117,6 +118,7 @@
       "allowanceNotApplied": "Not applied",
       "participantsLabel": "Players",
       "handicapPlaceholder": "No handicap",
+      "handicapFromProfile": "From their profile",
       "editHandicapNamed": "Edit {{name}}'s handicap",
       "scorersLabel": "Scorers",
       "back": "Back",

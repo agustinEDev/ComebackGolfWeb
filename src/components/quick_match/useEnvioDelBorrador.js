@@ -1,5 +1,9 @@
 import { useRef, useState } from 'react';
-import { createAndStartQuickMatchUseCase } from '../../composition';
+import {
+  createAndStartQuickMatchUseCase,
+  getQuickMatchUseCase,
+} from '../../composition';
+import { esNoEncontrada } from '../../utils/noEncontrada';
 import { esFalloDeRed, motivoDelError } from '../../utils/sinCobertura';
 import { idAleatorio } from '../../utils/idAleatorio';
 import customToast from '../../utils/toast';
@@ -59,6 +63,10 @@ const avisoDelFallo = (err) => {
  *   fallo se puede arreglar algo y reintentar, una vez
  * @param {() => void} [opciones.quizaEmpezo] - Con `idFijo`, si falló sin
  *   respuesta: pudo empezar, y la guardada no se borra
+ * @param {() => void} [opciones.empieza] - Con `idFijo`, justo antes de
+ *   mandarla: hasta saber cómo acaba, no se borra
+ * @param {() => void} [opciones.noEmpezo] - Con `idFijo`, si el servidor dijo
+ *   que no: se puede borrar otra vez
  * @returns {{ isProcessing: boolean, handleStart: () => Promise<void> }}
  */
 export const useEnvioDelBorrador = ({
@@ -70,6 +78,8 @@ export const useEnvioDelBorrador = ({
   antesDeEmpezar = null,
   reintentaSi = null,
   quizaEmpezo = null,
+  empieza = null,
+  noEmpezo = null,
 }) => {
   // El id del último intento y lo que se mandó: reintentar LO MISMO tras un
   // fallo reusa el id —si la respuesta se perdió, el servidor devuelve la que
@@ -103,7 +113,33 @@ export const useEnvioDelBorrador = ({
     }
   };
 
+  /**
+   * Antes de empezar la guardada: un intento normal anterior que quizá se
+   * creó se resuelve releyéndolo por su id. Si existe, valió aquel (se dice,
+   * como con el borrador cambiado) y no se empieza otra. Devuelve si sigue.
+   */
+  const resuelveElIntentoDudoso = async () => {
+    const previo = ultimoIntento.current;
+    if (!idFijo || !previo?.quizaCreada) return true;
+    try {
+      const ya = await getQuickMatchUseCase.execute(previo.id);
+      ultimoIntento.current = null;
+      customToast.info(t('create.alreadyCreated'));
+      onStarted(ya?.id ?? previo.id, { deOtroIntento: true });
+      return false;
+    } catch (err) {
+      if (!esNoEncontrada(err)) {
+        ponElAviso(avisoDelFallo(err));
+        return false;
+      }
+      // No se creó: ya no hay duda, y se empieza la guardada
+      ultimoIntento.current = null;
+      return true;
+    }
+  };
+
   const intenta = async (puedeReintentar) => {
+    if (!(await resuelveElIntentoDudoso())) return;
     try {
       const peticion = armaLaPeticion();
       const quickMatchId = idFijo ?? idDelIntento(peticion);
@@ -114,6 +150,7 @@ export const useEnvioDelBorrador = ({
       const cambiado =
         Boolean(intento?.quizaCreada) &&
         intento.firma !== JSON.stringify(peticion);
+      if (idFijo) empieza?.();
       const started = await createAndStartQuickMatchUseCase.execute({
         quickMatchId,
         ...peticion,
@@ -130,6 +167,7 @@ export const useEnvioDelBorrador = ({
       // La guardada lleva su propia duda (no se borra y se reintenta con ella)
       if (idFijo) {
         if (pudoLlegar(err)) quizaEmpezo?.();
+        else noEmpezo?.();
       } else if (ultimoIntento.current)
         ultimoIntento.current.quizaCreada ||= pudoLlegar(err);
       if (puedeReintentar && reintentaSi && (await reintentaSi(err))) {

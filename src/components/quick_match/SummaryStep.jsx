@@ -163,22 +163,33 @@ const SummaryStep = ({
                         </span>
                       )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onEditHandicap(p)}
-                  disabled={isProcessing}
-                  aria-label={t('create.summary.editHandicapNamed', {
-                    name: p.name,
-                  })}
-                  data-testid={`quick-match-handicap-button-${p.participantId}`}
-                  className={`flex-shrink-0 min-w-[3.5rem] text-center px-3 py-1 border border-borde rounded-md text-sm disabled:opacity-50 ${
-                    p.handicap != null ? 'text-tinta' : 'text-tinta-suave'
-                  }`}
-                >
-                  {p.handicap != null
-                    ? formatoDeIndice(p.handicap)
-                    : t('create.summary.handicapPlaceholder')}
-                </button>
+                {/* Por WhatsApp, sin hándicap que editar: juega con el de su
+                    perfil (su sitio no lo lleva) */}
+                {p.reservedForLink ? (
+                  <span
+                    className="flex-shrink-0 text-xs text-tinta-suave"
+                    data-testid={`quick-match-handicap-profile-${p.participantId}`}
+                  >
+                    {t('create.summary.handicapFromProfile')}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onEditHandicap(p)}
+                    disabled={isProcessing}
+                    aria-label={t('create.summary.editHandicapNamed', {
+                      name: p.name,
+                    })}
+                    data-testid={`quick-match-handicap-button-${p.participantId}`}
+                    className={`flex-shrink-0 min-w-[3.5rem] text-center px-3 py-1 border border-borde rounded-md text-sm disabled:opacity-50 ${
+                      p.handicap != null ? 'text-tinta' : 'text-tinta-suave'
+                    }`}
+                  >
+                    {p.handicap != null
+                      ? formatoDeIndice(p.handicap)
+                      : t('create.summary.handicapPlaceholder')}
+                  </button>
+                )}
               </div>
             </li>
           ))}
