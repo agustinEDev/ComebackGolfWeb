@@ -263,7 +263,7 @@
       "release": "Liberar",
       "releaseAria": "Liberar el sitio de {{slot}}",
       "confirmTitle": "¿Liberar el sitio de {{slot}}?",
-      "confirmBody": "{{name}} sale de la partida y el sitio vuelve a quedar libre, con lo que se haya anotado. Si no era él, sácale otro enlace.",
+      "confirmBody": "{{name}} sale de la partida, con lo que se haya anotado. Su sitio vuelve a quedar libre.",
       "confirm": "Liberar",
       "released": "Sitio liberado",
       "noTeamTitle": "Sin equipo",

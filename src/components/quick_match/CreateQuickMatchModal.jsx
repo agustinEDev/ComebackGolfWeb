@@ -13,6 +13,7 @@ import { useBarrasDelCampo } from './useBarrasDelCampo';
 import { useJugadoresDelBorrador } from './useJugadoresDelBorrador';
 import { useAnotadoresDelBorrador } from './useAnotadoresDelBorrador';
 import { useEnvioDelBorrador } from './useEnvioDelBorrador';
+import { QuickMatchStartError } from '../../domain/value_objects/QuickMatchStartError';
 import { useAjustesDelBorrador } from './useAjustesDelBorrador';
 import {
   ajustesDelBorrador,
@@ -156,7 +157,7 @@ const CreateQuickMatchModal = ({
     antesDeEmpezar: conInvitadosPorWhatsApp ? whatsapp.antesDeEmpezar : null,
     reintentaSi: async (err) =>
       conInvitadosPorWhatsApp &&
-      err?.errorCode === 'SLOT_NOT_CONFIRMED' &&
+      err?.errorCode === QuickMatchStartError.SLOT_NOT_CONFIRMED &&
       whatsapp.antesDeEmpezar({
         enLaLista: participants
           .filter((p) => p.reservedForLink)
@@ -336,6 +337,7 @@ const CreateQuickMatchModal = ({
             sinBarrasParaWhatsApp={jugadores.sinBarrasParaWhatsApp}
             onGuestFromContacts={jugadores.handleGuestFromContacts}
             estadoDeWhatsApp={whatsapp.sitio?.estado ?? null}
+            demasiadasDeWhatsApp={Boolean(whatsapp.sitio?.demasiadas)}
             idDeLaPartidaGuardada={whatsapp.idGuardada}
             mensajeDeWhatsApp={whatsapp.mensajeDe}
             onRetryWhatsApp={() => whatsapp.reintenta(conInvitadosPorWhatsApp)}

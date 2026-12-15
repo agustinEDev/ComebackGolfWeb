@@ -1,8 +1,10 @@
 import { useId, useState } from 'react';
+import { BOTON_DE_WHATSAPP } from '../ui/clasesDeComportamiento';
 import { useTranslation } from 'react-i18next';
 import { sendPersonalInvitationUseCase } from '../../composition/enlacesDeInvitacion';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 import { esFalloDeRed } from '../../utils/sinCobertura';
+import { mensajeDelTorneo } from '../../utils/mensajeDeLaInvitacion';
 import InvitadoPorWhatsApp, { BotonDeLaAgenda } from './InvitadoPorWhatsApp';
 
 /**
@@ -103,11 +105,7 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
             {t(fallo)}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={enviando}
-          className="inline-flex min-h-11 items-center justify-center px-3 py-2 text-sm font-semibold text-sobre-contraste bg-contraste rounded-boton disabled:opacity-50 hover:opacity-90"
-        >
+        <button type="submit" disabled={enviando} className={BOTON_DE_WHATSAPP}>
           {enviando
             ? t('organiser.personal.creating')
             : t('organiser.personal.create')}
@@ -122,9 +120,9 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
               targetId={competition.id}
               personalFor={inv.id}
               nombre={inv.nombre}
-              mensaje={t('organiser.personal.messageCompetition', {
-                name: inv.nombre,
-                competition: competition.name,
+              mensaje={mensajeDelTorneo(t, {
+                nombre: inv.nombre,
+                torneo: competition.name,
               })}
               telefono={inv.telefono}
             />

@@ -1,7 +1,10 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
-import { AL_PASAR } from '../ui/clasesDeComportamiento';
+import {
+  AL_PASAR,
+  BOTON_SECUNDARIO_DE_WHATSAPP,
+} from '../ui/clasesDeComportamiento';
 import customToast from '../../utils/toast';
 import { esFalloDeRed } from '../../utils/sinCobertura';
 import {
@@ -17,8 +20,6 @@ import {
 } from '../../domain/services/huecosDeLaPartida';
 import ConfirmacionDelEnlace from './ConfirmacionDelEnlace';
 import { useConfirmacion } from './useConfirmacion';
-
-const BOTON = `inline-flex min-h-11 items-center justify-center px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton disabled:opacity-50 ${AL_PASAR}`;
 
 // Ya lo liberó otro (u otra pestaña): no es un fallo
 const YA_LIBRE = 'SLOT_NOT_CLAIMED';
@@ -69,7 +70,7 @@ const HuecosDeLaPartida = ({
   const ocupados = enPlazo ? huecosOcupados(jugadores) : [];
   const pendiente = quickMatch.status === QuickMatchStatus.PENDING;
   const sinSuEquipo = enPlazo && pendiente ? sinEquipo(jugadores) : [];
-  // Si hay una confirmación abierta («Liberar» o «Sacar otro»): la página
+  // Si hay una confirmación de «Liberar» abierta: la página
   // aplaza las discrepancias hasta que se cierre
   const hayConfirmacion = confirmacion.abierta;
   const avisar = useEffectEvent((abierta) =>
@@ -209,7 +210,7 @@ const HuecosDeLaPartida = ({
                     aria-label={t('organiser.slots.releaseAria', {
                       slot: p.slotName ?? p.name,
                     })}
-                    className={`${BOTON} shrink-0`}
+                    className={`${BOTON_SECUNDARIO_DE_WHATSAPP} shrink-0`}
                   >
                     {t('organiser.slots.release')}
                   </button>
@@ -255,7 +256,7 @@ const HuecosDeLaPartida = ({
                             name: p.name,
                             team: nombre,
                           })}
-                          className={BOTON}
+                          className={BOTON_SECUNDARIO_DE_WHATSAPP}
                         >
                           {nombre}
                         </button>

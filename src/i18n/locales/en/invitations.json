@@ -263,7 +263,7 @@
       "release": "Release",
       "releaseAria": "Release {{slot}}'s spot",
       "confirmTitle": "Release {{slot}}'s spot?",
-      "confirmBody": "{{name}} leaves the match and the spot is free again, with what has been scored. If it was not them, get a new link.",
+      "confirmBody": "{{name}} leaves the match, with what has been scored. Their spot is free again.",
       "confirm": "Release",
       "released": "Spot released",
       "noTeamTitle": "No team",

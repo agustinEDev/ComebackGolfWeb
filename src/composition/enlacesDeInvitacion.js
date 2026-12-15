@@ -1,7 +1,8 @@
 import ApiInviteLinkRepository from '../infrastructure/repositories/ApiInviteLinkRepository';
 import ApiReservedSlotRepository from '../infrastructure/repositories/ApiReservedSlotRepository';
 import ApiPersonalInvitationRepository from '../infrastructure/repositories/ApiPersonalInvitationRepository';
-import ApiAsistenteRepository from '../infrastructure/repositories/ApiAsistenteRepository';
+import ApiPendingQuickMatchRepository from '../infrastructure/repositories/ApiPendingQuickMatchRepository';
+import CachedInviteLinkRepository from '../infrastructure/repositories/CachedInviteLinkRepository';
 import PreviewInviteLinkUseCase from '../application/use_cases/invite_link/PreviewInviteLinkUseCase';
 import JoinByInviteLinkUseCase from '../application/use_cases/invite_link/JoinByInviteLinkUseCase';
 import GetMyInviteLinkUseCase from '../application/use_cases/invite_link/GetMyInviteLinkUseCase';
@@ -10,7 +11,12 @@ import SetInviteLinkApprovalUseCase from '../application/use_cases/invite_link/S
 import ReleaseReservedSlotUseCase from '../application/use_cases/quick_match/ReleaseReservedSlotUseCase';
 import SetQuickMatchParticipantTeamUseCase from '../application/use_cases/quick_match/SetQuickMatchParticipantTeamUseCase';
 import SendPersonalInvitationUseCase from '../application/use_cases/invitation/SendPersonalInvitationUseCase';
-import InvitarDesdeElAsistenteUseCase from '../application/use_cases/quick_match/InvitarDesdeElAsistenteUseCase';
+import SavePendingQuickMatchUseCase from '../application/use_cases/quick_match/SavePendingQuickMatchUseCase';
+import DeletePendingQuickMatchUseCase from '../application/use_cases/quick_match/DeletePendingQuickMatchUseCase';
+import ReserveSlotUseCase from '../application/use_cases/quick_match/ReserveSlotUseCase';
+import ConfirmSlotUseCase from '../application/use_cases/quick_match/ConfirmSlotUseCase';
+import RemoveSlotUseCase from '../application/use_cases/quick_match/RemoveSlotUseCase';
+import { creaElAsistenteDeWhatsApp } from '../application/services/asistenteDeWhatsApp';
 
 /**
  * Los casos de uso de los enlaces de invitación por WhatsApp (ADR-066 del
@@ -19,7 +25,10 @@ import InvitarDesdeElAsistenteUseCase from '../application/use_cases/quick_match
  * torneo y la partida rápida), que ya se cargan aparte, así que no pesan en el
  * arranque (#374).
  */
-const inviteLinkRepository = new ApiInviteLinkRepository();
+// Los enlaces personales, guardados un rato y de tres en tres (ADR-067)
+const inviteLinkRepository = new CachedInviteLinkRepository(
+  new ApiInviteLinkRepository(),
+);
 const reservedSlotRepository = new ApiReservedSlotRepository();
 
 export const previewInviteLinkUseCase = new PreviewInviteLinkUseCase({
@@ -52,8 +61,27 @@ export const sendPersonalInvitationUseCase = new SendPersonalInvitationUseCase({
   personalInvitationRepository: new ApiPersonalInvitationRepository(),
 });
 
-// Invitar por WhatsApp desde el asistente de partida rápida (ADR-067)
-export const invitarDesdeElAsistenteUseCase =
-  new InvitarDesdeElAsistenteUseCase({
-    asistenteRepository: new ApiAsistenteRepository(),
-  });
+// Invitar por WhatsApp desde el asistente de partida rápida (ADR-067): un
+// caso de uso por paso, y el servicio que los orquesta
+const pendingQuickMatchRepository = new ApiPendingQuickMatchRepository();
+const casosDelAsistente = {
+  guardaLaPartida: new SavePendingQuickMatchUseCase({
+    pendingQuickMatchRepository,
+  }),
+  borraLaPartida: new DeletePendingQuickMatchUseCase({
+    pendingQuickMatchRepository,
+  }),
+  preparaUnSitio: new ReserveSlotUseCase({ reservedSlotRepository }),
+  confirmaElSitio: new ConfirmSlotUseCase({ reservedSlotRepository }),
+  quitaElSitio: new RemoveSlotUseCase({ reservedSlotRepository }),
+  enlacePersonal: getMyInviteLinkUseCase,
+};
+
+/**
+ * El asistente de WhatsApp de un asistente de partida rápida, con sus casos
+ * de uso (`application/services/asistenteDeWhatsApp`).
+ *
+ * @param {Omit<Parameters<typeof creaElAsistenteDeWhatsApp>[0], 'casos'>} opciones
+ */
+export const creaElWhatsAppDelAsistente = (opciones) =>
+  creaElAsistenteDeWhatsApp({ casos: casosDelAsistente, ...opciones });

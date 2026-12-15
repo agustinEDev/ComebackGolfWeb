@@ -25,6 +25,7 @@ import {
 import BlockLoader from '../../components/ui/BlockLoader';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../../utils/barraInferior';
 import { quienEsElInvitado } from '../../utils/quienEsElInvitado';
+import { mensajeDelTorneo } from '../../utils/mensajeDeLaInvitacion';
 import { CompetitionStatusEnum } from '../../domain/value_objects/CompetitionStatus';
 import EnrollmentStatus from '../../domain/value_objects/EnrollmentStatus';
 import InvitationStatus from '../../domain/value_objects/InvitationStatus';
@@ -199,6 +200,12 @@ const InvitationsPage = () => {
 
   // La regla común de quién gestiona (FE #87). El creador, solo de la competición
   // de la ruta: al pasar de una a otra, la cargada aún es la anterior
+  // Su enlace personal solo lo pide quien creó el torneo (la API no se lo da
+  // a otro): un admin que gestiona no ve «Enviar por WhatsApp»
+  const esSuCreador =
+    competition?.id === id &&
+    Boolean(user?.id) &&
+    competition.creatorId === user.id;
   const canManage = puedeGestionarLaCompeticion({
     creatorId: competition?.id === id ? competition.creatorId : undefined,
     userId: user?.id,
@@ -752,6 +759,7 @@ const InvitationsPage = () => {
                 extra={
                   // Una personal (ADR-067) que nadie ha usado: su enlace se
                   // manda por WhatsApp desde aquí
+                  esSuCreador &&
                   invitation.isPending &&
                   !invitation.inviteeEmail &&
                   !invitation.inviteeUserId ? (
@@ -762,9 +770,9 @@ const InvitationsPage = () => {
                       targetId={id}
                       personalFor={invitation.id}
                       nombre={quienEsElInvitado(invitation, t)}
-                      mensaje={t('organiser.personal.messageCompetition', {
-                        name: quienEsElInvitado(invitation, t),
-                        competition: competition?.name ?? '',
+                      mensaje={mensajeDelTorneo(t, {
+                        nombre: quienEsElInvitado(invitation, t),
+                        torneo: competition?.name,
                       })}
                     />
                   ) : null

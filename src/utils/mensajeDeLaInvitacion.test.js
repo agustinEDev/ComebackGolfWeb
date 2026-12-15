@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { mensajeDeLaInvitacion } from './mensajeDeLaInvitacion';
+import {
+  mensajeDeLaInvitacion,
+  mensajeDelTorneo,
+} from './mensajeDeLaInvitacion';
 
 // «Juan, te invito a jugar en Abama el sábado con Comeback Golf:» (R1-R5):
 // con su nombre, el campo si se sabe y cuándo (hoy, o el día de la semana
@@ -73,5 +76,16 @@ describe('mensajeDeLaInvitacion', () => {
         idioma: 'es_ES',
       }),
     ).not.toThrow();
+  });
+});
+
+describe('mensajeDelTorneo', () => {
+  it('con su nombre y el del torneo; sin torneo, vacío', () => {
+    expect(mensajeDelTorneo(t, { nombre: 'Juan', torneo: 'Copa' })).toBe(
+      `organiser.personal.messageCompetition(${JSON.stringify({ name: 'Juan', competition: 'Copa' })})`,
+    );
+    expect(mensajeDelTorneo(t, { nombre: 'Juan', torneo: null })).toBe(
+      `organiser.personal.messageCompetition(${JSON.stringify({ name: 'Juan', competition: '' })})`,
+    );
   });
 });

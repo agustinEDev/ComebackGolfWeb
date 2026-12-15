@@ -7,6 +7,16 @@ export const ENLACE_DE_LA_APP_STORE =
   'https://apps.apple.com/app/comeback-golf/id6842559469';
 
 /**
+ * Si es Android: por el agente o por `userAgentData` (la «versión de
+ * escritorio» quita «Android» del agente, pero no de ahí).
+ *
+ * @param {string|undefined} agente
+ * @param {string|undefined} plataforma
+ */
+export const esAndroid = (agente, plataforma) =>
+  /android/i.test(agente ?? '') || plataforma === 'Android';
+
+/**
  * Si se ofrece la App Store: en iPhone, iPad y el ordenador (quien tiene
  * iPhone la descubre ahí). En Android no, que no puede instalarla, tampoco con
  * la «versión de escritorio», que quita «Android» del agente pero no de
@@ -17,7 +27,7 @@ export function seOfreceLaAppStore(
   agente = navigator.userAgent,
   plataforma = navigator.userAgentData?.platform,
 ) {
-  return !enLaApp && !/android/i.test(agente ?? '') && plataforma !== 'Android';
+  return !enLaApp && !esAndroid(agente, plataforma);
 }
 
 /**

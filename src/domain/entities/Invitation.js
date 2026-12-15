@@ -14,6 +14,7 @@ class Invitation {
   #inviterId;
   #inviteeEmail;
   #inviteeUserId;
+  #inviteeName;
   #status;
   #personalMessage;
   #expiresAt;
@@ -27,9 +28,7 @@ class Invitation {
     inviterId,
     inviteeEmail,
     inviteeUserId = null,
-    // Solo para validar que una personal (ADR-067), sin correo ni cuenta, lleva
-    // al menos su nombre. No se guarda: el nombre que se pinta llega en los
-    // extras de la respuesta (`InvitationAssembler`)
+    // El de una personal (ADR-067), sin correo ni cuenta
     inviteeName = null,
     status,
     personalMessage = null,
@@ -69,6 +68,7 @@ class Invitation {
     this.#inviterId = inviterId;
     this.#inviteeEmail = inviteeEmail || null;
     this.#inviteeUserId = inviteeUserId;
+    this.#inviteeName = inviteeName || null;
     this.#status = status;
     this.#personalMessage = personalMessage;
     this.#expiresAt = expiresAt ? new Date(expiresAt) : null;
@@ -124,6 +124,10 @@ class Invitation {
 
   get inviteeUserId() {
     return this.#inviteeUserId;
+  }
+
+  get inviteeName() {
+    return this.#inviteeName;
   }
 
   get status() {

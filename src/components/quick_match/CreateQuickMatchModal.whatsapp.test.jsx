@@ -90,20 +90,41 @@ vi.mock('../../composition', () => ({
     execute: () => Promise.resolve({ quickMatches: [] }),
   },
 }));
-vi.mock('../../composition/enlacesDeInvitacion', () => ({
-  getMyInviteLinkUseCase: { execute: (...a) => casos.enlace(...a) },
-  invitarDesdeElAsistenteUseCase: {
-    guardaLaPartida: (...a) => casos.guarda(...a),
-    preparaUnSitio: (...a) => casos.prepara(...a),
-    confirmaElSitio: (...a) => casos.confirma(...a),
-    quitaElSitio: (...a) => casos.quita(...a),
-    borraLaPartida: (...a) => casos.borra(...a),
-  },
-}));
+// La composición con el servicio y la caché de verdad, y casos de uso falsos
+vi.mock('../../composition/enlacesDeInvitacion', async () => {
+  const { creaElAsistenteDeWhatsApp } =
+    await import('../../application/services/asistenteDeWhatsApp');
+  const { default: CachedInviteLinkRepository } =
+    await import('../../infrastructure/repositories/CachedInviteLinkRepository');
+  const enlaces = new CachedInviteLinkRepository({
+    getMine: (...a) => casos.enlace(...a),
+  });
+  const getMyInviteLinkUseCase = {
+    execute: (...a) => enlaces.getMine(...a),
+  };
+  const caso = (nombre) => ({ execute: (...a) => casos[nombre](...a) });
+  return {
+    enlaces,
+    getMyInviteLinkUseCase,
+    creaElWhatsAppDelAsistente: (opciones) =>
+      creaElAsistenteDeWhatsApp({
+        casos: {
+          guardaLaPartida: caso('guarda'),
+          preparaUnSitio: caso('prepara'),
+          confirmaElSitio: caso('confirma'),
+          quitaElSitio: caso('quita'),
+          borraLaPartida: caso('borra'),
+          enlacePersonal: getMyInviteLinkUseCase,
+        },
+        ...opciones,
+      }),
+  };
+});
 
 const { default: CreateQuickMatchModal } =
   await import('./CreateQuickMatchModal');
-const { olvidaLosEnlaces } = await import('../invite_link/enlacesPersonales');
+const { enlaces } = await import('../../composition/enlacesDeInvitacion');
+const olvidaLosEnlaces = () => enlaces.clear();
 
 const yo = {
   id: 'user-1',
@@ -601,7 +622,7 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     expect(casos.borra).not.toHaveBeenCalled();
   });
 
-  it('A15: quitar al último invitado libera los ajustes, y volver a invitar guarda otra partida', async () => {
+  it('A15: quitar al último invitado libera los ajustes; volver a invitar con otros guarda otra partida', async () => {
     abre();
     await conUnInvitado();
     const primera = idGuardada();
@@ -614,12 +635,45 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     await screen.findByTestId('quick-match-course-next');
     expect(screen.queryByTestId('quick-match-ajustes-bloqueados')).toBeNull();
     expect(screen.getByTestId('select-course-stub')).toBeEnabled();
+    fireEvent.click(screen.getByTestId('scoring-format-option-MEDAL'));
     fireEvent.click(screen.getByTestId('quick-match-course-next'));
     await screen.findByTestId('quick-match-participants-next');
     await abreWhatsApp();
     await listo();
     expect(idGuardada()).not.toBe(primera);
     await waitFor(() => expect(casos.borra).toHaveBeenCalledWith(primera));
+  });
+
+  it('A15b: con los mismos ajustes, volver a invitar reutiliza la guardada', async () => {
+    abre();
+    await conUnInvitado();
+    const primera = idGuardada();
+    fireEvent.click(screen.getByTestId(`quick-match-remove-${sitio()}`));
+    await waitFor(() => expect(casos.quita).toHaveBeenCalled());
+    fireEvent.click(screen.getByTestId('quick-match-participants-back'));
+    fireEvent.click(await screen.findByTestId('quick-match-course-next'));
+    await screen.findByTestId('quick-match-participants-next');
+    await abreWhatsApp();
+    await listo();
+    expect(casos.guarda).toHaveBeenCalledTimes(1);
+    expect(idGuardada()).toBe(primera);
+    expect(casos.borra).not.toHaveBeenCalled();
+  });
+
+  it('A19: demasiadas invitaciones seguidas (429): su aviso, y reintentar', async () => {
+    casos.prepara.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { status: 429 }),
+    );
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'create.participants.whatsappTooMany',
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'create.participants.whatsappRetry' }),
+    );
+    await listo();
   });
 
   it('A16: ya entró (su enlace usado): «Ya ha entrado», sin nada que enviar', async () => {

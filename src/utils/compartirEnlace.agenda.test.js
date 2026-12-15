@@ -40,6 +40,18 @@ describe('la agenda del teléfono (Contact Picker)', () => {
     ).resolves.toEqual({ firstName: 'Ana', lastName: '', telefono: null });
   });
 
+  it('B2: un nombre largo se recorta a lo que cabe en el campo (100)', async () => {
+    const largo = `${'a'.repeat(99)} ${'b'.repeat(50)}`;
+    const elegido = await eligeDeLaAgenda(
+      conAgenda([{ name: [`  ${largo}`], tel: [] }]),
+    );
+    expect(elegido.firstName).toBe('a'.repeat(99));
+    const justo = await eligeDeLaAgenda(
+      conAgenda([{ name: ['c'.repeat(100)], tel: [] }]),
+    );
+    expect(justo.firstName).toHaveLength(100);
+  });
+
   it.each([
     ['cancelado', []],
     ['sin nombre', [{ name: [], tel: ['+34 600'] }]],

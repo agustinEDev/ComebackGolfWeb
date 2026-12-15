@@ -133,7 +133,11 @@ export const eligeDeLaAgenda = async (nav = globalThis.navigator) => {
     const [contacto] = await nav.contacts.select(['name', 'tel'], {
       multiple: false,
     });
-    const nombre = String(contacto?.name?.[0] ?? '').trim();
+    // Como mucho lo que cabe en el campo del nombre (100), como al escribirlo
+    const nombre = String(contacto?.name?.[0] ?? '')
+      .trim()
+      .slice(0, 100)
+      .trim();
     if (!nombre) return null;
     const telefono = contacto?.tel?.[0];
     // Entero en el nombre, sin adivinar dónde empiezan los apellidos (un

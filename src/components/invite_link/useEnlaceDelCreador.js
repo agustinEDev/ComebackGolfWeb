@@ -40,16 +40,9 @@ export const claveDelFallo = (error) => {
  * la de la aprobación de uno que ya se cambió por otro (o una más vieja que
  * otra aprobación posterior) no pisa nada.
  *
- * Con `personalFor`, el enlace personal de ese hueco o esa invitación
- * (ADR-067); sin él, el de grupo.
- *
- * @param {{targetKind: string, targetId: string, personalFor?: string|null}} destino
+ * @param {{targetKind: string, targetId: string}} destino
  */
-export const useEnlaceDelCreador = ({
-  targetKind,
-  targetId,
-  personalFor = null,
-}) => {
+export const useEnlaceDelCreador = ({ targetKind, targetId }) => {
   const [enlace, setEnlace] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [falloAlCargar, setFalloAlCargar] = useState(null);
@@ -71,7 +64,7 @@ export const useEnlaceDelCreador = ({
     const turno = ++vigente.current;
     const vale = () => turno === vigente.current;
     return getMyInviteLinkUseCase
-      .execute(targetKind, targetId, personalFor)
+      .execute(targetKind, targetId)
       .then(
         (mio) => {
           if (!vale()) return;
@@ -85,7 +78,7 @@ export const useEnlaceDelCreador = ({
       .finally(() => {
         if (vale()) setCargando(false);
       });
-  }, [targetKind, targetId, personalFor]);
+  }, [targetKind, targetId]);
 
   // Al montar ya está «cargando»; otro destino es otra pieza (va con su `key`)
   useEffect(() => {
@@ -119,11 +112,7 @@ export const useEnlaceDelCreador = ({
   // preguntarlo falla, se queda lo que hay (la aprobación ya se cambió)
   const comprobarQueSigueVivo = async (id, sigueSiendoEsta) => {
     try {
-      const vivo = await getMyInviteLinkUseCase.execute(
-        targetKind,
-        targetId,
-        personalFor,
-      );
+      const vivo = await getMyInviteLinkUseCase.execute(targetKind, targetId);
       if (vivo.id !== id && sigueSiendoEsta()) {
         ponElEnlace(vivo);
         setAviso('organiser.renewed');
@@ -157,11 +146,7 @@ export const useEnlaceDelCreador = ({
       return resultado;
     } catch (error) {
       if (error?.problem !== InviteLinkProblem.REVOKED) throw error;
-      const vivo = await getMyInviteLinkUseCase.execute(
-        targetKind,
-        targetId,
-        personalFor,
-      );
+      const vivo = await getMyInviteLinkUseCase.execute(targetKind, targetId);
       if (sigueSiendoEsta()) {
         ponElEnlace(vivo);
         setAviso('organiser.renewed');

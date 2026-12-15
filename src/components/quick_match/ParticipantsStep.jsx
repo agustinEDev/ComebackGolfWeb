@@ -3,6 +3,7 @@ import {
   CLASE_DE_LA_LISTA_DE_PESTANAS,
   COLOR_DE_LO_ELEGIDO,
   claseDePestana,
+  BOTON_SECUNDARIO_DE_WHATSAPP,
 } from '../ui/clasesDeComportamiento';
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -56,6 +57,7 @@ const ParticipantsStep = ({
   sinBarrasParaWhatsApp = false,
   onGuestFromContacts = () => {},
   estadoDeWhatsApp = null,
+  demasiadasDeWhatsApp = false,
   onRetryWhatsApp = () => {},
   idDeLaPartidaGuardada = null,
   mensajeDeWhatsApp = () => '',
@@ -399,12 +401,16 @@ const ParticipantsStep = ({
               {guestForm.reserved && estadoDeWhatsApp === 'fallo' && (
                 <div className="flex flex-wrap items-center gap-3">
                   <p role="alert" className="text-sm text-error">
-                    {t('create.participants.whatsappFailed')}
+                    {t(
+                      demasiadasDeWhatsApp
+                        ? 'create.participants.whatsappTooMany'
+                        : 'create.participants.whatsappFailed',
+                    )}
                   </p>
                   <button
                     type="button"
                     onClick={onRetryWhatsApp}
-                    className={`min-h-11 px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton ${AL_PASAR}`}
+                    className={BOTON_SECUNDARIO_DE_WHATSAPP}
                   >
                     {t('create.participants.whatsappRetry')}
                   </button>

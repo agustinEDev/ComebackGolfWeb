@@ -23,6 +23,14 @@ const personal = (extra = {}) => ({
 });
 
 describe('InvitationMapper · invitación personal (sin correo)', () => {
+  it('la entidad guarda su nombre (el que valida)', () => {
+    expect(InvitationMapper.toDomain(personal()).inviteeName).toBe('Juan');
+    expect(
+      InvitationMapper.toDomain(personal({ invitee_email: 'a@b.es' }))
+        .inviteeName,
+    ).toBe('Juan');
+  });
+
   it('se lee, y la lista la nombra por su nombre', () => {
     const apiData = personal();
     const { entity, extras } = conExtras(

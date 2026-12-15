@@ -138,6 +138,7 @@ const invitacion = (status, extra = {}) => ({
 
 const competicion = (extra = {}) => ({
   id: 'comp-1',
+  creatorId: 'user-1',
   name: 'Summer Cup',
   status: 'ACTIVE',
   maxPlayers: 12,
@@ -278,6 +279,26 @@ describe('InvitationsPage · volver a invitar (release social 2)', () => {
       expect(mockEnlace).not.toHaveBeenCalled();
     },
   );
+
+  it('R11g: quien gestiona sin haberlo creado no la manda por WhatsApp', async () => {
+    mockEnlace.mockResolvedValue({ id: 'l9', url: 'https://x/i/juan' });
+    mockDetalle.mockResolvedValue(competicion({ creatorId: 'otro' }));
+    conLista([
+      invitacion('PENDING', {
+        id: 'inv-9',
+        inviteeEmail: null,
+        inviteeUserId: null,
+        inviteeName: 'Juan',
+      }),
+    ]);
+    pinta();
+    expect(await screen.findByText(/Juan/)).toBeInTheDocument();
+    await act(async () => {});
+    expect(
+      screen.queryByRole('button', { name: /organiser\.slots\.sendAria/ }),
+    ).toBeNull();
+    expect(mockEnlace).not.toHaveBeenCalled();
+  });
 
   it('R11e: una personal ya aceptada (atada a su cuenta) tampoco', async () => {
     conLista([

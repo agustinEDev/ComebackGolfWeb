@@ -352,4 +352,30 @@ describe('ParticipantsStep · hueco para el enlace', () => {
       '',
     );
   });
+
+  it('W6: si no se pudo preparar, su aviso; por demasiadas seguidas (429), el suyo', () => {
+    const reservado = {
+      firstName: '',
+      lastName: '',
+      handicap: '',
+      reserved: true,
+    };
+    const { rerender } = render(
+      <Paso handicap="" guestForm={reservado} estadoDeWhatsApp="fallo" />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'create.participants.whatsappFailed',
+    );
+    rerender(
+      <Paso
+        handicap=""
+        guestForm={reservado}
+        estadoDeWhatsApp="fallo"
+        demasiadasDeWhatsApp
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'create.participants.whatsappTooMany',
+    );
+  });
 });

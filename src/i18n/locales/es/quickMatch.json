@@ -91,6 +91,7 @@
       "reservedHintPhone": "Se abrirá su chat de WhatsApp ({{phone}}) para mandarle el enlace.",
       "whatsappPreparing": "Preparando…",
       "whatsappFailed": "No se ha podido preparar su invitación.",
+      "whatsappTooMany": "Has preparado demasiadas invitaciones seguidas; espera un rato.",
       "whatsappRetry": "Reintentar"
     },
     "scorers": {

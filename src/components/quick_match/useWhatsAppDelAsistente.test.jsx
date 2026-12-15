@@ -12,6 +12,8 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('../../utils/toast', () => ({ default: { error: vi.fn() } }));
+const { registraElFallo } = vi.hoisted(() => ({ registraElFallo: vi.fn() }));
+vi.mock('../../utils/registraElFallo', () => ({ registraElFallo }));
 const casos = vi.hoisted(() => ({
   guarda: vi.fn(),
   prepara: vi.fn(),
@@ -20,24 +22,46 @@ const casos = vi.hoisted(() => ({
   confirma: vi.fn(),
   enlace: vi.fn(),
 }));
-vi.mock('../../composition/enlacesDeInvitacion', () => ({
-  getMyInviteLinkUseCase: { execute: (...a) => casos.enlace(...a) },
-  invitarDesdeElAsistenteUseCase: {
-    guardaLaPartida: (...a) => casos.guarda(...a),
-    preparaUnSitio: (...a) => casos.prepara(...a),
-    confirmaElSitio: (...a) => casos.confirma(...a),
-    quitaElSitio: (...a) => casos.quita(...a),
-    borraLaPartida: (...a) => casos.borra(...a),
-  },
-}));
+// La composición con el servicio y la caché de verdad, y casos de uso falsos
+vi.mock('../../composition/enlacesDeInvitacion', async () => {
+  const { creaElAsistenteDeWhatsApp } =
+    await import('../../application/services/asistenteDeWhatsApp');
+  const { default: CachedInviteLinkRepository } =
+    await import('../../infrastructure/repositories/CachedInviteLinkRepository');
+  const enlaces = new CachedInviteLinkRepository({
+    getMine: (...a) => casos.enlace(...a),
+  });
+  const getMyInviteLinkUseCase = {
+    execute: (...a) => enlaces.getMine(...a),
+  };
+  const caso = (nombre) => ({ execute: (...a) => casos[nombre](...a) });
+  return {
+    enlaces,
+    getMyInviteLinkUseCase,
+    creaElWhatsAppDelAsistente: (opciones) =>
+      creaElAsistenteDeWhatsApp({
+        casos: {
+          guardaLaPartida: caso('guarda'),
+          preparaUnSitio: caso('prepara'),
+          confirmaElSitio: caso('confirma'),
+          quitaElSitio: caso('quita'),
+          borraLaPartida: caso('borra'),
+          enlacePersonal: getMyInviteLinkUseCase,
+        },
+        ...opciones,
+      }),
+  };
+});
 
 const { useWhatsAppDelAsistente } = await import('./useWhatsAppDelAsistente');
 const { default: customToast } = await import('../../utils/toast');
 
+// Los ajustes del paso 1, cambiables por test (M1)
+let ajustes = { golfCourseId: 'c1' };
 const monta = () =>
   renderHook(() =>
     useWhatsAppDelAsistente({
-      ajustesDeLaPartida: () => ({ golfCourseId: 'c1' }),
+      ajustesDeLaPartida: () => ajustes,
       campo: 'Abama',
     }),
   );
@@ -46,6 +70,7 @@ describe('useWhatsAppDelAsistente', () => {
   let abre;
   beforeEach(() => {
     vi.clearAllMocks();
+    ajustes = { golfCourseId: 'c1' };
     for (const f of ['guarda', 'prepara', 'borra', 'quita', 'confirma'])
       casos[f].mockResolvedValue(undefined);
     casos.enlace.mockResolvedValue({ url: 'https://x/i/t' });
@@ -69,7 +94,7 @@ describe('useWhatsAppDelAsistente', () => {
     expect(casos.confirma).not.toHaveBeenCalled();
   });
 
-  it('con invitados se reutiliza la guardada; sin ellos, se borra y se guarda otra', async () => {
+  it('M1: la guardada se reutiliza con invitados o con los mismos ajustes; si cambian, otra', async () => {
     const { result } = monta();
     act(() => result.current.abre(false));
     await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
@@ -82,7 +107,15 @@ describe('useWhatsAppDelAsistente', () => {
     await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
     expect(casos.guarda).toHaveBeenCalledTimes(1);
     act(() => result.current.cierra());
-    // Sin invitados (se quitó): otra, y la de antes se borra
+    // Sin invitados y los mismos ajustes (con otro objeto): la misma
+    ajustes = { golfCourseId: 'c1' };
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    expect(casos.guarda).toHaveBeenCalledTimes(1);
+    expect(casos.borra).not.toHaveBeenCalled();
+    act(() => result.current.cierra());
+    // Sin invitados y otros ajustes: otra, y la de antes se borra
+    ajustes = { golfCourseId: 'c2' };
     act(() => result.current.abre(false));
     await waitFor(() => expect(casos.guarda).toHaveBeenCalledTimes(2));
     expect(casos.guarda.mock.calls[1][0].quickMatchId).not.toBe(primera);
@@ -387,5 +420,87 @@ describe('useWhatsAppDelAsistente', () => {
     unmount();
     await act(async () => {});
     expect(casos.borra).not.toHaveBeenCalled();
+  });
+
+  it('M1b: 429 al prepararlo: fallo con su motivo; otro fallo, sin él', async () => {
+    casos.prepara.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { status: 429 }),
+    );
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    expect(result.current.sitio.demasiadas).toBe(true);
+    casos.prepara.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { status: 500 }),
+    );
+    act(() => result.current.reintenta(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    expect(result.current.sitio.demasiadas).toBe(false);
+    act(() => result.current.reintenta(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    expect(result.current.sitio.demasiadas).toBeUndefined();
+  });
+
+  it('B3: lo que falla por detrás va a Sentry por su sitio, sin la persona ni su enlace', async () => {
+    const fallo = Object.assign(new Error('x'), { status: 500 });
+    casos.confirma.mockRejectedValue(fallo);
+    casos.quita.mockRejectedValue(fallo);
+    casos.borra.mockRejectedValue(fallo);
+    const { result, unmount } = await conUnaGuardada();
+    act(() => {
+      result.current.envia(
+        { firstName: 'Juan', teeColor: 'YELLOW', telefono: '+34600111222' },
+        vi.fn(),
+      );
+    });
+    await waitFor(() =>
+      expect(registraElFallo).toHaveBeenCalledWith(
+        'asistente-quitar-sitio',
+        fallo,
+      ),
+    );
+    expect(registraElFallo).toHaveBeenCalledWith(
+      'asistente-confirmar-sitio',
+      fallo,
+    );
+    unmount();
+    await waitFor(() =>
+      expect(registraElFallo).toHaveBeenCalledWith(
+        'asistente-borrar-al-salir',
+        fallo,
+      ),
+    );
+    // Solo su sitio y el error: ni nombre, ni teléfono, ni enlace
+    for (const argumentos of registraElFallo.mock.calls) {
+      expect(argumentos).toHaveLength(2);
+      expect(JSON.stringify(argumentos)).not.toMatch(/Juan|600|https/);
+    }
+  });
+
+  it('B3c: si no se puede borrar la guardada vieja (otros ajustes), también', async () => {
+    const fallo = Object.assign(new Error('x'), { status: 500 });
+    casos.borra.mockRejectedValue(fallo);
+    const { result } = await conUnaGuardada();
+    act(() => result.current.cierra());
+    ajustes = { golfCourseId: 'c2' };
+    act(() => result.current.abre(false));
+    await waitFor(() =>
+      expect(registraElFallo).toHaveBeenCalledWith(
+        'asistente-borrar-vieja',
+        fallo,
+      ),
+    );
+  });
+
+  it('B3b: si preparar falla, también', async () => {
+    const fallo = Object.assign(new Error('x'), { status: 503 });
+    casos.prepara.mockRejectedValue(fallo);
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    expect(registraElFallo).toHaveBeenCalledWith(
+      'asistente-preparar-sitio',
+      fallo,
+    );
   });
 });

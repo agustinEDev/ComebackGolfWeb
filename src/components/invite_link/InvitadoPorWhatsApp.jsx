@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import {
+  BOTON_SECUNDARIO_DE_WHATSAPP,
+  BOTON_DE_WHATSAPP,
+} from '../ui/clasesDeComportamiento';
 import { useTranslation } from 'react-i18next';
 import { BookUser, Send } from 'lucide-react';
-import { AL_PASAR } from '../ui/clasesDeComportamiento';
 import {
   direccionDeWhatsApp,
   eligeDeLaAgenda,
@@ -9,10 +12,7 @@ import {
   hayAgenda,
   numeroDeWhatsApp,
 } from '../../utils/compartirEnlace';
-import { enlacePersonal } from './enlacesPersonales';
-
-/** El botón secundario de lo de WhatsApp (enviar, reintentar, la agenda). */
-export const BOTON = `inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton disabled:opacity-50 ${AL_PASAR}`;
+import { getMyInviteLinkUseCase } from '../../composition/enlacesDeInvitacion';
 
 /**
  * «Elegir de la agenda» (Chrome de Android): nombre y teléfono de un contacto.
@@ -30,7 +30,7 @@ export const BotonDeLaAgenda = ({ etiqueta, alElegir, testId }) =>
         })
       }
       data-testid={testId}
-      className={`w-full ${BOTON}`}
+      className={`w-full ${BOTON_SECUNDARIO_DE_WHATSAPP}`}
     >
       <BookUser aria-hidden="true" className="size-4" />
       {etiqueta}
@@ -40,8 +40,8 @@ export const BotonDeLaAgenda = ({ etiqueta, alElegir, testId }) =>
 /**
  * Alguien invitado por WhatsApp que aún no ha entrado (ADR-067): su enlace
  * PERSONAL se tiene antes del toque (la hoja de compartir sale del mismo
- * toque; tras un `await` el navegador la bloquea), guardado en memoria por
- * destino (`enlacesPersonales`). «Enviar por WhatsApp» abre su chat si se sabe
+ * toque; tras un `await` el navegador la bloquea), guardado un rato en memoria
+ * por destino (`CachedInviteLinkRepository`). «Enviar por WhatsApp» abre su chat si se sabe
  * su teléfono con prefijo de país; si no, la hoja de compartir (o WhatsApp
  * Web), y si falla, «Abrir WhatsApp». Después, «Volver a enviar». Si ya lo
  * usó, «Ya ha entrado» y nada que enviar.
@@ -78,7 +78,7 @@ const InvitadoPorWhatsApp = ({
 
   useEffect(() => {
     let vale = true;
-    enlacePersonal(targetKind, targetId, personalFor).then(
+    getMyInviteLinkUseCase.execute(targetKind, targetId, personalFor).then(
       (leido) => {
         if (vale) setLectura({ enlace: leido, fallo: false });
       },
@@ -135,7 +135,11 @@ const InvitadoPorWhatsApp = ({
           <span role="alert" className="text-sm text-error">
             {t('organiser.errors.generic')}
           </span>
-          <button type="button" onClick={reintenta} className={BOTON}>
+          <button
+            type="button"
+            onClick={reintenta}
+            className={BOTON_SECUNDARIO_DE_WHATSAPP}
+          >
             {t('organiser.retry')}
           </button>
         </span>
@@ -154,7 +158,7 @@ const InvitadoPorWhatsApp = ({
             enviado ? 'organiser.slots.resendAria' : 'organiser.slots.sendAria',
             { name: nombre },
           )}
-          className="inline-flex min-h-11 items-center justify-center gap-2 self-start px-3 py-2 text-sm font-semibold text-sobre-contraste bg-contraste rounded-boton hover:opacity-90"
+          className={`self-start ${BOTON_DE_WHATSAPP}`}
         >
           <Send aria-hidden="true" className="size-4" />
           {t(enviado ? 'organiser.slots.resend' : 'organiser.slots.send')}

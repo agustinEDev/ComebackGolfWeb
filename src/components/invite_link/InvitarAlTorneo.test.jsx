@@ -99,7 +99,7 @@ describe('InvitarAlTorneo', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'organiser.share' }),
     );
-    expect(casos.getMine).toHaveBeenCalledWith('COMPETITION', 'c1', null);
+    expect(casos.getMine).toHaveBeenCalledWith('COMPETITION', 'c1');
     expect(compartir.compartirEnlace).toHaveBeenCalledWith({
       texto: 'organiser.message.COMPETITION|Copa de Invierno',
       url: 'https://x/i/uno',

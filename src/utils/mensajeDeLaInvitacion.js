@@ -45,3 +45,17 @@ export const mensajeDeLaInvitacion = (
     when,
   });
 };
+
+/**
+ * El de una invitación personal a un torneo (ADR-067): «Juan, te invito a la
+ * Copa de Otoño con Comeback Golf:», y detrás el enlace.
+ *
+ * @param {(clave: string, opciones?: object) => string} t - El de `invitations`
+ * @param {{nombre: string, torneo?: string|null}} datos
+ * @returns {string}
+ */
+export const mensajeDelTorneo = (t, { nombre, torneo }) =>
+  t('organiser.personal.messageCompetition', {
+    name: nombre,
+    competition: torneo ?? '',
+  });

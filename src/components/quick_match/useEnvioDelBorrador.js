@@ -3,6 +3,7 @@ import { createAndStartQuickMatchUseCase } from '../../composition';
 import { esFalloDeRed, motivoDelError } from '../../utils/sinCobertura';
 import { idAleatorio } from '../../utils/idAleatorio';
 import customToast from '../../utils/toast';
+import { QuickMatchStartError } from '../../domain/value_objects/QuickMatchStartError';
 
 // Por qué no se pudo empezar, por el código del servidor (FE #848): todo se
 // comprueba al confirmar, así que el motivo se dice en el resumen
@@ -22,9 +23,10 @@ const pudoLlegar = (err) =>
 // con la página); solo el motivo que manda el servidor va como texto (revisor)
 // Los de empezar la partida guardada para WhatsApp (ADR-067), por su código
 const MOTIVO_POR_ERROR = {
-  PLAYERS_BLOCKED: 'create.errors.playersBlocked',
-  SLOT_NOT_CONFIRMED: 'create.errors.slotNotConfirmed',
-  PENDING_SETTINGS_CHANGED: 'create.errors.settingsChanged',
+  [QuickMatchStartError.PLAYERS_BLOCKED]: 'create.errors.playersBlocked',
+  [QuickMatchStartError.SLOT_NOT_CONFIRMED]: 'create.errors.slotNotConfirmed',
+  [QuickMatchStartError.PENDING_SETTINGS_CHANGED]:
+    'create.errors.settingsChanged',
 };
 
 const avisoDelFallo = (err) => {
