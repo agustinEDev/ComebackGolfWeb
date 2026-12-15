@@ -211,6 +211,38 @@ describe('InvitationsPage · volver a invitar (release social 2)', () => {
     },
   );
 
+  // Una personal (ADR-067; R11) no tiene correo: sin «Volver a invitar» por
+  // correo. Atada a quien entró, sí por su cuenta
+  it('R11: personal sin cuenta: ni se ofrece volver a invitar', async () => {
+    conLista([
+      invitacion('CANCELLED', {
+        inviteeEmail: null,
+        inviteeUserId: null,
+        inviteeName: 'Juan',
+      }),
+    ]);
+    pinta();
+    expect(await screen.findByText(/Juan/)).toBeInTheDocument();
+    await trasSaberLaSituacion();
+    expect(volverAInvitar()).toBeNull();
+  });
+
+  it('R11b: personal ya atada a una cuenta: por su id, nunca por correo', async () => {
+    conLista([
+      invitacion('DECLINED', {
+        inviteeEmail: null,
+        inviteeUserId: 'u-7',
+        inviteeName: 'Juan',
+      }),
+    ]);
+    pinta();
+    fireEvent.click(await screen.findByTestId('reinvite-button'));
+    await waitFor(() =>
+      expect(mockEnviar).toHaveBeenCalledWith('comp-1', 'u-7', null),
+    );
+    expect(mockEnviarPorCorreo).not.toHaveBeenCalled();
+  });
+
   it('R1: invitada solo por correo, por correo', async () => {
     conLista([invitacion('DECLINED', { inviteeUserId: null })]);
     pinta();

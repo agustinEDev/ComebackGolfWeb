@@ -304,7 +304,18 @@
       "message": "{{name}}, te invito a jugar{{where}}{{when}} con Comeback Golf:",
       "where": " en {{course}}",
       "today": " hoy",
-      "onDay": " el {{day}}"
-    }
+      "onDay": " el {{day}}",
+      "title": "Invitar a alguien por WhatsApp",
+      "hint": "Escribe su nombre y mándale su enlace: es solo para esa persona.",
+      "nameLabel": "Nombre",
+      "pickContact": "Elegir de la agenda",
+      "create": "Crear su invitación",
+      "creating": "Creando…",
+      "errors": {
+        "name": "Escribe el nombre de quien vas a invitar."
+      },
+      "messageCompetition": "{{name}}, te invito a {{competition}} con Comeback Golf:"
+    },
+    "groupTitle": "Enlace para un grupo"
   }
 }

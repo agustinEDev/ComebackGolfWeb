@@ -27,6 +27,9 @@ class Invitation {
     inviterId,
     inviteeEmail,
     inviteeUserId = null,
+    // Solo para saber que es una personal (ADR-067): su nombre se pinta desde
+    // los extras de la respuesta
+    inviteeName = null,
     status,
     personalMessage = null,
     expiresAt,
@@ -53,8 +56,10 @@ class Invitation {
     ) {
       throw new TypeError('inviteeEmail must be a non-empty string or null');
     }
-    if (!inviteeEmail && !inviteeUserId) {
-      throw new TypeError('inviteeEmail or inviteeUserId is required');
+    if (!inviteeEmail && !inviteeUserId && !inviteeName) {
+      throw new TypeError(
+        'inviteeEmail, inviteeUserId or inviteeName is required',
+      );
     }
     if (!(status instanceof InvitationStatus)) {
       throw new TypeError('status must be an InvitationStatus instance');

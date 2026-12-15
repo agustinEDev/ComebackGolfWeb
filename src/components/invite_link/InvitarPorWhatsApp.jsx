@@ -35,6 +35,7 @@ const SECUNDARIO = `inline-flex min-h-11 items-center justify-center gap-2 px-3 
  * @param {(abierta: boolean) => void} [props.alCambiarLaConfirmacion] - Para
  *   que quien la contiene no la desmonte con la confirmación abierta
  * @param {string} [props.margen] - El margen de la tarjeta en su pantalla
+ * @param {string} [props.titulo] - Su título; por defecto, «Invitar por WhatsApp»
  */
 const InvitarPorWhatsApp = ({
   targetKind,
@@ -47,6 +48,7 @@ const InvitarPorWhatsApp = ({
   alApagarLaAprobacion,
   alCambiarLaConfirmacion,
   margen = 'mx-4 my-2',
+  titulo: suTitulo,
 }) => {
   const { t } = useTranslation('invitations');
   const titulo = useId();
@@ -86,7 +88,7 @@ const InvitarPorWhatsApp = ({
       className={`${margen} rounded-tarjeta border border-contorno bg-tarjeta p-4`}
     >
       <h2 id={titulo} className="text-base font-semibold text-tinta">
-        {t('organiser.title')}
+        {suTitulo ?? t('organiser.title')}
       </h2>
       <p className="mt-1 text-sm text-tinta-suave">
         {conAprobacion && enlace?.requiresApproval ? pistaConAprobacion : pista}

@@ -23,7 +23,12 @@ class InvitationMapper {
       !apiData.id ||
       !apiData.competition_id ||
       !apiData.inviter_id ||
-      !(apiData.invitee_email || apiData.invitee_user_id) ||
+      // Una personal (ADR-067) llega sin correo ni cuenta, con su nombre
+      !(
+        apiData.invitee_email ||
+        apiData.invitee_user_id ||
+        apiData.invitee_name
+      ) ||
       !apiData.status
     ) {
       throw new Error(
@@ -37,6 +42,7 @@ class InvitationMapper {
       inviterId: apiData.inviter_id,
       inviteeEmail: apiData.invitee_email || null,
       inviteeUserId: apiData.invitee_user_id || null,
+      inviteeName: apiData.invitee_name || null,
       status: InvitationStatus.fromString(apiData.status),
       personalMessage: apiData.personal_message || null,
       expiresAt: apiData.expires_at || null,

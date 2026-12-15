@@ -304,7 +304,18 @@
       "message": "{{name}}, join me for a round of golf{{where}}{{when}} on Comeback Golf:",
       "where": " at {{course}}",
       "today": " today",
-      "onDay": " on {{day}}"
-    }
+      "onDay": " on {{day}}",
+      "title": "Invite someone by WhatsApp",
+      "hint": "Type their name and send them their link: it is for that person only.",
+      "nameLabel": "Name",
+      "pickContact": "Pick from contacts",
+      "create": "Create their invitation",
+      "creating": "Creating…",
+      "errors": {
+        "name": "Type the name of the person you are inviting."
+      },
+      "messageCompetition": "{{name}}, join me at {{competition}} on Comeback Golf:"
+    },
+    "groupTitle": "Link for a group"
   }
 }

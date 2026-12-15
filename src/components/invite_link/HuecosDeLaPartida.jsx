@@ -17,6 +17,8 @@ import {
   ventanaDeLosHuecosAbierta,
 } from '../../domain/services/huecosDeLaPartida';
 import InvitadoPorWhatsApp from './InvitadoPorWhatsApp';
+import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
+import { mensajeDeLaInvitacion } from '../../utils/mensajeDeLaInvitacion';
 import ConfirmacionDelEnlace from './ConfirmacionDelEnlace';
 import { useConfirmacion } from './useConfirmacion';
 
@@ -73,7 +75,7 @@ const HuecosDeLaPartida = ({
   telefonos = [],
   alCambiarLaConfirmacion,
 }) => {
-  const { t } = useTranslation('invitations');
+  const { t, i18n } = useTranslation('invitations');
   const idContenido = useId();
   const tituloDeOcupados = useId();
   const tituloPorEnviar = useId();
@@ -247,10 +249,16 @@ const HuecosDeLaPartida = ({
               {porEnviar.map((p) => (
                 <InvitadoPorWhatsApp
                   key={p.participantId}
-                  quickMatchId={quickMatch.id}
-                  jugador={p}
-                  courseName={courseName}
-                  fecha={quickMatch.playedAt ?? quickMatch.createdAt ?? null}
+                  targetKind={InviteTargetKind.QUICK_MATCH}
+                  targetId={quickMatch.id}
+                  personalFor={p.participantId}
+                  nombre={p.name}
+                  mensaje={mensajeDeLaInvitacion(t, {
+                    nombre: p.name,
+                    campo: courseName,
+                    fecha: quickMatch.playedAt ?? quickMatch.createdAt ?? null,
+                    idioma: i18n?.language,
+                  })}
                   telefono={telefonoDe(telefonos, p)}
                   alCambiarLaConfirmacion={alCambiarLaDe(p)}
                 />

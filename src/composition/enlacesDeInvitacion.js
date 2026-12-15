@@ -1,5 +1,6 @@
 import ApiInviteLinkRepository from '../infrastructure/repositories/ApiInviteLinkRepository';
 import ApiReservedSlotRepository from '../infrastructure/repositories/ApiReservedSlotRepository';
+import ApiPersonalInvitationRepository from '../infrastructure/repositories/ApiPersonalInvitationRepository';
 import PreviewInviteLinkUseCase from '../application/use_cases/invite_link/PreviewInviteLinkUseCase';
 import JoinByInviteLinkUseCase from '../application/use_cases/invite_link/JoinByInviteLinkUseCase';
 import GetMyInviteLinkUseCase from '../application/use_cases/invite_link/GetMyInviteLinkUseCase';
@@ -7,6 +8,7 @@ import RotateInviteLinkUseCase from '../application/use_cases/invite_link/Rotate
 import SetInviteLinkApprovalUseCase from '../application/use_cases/invite_link/SetInviteLinkApprovalUseCase';
 import ReleaseReservedSlotUseCase from '../application/use_cases/quick_match/ReleaseReservedSlotUseCase';
 import SetQuickMatchParticipantTeamUseCase from '../application/use_cases/quick_match/SetQuickMatchParticipantTeamUseCase';
+import SendPersonalInvitationUseCase from '../application/use_cases/invitation/SendPersonalInvitationUseCase';
 
 /**
  * Los casos de uso de los enlaces de invitación por WhatsApp (ADR-066 del
@@ -42,3 +44,8 @@ export const releaseReservedSlotUseCase = new ReleaseReservedSlotUseCase({
 });
 export const setQuickMatchParticipantTeamUseCase =
   new SetQuickMatchParticipantTeamUseCase({ reservedSlotRepository });
+
+// La invitación personal a un torneo, la de su enlace de WhatsApp (ADR-067)
+export const sendPersonalInvitationUseCase = new SendPersonalInvitationUseCase({
+  personalInvitationRepository: new ApiPersonalInvitationRepository(),
+});

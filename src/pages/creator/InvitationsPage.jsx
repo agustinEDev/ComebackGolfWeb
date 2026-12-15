@@ -561,6 +561,8 @@ const InvitationsPage = () => {
   // dentro ni con otra pendiente
   const puedeReinvitar = (invitation) =>
     REINVITABLES.has(invitation.status) &&
+    // Una personal sin cuenta (ADR-067) no tiene correo al que volver a mandarla
+    Boolean(invitation.inviteeUserId || invitation.inviteeEmail) &&
     situacion.sabida &&
     situacion.de === id &&
     sePuedeInvitar &&
