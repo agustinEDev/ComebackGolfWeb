@@ -70,6 +70,33 @@ export const compartirEnlace = ({
 };
 
 /**
+ * Manda un enlace personal por WhatsApp (ADR-067): con su teléfono (con
+ * prefijo de país), a su chat (`wa.me/<número>`); sin él, la hoja de
+ * compartir, o WhatsApp Web en el ordenador. Se llama SIN esperar nada antes,
+ * en el mismo toque. Si la hoja falla, `'fallo'`: quien llama ofrece «Abrir
+ * WhatsApp» con `direccionDeWhatsApp`.
+ *
+ * @param {{texto: string, url: string, telefono?: string|null, nav?: Navigator, ventana?: Window}} opciones
+ * @returns {Promise<'compartido'|'cancelado'|'whatsapp'|'fallo'>}
+ */
+export const enviaPorWhatsApp = ({
+  texto,
+  url,
+  telefono = null,
+  nav = globalThis.navigator,
+  ventana = globalThis,
+}) => {
+  const numero = numeroDeWhatsApp(telefono);
+  if (!numero) return compartirEnlace({ texto, url, nav, ventana });
+  ventana.open(
+    direccionDeWhatsApp(texto, url, numero),
+    '_blank',
+    'noopener,noreferrer',
+  );
+  return Promise.resolve('whatsapp');
+};
+
+/**
  * Copia el enlace. Sin portapapeles (o si el navegador no deja), `false`: la
  * pantalla lo enseña escrito para copiarlo a mano.
  *
@@ -96,8 +123,7 @@ export const hayAgenda = (nav = globalThis.navigator) =>
   typeof nav?.contacts?.select === 'function';
 
 /**
- * Un contacto: su nombre partido en nombre y apellidos (la primera palabra y
- * el resto) y su primer teléfono. `null` si se cancela, no hay contacto o el
+ * Un contacto: su nombre entero y su primer teléfono. `null` si se cancela, no hay contacto o el
  * navegador no deja.
  *
  * @returns {Promise<{firstName: string, lastName: string, telefono: string|null}|null>}
@@ -109,11 +135,12 @@ export const eligeDeLaAgenda = async (nav = globalThis.navigator) => {
     });
     const nombre = String(contacto?.name?.[0] ?? '').trim();
     if (!nombre) return null;
-    const [firstName, ...resto] = nombre.split(/\s+/);
     const telefono = contacto?.tel?.[0];
+    // Entero en el nombre, sin adivinar dónde empiezan los apellidos (un
+    // nombre compuesto se partía mal), como al repetir una partida
     return {
-      firstName,
-      lastName: resto.join(' '),
+      firstName: nombre,
+      lastName: '',
       telefono: typeof telefono === 'string' && telefono ? telefono : null,
     };
   } catch {

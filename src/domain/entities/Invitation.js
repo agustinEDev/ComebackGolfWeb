@@ -27,8 +27,9 @@ class Invitation {
     inviterId,
     inviteeEmail,
     inviteeUserId = null,
-    // Solo para saber que es una personal (ADR-067): su nombre se pinta desde
-    // los extras de la respuesta
+    // Solo para validar que una personal (ADR-067), sin correo ni cuenta, lleva
+    // al menos su nombre. No se guarda: el nombre que se pinta llega en los
+    // extras de la respuesta (`InvitationAssembler`)
     inviteeName = null,
     status,
     personalMessage = null,

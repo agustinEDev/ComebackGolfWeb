@@ -50,6 +50,11 @@ const avisoDelFallo = (err) => {
  * @param {Function} opciones.ponElAviso - Pone el aviso tal cual
  * @param {string|null} [opciones.idFijo] - El de la partida ya guardada para
  *   WhatsApp (ADR-067): se empieza esa
+ * @param {() => Promise<unknown>} [opciones.antesDeEmpezar] - Lo que hay que
+ *   esperar antes (las confirmaciones de los sitios de WhatsApp), con el
+ *   botón ya esperando
+ * @param {(err: any) => Promise<boolean>} [opciones.reintentaSi] - Si tras ese
+ *   fallo se puede arreglar algo y reintentar, una vez
  * @returns {{ isProcessing: boolean, handleStart: () => Promise<void> }}
  */
 export const useEnvioDelBorrador = ({
@@ -58,6 +63,8 @@ export const useEnvioDelBorrador = ({
   t,
   ponElAviso,
   idFijo = null,
+  antesDeEmpezar = null,
+  reintentaSi = null,
 }) => {
   // El id del último intento y lo que se mandó: reintentar LO MISMO tras un
   // fallo reusa el id —si la respuesta se perdió, el servidor devuelve la que
@@ -84,6 +91,15 @@ export const useEnvioDelBorrador = ({
     setIsProcessing(true);
     ponElAviso(null);
     try {
+      if (antesDeEmpezar) await antesDeEmpezar();
+      await intenta(true);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const intenta = async (puedeReintentar) => {
+    try {
       const peticion = armaLaPeticion();
       const quickMatchId = idFijo ?? idDelIntento(peticion);
       // Con el id de un intento que quizá se creó y el borrador cambiado, el
@@ -108,9 +124,11 @@ export const useEnvioDelBorrador = ({
       // móvil hablan de ESTE intento, no de si se creó uno anterior
       if (ultimoIntento.current)
         ultimoIntento.current.quizaCreada ||= pudoLlegar(err);
+      if (puedeReintentar && reintentaSi && (await reintentaSi(err))) {
+        await intenta(false);
+        return;
+      }
       ponElAviso(avisoDelFallo(err));
-    } finally {
-      setIsProcessing(false);
     }
   };
 

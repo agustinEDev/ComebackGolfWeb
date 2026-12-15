@@ -1,13 +1,9 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AL_PASAR } from '../ui/clasesDeComportamiento';
 import { sendPersonalInvitationUseCase } from '../../composition/enlacesDeInvitacion';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
-import { eligeDeLaAgenda, hayAgenda } from '../../utils/compartirEnlace';
 import { esFalloDeRed } from '../../utils/sinCobertura';
-import InvitadoPorWhatsApp from './InvitadoPorWhatsApp';
-
-const BOTON = `inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton disabled:opacity-50 ${AL_PASAR}`;
+import InvitadoPorWhatsApp, { BotonDeLaAgenda } from './InvitadoPorWhatsApp';
 
 /**
  * «Invitar a alguien por WhatsApp» en la ficha del torneo (R11, ADR-067): su
@@ -64,15 +60,6 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
     }
   };
 
-  const deLaAgenda = () =>
-    eligeDeLaAgenda().then((contacto) => {
-      if (!contacto) return;
-      setNombre(
-        [contacto.firstName, contacto.lastName].filter(Boolean).join(' '),
-      );
-      setTelefono(contacto.telefono);
-    });
-
   return (
     <section
       aria-labelledby={titulo}
@@ -100,11 +87,15 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
           }}
           className="bg-fondo px-3 py-2 border border-borde rounded-md text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-tinta"
         />
-        {hayAgenda() && (
-          <button type="button" onClick={deLaAgenda} className={BOTON}>
-            {t('organiser.personal.pickContact')}
-          </button>
-        )}
+        <BotonDeLaAgenda
+          etiqueta={t('organiser.personal.pickContact')}
+          alElegir={(contacto) => {
+            setNombre(
+              [contacto.firstName, contacto.lastName].filter(Boolean).join(' '),
+            );
+            setTelefono(contacto.telefono);
+          }}
+        />
         {fallo && (
           <p role="alert" className="text-sm text-error">
             {t(fallo)}

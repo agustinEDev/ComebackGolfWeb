@@ -293,6 +293,29 @@ describe('InvitationsPage · volver a invitar (release social 2)', () => {
     expect(mockEnlace).not.toHaveBeenCalled();
   });
 
+  it('R11f: personal pendiente cuyo enlace ya se usó: «Ya ha entrado», sin enviar', async () => {
+    mockEnlace.mockResolvedValue({
+      id: 'l9',
+      url: 'https://x/i/juan',
+      usedAt: '2026-12-15T10:00:00Z',
+    });
+    conLista([
+      invitacion('PENDING', {
+        id: 'inv-10',
+        inviteeEmail: null,
+        inviteeUserId: null,
+        inviteeName: 'Juan',
+      }),
+    ]);
+    pinta();
+    expect(
+      await screen.findByText(/organiser\.slots\.alreadyIn/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /organiser\.slots\.sendAria/ }),
+    ).toBeNull();
+  });
+
   it('R11b: personal ya atada a una cuenta: por su id, nunca por correo', async () => {
     conLista([
       invitacion('DECLINED', {

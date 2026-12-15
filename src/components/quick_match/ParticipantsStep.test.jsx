@@ -205,6 +205,26 @@ describe('ParticipantsStep · hueco para el enlace', () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ['+34 600 11 22 33', 'create.participants.reservedHintPhone'],
+    ['0034 600112233', 'create.participants.reservedHintPhone'],
+    ['600 11 22 33', 'create.participants.reservedHint'],
+    [null, 'create.participants.reservedHint'],
+  ])(
+    'W3e: con el teléfono %p, la pista es %s (su chat solo con prefijo de país)',
+    (telefono, pista) => {
+      render(
+        <Paso
+          handicap=""
+          guestForm={{ ...porWhatsApp, telefono }}
+          estadoDeWhatsApp="listo"
+        />,
+      );
+      // t devuelve la clave tal cual: el texto es exactamente una de las dos
+      expect(screen.getByText(pista)).toBeInTheDocument();
+    },
+  );
+
   it('W3b: con su enlace aún preparándose, el botón espera deshabilitado', () => {
     render(
       <Paso

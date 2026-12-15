@@ -23,9 +23,10 @@ describe('la agenda del teléfono (Contact Picker)', () => {
     const nav = conAgenda([
       { name: ['Juan Pérez Gil'], tel: ['+34 600 11 22 33', '+34 911'] },
     ]);
+    // Entero en el nombre: no se adivina dónde empiezan los apellidos
     await expect(eligeDeLaAgenda(nav)).resolves.toEqual({
-      firstName: 'Juan',
-      lastName: 'Pérez Gil',
+      firstName: 'Juan Pérez Gil',
+      lastName: '',
       telefono: '+34 600 11 22 33',
     });
     expect(nav.contacts.select).toHaveBeenCalledWith(['name', 'tel'], {

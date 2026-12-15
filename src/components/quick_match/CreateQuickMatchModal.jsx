@@ -150,6 +150,18 @@ const CreateQuickMatchModal = ({
   });
   const { isProcessing, handleStart } = useEnvioDelBorrador({
     idFijo: whatsapp.idParaEmpezar(conInvitadosPorWhatsApp),
+    // Con invitados por WhatsApp: sus confirmaciones en vuelo y lo que quedó
+    // por quitar, antes; y un SLOT_NOT_CONFIRMED de un sitio que ya no está en
+    // la lista se arregla quitándolo y reintentando una vez
+    antesDeEmpezar: conInvitadosPorWhatsApp ? whatsapp.antesDeEmpezar : null,
+    reintentaSi: async (err) =>
+      conInvitadosPorWhatsApp &&
+      err?.errorCode === 'SLOT_NOT_CONFIRMED' &&
+      whatsapp.antesDeEmpezar({
+        enLaLista: participants
+          .filter((p) => p.reservedForLink)
+          .map((p) => p.participantId),
+      }),
     armaLaPeticion: () =>
       peticionDelBorrador({
         participants,

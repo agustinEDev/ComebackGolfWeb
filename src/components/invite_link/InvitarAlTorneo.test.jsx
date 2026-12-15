@@ -41,6 +41,7 @@ vi.mock('../../utils/toast', () => ({
 }));
 const compartir = vi.hoisted(() => ({
   compartirEnlace: vi.fn().mockResolvedValue('compartido'),
+  enviaPorWhatsApp: vi.fn().mockResolvedValue('compartido'),
   copiarEnlace: vi.fn(),
 }));
 vi.mock('../../utils/compartirEnlace', async () => ({
@@ -290,9 +291,11 @@ describe('InvitarAlTorneo', () => {
       });
       expect(casos.getMine).toHaveBeenCalledWith('COMPETITION', 'c1', 'i9');
       fireEvent.click(enviar);
-      expect(compartir.compartirEnlace).toHaveBeenCalledWith({
+      // Sin teléfono: la hoja de compartir (lo decide `enviaPorWhatsApp`)
+      expect(compartir.enviaPorWhatsApp).toHaveBeenCalledWith({
         texto: 'organiser.personal.messageCompetition|Juan',
         url: 'https://x/i/juan',
+        telefono: null,
       });
       // En un torneo no se saca otro enlace de una invitación
       expect(
@@ -365,11 +368,10 @@ describe('InvitarAlTorneo', () => {
             name: 'organiser.slots.sendAria|Juan Pérez',
           }),
         );
-        expect(abre).toHaveBeenCalledWith(
-          expect.stringMatching(/^https:\/\/wa\.me\/34600112233\?/),
-          '_blank',
-          'noopener,noreferrer',
+        expect(compartir.enviaPorWhatsApp).toHaveBeenCalledWith(
+          expect.objectContaining({ telefono: '+34 600 11 22 33' }),
         );
+        expect(abre).not.toHaveBeenCalled();
       } finally {
         abre.mockRestore();
         delete globalThis.navigator.contacts;

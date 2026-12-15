@@ -285,7 +285,8 @@
       "resend": "Volver a enviar",
       "sendAria": "Enviar a {{name}} su invitación por WhatsApp",
       "resendAria": "Volver a enviar a {{name}} su invitación por WhatsApp",
-      "title": "Por WhatsApp"
+      "title": "Por WhatsApp",
+      "alreadyIn": "{{name}} ya ha entrado."
     },
     "renewed": "Ese enlace se había anulado: aquí tienes el nuevo.",
     "shareFailed": "No se ha podido abrir para compartir.",

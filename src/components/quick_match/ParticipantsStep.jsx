@@ -5,10 +5,12 @@ import {
   claseDePestana,
 } from '../ui/clasesDeComportamiento';
 import { useState } from 'react';
-import { BookUser, Plus, Trash2 } from 'lucide-react';
-import { eligeDeLaAgenda, hayAgenda } from '../../utils/compartirEnlace';
+import { Plus, Trash2 } from 'lucide-react';
+import { numeroDeWhatsApp } from '../../utils/compartirEnlace';
 import TeeSelectField from './TeeSelectField';
-import InvitadoPorWhatsApp from '../invite_link/InvitadoPorWhatsApp';
+import InvitadoPorWhatsApp, {
+  BotonDeLaAgenda,
+} from '../invite_link/InvitadoPorWhatsApp';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 import TeeSelectPanel from './TeeSelectPanel';
 import TeeColorBadge from '../golf_course/TeeColorBadge';
@@ -314,20 +316,12 @@ const ParticipantsStep = ({
                   </label>
                 ))}
               </fieldset>
-              {guestForm.reserved && hayAgenda() && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    eligeDeLaAgenda().then((contacto) => {
-                      if (contacto) onGuestFromContacts(contacto);
-                    })
-                  }
-                  data-testid="quick-match-guest-contacts"
-                  className={`inline-flex min-h-11 w-full items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton ${AL_PASAR}`}
-                >
-                  <BookUser aria-hidden="true" className="size-4" />
-                  {t('create.participants.pickContact')}
-                </button>
+              {guestForm.reserved && (
+                <BotonDeLaAgenda
+                  etiqueta={t('create.participants.pickContact')}
+                  alElegir={onGuestFromContacts}
+                  testId="quick-match-guest-contacts"
+                />
               )}
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -355,7 +349,8 @@ const ParticipantsStep = ({
               </div>
               {guestForm.reserved && (
                 <p className="text-xs text-tinta-suave">
-                  {guestForm.telefono
+                  {/* Solo si se le puede abrir su chat: con prefijo de país */}
+                  {numeroDeWhatsApp(guestForm.telefono)
                     ? t('create.participants.reservedHintPhone', {
                         phone: guestForm.telefono,
                       })

@@ -100,6 +100,7 @@ vi.mock('../../composition/enlacesDeInvitacion', () => ({
 
 const { default: CreateQuickMatchModal } =
   await import('./CreateQuickMatchModal');
+const { olvidaLosEnlaces } = await import('../invite_link/enlacesPersonales');
 
 const yo = {
   id: 'user-1',
@@ -170,6 +171,7 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     casos.borra.mockResolvedValue(undefined);
     casos.enlace.mockResolvedValue({ id: 'l1', url: 'https://x/i/juan' });
     abreVentana = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+    olvidaLosEnlaces();
   });
   afterEach(() => {
     abreVentana.mockRestore();
@@ -227,9 +229,10 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     fireEvent.click(screen.getByTestId('quick-match-guest-contacts'));
     await waitFor(() =>
       expect(screen.getByTestId('quick-match-guest-first-name')).toHaveValue(
-        'Juan',
+        'Juan Pérez',
       ),
     );
+    expect(screen.getByTestId('quick-match-guest-last-name')).toHaveValue('');
     eligeBarra('quick-match-guest-tee');
     await listo();
     fireEvent.click(screen.getByTestId('quick-match-add-guest'));
@@ -240,8 +243,8 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
       'noopener,noreferrer',
     );
     expect(casos.confirma).toHaveBeenCalledWith(idGuardada(), sitio(), {
-      firstName: 'Juan',
-      lastName: 'Pérez',
+      firstName: 'Juan Pérez',
+      lastName: null,
       teeColor: 'YELLOW',
       teeGender: 'MALE',
       team: null,
@@ -423,5 +426,164 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     );
     expect(screen.queryByText('create.participants.reservedBadge')).toBeNull();
     expect(casos.quita).toHaveBeenCalledWith(idGuardada(), sitio());
+  });
+
+  const conUnInvitado = async (nombre = 'Juan') => {
+    await alPaso2();
+    await abreWhatsApp();
+    rellena(nombre);
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-add-guest'));
+  };
+
+  it('A11: empezar espera a que se confirme su sitio (el botón espera)', async () => {
+    let confirma;
+    casos.confirma.mockReturnValue(
+      new Promise((r) => {
+        confirma = r;
+      }),
+    );
+    abre();
+    await conUnInvitado();
+    const empezar = await hastaElResumen();
+    fireEvent.click(empezar);
+    await waitFor(() => expect(empezar).toBeDisabled());
+    expect(casos.iniciar).not.toHaveBeenCalled();
+    confirma();
+    await waitFor(() => expect(casos.iniciar).toHaveBeenCalled());
+  });
+
+  it('A12: SLOT_NOT_CONFIRMED por un sitio suelto: se quita y se reintenta una vez', async () => {
+    abre();
+    await conUnInvitado();
+    // Otro que se abrió y no se pudo quitar: falla al cerrar (2) y al
+    // empezar (2); al reintentar, ya sí
+    casos.quita
+      .mockRejectedValueOnce(new Error('red'))
+      .mockRejectedValueOnce(new Error('red'))
+      .mockRejectedValueOnce(new Error('red'))
+      .mockRejectedValueOnce(new Error('red'));
+    await abreWhatsApp();
+    await listo();
+    const suelto = sitio();
+    fireEvent.click(screen.getByTestId('quick-match-guest-manual'));
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledTimes(2));
+    casos.iniciar
+      .mockRejectedValueOnce(
+        Object.assign(new Error('x'), {
+          status: 409,
+          errorCode: 'SLOT_NOT_CONFIRMED',
+        }),
+      )
+      .mockResolvedValue({ id: 'qm-x' });
+    fireEvent.click(await hastaElResumen());
+    await waitFor(() => expect(casos.iniciar).toHaveBeenCalledTimes(2));
+    expect(casos.quita).toHaveBeenLastCalledWith(idGuardada(), suelto);
+    expect(casos.quita).toHaveBeenCalledTimes(5);
+    expect(screen.queryByText('create.errors.slotNotConfirmed')).toBeNull();
+  });
+
+  it('A12b: si al reintentar vuelve a fallar, no se reintenta más: su aviso', async () => {
+    abre();
+    await conUnInvitado();
+    casos.quita.mockRejectedValue(new Error('red'));
+    await abreWhatsApp();
+    await listo();
+    fireEvent.click(screen.getByTestId('quick-match-guest-manual'));
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledTimes(2));
+    casos.iniciar.mockRejectedValue(
+      Object.assign(new Error('x'), {
+        status: 409,
+        errorCode: 'SLOT_NOT_CONFIRMED',
+      }),
+    );
+    fireEvent.click(await hastaElResumen());
+    expect(
+      await screen.findByText('create.errors.slotNotConfirmed'),
+    ).toBeInTheDocument();
+    expect(casos.iniciar).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['SLOT_NOT_CONFIRMED', 'create.errors.slotNotConfirmed'],
+    ['PENDING_SETTINGS_CHANGED', 'create.errors.settingsChanged'],
+  ])('A13: %s que no se arregla: su aviso', async (codigo, texto) => {
+    casos.iniciar.mockRejectedValue(
+      Object.assign(new Error('x'), { status: 409, errorCode: codigo }),
+    );
+    abre();
+    await conUnInvitado();
+    fireEvent.click(await hastaElResumen());
+    expect(await screen.findByText(texto)).toBeInTheDocument();
+  });
+
+  it('A14: si no se puede cancelar, lo dice y el asistente sigue', async () => {
+    casos.borra.mockRejectedValue(new Error('x'));
+    const onClose = vi.fn();
+    abre({ onClose });
+    await conUnInvitado();
+    fireEvent.click(screen.getByTestId('quick-match-participants-back'));
+    fireEvent.click(screen.getByRole('button', { name: 'create.cancel' }));
+    fireEvent.click(screen.getByTestId('confirm-modal-confirm'));
+    expect(
+      await screen.findByText('create.errors.cancelFailed'),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('A15: quitar al último invitado libera los ajustes, y volver a invitar guarda otra partida', async () => {
+    abre();
+    await conUnInvitado();
+    const primera = idGuardada();
+    const suSitio = sitio();
+    fireEvent.click(screen.getByTestId(`quick-match-remove-${suSitio}`));
+    await waitFor(() =>
+      expect(casos.quita).toHaveBeenCalledWith(primera, suSitio),
+    );
+    fireEvent.click(screen.getByTestId('quick-match-participants-back'));
+    await screen.findByTestId('quick-match-course-next');
+    expect(screen.queryByTestId('quick-match-ajustes-bloqueados')).toBeNull();
+    expect(screen.getByTestId('select-course-stub')).toBeEnabled();
+    fireEvent.click(screen.getByTestId('quick-match-course-next'));
+    await screen.findByTestId('quick-match-participants-next');
+    await abreWhatsApp();
+    await listo();
+    expect(idGuardada()).not.toBe(primera);
+    await waitFor(() => expect(casos.borra).toHaveBeenCalledWith(primera));
+  });
+
+  it('A16: ya entró (su enlace usado): «Ya ha entrado», sin nada que enviar', async () => {
+    abre();
+    await conUnInvitado();
+    casos.enlace.mockResolvedValue({
+      id: 'l1',
+      url: 'https://x/i/juan',
+      usedAt: '2026-12-15T10:00:00Z',
+    });
+    // Al volver del paso 3 se monta otra vez: el enlace sale de lo guardado
+    olvidaLosEnlaces();
+    fireEvent.click(screen.getByTestId('quick-match-participants-next'));
+    fireEvent.click(await screen.findByTestId('quick-match-scorers-back'));
+    expect(
+      await screen.findByText('organiser.slots.alreadyIn|Juan'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /organiser\.slots\.(re)?sendAria/ }),
+    ).toBeNull();
+  });
+
+  it('A17: ir al paso 3 y volver no vuelve a pedir su enlace', async () => {
+    abre();
+    await conUnInvitado();
+    await screen.findByRole('button', {
+      name: 'organiser.slots.resendAria|Juan',
+    });
+    const pedidas = casos.enlace.mock.calls.length;
+    fireEvent.click(screen.getByTestId('quick-match-participants-next'));
+    fireEvent.click(await screen.findByTestId('quick-match-scorers-back'));
+    await screen.findByRole('button', {
+      name: 'organiser.slots.resendAria|Juan',
+    });
+    expect(casos.enlace.mock.calls.length).toBe(pedidas);
   });
 });

@@ -285,7 +285,8 @@
       "resend": "Send again",
       "sendAria": "Send {{name}} the invitation by WhatsApp",
       "resendAria": "Send {{name}} the invitation by WhatsApp again",
-      "title": "By WhatsApp"
+      "title": "By WhatsApp",
+      "alreadyIn": "{{name}} has already joined."
     },
     "renewed": "That link had been cancelled: here is the new one.",
     "shareFailed": "The share sheet could not be opened.",

@@ -1,33 +1,60 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Send } from 'lucide-react';
+import { BookUser, Send } from 'lucide-react';
 import { AL_PASAR } from '../ui/clasesDeComportamiento';
 import {
-  compartirEnlace,
   direccionDeWhatsApp,
+  eligeDeLaAgenda,
+  enviaPorWhatsApp,
+  hayAgenda,
   numeroDeWhatsApp,
 } from '../../utils/compartirEnlace';
-import { useEnlaceDelCreador } from './useEnlaceDelCreador';
+import { enlacePersonal } from './enlacesPersonales';
 
-const BOTON = `inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton disabled:opacity-50 ${AL_PASAR}`;
+/** El botón secundario de lo de WhatsApp (enviar, reintentar, la agenda). */
+export const BOTON = `inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton disabled:opacity-50 ${AL_PASAR}`;
 
 /**
- * Alguien invitado a un torneo por WhatsApp que aún no ha entrado (R11,
- * ADR-067): su enlace PERSONAL se pide al montar para tenerlo cuando se pulse
- * (la hoja de compartir sale del mismo toque; tras un `await` el navegador la
- * bloquea). «Enviar por WhatsApp» abre su chat si se sabe su teléfono con
- * prefijo de país; si no, la hoja de compartir (o WhatsApp Web). Después,
- * «Volver a enviar», el mismo enlace.
+ * «Elegir de la agenda» (Chrome de Android): nombre y teléfono de un contacto.
+ * Donde el navegador no deja, no sale.
+ *
+ * @param {{etiqueta: string, alElegir: (contacto: {firstName: string, lastName: string, telefono: string|null}) => void, testId?: string}} props
+ */
+export const BotonDeLaAgenda = ({ etiqueta, alElegir, testId }) =>
+  hayAgenda() ? (
+    <button
+      type="button"
+      onClick={() =>
+        eligeDeLaAgenda().then((contacto) => {
+          if (contacto) alElegir(contacto);
+        })
+      }
+      data-testid={testId}
+      className={`w-full ${BOTON}`}
+    >
+      <BookUser aria-hidden="true" className="size-4" />
+      {etiqueta}
+    </button>
+  ) : null;
+
+/**
+ * Alguien invitado por WhatsApp que aún no ha entrado (ADR-067): su enlace
+ * PERSONAL se tiene antes del toque (la hoja de compartir sale del mismo
+ * toque; tras un `await` el navegador la bloquea), guardado en memoria por
+ * destino (`enlacesPersonales`). «Enviar por WhatsApp» abre su chat si se sabe
+ * su teléfono con prefijo de país; si no, la hoja de compartir (o WhatsApp
+ * Web), y si falla, «Abrir WhatsApp». Después, «Volver a enviar». Si ya lo
+ * usó, «Ya ha entrado» y nada que enviar.
  *
  * @param {Object} props
  * @param {string} props.targetKind - Un valor de `InviteTargetKind`
- * @param {string} props.targetId - El torneo
- * @param {string} props.personalFor - Su invitación
+ * @param {string} props.targetId - El torneo o la partida
+ * @param {string} props.personalFor - Su invitación o su sitio
  * @param {string} props.nombre
  * @param {string} props.mensaje - El texto que va delante del enlace
  * @param {string|null} [props.telefono] - El de la agenda, solo en memoria
  * @param {boolean} [props.conNombre] - Pintar su nombre con «Por WhatsApp»
- *   (en la lista del organizador ya lo dice su tarjeta)
+ *   (en las listas ya lo dice su fila)
  * @param {'li'|'div'} [props.como] - El elemento que lo contiene
  * @param {boolean} [props.yaEnviado] - Si ya se le mandó (dice «Volver a enviar»)
  */
@@ -43,15 +70,35 @@ const InvitadoPorWhatsApp = ({
   yaEnviado = false,
 }) => {
   const { t } = useTranslation('invitations');
-  const creador = useEnlaceDelCreador({ targetKind, targetId, personalFor });
-  const { enlace, cargando, falloAlCargar } = creador;
+  const [lectura, setLectura] = useState({ enlace: null, fallo: false });
+  const [vuelta, setVuelta] = useState(0);
   const [enviado, setEnviado] = useState(yaEnviado);
   const [sinHoja, setSinHoja] = useState(false);
-  const numero = numeroDeWhatsApp(telefono);
+  const { enlace, fallo } = lectura;
+
+  useEffect(() => {
+    let vale = true;
+    enlacePersonal(targetKind, targetId, personalFor).then(
+      (leido) => {
+        if (vale) setLectura({ enlace: leido, fallo: false });
+      },
+      () => {
+        if (vale) setLectura({ enlace: null, fallo: true });
+      },
+    );
+    return () => {
+      vale = false;
+    };
+  }, [targetKind, targetId, personalFor, vuelta]);
+
+  const reintenta = () => {
+    setLectura({ enlace: null, fallo: false });
+    setVuelta((n) => n + 1);
+  };
 
   const abrirWhatsApp = () =>
     globalThis.open(
-      direccionDeWhatsApp(mensaje, enlace.url, numero),
+      direccionDeWhatsApp(mensaje, enlace.url, numeroDeWhatsApp(telefono)),
       '_blank',
       'noopener,noreferrer',
     );
@@ -59,13 +106,8 @@ const InvitadoPorWhatsApp = ({
   const enviar = () => {
     setEnviado(true);
     setSinHoja(false);
-    // Con su número, su chat; sin él, se elige en la hoja de compartir
-    if (numero) {
-      abrirWhatsApp();
-      return;
-    }
-    compartirEnlace({ texto: mensaje, url: enlace.url }).then((como) =>
-      setSinHoja(como === 'fallo'),
+    enviaPorWhatsApp({ texto: mensaje, url: enlace.url, telefono }).then(
+      (como) => setSinHoja(como === 'fallo'),
     );
   };
 
@@ -83,23 +125,28 @@ const InvitadoPorWhatsApp = ({
         </span>
       )}
 
-      {cargando && !enlace && (
+      {!enlace && !fallo && (
         <p role="status" className="text-sm text-tinta-suave">
           {t('organiser.loading')}
         </p>
       )}
-      {falloAlCargar && !enlace && (
+      {fallo && (
         <span className="flex flex-wrap items-center gap-3">
           <span role="alert" className="text-sm text-error">
-            {t(falloAlCargar)}
+            {t('organiser.errors.generic')}
           </span>
-          <button type="button" onClick={creador.cargar} className={BOTON}>
+          <button type="button" onClick={reintenta} className={BOTON}>
             {t('organiser.retry')}
           </button>
         </span>
       )}
 
-      {enlace && (
+      {enlace?.usedAt && (
+        <p className="text-sm font-medium text-tinta">
+          {t('organiser.slots.alreadyIn', { name: nombre })}
+        </p>
+      )}
+      {enlace && !enlace.usedAt && (
         <button
           type="button"
           onClick={enviar}
