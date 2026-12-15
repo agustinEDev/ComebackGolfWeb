@@ -151,16 +151,6 @@
     "freePlaces_other": "Quedan {{count}} plazas",
     "requiresApproval": "El organizador revisará tu entrada.",
     "loading": "Cargando la invitación...",
-    "slots": {
-      "legend": "¿Eres uno de ellos?",
-      "hint": "Si uno es el tuyo, elígelo y entrarás con lo que ya se haya anotado.",
-      "slot": "Soy {{name}}",
-      "newPlayer": "No, soy otra persona",
-      "chooseFirst": "Elige una opción para seguir.",
-      "hintNamed": "Sitios guardados por {{name}}. Si uno es el tuyo, elígelo y entrarás con lo que ya se haya anotado.",
-      "savedFor": "Hay sitio guardado para {{slots}}.",
-      "savedForNamed": "{{name}} ha guardado sitio para {{slots}}."
-    },
     "actions": {
       "join": "Entrar",
       "requestJoin": "Pedir entrar",
@@ -186,14 +176,17 @@
       "FULL": "Ya no quedan plazas.",
       "REVOKED": "Este enlace se ha anulado.",
       "OWN_LINK": "Este es tu propio enlace: compártelo con quien quieras invitar.",
-      "SLOT_TAKEN": "Ese hueco ya lo ha ocupado otra persona.",
-      "ALREADY_PLAYING": "Ya estás jugando esta partida.",
+      "ALREADY_PLAYING": "Ya estás dentro: no hace falta volver a entrar.",
       "TOO_MANY_REQUESTS": "Demasiados intentos. Inténtalo más tarde.",
       "UNKNOWN": "No se ha podido completar. Inténtalo de nuevo.",
       "SESSION_EXPIRED": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
       "RELOAD": "Recarga la página e inténtalo de nuevo.",
       "TERMS_PENDING": "Para entrar, acepta antes los Términos actualizados.",
-      "OFFLINE": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura."
+      "OFFLINE": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura.",
+      "USED": "Esta invitación ya se ha usado.",
+      "ALREADY_USED": "Esta invitación ya se ha usado.",
+      "TEE_LOCKED": "La partida ya ha empezado: juegas con la barra que te guardaron.",
+      "INVALID_TEE": "Esa barra no es de este campo."
     },
     "missing": {
       "genderTitle": "Para entrar, indica tu género",
@@ -210,7 +203,21 @@
       "save": "Guardar y entrar",
       "invalid": "Revisa el dato: no se ha podido guardar.",
       "notSaved": "No se ha podido guardar. Comprueba la conexión e inténtalo de nuevo."
-    }
+    },
+    "personal": {
+      "tee": "Tu barra: {{tee}}",
+      "by": {
+        "QUICK_MATCH": "{{name}} te ha invitado a la partida en {{course}}",
+        "COMPETITION": "{{name}} te ha invitado a {{competition}}",
+        "generic": "{{name}} te ha invitado"
+      },
+      "anonymous": {
+        "QUICK_MATCH": "Te han invitado a la partida en {{course}}",
+        "COMPETITION": "Te han invitado a {{competition}}",
+        "generic": "Te han invitado"
+      }
+    },
+    "googlePlay": "Descárgala en Google Play"
   },
   "organiser": {
     "title": "Invitar por WhatsApp",

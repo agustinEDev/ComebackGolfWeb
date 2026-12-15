@@ -10,15 +10,14 @@ const TOKEN = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
  *   ----|---------------------------------------|-------------------------------------
  *   U1  | vista previa de un token bueno        | la del repositorio
  *   U2  | token sin la forma de uno             | InviteLinkError NOT_FOUND sin llamar
- *   U3  | entrar sin hueco                      | join
- *   U4  | entrar con un hueco                   | claim con su participant_id
+ *   U3  | entrar                                | join, solo con el token
+ *   U4  | (ADR-067) ya no se ocupa un hueco     | ni con un participantId se llama a otra cosa
  *   U5  | entrar con un token sin forma         | NOT_FOUND sin llamar
  *   U6  | sin repositorio                       | no se construye
  */
 const repo = () => ({
   preview: vi.fn().mockResolvedValue({ state: 'OPEN' }),
   join: vi.fn().mockResolvedValue({ alreadyIn: false }),
-  claim: vi.fn().mockResolvedValue({ alreadyIn: true }),
 });
 
 describe('PreviewInviteLinkUseCase', () => {
@@ -47,22 +46,19 @@ describe('PreviewInviteLinkUseCase', () => {
 });
 
 describe('JoinByInviteLinkUseCase', () => {
-  it('U3: sin hueco, entra', async () => {
+  it('U3: entra, solo con el token', async () => {
     const r = repo();
     const uc = new JoinByInviteLinkUseCase({ inviteLinkRepository: r });
     await expect(uc.execute(TOKEN)).resolves.toEqual({ alreadyIn: false });
     expect(r.join).toHaveBeenCalledWith(TOKEN);
-    expect(r.claim).not.toHaveBeenCalled();
   });
 
-  it('U4: con un hueco, lo ocupa', async () => {
+  it('U4: lo que se le pase de más no cambia nada (ya no hay huecos que elegir)', async () => {
     const r = repo();
     const uc = new JoinByInviteLinkUseCase({ inviteLinkRepository: r });
-    await expect(uc.execute(TOKEN, { participantId: 'p1' })).resolves.toEqual({
-      alreadyIn: true,
-    });
-    expect(r.claim).toHaveBeenCalledWith(TOKEN, 'p1');
-    expect(r.join).not.toHaveBeenCalled();
+    await uc.execute(TOKEN, { participantId: 'p1' });
+    expect(r.join).toHaveBeenCalledWith(TOKEN);
+    expect(r.join.mock.calls[0]).toHaveLength(1);
   });
 
   it('U5: un token sin forma no se usa', async () => {

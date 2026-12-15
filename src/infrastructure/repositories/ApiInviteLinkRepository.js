@@ -15,10 +15,9 @@ import { segmento } from '../http/api';
  *
  * - GET  /api/v1/invite-links/{token}
  * - POST /api/v1/invite-links/{token}/join
- * - POST /api/v1/invite-links/{token}/claim  {participant_id}
  *
  * Y las del creador:
- * - POST /api/v1/invite-links  {target_kind, target_id}
+ * - POST /api/v1/invite-links  {target_kind, target_id, personal_for?}
  * - POST /api/v1/invite-links/{id}/rotate
  * - POST /api/v1/invite-links/{id}/approval  {requires_approval}
  */
@@ -49,18 +48,9 @@ class ApiInviteLinkRepository extends IInviteLinkRepository {
     );
   }
 
-  async claim(token, participantId) {
-    return aResultadoDeEntrada(
-      await this.#pide(() =>
-        apiRequest(`/api/v1/invite-links/${segmento(token)}/claim`, {
-          method: 'POST',
-          body: JSON.stringify({ participant_id: participantId }),
-        }),
-      ),
-    );
-  }
-
-  async getMine(targetKind, targetId) {
+  // Con `personalFor`, el enlace personal de ese hueco o esa invitación
+  // (ADR-067); sin él, el de grupo (solo torneos)
+  async getMine(targetKind, targetId, personalFor = null) {
     return aEnlaceDelCreador(
       await this.#pide(() =>
         apiRequest('/api/v1/invite-links', {
@@ -68,6 +58,7 @@ class ApiInviteLinkRepository extends IInviteLinkRepository {
           body: JSON.stringify({
             target_kind: targetKind,
             target_id: targetId,
+            ...(personalFor ? { personal_for: personalFor } : {}),
           }),
         }),
       ),

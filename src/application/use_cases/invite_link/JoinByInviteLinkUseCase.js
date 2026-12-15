@@ -19,18 +19,17 @@ class JoinByInviteLinkUseCase {
   }
 
   /**
+   * Entrar con el enlace: el de grupo de un torneo o el personal (ADR-067), que
+   * lleva a su sitio sin elegir nada.
    * @param {string} token
-   * @param {{participantId?: string|null}} [opciones]
    * @returns {Promise<{targetKind: string, targetId: string, alreadyIn: boolean, pendingApproval: boolean}>}
    * @throws {InviteLinkError}
    */
-  async execute(token, { participantId = null } = {}) {
+  async execute(token) {
     if (!esUnTokenDeEnlace(token)) {
       throw new InviteLinkError(InviteLinkProblem.NOT_FOUND);
     }
-    return participantId
-      ? this.#inviteLinkRepository.claim(token, participantId)
-      : this.#inviteLinkRepository.join(token);
+    return this.#inviteLinkRepository.join(token);
   }
 }
 

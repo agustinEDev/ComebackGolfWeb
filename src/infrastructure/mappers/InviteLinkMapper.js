@@ -22,12 +22,12 @@ export const aVistaPrevia = (api) => ({
   state: api?.state ?? null,
   token: api?.token ?? null,
   requiresApproval: api?.requires_approval === true,
-  reservedSlots: (api?.reserved_slots ?? [])
-    .filter((hueco) => hueco?.participant_id)
-    .map((hueco) => ({
-      participantId: hueco.participant_id,
-      name: hueco.name,
-    })),
+  // El personal (ADR-067): de una persona, con la barra de su sitio y si la
+  // puede cambiar (solo con la partida sin empezar)
+  personal: api?.personal === true,
+  teeColor: api?.tee_color ?? null,
+  teeGender: api?.tee_gender ?? null,
+  teeEditable: api?.tee_editable === true,
 });
 
 /** Dónde se ha entrado, si ya se estaba y si es una solicitud. */
@@ -51,6 +51,9 @@ export const aEnlaceDelCreador = (api) => ({
     Number.isInteger(api?.approved_count) && api.approved_count > 0
       ? api.approved_count
       : 0,
+  // El personal: de qué hueco o invitación es, y si ya lo gastó alguien
+  personalFor: api?.personal_for ?? null,
+  usedAt: api?.used_at ?? null,
 });
 
 // Los motivos de un 409 INVITE_LINK_NOT_AVAILABLE
@@ -59,7 +62,7 @@ const MOTIVOS_DEL_409 = new Set([
   InviteLinkProblem.FULL,
   InviteLinkProblem.REVOKED,
   InviteLinkProblem.OWN_LINK,
-  InviteLinkProblem.SLOT_TAKEN,
+  InviteLinkProblem.ALREADY_USED,
   InviteLinkProblem.ALREADY_PLAYING,
 ]);
 
@@ -82,6 +85,10 @@ export const problemaDelError = (error) => {
     return codigo === 'INVITE_LINK_LIMIT_REACHED'
       ? InviteLinkProblem.LIMIT_REACHED
       : InviteLinkProblem.TOO_MANY_REQUESTS;
+  if (status === 409 && codigo === InviteLinkProblem.TEE_LOCKED)
+    return InviteLinkProblem.TEE_LOCKED;
+  if (status === 422 && codigo === InviteLinkProblem.INVALID_TEE)
+    return InviteLinkProblem.INVALID_TEE;
   if (status === 422 && codigo === 'INVITE_LINK_APPROVAL_NOT_SUPPORTED')
     return InviteLinkProblem.APPROVAL_NOT_SUPPORTED;
   if (status === 401) return InviteLinkProblem.SESSION_EXPIRED;

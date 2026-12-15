@@ -1,11 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import {
   MemoryRouter,
   Routes,
@@ -50,7 +44,7 @@ import {
  *       |                                             | ni salir de la página
  *   C4  | partida rápida                              | a su anotación
  *   C5  | 409 con cada motivo                         | su aviso; se queda
- *   C6  | 409 SLOT_TAKEN                              | su aviso y se vuelve a pedir la vista
+ *   C6  | 409 ALREADY_USED                            | su aviso, sin volver a pedir la vista
  *   C7  | 400 GENDER_REQUIRED                         | pide el género aquí; guardar lo manda y
  *       |                                             | vuelve a entrar
  *   C8  | 400 HANDICAP_REQUIRED                       | pide el hándicap; guardar lo manda y
@@ -68,11 +62,14 @@ import {
  *   C15 | 403 al entrar                               | «Recarga la página»
  *   A4  | 401 al verlo                                | su aviso e «Iniciar sesión»
  *   B8  | un estado que no se conoce, o sin él        | el genérico, sin botones
- *   D1  | huecos, sin sesión                          | sin «¿Eres…?» (se elige al volver);
- *       |                                             | los botones, activos
- *   D2  | huecos, con sesión, elige el suyo           | ocupa ese hueco
- *   D3  | huecos y el enlace ya no deja entrar nuevos | solo los huecos
- *   D4  | elige «otra persona»                        | entra sin hueco
+ *   P1  | personal (ADR-067)                          | «Ana te ha invitado a la partida en Abama»
+ *   P2  | personal con barra                          | su barra, fija (la vista no trae las del campo)
+ *   P3  | personal, con sesión                        | entra directo a su sitio, solo con el token
+ *   P4  | USED / ALREADY_PLAYING / CLOSED / FULL /    | su texto, sin entrar
+ *       | REVOKED                                     |
+ *   P6  | TEE_LOCKED / INVALID_TEE al entrar          | su texto
+ *   P7  | sin la app                                  | banner de la App Store con este enlace
+ *   P8  | Google Play sin publicar                    | sin botón
  *   E1  | vuelve con sesión y su entrada apuntada     | NO entra sola (Agustín, 11 dic): pulsa
  *       |                                             | «Entrar»; la entrada se gasta
  *   E2  | la apuntada es de otro enlace               | no entra sola y no se gasta
@@ -99,12 +96,9 @@ const CANONICO = 'ZyXwVuTsRqPoNmLkJiHgFe.ZyXwVuTsRqPoNmLkJiHgFe';
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (clave, opciones) => {
-      // Los huecos (`slots`) van detrás, separados por «|»
-      const partes = [
-        opciones?.name ?? opciones?.course ?? opciones?.count,
-        opciones?.slots,
-      ].filter((v) => v !== undefined);
-      return partes.length > 0 ? `${clave}:${partes.join('|')}` : clave;
+      const valor =
+        opciones?.name ?? opciones?.course ?? opciones?.count ?? opciones?.tee;
+      return valor !== undefined ? `${clave}:${valor}` : clave;
     },
     i18n: { language: 'es' },
   }),
@@ -167,7 +161,6 @@ const vista = (extra = {}) => ({
   state: 'OPEN',
   token: CANONICO,
   requiresApproval: false,
-  reservedSlots: [],
   ...extra,
 });
 
@@ -421,9 +414,7 @@ describe('InviteLinkPage', () => {
         }),
       );
       expect(await screen.findByText('torneo')).toBeInTheDocument();
-      expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-        participantId: null,
-      });
+      expect(casos.join).toHaveBeenCalledWith(CANONICO);
       expect(toast.success).toHaveBeenCalledWith('inviteLink.done.joined');
     });
 
@@ -520,25 +511,16 @@ describe('InviteLinkPage', () => {
       },
     );
 
-    it('C6: SLOT_TAKEN vuelve a pedir la vista', async () => {
-      casos.preview.mockResolvedValue(
-        vista({
-          targetKind: 'QUICK_MATCH',
-          reservedSlots: [{ participantId: 'p1', name: 'Juan P.' }],
-        }),
-      );
-      casos.join.mockRejectedValue(fallo('SLOT_TAKEN'));
+    it('C6: ya usada por otro (ALREADY_USED): su aviso, sin volver a pedir', async () => {
+      casos.join.mockRejectedValue(fallo('ALREADY_USED'));
       abrir();
       fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Juan P.',
-        }),
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
       );
-      fireEvent.click(boton('inviteLink.actions.join'));
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'inviteLink.problems.SLOT_TAKEN',
+        'inviteLink.problems.ALREADY_USED',
       );
-      await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+      expect(casos.preview).toHaveBeenCalledTimes(1);
     });
 
     it('C7: falta el género: se pide aquí y se vuelve a entrar', async () => {
@@ -774,15 +756,9 @@ describe('InviteLinkPage', () => {
       expect(casos.join).toHaveBeenCalledTimes(2);
     });
 
-    it('C18: con el hueco elegido ahora', async () => {
+    it('C18: personal: tras completar el perfil entra con el token, sin más', async () => {
       casos.preview.mockResolvedValue(
-        vista({
-          targetKind: 'QUICK_MATCH',
-          reservedSlots: [
-            { participantId: 'p1', name: 'Juan P.' },
-            { participantId: 'p2', name: 'Luis G.' },
-          ],
-        }),
+        vista({ targetKind: 'QUICK_MATCH', personal: true, freePlaces: null }),
       );
       casos.join
         .mockRejectedValueOnce(fallo('HANDICAP_REQUIRED'))
@@ -794,23 +770,15 @@ describe('InviteLinkPage', () => {
         });
       abrir();
       fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Juan P.',
-        }),
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
       );
-      fireEvent.click(boton('inviteLink.actions.join'));
       const campo = await screen.findByLabelText(
         'inviteLink.missing.handicapLabel',
-      );
-      fireEvent.click(
-        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Luis G.' }),
       );
       fireEvent.change(campo, { target: { value: '10' } });
       fireEvent.click(boton('inviteLink.missing.save'));
       expect(await screen.findByText('anotación')).toBeInTheDocument();
-      expect(casos.join).toHaveBeenLastCalledWith(CANONICO, {
-        participantId: 'p2',
-      });
+      expect(casos.join).toHaveBeenLastCalledWith(CANONICO);
     });
 
     it('C19: cambiar de enlace mientras se entraba: ni aviso ni navegar', async () => {
@@ -859,408 +827,197 @@ describe('InviteLinkPage', () => {
     'B8: estado %p: el genérico, sin botones',
     async (state) => {
       conSesion();
-      casos.preview.mockResolvedValue(
-        vista({
-          state,
-          reservedSlots: [{ participantId: 'p1', name: 'Juan P.' }],
-        }),
-      );
+      casos.preview.mockResolvedValue(vista({ state, personal: true }));
       abrir();
       expect(
         await screen.findByText('inviteLink.problems.UNKNOWN'),
       ).toBeInTheDocument();
       sinBoton('inviteLink.actions.join');
-      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
       expect(
         screen.queryByText(/inviteLink.freePlaces/),
       ).not.toBeInTheDocument();
     },
   );
 
-  describe('D: los huecos reservados', () => {
-    const conHuecos = (extra = {}) =>
+  // El enlace personal (ADR-067; R6, R7, R16): de una persona, a su sitio
+  describe('P: el enlace personal', () => {
+    const personal = (extra = {}) =>
       casos.preview.mockResolvedValue(
         vista({
           targetKind: 'QUICK_MATCH',
           targetName: null,
-          reservedSlots: [
-            { participantId: 'p1', name: 'Juan P.' },
-            { participantId: 'p2', name: 'Luis G.' },
-          ],
+          courseName: 'Abama',
+          freePlaces: null,
+          personal: true,
+          teeColor: 'YELLOW',
+          teeGender: 'MALE',
+          teeEditable: true,
           ...extra,
         }),
       );
-
-    it('D1: sin sesión, sin elegir aún; los botones activos', async () => {
-      conHuecos();
-      abrir();
-      expect(
-        await screen.findByRole('button', {
-          name: 'inviteLink.actions.signIn',
-        }),
-      ).toBeEnabled();
-      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
-      expect(boton('inviteLink.actions.signUp')).toBeEnabled();
-      fireEvent.click(boton('inviteLink.actions.signIn'));
-      expect(await screen.findByText('login')).toBeInTheDocument();
-      expect(rutaDeLaEntradaPorEnlace()).toBe(`/i/${TOKEN}`);
-    });
-
-    it('D2: con sesión, ocupa el suyo', async () => {
-      conSesion();
-      conHuecos();
+    const entraBien = () =>
       casos.join.mockResolvedValue({
         targetKind: 'QUICK_MATCH',
         targetId: 'q1',
         alreadyIn: false,
         pendingApproval: false,
       });
-      abrir();
-      expect(await screen.findByRole('radiogroup')).toBeInTheDocument();
-      expect(boton('inviteLink.actions.join')).toBeDisabled();
-      fireEvent.click(
-        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Luis G.' }),
-      );
-      fireEvent.click(boton('inviteLink.actions.join'));
-      expect(await screen.findByText('anotación')).toBeInTheDocument();
-      expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-        participantId: 'p2',
-      });
-    });
 
-    it('D3: la partida ya no admite nuevos: solo los huecos', async () => {
-      conSesion();
-      conHuecos({ state: 'CLOSED' });
-      abrir();
-      const grupo = await screen.findByRole('radiogroup');
-      expect(within(grupo).getAllByRole('radio')).toHaveLength(2);
-      expect(
-        screen.queryByRole('radio', { name: 'inviteLink.slots.newPlayer' }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByText('inviteLink.problems.CLOSED'),
-      ).not.toBeInTheDocument();
-    });
-
-    it('D4: «otra persona» entra sin hueco', async () => {
-      conSesion();
-      conHuecos();
-      abrir();
-      fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.newPlayer',
-        }),
-      );
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() =>
-        expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-          participantId: null,
-        }),
-      );
-    });
-  });
-
-  // 2.ª pasada en el Kind (decidido por Agustín): quien llega sin cuenta ve que
-  // le han guardado un sitio, con un solo hueco viene marcado, al entrar sale
-  // un solo aviso y se nombra a quien invita, no a «el organizador»
-  describe('G: el embudo de quien llega por el enlace', () => {
-    const conHuecos = (extra = {}) =>
-      casos.preview.mockResolvedValue(
-        vista({
-          targetKind: 'QUICK_MATCH',
-          targetName: null,
-          reservedSlots: [
-            { participantId: 'p1', name: 'Juan P.' },
-            { participantId: 'p2', name: 'Luis G.' },
-          ],
-          ...extra,
-        }),
-      );
-    const unHueco = (extra = {}) =>
-      conHuecos({
-        reservedSlots: [{ participantId: 'p1', name: 'Dani R.' }],
-        ...extra,
-      });
-
-    it('G1: sin sesión y con huecos, «Ana te ha guardado un sitio» antes de crear la cuenta', async () => {
-      conHuecos();
-      abrir();
-      // Para quién, no «te»: el enlace puede llegarle a cualquiera
-      const aviso = await screen.findByText(
-        'inviteLink.slots.savedForNamed:Ana|Juan P. y Luis G.',
-      );
-      // Antes de los botones, que es lo que se lee primero
-      expect(
-        aviso.compareDocumentPosition(boton('inviteLink.actions.signUp')) &
-          globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    });
-
-    it('G2: sin el nombre de quien invita, el genérico', async () => {
-      conHuecos({ inviterName: null });
+    it('P1: «Ana te ha invitado a la partida en Abama», con la fecha', async () => {
+      personal();
       abrir();
       expect(
-        await screen.findByText('inviteLink.slots.savedFor:Juan P. y Luis G.'),
+        await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana'),
       ).toBeInTheDocument();
-      expect(
-        screen.queryByText(/inviteLink\.slots\.savedForNamed/),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/inviteLink\.invitedBy/)).toBeNull();
+      expect(screen.getByText('inviteLink.date')).toBeInTheDocument();
     });
 
-    it('G2b: con un solo hueco, para ese', async () => {
-      unHueco();
-      abrir();
-      expect(
-        await screen.findByText('inviteLink.slots.savedForNamed:Ana|Dani R.'),
-      ).toBeInTheDocument();
-    });
-
-    it('G2c: un nombre con caracteres especiales sale tal cual, como texto', async () => {
-      conHuecos({ inviterName: "Zoë O'Brien <b>x</b> & Cía" });
-      const { container } = abrir();
+    it('P1b: sin el nombre de quien invita, sin campo, o de un torneo', async () => {
+      personal({ inviterName: null });
+      const { unmount } = abrir();
       expect(
         await screen.findByText(
-          "inviteLink.slots.savedForNamed:Zoë O'Brien <b>x</b> & Cía|Juan P. y Luis G.",
+          'inviteLink.personal.anonymous.QUICK_MATCH:Abama',
         ),
       ).toBeInTheDocument();
-      expect(container.querySelector('main b')).toBeNull();
+      unmount();
+      personal({ courseName: null });
+      const otra = abrir();
+      expect(
+        await screen.findByText('inviteLink.personal.by.generic:Ana'),
+      ).toBeInTheDocument();
+      otra.unmount();
+      personal({
+        targetKind: 'COMPETITION',
+        targetName: 'Copa',
+        teeColor: null,
+      });
+      abrir();
+      expect(
+        await screen.findByText('inviteLink.personal.by.COMPETITION:Ana'),
+      ).toBeInTheDocument();
     });
 
-    it('G2d: un hueco sin nombre no entra en la lista; sin ninguno, no hay aviso', async () => {
-      conHuecos({
-        reservedSlots: [
-          { participantId: 'p1', name: 'Juan P.' },
-          { participantId: 'p2', name: null },
-        ],
-      });
-      const { unmount } = abrir();
+    it('P2: su barra se enseña fija, sin elegir otra', async () => {
+      personal();
+      abrir();
       expect(
-        await screen.findByText('inviteLink.slots.savedForNamed:Ana|Juan P.'),
+        await screen.findByText(
+          'inviteLink.personal.tee:form.teeColors.YELLOW (M)',
+        ),
       ).toBeInTheDocument();
-      unmount();
+      expect(screen.queryByRole('combobox')).toBeNull();
+      expect(screen.queryByRole('radio')).toBeNull();
+    });
 
-      conHuecos({ reservedSlots: [{ participantId: 'p2', name: '' }] });
+    it('P2b: sin barra (un hueco de antes, o un torneo), no se habla de barra', async () => {
+      personal({ teeColor: null, teeGender: null });
       abrir();
       await screen.findByRole('button', { name: 'inviteLink.actions.signUp' });
-      expect(screen.queryByText(/inviteLink\.slots\.savedFor/)).toBeNull();
+      expect(screen.queryByText(/inviteLink\.personal\.tee/)).toBeNull();
     });
 
-    it('G2e: sin Intl.ListFormat, la lista sale igual', async () => {
-      vi.spyOn(Intl, 'ListFormat', 'get').mockReturnValue(undefined);
-      try {
-        conHuecos();
+    it('P3: con sesión entra directo a su sitio: solo el token', async () => {
+      conSesion();
+      personal();
+      entraBien();
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      expect(await screen.findByText('anotación')).toBeInTheDocument();
+      expect(casos.join).toHaveBeenCalledWith(CANONICO);
+    });
+
+    it.each([
+      ['USED', 'inviteLink.problems.USED'],
+      ['ALREADY_PLAYING', 'inviteLink.problems.ALREADY_PLAYING'],
+      ['CLOSED', 'inviteLink.problems.CLOSED'],
+      ['FULL', 'inviteLink.problems.FULL'],
+      ['REVOKED', 'inviteLink.problems.REVOKED'],
+    ])('P4: %s: su texto, sin entrar ni crear cuenta', async (state, texto) => {
+      conSesion();
+      personal({ state });
+      abrir();
+      expect(await screen.findByText(texto)).toBeInTheDocument();
+      sinBoton('inviteLink.actions.join');
+      sinBoton('inviteLink.actions.requestJoin');
+      expect(screen.queryByText(/inviteLink\.personal\.tee/)).toBeNull();
+    });
+
+    it('P5: usada: nada de la partida ni de quien invita', async () => {
+      casos.preview.mockResolvedValue({
+        ...vista({ state: 'USED', personal: false }),
+        inviterName: null,
+        courseName: null,
+        date: null,
+        targetName: null,
+      });
+      abrir();
+      expect(
+        await screen.findByText('inviteLink.problems.USED'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: 'inviteLink.genericTitle',
+        }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/inviteLink\.invitedAnonymous/)).toBeNull();
+    });
+
+    it.each(['TEE_LOCKED', 'INVALID_TEE', 'ALREADY_PLAYING'])(
+      'P6: %s al entrar: su texto',
+      async (problema) => {
+        conSesion();
+        personal();
+        casos.join.mockRejectedValue(fallo(problema));
         abrir();
-        expect(
-          await screen.findByText(
-            'inviteLink.slots.savedForNamed:Ana|Juan P. y Luis G.',
-          ),
-        ).toBeInTheDocument();
-      } finally {
-        vi.restoreAllMocks();
-      }
-    });
-
-    it('G3: sin huecos, nada de sitio guardado', async () => {
-      abrir();
-      await screen.findByRole('button', { name: 'inviteLink.actions.signUp' });
-      expect(screen.queryByText(/inviteLink\.slots\.savedFor/)).toBeNull();
-      expect(
-        screen.getByText('inviteLink.actions.signInHint'),
-      ).toBeInTheDocument();
-    });
-
-    it('G4: con sesión, la pista nombra a quien invita; sin nombre, la genérica', async () => {
-      conSesion();
-      conHuecos();
-      const { unmount } = abrir();
-      expect(
-        await screen.findByText('inviteLink.slots.hintNamed:Ana'),
-      ).toBeInTheDocument();
-      unmount();
-
-      conHuecos({ inviterName: null });
-      abrir();
-      expect(
-        await screen.findByText('inviteLink.slots.hint'),
-      ).toBeInTheDocument();
-    });
-
-    // Agustín (12 dic): ni con un solo hueco viene marcado; siempre «¿Eres…?»
-    it('G5: con un solo hueco, no viene marcado: hay que elegirlo', async () => {
-      conSesion();
-      unHueco();
-      casos.join.mockResolvedValue({
-        targetKind: 'QUICK_MATCH',
-        targetId: 'q1',
-        alreadyIn: false,
-        pendingApproval: false,
-      });
-      abrir();
-      const suyo = await screen.findByRole('radio', {
-        name: 'inviteLink.slots.slot:Dani R.',
-      });
-      expect(suyo).not.toBeChecked();
-      expect(boton('inviteLink.actions.join')).toBeDisabled();
-      fireEvent.click(suyo);
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() =>
-        expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-          participantId: 'p1',
-        }),
-      );
-    });
-
-    it('G5c: con aprobación, el hueco elegido entra («Entrar») y «otra persona» pide', async () => {
-      conSesion();
-      unHueco({ requiresApproval: true });
-      abrir();
-      const suyo = await screen.findByRole('radio', {
-        name: 'inviteLink.slots.slot:Dani R.',
-      });
-      // Sin elegir, el de pedir y deshabilitado
-      expect(boton('inviteLink.actions.requestJoin')).toBeDisabled();
-      fireEvent.click(suyo);
-      expect(boton('inviteLink.actions.join')).toBeEnabled();
-      fireEvent.click(
-        screen.getByRole('radio', { name: 'inviteLink.slots.newPlayer' }),
-      );
-      expect(boton('inviteLink.actions.requestJoin')).toBeEnabled();
-    });
-
-    it('G5b: con un solo hueco puede elegir «otra persona»', async () => {
-      conSesion();
-      unHueco();
-      abrir();
-      fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.newPlayer',
-        }),
-      );
-      expect(
-        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Dani R.' }),
-      ).not.toBeChecked();
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() =>
-        expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-          participantId: null,
-        }),
-      );
-    });
-
-    it('G6: con dos huecos, ninguno marcado', async () => {
-      conSesion();
-      conHuecos();
-      abrir();
-      const grupo = await screen.findByRole('radiogroup');
-      for (const radio of within(grupo).getAllByRole('radio'))
-        expect(radio).not.toBeChecked();
-    });
-
-    it('G7: si otro ocupó un hueco, el que queda no se marca solo', async () => {
-      conSesion();
-      conHuecos();
-      casos.join.mockRejectedValue(fallo('SLOT_TAKEN'));
-      abrir();
-      fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Juan P.',
-        }),
-      );
-      unHueco({
-        reservedSlots: [{ participantId: 'p2', name: 'Luis G.' }],
-      });
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() =>
-        expect(
-          screen.queryByRole('radio', {
-            name: 'inviteLink.slots.slot:Juan P.',
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'inviteLink.actions.join',
           }),
-        ).not.toBeInTheDocument(),
+        );
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          `inviteLink.problems.${problema}`,
+        );
+      },
+    );
+
+    it('P7: el banner de la App Store, con este enlace; al salir se quita', async () => {
+      personal();
+      const { unmount } = abrir();
+      await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana');
+      const meta = document.head.querySelector('meta[name="apple-itunes-app"]');
+      expect(meta.getAttribute('content')).toBe(
+        `app-id=6842559469, app-argument=${globalThis.location.origin}/i/${CANONICO}`,
       );
+      unmount();
       expect(
-        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Luis G.' }),
-      ).not.toBeChecked();
-      expect(boton('inviteLink.actions.join')).toBeDisabled();
+        document.head.querySelector('meta[name="apple-itunes-app"]'),
+      ).toBeNull();
     });
 
-    it('G8b: con el correo sin verificar, su aviso vuelve a salir tras «Ya estás dentro»', async () => {
-      sesion.actual = {
-        user: { ...USUARIO, email_verified: false },
-        loading: false,
-        refetch: vi.fn(),
-      };
-      unHueco();
-      casos.join.mockResolvedValue({
-        targetKind: 'QUICK_MATCH',
-        targetId: 'q1',
-        alreadyIn: false,
-        pendingApproval: false,
-      });
+    it('P8: sin Google Play publicada, ningún botón de Google Play', async () => {
+      personal();
       abrir();
-      fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Dani R.',
-        }),
-      );
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() =>
-        expect(toast.info).toHaveBeenCalledWith(
-          'auth:login.verifyEmailMessage',
-          expect.objectContaining({ id: 'aviso-verifica-el-correo' }),
-        ),
-      );
-      expect(toast.dismiss.mock.invocationCallOrder[0]).toBeLessThan(
-        toast.info.mock.invocationCallOrder[0],
-      );
-      expect(toast.success.mock.invocationCallOrder[0]).toBeLessThan(
-        toast.info.mock.invocationCallOrder[0],
-      );
+      await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana');
+      expect(screen.queryByText('inviteLink.googlePlay')).toBeNull();
     });
 
-    it('G8c: con el correo verificado (o sin saberlo), no', async () => {
-      sesion.actual = {
-        user: { ...USUARIO, email_verified: true },
-        loading: false,
-        refetch: vi.fn(),
-      };
-      unHueco();
-      casos.join.mockResolvedValue({
-        targetKind: 'QUICK_MATCH',
-        targetId: 'q1',
-        alreadyIn: false,
-        pendingApproval: false,
-      });
-      abrir();
-      fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Dani R.',
-        }),
-      );
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() => expect(toast.success).toHaveBeenCalled());
-      expect(toast.info).not.toHaveBeenCalled();
-    });
-
-    it('G8: al entrar, un solo aviso: se quitan antes los que había', async () => {
+    // Al entrar, un solo aviso (2.ª pasada y PR #169)
+    it('P9: al entrar se quitan solo los avisos del registro y la entrada', async () => {
       conSesion();
-      unHueco();
-      casos.join.mockResolvedValue({
-        targetKind: 'QUICK_MATCH',
-        targetId: 'q1',
-        alreadyIn: false,
-        pendingApproval: false,
-      });
+      personal();
+      entraBien();
       abrir();
       fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Dani R.',
-        }),
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
       );
-      fireEvent.click(boton('inviteLink.actions.join'));
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith('inviteLink.done.joined'),
       );
-      // Solo los del registro y la entrada, por su id: ningún otro aviso
       expect(toast.dismiss.mock.calls).toEqual([
         ['aviso-cuenta-creada'],
         ['aviso-bienvenida'],
@@ -1271,7 +1028,46 @@ describe('InviteLinkPage', () => {
       expect(toast.success).toHaveBeenCalledTimes(1);
     });
 
-    it('G9: con sesión y el torneo cerrado para él (le quitaron), ni «Entrar» ni «Pedir entrar»', async () => {
+    it('P10: con el correo sin verificar, su aviso vuelve tras «Ya estás dentro»', async () => {
+      sesion.actual = {
+        user: { ...USUARIO, email_verified: false },
+        loading: false,
+        refetch: vi.fn(),
+      };
+      personal();
+      entraBien();
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      await waitFor(() =>
+        expect(toast.info).toHaveBeenCalledWith(
+          'auth:login.verifyEmailMessage',
+          expect.objectContaining({ id: 'aviso-verifica-el-correo' }),
+        ),
+      );
+      expect(toast.success.mock.invocationCallOrder[0]).toBeLessThan(
+        toast.info.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('P11: con el correo verificado, no', async () => {
+      sesion.actual = {
+        user: { ...USUARIO, email_verified: true },
+        loading: false,
+        refetch: vi.fn(),
+      };
+      personal();
+      entraBien();
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      expect(toast.info).not.toHaveBeenCalled();
+    });
+
+    it('P12: con sesión y el torneo cerrado para él (le quitaron), ni «Entrar» ni «Pedir entrar»', async () => {
       conSesion();
       casos.preview.mockResolvedValue(
         vista({ state: 'CLOSED', requiresApproval: true }),
@@ -1417,11 +1213,13 @@ describe('InviteLinkPage', () => {
   });
 
   describe('X1: accesibilidad', () => {
-    it('sin sesión, con huecos', async () => {
+    it('sin sesión, uno personal con su barra', async () => {
       casos.preview.mockResolvedValue(
         vista({
           targetKind: 'QUICK_MATCH',
-          reservedSlots: [{ participantId: 'p1', name: 'Juan P.' }],
+          personal: true,
+          teeColor: 'YELLOW',
+          teeGender: 'MALE',
         }),
       );
       const { container } = abrir();

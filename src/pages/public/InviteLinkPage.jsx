@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import Header from '../../components/layout/Header';
@@ -35,12 +35,14 @@ import {
 } from '../../utils/entradaPorEnlace';
 import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 import customToast from '../../utils/toast';
-import { listaEnElIdioma } from '../../utils/listaEnElIdioma';
-
-// «Soy otra persona»: entrar sin ocupar un hueco
-const NUEVO = '__nuevo__';
+import { nombreDeLaBarra } from '../../utils/nombreDeLaBarra';
+import BotonDeGooglePlay from '../../components/invite_link/BotonDeGooglePlay';
+import { ENLACE_DE_LA_APP_STORE } from '../../utils/tiendaDeApple';
 
 const ESTADOS_CONOCIDOS = Object.values(InviteLinkState);
+
+// El id de la app en la App Store, el de la insignia de la landing
+const ID_DE_LA_APP = /id(\d+)/.exec(ENLACE_DE_LA_APP_STORE)?.[1];
 
 const problemaDe = (error) => error?.problem ?? InviteLinkProblem.UNKNOWN;
 
@@ -54,19 +56,20 @@ const destinoDe = ({ targetKind, targetId }) => {
 
 /**
  * La página de un enlace de invitación por WhatsApp, `/i/:token` (W6-W9,
- * ADR-066 del backend). Pública: sin sesión enseña la ficha con «Crear cuenta»
- * e «Iniciar sesión», y apunta la entrada para volver aquí al terminar
- * (`utils/entradaPorEnlace`); con sesión, «Entrar», que se pulsa también al
- * volver (no entra sola). En una partida con huecos reservados, con sesión,
- * primero «¿Eres…?».
+ * ADR-066 y ADR-067 del backend). Pública: sin sesión enseña la ficha con
+ * «Crear cuenta» e «Iniciar sesión», y apunta la entrada para volver aquí al
+ * terminar (`utils/entradaPorEnlace`); con sesión, «Entrar», que se pulsa
+ * también al volver (no entra sola). Uno personal lleva a su sitio sin elegir
+ * nada, con la barra que le guardaron a la vista. Sin la app, el banner de la
+ * App Store (y Google Play cuando esté publicada).
  */
 const PaginaDelEnlace = ({ token }) => {
   // `auth`: el aviso de verificar el correo, que vuelve tras entrar
-  const { t, i18n } = useTranslation(['invitations', 'common', 'auth']);
+  const { t } = useTranslation(['invitations', 'common', 'auth']);
+  const { t: tCampos } = useTranslation('golfCourses');
   const location = useLocation();
   const navigate = useNavigate();
   const { user, loading, refetch } = useAuth();
-  const grupo = useId();
 
   const quienMira = user?.id ?? null;
   // La vista previa, o su problema
@@ -78,7 +81,7 @@ const PaginaDelEnlace = ({ token }) => {
     [token, quienMira],
     {
       alCargar: (datos) => setLectura({ vista: datos, problema: null }),
-      // Una recarga silenciosa (tras SLOT_TAKEN) que falla deja la ficha que había
+      // Una recarga silenciosa que falla deja la ficha que había
       alFallar: (error, { silenciosa }) => {
         if (!silenciosa)
           setLectura({ vista: null, problema: problemaDe(error) });
@@ -86,10 +89,9 @@ const PaginaDelEnlace = ({ token }) => {
     },
   );
   const { vista, problema: problemaAlVer } = lectura;
-  const [eleccion, setEleccion] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [problemaAlEntrar, setProblemaAlEntrar] = useState(null);
-  // Lo que pide la API para entrar, y con qué hueco se intentaba
+  // Lo que pide la API para entrar
   const [falta, setFalta] = useState(null);
   const [solicitudEnviada, setSolicitudEnviada] = useState(false);
   // Si la página sigue montada: al cambiar de enlace (otra instancia) o salir, una
@@ -102,79 +104,71 @@ const PaginaDelEnlace = ({ token }) => {
     };
   }, []);
 
-  const huecos = vista?.reservedSlots ?? [];
-  // Un estado que no se conoce (o sin él) no deja hacer nada: el aviso genérico
+  // Un estado que no se conoce (o sin él) no deja hacer nada: el aviso genérico.
+  // Solo se entra con OPEN: USED, ALREADY_PLAYING, CLOSED, FULL y REVOKED dicen
+  // por qué no (ADR-067)
   const estadoConocido = ESTADOS_CONOCIDOS.includes(vista?.state);
-  const admiteNuevos = vista?.state === InviteLinkState.OPEN;
   const puedeEntrar =
-    Boolean(vista) &&
-    estadoConocido &&
-    vista.state !== InviteLinkState.REVOKED &&
-    (admiteNuevos || huecos.length > 0);
-  // El hueco se elige con sesión: sin ella, se elige al volver
-  const hayQueElegir = Boolean(user) && huecos.length > 0;
-  // Ni con un solo hueco viene marcado (Agustín, 12 dic): siempre «¿Eres…?»
-  const participantIdElegido = eleccion && eleccion !== NUEVO ? eleccion : null;
+    Boolean(vista) && estadoConocido && vista.state === InviteLinkState.OPEN;
+  // La barra que le guardaron, en uno personal de partida. Se enseña fija: la
+  // vista previa no trae las del campo para elegir otra. Solo sale con «Entrar»
+  const suBarra =
+    vista?.personal && vista.teeColor
+      ? nombreDeLaBarra(tCampos, {
+          color: vista.teeColor,
+          gender: vista.teeGender,
+        })
+      : null;
 
-  const entra = useCallback(
-    async (participantId) => {
-      if (!vista) return;
-      setEnviando(true);
-      setProblemaAlEntrar(null);
-      try {
-        const resultado = await joinByInviteLinkUseCase.execute(vista.token, {
-          participantId,
-        });
-        if (!montada.current) return;
-        setFalta(null);
-        // Una solicitud no es estar dentro (W9): se queda aquí diciéndolo
-        if (resultado.pendingApproval) {
-          setSolicitudEnviada(true);
-          return;
-        }
-        // Un solo aviso al entrar (2.ª pasada): quien acaba de crear la cuenta
-        // traía «Cuenta creada», «Bienvenido» y «Verifica tu correo», y los
-        // cuatro apilados tapaban «Anotar». Se quitan esos, por su id; los
-        // demás avisos se quedan
-        // Los ids, los de SignInForm y Register (sus tests fijan los mismos)
-        customToast.dismiss('aviso-cuenta-creada');
-        customToast.dismiss('aviso-bienvenida');
-        customToast.success(
-          t(
-            resultado.alreadyIn
-              ? 'inviteLink.done.alreadyIn'
-              : 'inviteLink.done.joined',
-          ),
-        );
-        // «Verifica tu correo», detrás, si sigue sin verificar: con su id, el
-        // que hubiera se reemplaza en vez de apilarse
-        if (user?.email_verified === false) {
-          customToast.info(t('auth:login.verifyEmailMessage'), {
-            duration: 5000,
-            id: 'aviso-verifica-el-correo',
-          });
-        }
-        navigate(destinoDe(resultado), { replace: true });
-      } catch (error) {
-        if (!montada.current) return;
-        const problema = problemaDe(error);
-        if (esUnDatoQueFaltaEnElPerfil(problema)) {
-          setFalta(problema);
-          return;
-        }
-        setFalta(null);
-        setProblemaAlEntrar(problema);
-        // Otro lo ocupó: la lista de huecos ya no es la que se ve
-        if (problema === InviteLinkProblem.SLOT_TAKEN) {
-          setEleccion(null);
-          recargar({ silenciosa: true });
-        }
-      } finally {
-        setEnviando(false);
+  const entra = useCallback(async () => {
+    if (!vista) return;
+    setEnviando(true);
+    setProblemaAlEntrar(null);
+    try {
+      const resultado = await joinByInviteLinkUseCase.execute(vista.token);
+      if (!montada.current) return;
+      setFalta(null);
+      // Una solicitud no es estar dentro (W9): se queda aquí diciéndolo
+      if (resultado.pendingApproval) {
+        setSolicitudEnviada(true);
+        return;
       }
-    },
-    [vista, t, navigate, recargar, user],
-  );
+      // Un solo aviso al entrar (2.ª pasada): quien acaba de crear la cuenta
+      // traía «Cuenta creada», «Bienvenido» y «Verifica tu correo», y los
+      // cuatro apilados tapaban «Anotar». Se quitan esos, por su id; los
+      // demás avisos se quedan
+      // Los ids, los de SignInForm y Register (sus tests fijan los mismos)
+      customToast.dismiss('aviso-cuenta-creada');
+      customToast.dismiss('aviso-bienvenida');
+      customToast.success(
+        t(
+          resultado.alreadyIn
+            ? 'inviteLink.done.alreadyIn'
+            : 'inviteLink.done.joined',
+        ),
+      );
+      // «Verifica tu correo», detrás, si sigue sin verificar: con su id, el
+      // que hubiera se reemplaza en vez de apilarse
+      if (user?.email_verified === false) {
+        customToast.info(t('auth:login.verifyEmailMessage'), {
+          duration: 5000,
+          id: 'aviso-verifica-el-correo',
+        });
+      }
+      navigate(destinoDe(resultado), { replace: true });
+    } catch (error) {
+      if (!montada.current) return;
+      const problema = problemaDe(error);
+      if (esUnDatoQueFaltaEnElPerfil(problema)) {
+        setFalta(problema);
+        return;
+      }
+      setFalta(null);
+      setProblemaAlEntrar(problema);
+    } finally {
+      setEnviando(false);
+    }
+  }, [vista, t, navigate, user]);
 
   // De vuelta con sesión tras crear la cuenta o entrar, la entrada apuntada de
   // este enlace ya ha servido para volver aquí: se gasta, y NO entra sola (Agustín,
@@ -212,19 +206,17 @@ const PaginaDelEnlace = ({ token }) => {
     // Para que la sesión sepa el dato nuevo, como el perfil, y sin que un fallo
     // al refrescar estropee la entrada
     Promise.resolve(refetch?.()).catch(() => {});
-    // Con el hueco elegido ahora, aunque se cambiara mientras se completaba el perfil
-    await entra(participantIdElegido);
+    await entra();
   };
 
-  const sinEleccion = hayQueElegir && eleccion === null;
-  // Quién guardó el sitio (en una partida, su creador: solo él saca el enlace)
-  // y para quién: el enlace puede llegarle a cualquiera, así que no se le dice
-  // que el sitio es suyo
-  const quienInvita = vista?.inviterName ?? null;
-  const paraQuien = listaEnElIdioma(
-    huecos.map((h) => h.name),
-    i18n.language,
-  );
+  // El banner de la App Store (Smart App Banner, R16): sin la app, «Ver» la
+  // instala; con ella, «Abrir» le pasa este enlace. Solo mientras la página está
+  // montada (React 19 lo lleva al <head>), que es donde Replay no graba
+  const deLaApp = `app-id=${ID_DE_LA_APP}${
+    vista?.token
+      ? `, app-argument=${globalThis.location.origin}/i/${vista.token}`
+      : ''
+  }`;
 
   return (
     <div className="relative flex h-auto min-h-screen w-full flex-col bg-fondo">
@@ -233,6 +225,7 @@ const PaginaDelEnlace = ({ token }) => {
             vista previa pidan la tarjeta (el Worker también manda noindex). React 19
             lo lleva al <head> mientras la página está montada */}
         <meta name="robots" content="noindex" />
+        <meta name="apple-itunes-app" content={deLaApp} />
         {user ? <HeaderAuth user={user} /> : <Header />}
         <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-8 pb-[calc(3rem+env(safe-area-inset-bottom))]">
           {cargando && !vista ? (
@@ -262,6 +255,7 @@ const PaginaDelEnlace = ({ token }) => {
             </section>
           ) : (
             <div className="grid gap-4">
+              <BotonDeGooglePlay />
               <FichaDelEnlace vista={vista} />
 
               {!puedeEntrar && (
@@ -294,61 +288,10 @@ const PaginaDelEnlace = ({ token }) => {
               ) : (
                 puedeEntrar && (
                   <>
-                    {hayQueElegir && (
-                      <section className="rounded-tarjeta border border-contorno bg-tarjeta p-5">
-                        <h2
-                          id={grupo}
-                          className="text-lg font-semibold text-tinta"
-                        >
-                          {t('inviteLink.slots.legend')}
-                        </h2>
-                        <p className="mt-1 text-sm text-tinta-suave">
-                          {quienInvita
-                            ? t('inviteLink.slots.hintNamed', {
-                                name: quienInvita,
-                              })
-                            : t('inviteLink.slots.hint')}
-                        </p>
-                        <div
-                          role="radiogroup"
-                          aria-labelledby={grupo}
-                          className="mt-4 grid gap-2"
-                        >
-                          {[
-                            ...huecos.map((h) => ({
-                              valor: h.participantId,
-                              texto: t('inviteLink.slots.slot', {
-                                name: h.name,
-                              }),
-                            })),
-                            ...(admiteNuevos
-                              ? [
-                                  {
-                                    valor: NUEVO,
-                                    texto: t('inviteLink.slots.newPlayer'),
-                                  },
-                                ]
-                              : []),
-                          ].map(({ valor, texto }) => (
-                            <label
-                              key={valor}
-                              className="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-borde bg-fondo px-3 py-3 text-tinta"
-                            >
-                              <input
-                                type="radio"
-                                name="hueco"
-                                value={valor}
-                                checked={eleccion === valor}
-                                onChange={() => setEleccion(valor)}
-                                className="size-5 shrink-0 accent-current"
-                              />
-                              <span className="min-w-0 break-words">
-                                {texto}
-                              </span>
-                            </label>
-                          ))}
-                        </div>
-                      </section>
+                    {suBarra && (
+                      <p className="rounded-tarjeta border border-contorno bg-tarjeta p-5 text-tinta">
+                        {t('inviteLink.personal.tee', { tee: suBarra })}
+                      </p>
                     )}
 
                     {falta && user ? (
@@ -366,35 +309,20 @@ const PaginaDelEnlace = ({ token }) => {
                         ) : user ? (
                           <button
                             type="button"
-                            disabled={enviando || sinEleccion}
-                            onClick={() => entra(participantIdElegido)}
+                            disabled={enviando}
+                            onClick={() => entra()}
                             className={`w-full px-5 py-3 ${PRINCIPAL} ${AL_PULSAR_BOTON}`}
                           >
                             {enviando
                               ? t('inviteLink.actions.sending')
                               : t(
-                                  vista.requiresApproval &&
-                                    !participantIdElegido
+                                  vista.requiresApproval
                                     ? 'inviteLink.actions.requestJoin'
                                     : 'inviteLink.actions.join',
                                 )}
                           </button>
                         ) : (
                           <>
-                            {paraQuien && (
-                              // Antes de crear la cuenta, que sepa que tiene
-                              // sitio (2.ª pasada): la API ya da los huecos
-                              <p className="font-semibold text-tinta">
-                                {quienInvita
-                                  ? t('inviteLink.slots.savedForNamed', {
-                                      name: quienInvita,
-                                      slots: paraQuien,
-                                    })
-                                  : t('inviteLink.slots.savedFor', {
-                                      slots: paraQuien,
-                                    })}
-                              </p>
-                            )}
                             <p className="text-sm text-tinta-suave">
                               {t('inviteLink.actions.signInHint')}
                             </p>
@@ -413,11 +341,6 @@ const PaginaDelEnlace = ({ token }) => {
                               {t('inviteLink.actions.signIn')}
                             </button>
                           </>
-                        )}
-                        {sinEleccion && !loading && (
-                          <p className="text-sm text-tinta-suave">
-                            {t('inviteLink.slots.chooseFirst')}
-                          </p>
                         )}
                       </section>
                     )}

@@ -151,16 +151,6 @@
     "freePlaces_other": "{{count}} places left",
     "requiresApproval": "The organiser will review your entry.",
     "loading": "Loading the invitation...",
-    "slots": {
-      "legend": "Are you one of them?",
-      "hint": "If one of them is yours, pick it to join with what has already been scored.",
-      "slot": "I am {{name}}",
-      "newPlayer": "No, I am someone else",
-      "chooseFirst": "Pick an option to continue.",
-      "hintNamed": "Spots saved by {{name}}. If one of them is yours, pick it to join with what has already been scored.",
-      "savedFor": "There is a spot saved for {{slots}}.",
-      "savedForNamed": "{{name}} has saved a spot for {{slots}}."
-    },
     "actions": {
       "join": "Join",
       "requestJoin": "Ask to join",
@@ -186,14 +176,17 @@
       "FULL": "There are no places left.",
       "REVOKED": "This link has been cancelled.",
       "OWN_LINK": "This is your own link: share it with whoever you want to invite.",
-      "SLOT_TAKEN": "Someone else has already taken that place.",
-      "ALREADY_PLAYING": "You are already playing this match.",
+      "ALREADY_PLAYING": "You are already in: no need to join again.",
       "TOO_MANY_REQUESTS": "Too many attempts. Please try again later.",
       "UNKNOWN": "It could not be completed. Please try again.",
       "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
       "RELOAD": "Reload the page and try again.",
       "TERMS_PENDING": "To join, first accept the updated Terms.",
-      "OFFLINE": "No connection. Try again when you have coverage."
+      "OFFLINE": "No connection. Try again when you have coverage.",
+      "USED": "This invitation has already been used.",
+      "ALREADY_USED": "This invitation has already been used.",
+      "TEE_LOCKED": "The match has already started: you play from the tee saved for you.",
+      "INVALID_TEE": "That tee is not on this course."
     },
     "missing": {
       "genderTitle": "To join, tell us your gender",
@@ -210,7 +203,21 @@
       "save": "Save and join",
       "invalid": "Check the value: it could not be saved.",
       "notSaved": "It could not be saved. Check your connection and try again."
-    }
+    },
+    "personal": {
+      "tee": "Your tee: {{tee}}",
+      "by": {
+        "QUICK_MATCH": "{{name}} has invited you to the match at {{course}}",
+        "COMPETITION": "{{name}} has invited you to {{competition}}",
+        "generic": "{{name}} has invited you"
+      },
+      "anonymous": {
+        "QUICK_MATCH": "You have been invited to the match at {{course}}",
+        "COMPETITION": "You have been invited to {{competition}}",
+        "generic": "You have been invited"
+      }
+    },
+    "googlePlay": "Get it on Google Play"
   },
   "organiser": {
     "title": "Invite via WhatsApp",
