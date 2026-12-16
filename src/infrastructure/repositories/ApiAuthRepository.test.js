@@ -84,7 +84,7 @@ describe('ApiAuthRepository - Account Lockout', () => {
       });
     });
 
-    // RYDERCUP-FRONTEND-3E: la contraseña mal (y el bloqueo) llegaban a Sentry
+    // La contraseña mal (y el bloqueo) llegaban a Sentry
     // porque el error convertido perdía su estado
     it.each([
       [401, 'INVALID_CREDENTIALS'],
