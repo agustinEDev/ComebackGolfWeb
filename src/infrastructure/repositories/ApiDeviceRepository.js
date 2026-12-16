@@ -3,6 +3,7 @@ import IDeviceRepository from '../../domain/repositories/IDeviceRepository.js';
 import apiRequest from '../http/api.js';
 import { RUTA_DEL_USUARIO_ACTUAL } from '../../utils/rutasDeLaSesion';
 import { segmento } from '../http/api';
+import { errorDeDominio } from './errorDeDominio';
 
 /**
  * API implementation of Device Repository
@@ -101,32 +102,26 @@ class ApiDeviceRepository extends IDeviceRepository {
         const codigo = MOTIVOS_DE_UN_403.has(error.errorCode)
           ? error.errorCode
           : 'FORBIDDEN';
-        /** @type {Error & {code?: string}} */
-        const domainError = new Error(codigo);
-        domainError.code = codigo;
-        throw domainError;
+        throw errorDeDominio(codigo, 403, error);
       } else if (statusCode === 404) {
-        /** @type {Error & {code?: string}} */
-        const domainError = new Error('DEVICE_NOT_FOUND');
-        domainError.code = 'DEVICE_NOT_FOUND';
-        throw domainError;
+        throw errorDeDominio('DEVICE_NOT_FOUND', 404, error);
       } else if (statusCode === 409) {
-        /** @type {Error & {code?: string}} */
-        const domainError = new Error('DEVICE_ALREADY_REVOKED');
-        domainError.code = 'DEVICE_ALREADY_REVOKED';
-        throw domainError;
+        throw errorDeDominio('DEVICE_ALREADY_REVOKED', 409, error);
       } else if (statusCode === 401) {
         // Let authentication errors propagate (handled by tokenRefreshInterceptor)
         throw error;
       } else {
-        // For other errors, return generic error code with original message
-        /** @type {Error & {code?: string, originalMessage?: string}} */
-        const domainError = new Error(
-          error.message || 'FAILED_TO_REVOKE_DEVICE',
+        // Los demás (5xx, sin red), con su código genérico y lo del original: su
+        // estado y si fue sin conexión (un 5xx sí va a Sentry; sin red, no)
+        throw Object.assign(
+          errorDeDominio(
+            'FAILED_TO_REVOKE_DEVICE',
+            statusCode,
+            error,
+            error.message || undefined,
+          ),
+          { originalMessage: error.message, sinConexion: error.sinConexion },
         );
-        domainError.code = 'FAILED_TO_REVOKE_DEVICE';
-        domainError.originalMessage = error.message;
-        throw domainError;
       }
     }
   }
