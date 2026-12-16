@@ -68,12 +68,20 @@ vi.mock('../../utils/compartirEnlace', async () => ({
 
 const casos = vi.hoisted(() => ({
   getMine: vi.fn(),
+  fresco: vi.fn(),
   rotate: vi.fn(),
   release: vi.fn(),
   team: vi.fn(),
 }));
 vi.mock('../../composition/enlacesDeInvitacion', () => ({
   getMyInviteLinkUseCase: { execute: (...a) => casos.getMine(...a) },
+  // Sin lo guardado: aquí, el mismo `getMine`, y se apunta que fue fresco
+  getFreshMyInviteLinkUseCase: {
+    execute: (...a) => {
+      casos.fresco(...a);
+      return casos.getMine(...a);
+    },
+  },
   rotateInviteLinkUseCase: { execute: (...a) => casos.rotate(...a) },
   setInviteLinkApprovalUseCase: { execute: vi.fn() },
   releaseReservedSlotUseCase: { execute: (...a) => casos.release(...a) },
@@ -231,7 +239,10 @@ describe('HuecosDeLaPartida', () => {
     desplegar();
     fireEvent.click(liberarDe());
     expect(
-      within(confirmar()).getByText('organiser.slots.confirmBody|Pedro Gil'),
+      // Lo anotado se queda en SU sitio (Pedro G.), no se lo lleva Pedro Gil
+      within(confirmar()).getByText(
+        'organiser.slots.confirmBody|Pedro Gil|Pedro G.',
+      ),
     ).toBeInTheDocument();
     confirmarLiberar();
     await waitFor(() =>
@@ -663,6 +674,266 @@ describe('HuecosDeLaPartida', () => {
       expect(
         screen.queryByRole('button', { name: /organiser\.slots\.sendNewAria/ }),
       ).toBeNull();
+    });
+
+    // Los liberados vienen de la partida (`released`): siguen tras recargar
+    const liberadoDeLaPartida = {
+      participantId: 'g-pedro',
+      name: 'Pedro G.',
+      isGuest: true,
+      released: true,
+    };
+
+    it('N7: un sitio liberado en la partida (tras recargar): «Enviar otro enlace» con el id de su sitio', async () => {
+      casos.getMine.mockResolvedValue({
+        id: 'l1',
+        url: 'https://x/i/usado',
+        usedAt: '2026-12-10T09:00:00Z',
+      });
+      casos.rotate.mockResolvedValue({ id: 'l2', url: 'https://x/i/nuevo' });
+      pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, liberadoDeLaPartida] }),
+      );
+      expect(plegable()).toHaveTextContent('organiser.slots.releasedSummary|1');
+      desplegar();
+      expect(
+        screen.getByText('organiser.slots.releasedRow|Pedro G.'),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(enviarOtro()).toBeEnabled());
+      expect(casos.getMine).toHaveBeenCalledWith(
+        'QUICK_MATCH',
+        'q1',
+        'g-pedro',
+      );
+      expect(casos.rotate).toHaveBeenCalledWith('l1');
+    });
+
+    it('N8: liberado en esta visita y ya en la partida: una sola fila', async () => {
+      casos.getMine.mockResolvedValue({ id: 'l1', url: 'https://x/i/vivo' });
+      const vista = await liberaAPedro();
+      vista.rerender(
+        <HuecosDeLaPartida
+          quickMatch={partida({
+            ...enPlazo,
+            participants: [yo, liberadoDeLaPartida],
+          })}
+          refetch={refetch}
+          ahora={AHORA}
+          courseName="Abama"
+        />,
+      );
+      await waitFor(() => expect(enviarOtro()).toBeEnabled());
+      expect(
+        screen.getAllByRole('button', {
+          name: /organiser\.slots\.sendNewAria/,
+        }),
+      ).toHaveLength(1);
+      expect(plegable()).toHaveTextContent('organiser.slots.releasedSummary|1');
+    });
+
+    it('N9: vuelto a ocupar, la partida ya no lo trae liberado: su fila se va', () => {
+      const { rerender } = pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, liberadoDeLaPartida] }),
+      );
+      desplegar();
+      expect(
+        screen.getByText('organiser.slots.releasedRow|Pedro G.'),
+      ).toBeInTheDocument();
+      rerender(
+        <HuecosDeLaPartida
+          quickMatch={partida({ ...enPlazo, participants: [yo, ocupado] })}
+          refetch={refetch}
+          ahora={AHORA}
+          courseName="Abama"
+        />,
+      );
+      expect(
+        screen.queryByText('organiser.slots.releasedRow|Pedro G.'),
+      ).toBeNull();
+    });
+
+    it('N10: fuera de plazo, aunque la partida lo traiga, no se ofrece', () => {
+      const { container } = pintaConCampo(
+        partida({
+          status: 'COMPLETED',
+          finishedAt: '2026-12-01T10:00:00Z',
+          slotsClaimableUntil: '2026-12-03T10:00:00Z',
+          participants: [yo, liberadoDeLaPartida],
+        }),
+      );
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    // Revisiones (16 dic): pedir el enlace solo cuando quien crea lo pide
+    it('N11: con el panel plegado ni se pide ni se saca otro; al desplegarlo, sí', async () => {
+      casos.getMine.mockResolvedValue({
+        id: 'l1',
+        url: 'u',
+        usedAt: '2026-12-10T09:00:00Z',
+      });
+      casos.rotate.mockResolvedValue({ id: 'l2', url: 'https://x/i/nuevo' });
+      pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, liberadoDeLaPartida] }),
+      );
+      await act(async () => {});
+      expect(casos.getMine).not.toHaveBeenCalled();
+      expect(casos.rotate).not.toHaveBeenCalled();
+      desplegar();
+      await waitFor(() => expect(enviarOtro()).toBeEnabled());
+      expect(casos.getMine).toHaveBeenCalledTimes(1);
+      expect(casos.rotate).toHaveBeenCalledTimes(1);
+    });
+
+    it('N12: sin conexión no se pide: lo dice, y se pide al volver la red', async () => {
+      casos.getMine.mockResolvedValue({ id: 'l1', url: 'https://x/i/vivo' });
+      const enLinea = vi.spyOn(globalThis.navigator, 'onLine', 'get');
+      enLinea.mockReturnValue(false);
+      try {
+        pintaConCampo(
+          partida({ ...enPlazo, participants: [yo, liberadoDeLaPartida] }),
+        );
+        desplegar();
+        await act(async () => {});
+        expect(casos.getMine).not.toHaveBeenCalled();
+        expect(
+          screen.getByText('organiser.slots.errors.offline'),
+        ).toBeInTheDocument();
+        enLinea.mockReturnValue(true);
+        await act(async () => {
+          globalThis.dispatchEvent(new globalThis.Event('online'));
+        });
+        await waitFor(() => expect(enviarOtro()).toBeEnabled());
+        expect(screen.queryByText('organiser.slots.errors.offline')).toBeNull();
+      } finally {
+        enLinea.mockRestore();
+      }
+    });
+
+    it('N13: con una API que trae el campo, lo liberado en esta visita no cuenta si la relectura no lo trae libre', async () => {
+      casos.getMine.mockResolvedValue({ id: 'l1', url: 'https://x/i/vivo' });
+      const vista = await liberaAPedro();
+      // La relectura trae el campo, y el sitio ya no está libre (otro dato)
+      vista.rerender(
+        <HuecosDeLaPartida
+          quickMatch={partida({
+            ...enPlazo,
+            participants: [
+              { ...yo, released: false },
+              { ...liberado, released: false },
+            ],
+          })}
+          refetch={refetch}
+          ahora={AHORA}
+          courseName="Abama"
+        />,
+      );
+      expect(
+        screen.queryByRole('button', { name: /organiser\.slots\.sendNewAria/ }),
+      ).toBeNull();
+    });
+
+    it('N14: con una API anterior (sin el campo), lo liberado en esta visita sigue', async () => {
+      casos.getMine.mockResolvedValue({ id: 'l1', url: 'https://x/i/vivo' });
+      await liberaAPedro();
+      await waitFor(() => expect(enviarOtro()).toBeEnabled());
+    });
+
+    it('N15: en una partida cancelada, aunque la traiga liberada, nada', () => {
+      const { container } = pintaConCampo(
+        partida({
+          status: 'CANCELLED',
+          participants: [yo, liberadoDeLaPartida],
+        }),
+      );
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    it('N16: con alguien dentro y un sitio libre, el resumen dice las dos cosas; el título, el de dentro', () => {
+      const otroLiberado = {
+        ...liberadoDeLaPartida,
+        participantId: 'g-ana',
+        name: 'Ana R.',
+      };
+      pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, ocupado, otroLiberado] }),
+      );
+      expect(plegable()).toHaveTextContent(
+        'organiser.slots.claimedSummary|1 · organiser.slots.releasedSummary|1',
+      );
+      desplegar();
+      expect(
+        screen.getByRole('heading', { name: 'organiser.slots.claimedTitle' }),
+      ).toBeInTheDocument();
+    });
+
+    it('N17: solo sitios libres: su propio título, y la sección se llama así', () => {
+      pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, liberadoDeLaPartida] }),
+      );
+      desplegar();
+      expect(
+        screen.getByRole('region', { name: 'organiser.slots.releasedTitle' }),
+      ).toBeInTheDocument();
+    });
+
+    it('N18: liberado en la partida pero ya ocupado por alguien (relectura a medias): no se ofrece', () => {
+      pintaConCampo(
+        partida({
+          ...enPlazo,
+          participants: [yo, liberadoDeLaPartida, ocupado],
+        }),
+      );
+      desplegar();
+      expect(
+        screen.queryByText('organiser.slots.releasedRow|Pedro G.'),
+      ).toBeNull();
+    });
+
+    it('N19: «Liberar» sin el nombre del sitio: el texto sin repetir su nombre', async () => {
+      pintaConCampo(
+        partida({
+          ...enPlazo,
+          participants: [yo, { ...ocupado, slotName: null }],
+        }),
+      );
+      desplegar();
+      fireEvent.click(liberarDe());
+      expect(
+        within(confirmar()).getByText(
+          'organiser.slots.confirmBodyOwnSpot|Pedro Gil',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    // CodeRabbit (PR #179)
+    it('N20: el de un sitio liberado se pide con su estado de ahora (sin lo guardado)', async () => {
+      casos.getMine.mockResolvedValue({ id: 'l1', url: 'https://x/i/vivo' });
+      pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, liberadoDeLaPartida] }),
+      );
+      desplegar();
+      await waitFor(() => expect(enviarOtro()).toBeEnabled());
+      expect(casos.fresco).toHaveBeenCalledWith('QUICK_MATCH', 'q1', 'g-pedro');
+    });
+
+    it('N21: plegado mientras se pedía, no se saca otro', async () => {
+      let suelta;
+      casos.getMine.mockReturnValueOnce(
+        new Promise((r) => {
+          suelta = r;
+        }),
+      );
+      pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, liberadoDeLaPartida] }),
+      );
+      desplegar();
+      await waitFor(() => expect(casos.getMine).toHaveBeenCalledTimes(1));
+      desplegar();
+      await act(async () => {
+        suelta({ id: 'l1', url: 'u', usedAt: '2026-12-10T09:00:00Z' });
+      });
+      await act(async () => {});
+      expect(casos.rotate).not.toHaveBeenCalled();
     });
   });
 });

@@ -12,10 +12,12 @@ import {
   hayAgenda,
 } from '../../utils/compartirEnlace';
 import {
+  getFreshMyInviteLinkUseCase,
   getMyInviteLinkUseCase,
   rotateInviteLinkUseCase,
 } from '../../composition/enlacesDeInvitacion';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
+import { useSinConexion } from '../../hooks/useSinConexion';
 
 /**
  * «Elegir de la agenda» (Chrome de Android): solo el nombre de un contacto.
@@ -49,30 +51,45 @@ export const BotonDeLaAgenda = ({
 /**
  * Un enlace personal NUEVO para el sitio que se acaba de liberar (ADR-067: el
  * creador libera y saca otro): el de antes ya se usó, así que se pide el vivo
- * y, si está usado, se saca otro (el usado deja de valer). Se prepara al
- * montar, ANTES del toque: «Enviar otro enlace» abre la hoja de compartir (o
- * WhatsApp Web) con el mensaje y el enlace, y el contacto se elige en
- * WhatsApp; si la hoja falla, «Abrir WhatsApp».
+ * y, si está usado, se saca otro (el usado deja de valer). Se prepara
+ * cuando `prepara` (quien crea lo pidió: desplegó el panel o acaba de
+ * liberarlo), ANTES del toque: «Enviar otro enlace» abre la hoja de compartir
+ * (o WhatsApp Web) con el mensaje y el enlace, y el contacto se elige en
+ * WhatsApp; si la hoja falla, «Abrir WhatsApp». Sin conexión no se pide: lo
+ * dice, y se pide al volver.
  *
- * @param {{quickMatchId: string, participantId: string, slot: string, mensaje: string}} props
+ * @param {{quickMatchId: string, participantId: string, slot: string, mensaje: string, prepara?: boolean}} props
  */
-export const OtroEnlace = ({ quickMatchId, participantId, slot, mensaje }) => {
+export const OtroEnlace = ({
+  quickMatchId,
+  participantId,
+  slot,
+  mensaje,
+  prepara = true,
+}) => {
   const { t } = useTranslation('invitations');
   const [lectura, setLectura] = useState({ enlace: null, fallo: false });
   const [vuelta, setVuelta] = useState(0);
   const [sinHoja, setSinHoja] = useState(false);
+  const sinConexion = useSinConexion();
   const { enlace, fallo } = lectura;
+  // Ni se pide ni se saca otro sin que lo pida quien crea, ni sin red
+  const sePide = prepara && !sinConexion;
 
   useEffect(() => {
+    if (!sePide) return undefined;
     let vale = true;
-    getMyInviteLinkUseCase
+    // Con su estado de ahora (sin lo guardado), y sin sacar otro si mientras
+    // tanto se plegó o se fue la red (uno ya empezado no se cancela)
+    getFreshMyInviteLinkUseCase
       .execute(InviteTargetKind.QUICK_MATCH, quickMatchId, participantId)
-      .then((vivo) =>
-        vivo.usedAt ? rotateInviteLinkUseCase.execute(vivo.id) : vivo,
-      )
+      .then((vivo) => {
+        if (!vale) return null;
+        return vivo.usedAt ? rotateInviteLinkUseCase.execute(vivo.id) : vivo;
+      })
       .then(
         (nuevo) => {
-          if (vale) setLectura({ enlace: nuevo, fallo: false });
+          if (vale && nuevo) setLectura({ enlace: nuevo, fallo: false });
         },
         () => {
           if (vale) setLectura({ enlace: null, fallo: true });
@@ -81,7 +98,7 @@ export const OtroEnlace = ({ quickMatchId, participantId, slot, mensaje }) => {
     return () => {
       vale = false;
     };
-  }, [quickMatchId, participantId, vuelta]);
+  }, [quickMatchId, participantId, vuelta, sePide]);
 
   const enviar = () => {
     setSinHoja(false);
@@ -98,6 +115,11 @@ export const OtroEnlace = ({ quickMatchId, participantId, slot, mensaje }) => {
       <span className="text-sm text-tinta break-words">
         {t('organiser.slots.releasedRow', { slot })}
       </span>
+      {sinConexion && !enlace && (
+        <p role="status" className="text-sm text-tinta-suave">
+          {t('organiser.slots.errors.offline')}
+        </p>
+      )}
       {fallo ? (
         <span className="flex flex-wrap items-center gap-3">
           <span role="alert" className="text-sm text-error">
@@ -107,6 +129,7 @@ export const OtroEnlace = ({ quickMatchId, participantId, slot, mensaje }) => {
             type="button"
             onClick={() => {
               setLectura({ enlace: null, fallo: false });
+              setSinHoja(false);
               setVuelta((n) => n + 1);
             }}
             className={BOTON_SECUNDARIO_DE_WHATSAPP}
@@ -125,7 +148,7 @@ export const OtroEnlace = ({ quickMatchId, participantId, slot, mensaje }) => {
           {enlace ? t('organiser.slots.sendNew') : t('organiser.loading')}
         </button>
       )}
-      {sinHoja && (
+      {sinHoja && enlace && (
         <p role="status" className="text-sm text-tinta">
           {t('organiser.shareFailed')}{' '}
           <button
