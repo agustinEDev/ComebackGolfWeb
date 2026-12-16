@@ -43,6 +43,13 @@ export const ventanaDeLosHuecosAbierta = (partida, ahora) => {
 export const huecosOcupados = (jugadores) =>
   (jugadores ?? []).filter((p) => p.claimed);
 
+/**
+ * Los sitios que alguien ocupó con su enlace y volvieron a quedar libres
+ * (ADR-067; solo para el creador): a esos se les manda otro enlace.
+ */
+export const huecosLiberados = (jugadores) =>
+  (jugadores ?? []).filter((p) => p.released);
+
 /** Los que entraron por el enlace en una por parejas y aún no tienen equipo. */
 export const sinEquipo = (jugadores) =>
   (jugadores ?? []).filter((p) => p.teamPending);

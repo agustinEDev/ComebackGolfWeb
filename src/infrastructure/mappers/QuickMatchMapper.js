@@ -63,6 +63,10 @@ class QuickMatchMapper {
       // El id del sitio que ocupó por su enlace (solo lo ve el creador): con
       // él se libera y se saca otro enlace de ESE sitio, no de su cuenta
       slotId: p.slot_id ?? null,
+      // Un sitio libre que alguien ocupó con su enlace y volvió a quedar libre
+      // (liberado, quitado o se fue), mientras se puede ocupar; solo lo ve el
+      // creador. Su `participant_id` es el del sitio
+      released: !!p.released,
       teamPending: !!p.team_pending,
       // Si entró por el enlace (solo lo ve el creador): al repetir, no «ya no
       // es tu amigo» de quien nunca lo fue

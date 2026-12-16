@@ -80,6 +80,7 @@ describe('QuickMatchMapper', () => {
         claimed: false,
         slotName: null,
         slotId: null,
+        released: false,
         teamPending: false,
         joinedViaLink: false,
       });
@@ -97,6 +98,7 @@ describe('QuickMatchMapper', () => {
             first_name: 'Juan',
             is_guest: true,
             reserved_for_link: true,
+            released: true,
           },
           {
             participant_id: 'p-3',
@@ -121,14 +123,16 @@ describe('QuickMatchMapper', () => {
           p.claimed,
           p.slotName,
           p.slotId,
+          p.released,
           p.teamPending,
           p.joinedViaLink,
         ]),
       ).toEqual([
-        [true, false, null, null, false, false],
+        // Liberado: alguien lo ocupó y volvió a quedar libre (solo el creador)
+        [true, false, null, null, true, false, false],
         // El id de su sitio (solo para el creador), no el de su cuenta
-        [false, true, 'Juan P.', 'sitio-3', false, false],
-        [false, false, null, null, true, true],
+        [false, true, 'Juan P.', 'sitio-3', false, false, false],
+        [false, false, null, null, false, true, true],
       ]);
     });
 

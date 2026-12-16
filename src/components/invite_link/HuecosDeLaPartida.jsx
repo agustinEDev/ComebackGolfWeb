@@ -15,6 +15,7 @@ import {
 import { Team } from '../../domain/value_objects/Team';
 import QuickMatchStatus from '../../domain/value_objects/QuickMatchStatus';
 import {
+  huecosLiberados,
   huecosOcupados,
   sinEquipo,
   ventanaDeLosHuecosAbierta,
@@ -74,9 +75,22 @@ const HuecosDeLaPartida = ({
   const enPlazo = ventanaDeLosHuecosAbierta(quickMatch, ahora);
   const jugadores = quickMatch.participants ?? [];
   const ocupados = enPlazo ? huecosOcupados(jugadores) : [];
-  // Si alguien vuelve a ocuparlo, deja de estar libre
+  // Los sitios a los que mandar otro enlace: los que la partida trae liberados
+  // (siguen tras recargar) y los liberados en esta visita mientras la
+  // relectura no llega. Si alguien vuelve a ocuparlo, deja de estar libre
+  const deLaPartida = huecosLiberados(jugadores).map((p) => ({
+    slotId: p.participantId,
+    slot: p.name,
+  }));
   const libres = enPlazo
-    ? liberados.filter((l) => !ocupados.some((p) => p.slotId === l.slotId))
+    ? [
+        ...deLaPartida,
+        ...liberados.filter(
+          (l) =>
+            !ocupados.some((p) => p.slotId === l.slotId) &&
+            !deLaPartida.some((d) => d.slotId === l.slotId),
+        ),
+      ]
     : [];
   const pendiente = quickMatch.status === QuickMatchStatus.PENDING;
   const sinSuEquipo = enPlazo && pendiente ? sinEquipo(jugadores) : [];
@@ -175,6 +189,8 @@ const HuecosDeLaPartida = ({
       t('organiser.slots.claimedSummary', { count: ocupados.length }),
     sinSuEquipo.length > 0 &&
       t('organiser.slots.noTeamSummary', { count: sinSuEquipo.length }),
+    libres.length > 0 &&
+      t('organiser.slots.releasedSummary', { count: libres.length }),
   ].filter(Boolean);
   if (resumen.length === 0) resumen.push(t('organiser.slots.title'));
 
@@ -311,6 +327,7 @@ const HuecosDeLaPartida = ({
           })}
           cuerpo={t('organiser.slots.confirmBody', {
             name: confirmacion.datos.name,
+            slot: confirmacion.datos.slotName ?? confirmacion.datos.name,
           })}
           confirmar={t('organiser.slots.confirm')}
           enviando={confirmacion.enviando}
