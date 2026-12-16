@@ -27,6 +27,15 @@ const cuerpoNativoDeApple = ({
   ...(familyName ? { family_name: familyName } : {}),
 });
 
+/**
+ * Un rechazo esperado del login: su código (el texto lo pone la pantalla) y su
+ * estado, para que `registraElFallo` no lo mande a Sentry (FRONTEND-3E).
+ *
+ * @returns {Error & {code: string, status: number}}
+ */
+const rechazoDelLogin = (code, status) =>
+  Object.assign(new Error(code), { code, status });
+
 class ApiAuthRepository extends IAuthRepository {
   /** @type {() => unknown} */
   #idiomaDeLaInterfaz;
@@ -78,22 +87,15 @@ class ApiAuthRepository extends IAuthRepository {
       };
     } catch (error) {
       // HTTP 423: demasiados fallos desde esta red para esta cuenta (BE #732). Con su
-      // código: el texto, traducido, lo pone la pantalla
-      if (error.status === 423 || error.statusCode === 423) {
-        /** @type {Error & {code?: string}} */
-        const bloqueo = new Error('Too many failed attempts from this network');
-        bloqueo.code = 'LOGIN_LOCKED';
-        throw bloqueo;
-      }
+      // código: el texto, traducido, lo pone la pantalla. Y con su estado: es un
+      // rechazo esperado, que `registraElFallo` no manda a Sentry (FRONTEND-3E)
+      if (error.status === 423 || error.statusCode === 423)
+        throw rechazoDelLogin('LOGIN_LOCKED', 423);
 
       // HTTP 401: correo o contraseña mal. Con su código: el texto, traducido, lo pone
       // la pantalla (antes salía este mensaje, en inglés, en cualquier idioma)
-      if (error.status === 401 || error.statusCode === 401) {
-        /** @type {Error & {code?: string}} */
-        const credenciales = new Error('Incorrect email or password');
-        credenciales.code = 'INVALID_CREDENTIALS';
-        throw credenciales;
-      }
+      if (error.status === 401 || error.statusCode === 401)
+        throw rechazoDelLogin('INVALID_CREDENTIALS', 401);
       throw error;
     }
   }
