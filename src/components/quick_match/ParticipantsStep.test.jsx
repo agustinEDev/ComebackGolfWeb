@@ -408,4 +408,18 @@ describe('ParticipantsStep · hueco para el enlace', () => {
       }),
     ).toBeNull();
   });
+
+  it('W9: el equipo de este sitio, lleno solo por su reserva, se puede elegir; uno lleno de jugadores, no', () => {
+    render(
+      <Paso
+        handicap=""
+        isTeamFormat
+        isFreePlay={false}
+        selectedTeam="B"
+        equiposLlenos={{ A: true, B: false }}
+        equipoDelSitio="A"
+      />,
+    );
+    expect(screen.getByTestId('quick-match-team-A')).toBeEnabled();
+  });
 });

@@ -180,10 +180,17 @@ export const useJugadoresDelBorrador = ({
     if (conPlaza.length < 2) return conPlaza[0] ?? null;
     return enElEquipo(Team.B) < enElEquipo(Team.A) ? Team.B : Team.A;
   };
+  // El equipo que ocupa el sitio por WhatsApp: ninguno si la preparación
+  // falló antes de reservarlo (si se reservó y falló su enlace, lo ocupa)
+  const sitioDeWhatsApp = whatsapp?.sitio;
+  const suSitioOcupa =
+    sitioDeWhatsApp?.estado === 'fallo' && !sitioDeWhatsApp.reservado
+      ? null
+      : equipoDelSitio;
   // Con el sitio preparado por WhatsApp, que también ocupa plaza
   const llenoConElSitio = (equipo) =>
     isTeamFormat &&
-    enElEquipo(equipo) + (equipoDelSitio === equipo ? 1 : 0) >= capacity / 2;
+    enElEquipo(equipo) + (suSitioOcupa === equipo ? 1 : 0) >= capacity / 2;
   // El del sitio por WhatsApp: el elegido, salvo que esté lleno
   const equipoParaWhatsApp = () =>
     equipoLleno(selectedTeam) ? equipoConPlaza() : selectedTeam;
@@ -437,6 +444,8 @@ export const useJugadoresDelBorrador = ({
       [Team.B]: llenoConElSitio(Team.B),
     },
     reintentaElDeWhatsApp,
+    // Su equipo se puede elegir aunque esté lleno por su propio sitio
+    equipoDelSitio: suSitioOcupa,
     guestForm,
     guestTeeKey,
     setGuestTeeKey,

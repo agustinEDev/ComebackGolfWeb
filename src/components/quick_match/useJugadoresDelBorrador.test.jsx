@@ -636,4 +636,25 @@ describe('useJugadoresDelBorrador', () => {
     expect(whatsapp.reintenta).toHaveBeenLastCalledWith(false, 'A');
     expect(result.current.selectedTeam).toBe('A');
   });
+
+  // La ocupación del sitio por WhatsApp sigue a su estado (CodeRabbit)
+  it('J26: si la preparación falla antes de reservarlo, su equipo deja de contar; reservado y sin enlace, cuenta', () => {
+    // El mismo objeto, con su `sitio` cambiando (como el del asistente)
+    const whatsapp = { ...conWhatsApp(), sitio: { estado: 'preparando' } };
+    const { result, rerender } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(result.current.equiposLlenos.A).toBe(true);
+    expect(result.current.equipoDelSitio).toBe('A');
+    // Falló antes de reservar: la plaza vuelve
+    whatsapp.sitio = { estado: 'fallo', reservado: false };
+    rerender();
+    expect(result.current.equiposLlenos.A).toBe(false);
+    expect(result.current.equipoDelSitio).toBeNull();
+    // Reservado y falló su enlace: sigue ocupando
+    whatsapp.sitio = { estado: 'fallo', reservado: true };
+    rerender();
+    expect(result.current.equiposLlenos.A).toBe(true);
+    expect(result.current.equipoDelSitio).toBe('A');
+  });
 });

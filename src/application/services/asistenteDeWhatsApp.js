@@ -219,6 +219,9 @@ export const creaElAsistenteDeWhatsApp = ({
             participantId,
             estado: 'fallo',
             url: null,
+            // Si el sitio llegó a reservarse (falló su enlace): sigue
+            // ocupando plaza hasta que se cierre o se reintente
+            reservado: preparados.has(participantId),
             // Demasiadas seguidas (429, también el del enlace, que llega
             // envuelto con su problema): su propio aviso
             demasiadas:

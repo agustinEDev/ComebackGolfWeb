@@ -43,6 +43,8 @@ const ParticipantsStep = ({
   onSelectedTeamChange,
   // El equipo lleno no se elige (el marcado nunca queda deshabilitado)
   equiposLlenos = {},
+  // El equipo del sitio por WhatsApp: lleno por su propia reserva, se elige
+  equipoDelSitio = null,
   participantTab,
   onParticipantTabChange,
   availableFriends,
@@ -193,7 +195,11 @@ const ParticipantsStep = ({
               <button
                 type="button"
                 onClick={() => onSelectedTeamChange(Team.A)}
-                disabled={equiposLlenos[Team.A] && selectedTeam !== Team.A}
+                disabled={
+                  equiposLlenos[Team.A] &&
+                  selectedTeam !== Team.A &&
+                  equipoDelSitio !== Team.A
+                }
                 data-testid="quick-match-team-A"
                 className={`flex-1 px-3 py-1.5 rounded-md text-sm border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                   selectedTeam === Team.A
@@ -206,7 +212,11 @@ const ParticipantsStep = ({
               <button
                 type="button"
                 onClick={() => onSelectedTeamChange(Team.B)}
-                disabled={equiposLlenos[Team.B] && selectedTeam !== Team.B}
+                disabled={
+                  equiposLlenos[Team.B] &&
+                  selectedTeam !== Team.B &&
+                  equipoDelSitio !== Team.B
+                }
                 data-testid="quick-match-team-B"
                 className={`flex-1 px-3 py-1.5 rounded-md text-sm border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                   selectedTeam === Team.B

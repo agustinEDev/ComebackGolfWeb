@@ -857,4 +857,19 @@ describe('useWhatsAppDelAsistente', () => {
     await act(async () => {});
     expect(casos.quita).not.toHaveBeenCalled();
   });
+
+  it('K9: el fallo dice si el sitio llegó a reservarse', async () => {
+    casos.enlace.mockRejectedValueOnce(new Error('x'));
+    const uno = monta();
+    act(() => uno.result.current.abre(false));
+    await waitFor(() => expect(uno.result.current.sitio?.estado).toBe('fallo'));
+    expect(uno.result.current.sitio.reservado).toBe(true);
+    casos.prepara.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { status: 409 }),
+    );
+    const dos = monta();
+    act(() => dos.result.current.abre(false));
+    await waitFor(() => expect(dos.result.current.sitio?.estado).toBe('fallo'));
+    expect(dos.result.current.sitio.reservado).toBe(false);
+  });
 });
