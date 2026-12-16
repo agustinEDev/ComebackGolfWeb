@@ -7,8 +7,11 @@ vi.mock('../infrastructure/http/api.js', async () => ({
 }));
 
 const { default: apiRequest } = await import('../infrastructure/http/api.js');
-const { getMyInviteLinkUseCase, releaseReservedSlotUseCase } =
-  await import('./enlacesDeInvitacion');
+const {
+  getFreshMyInviteLinkUseCase,
+  getMyInviteLinkUseCase,
+  releaseReservedSlotUseCase,
+} = await import('./enlacesDeInvitacion');
 
 /**
  * La caché de los enlaces personales, cableada al liberar (revisión de
@@ -70,5 +73,14 @@ describe('enlacesDeInvitacion · liberar y la caché', () => {
     );
     await getMyInviteLinkUseCase.execute('QUICK_MATCH', 'q3', 'sitio-9');
     expect(pedidosDelEnlace('sitio-9')).toBe(2);
+  });
+
+  it('el enlace fresco de un sitio no sale de lo guardado, y los demás sí', async () => {
+    await getMyInviteLinkUseCase.execute('QUICK_MATCH', 'q4', 's7');
+    await getMyInviteLinkUseCase.execute('QUICK_MATCH', 'q4', 's8');
+    await getFreshMyInviteLinkUseCase.execute('QUICK_MATCH', 'q4', 's7');
+    await getMyInviteLinkUseCase.execute('QUICK_MATCH', 'q4', 's8');
+    expect(pedidosDelEnlace('s7')).toBe(2);
+    expect(pedidosDelEnlace('s8')).toBe(1);
   });
 });

@@ -68,12 +68,20 @@ vi.mock('../../utils/compartirEnlace', async () => ({
 
 const casos = vi.hoisted(() => ({
   getMine: vi.fn(),
+  fresco: vi.fn(),
   rotate: vi.fn(),
   release: vi.fn(),
   team: vi.fn(),
 }));
 vi.mock('../../composition/enlacesDeInvitacion', () => ({
   getMyInviteLinkUseCase: { execute: (...a) => casos.getMine(...a) },
+  // Sin lo guardado: aquí, el mismo `getMine`, y se apunta que fue fresco
+  getFreshMyInviteLinkUseCase: {
+    execute: (...a) => {
+      casos.fresco(...a);
+      return casos.getMine(...a);
+    },
+  },
   rotateInviteLinkUseCase: { execute: (...a) => casos.rotate(...a) },
   setInviteLinkApprovalUseCase: { execute: vi.fn() },
   releaseReservedSlotUseCase: { execute: (...a) => casos.release(...a) },
@@ -895,6 +903,37 @@ describe('HuecosDeLaPartida', () => {
           'organiser.slots.confirmBodyOwnSpot|Pedro Gil',
         ),
       ).toBeInTheDocument();
+    });
+
+    // CodeRabbit (PR #179)
+    it('N20: el de un sitio liberado se pide con su estado de ahora (sin lo guardado)', async () => {
+      casos.getMine.mockResolvedValue({ id: 'l1', url: 'https://x/i/vivo' });
+      pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, liberadoDeLaPartida] }),
+      );
+      desplegar();
+      await waitFor(() => expect(enviarOtro()).toBeEnabled());
+      expect(casos.fresco).toHaveBeenCalledWith('QUICK_MATCH', 'q1', 'g-pedro');
+    });
+
+    it('N21: plegado mientras se pedía, no se saca otro', async () => {
+      let suelta;
+      casos.getMine.mockReturnValueOnce(
+        new Promise((r) => {
+          suelta = r;
+        }),
+      );
+      pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, liberadoDeLaPartida] }),
+      );
+      desplegar();
+      await waitFor(() => expect(casos.getMine).toHaveBeenCalledTimes(1));
+      desplegar();
+      await act(async () => {
+        suelta({ id: 'l1', url: 'u', usedAt: '2026-12-10T09:00:00Z' });
+      });
+      await act(async () => {});
+      expect(casos.rotate).not.toHaveBeenCalled();
     });
   });
 });

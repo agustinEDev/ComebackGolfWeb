@@ -51,6 +51,15 @@ export const setInviteLinkApprovalUseCase = new SetInviteLinkApprovalUseCase({
 });
 
 // Los huecos y los equipos de quien entra por el enlace de una partida rápida.
+// El enlace personal de un sitio con su estado de ahora, sin lo guardado:
+// el de un sitio que vuelve a estar libre pudo gastarse o cambiar
+export const getFreshMyInviteLinkUseCase = {
+  execute: (targetKind, targetId, personalFor) => {
+    inviteLinkRepository.olvida(targetKind, targetId, personalFor);
+    return getMyInviteLinkUseCase.execute(targetKind, targetId, personalFor);
+  },
+};
+
 // Liberar uno olvida el enlace guardado de su SITIO (su estado cambia): solo
 // ese. El sitio, por `slotId` (el id de quien lo ocupó es el de su cuenta)
 const liberar = new ReleaseReservedSlotUseCase({ reservedSlotRepository });

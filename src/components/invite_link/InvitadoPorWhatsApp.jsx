@@ -12,6 +12,7 @@ import {
   hayAgenda,
 } from '../../utils/compartirEnlace';
 import {
+  getFreshMyInviteLinkUseCase,
   getMyInviteLinkUseCase,
   rotateInviteLinkUseCase,
 } from '../../composition/enlacesDeInvitacion';
@@ -78,14 +79,17 @@ export const OtroEnlace = ({
   useEffect(() => {
     if (!sePide) return undefined;
     let vale = true;
-    getMyInviteLinkUseCase
+    // Con su estado de ahora (sin lo guardado), y sin sacar otro si mientras
+    // tanto se plegó o se fue la red (uno ya empezado no se cancela)
+    getFreshMyInviteLinkUseCase
       .execute(InviteTargetKind.QUICK_MATCH, quickMatchId, participantId)
-      .then((vivo) =>
-        vivo.usedAt ? rotateInviteLinkUseCase.execute(vivo.id) : vivo,
-      )
+      .then((vivo) => {
+        if (!vale) return null;
+        return vivo.usedAt ? rotateInviteLinkUseCase.execute(vivo.id) : vivo;
+      })
       .then(
         (nuevo) => {
-          if (vale) setLectura({ enlace: nuevo, fallo: false });
+          if (vale && nuevo) setLectura({ enlace: nuevo, fallo: false });
         },
         () => {
           if (vale) setLectura({ enlace: null, fallo: true });
@@ -125,6 +129,7 @@ export const OtroEnlace = ({
             type="button"
             onClick={() => {
               setLectura({ enlace: null, fallo: false });
+              setSinHoja(false);
               setVuelta((n) => n + 1);
             }}
             className={BOTON_SECUNDARIO_DE_WHATSAPP}
@@ -143,7 +148,7 @@ export const OtroEnlace = ({
           {enlace ? t('organiser.slots.sendNew') : t('organiser.loading')}
         </button>
       )}
-      {sinHoja && (
+      {sinHoja && enlace && (
         <p role="status" className="text-sm text-tinta">
           {t('organiser.shareFailed')}{' '}
           <button
