@@ -259,11 +259,13 @@
     },
     "slots": {
       "claimedTitle": "Already in",
+      "releasedTitle": "Free again",
       "claimedRow": "{{name}} joined as {{slot}}",
       "release": "Release",
       "releaseAria": "Release {{slot}}'s spot",
       "confirmTitle": "Release {{slot}}'s spot?",
       "confirmBody": "{{name}} leaves the match. What has been scored stays in {{slot}}'s spot, which is free again.",
+      "confirmBodyOwnSpot": "{{name}} leaves the match. What has been scored stays in their spot, which is free again.",
       "confirm": "Release",
       "released": "Spot released",
       "releasedRow": "{{slot}}'s spot is free",

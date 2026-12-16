@@ -66,7 +66,9 @@ class QuickMatchMapper {
       // Un sitio libre que alguien ocupó con su enlace y volvió a quedar libre
       // (liberado, quitado o se fue), mientras se puede ocupar; solo lo ve el
       // creador. Su `participant_id` es el del sitio
-      released: !!p.released,
+      // Sin el campo (una API anterior), null: entonces vale lo liberado en
+      // esta visita
+      released: typeof p.released === 'boolean' ? p.released : null,
       teamPending: !!p.team_pending,
       // Si entró por el enlace (solo lo ve el creador): al repetir, no «ya no
       // es tu amigo» de quien nunca lo fue

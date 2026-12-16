@@ -24,6 +24,9 @@ import ConfirmacionDelEnlace from './ConfirmacionDelEnlace';
 import { OtroEnlace } from './InvitadoPorWhatsApp';
 import { useConfirmacion } from './useConfirmacion';
 
+// Un sitio libre al que mandar otro enlace: su id y su nombre
+const aSitioLibre = (p) => ({ slotId: p.participantId, slot: p.name });
+
 // Ya lo liberó otro (u otra pestaña): no es un fallo
 const YA_LIBRE = 'SLOT_NOT_CLAIMED';
 
@@ -41,8 +44,11 @@ const textoDelFallo = (t) => (error) => {
  * tocarla, para que la anotación casi no se mueva. Dentro: quien ya entró con
  * su enlace personal, con «Liberar» (si no era él, el creador le libera), y
  * poner equipo a quien entró sin él (datos de antes). Hasta 48 h después de
- * terminar. Tras «Liberar», junto a ese sitio, «Enviar otro enlace»: lo único
- * de enviar que hay aquí; invitar es del asistente (Agustín, 15 dic 2026).
+ * terminar. Los sitios que alguien ocupó y volvieron a quedar libres (los
+ * trae la partida, `released`; tras «Liberar» en esta visita, también antes
+ * de releer) llevan «Enviar otro enlace»: lo único de enviar que hay aquí;
+ * invitar es del asistente (Agustín, 15 y 16 dic 2026). Su enlace se pide
+ * solo con el panel desplegado (lo pide quien crea), o justo tras liberarlo.
  *
  * Con una confirmación abierta no se desmonta aunque la relectura de cada 10 s
  * ya no traiga a nadie: se queda hasta que se cierra.
@@ -76,22 +82,29 @@ const HuecosDeLaPartida = ({
   const jugadores = quickMatch.participants ?? [];
   const ocupados = enPlazo ? huecosOcupados(jugadores) : [];
   // Los sitios a los que mandar otro enlace: los que la partida trae liberados
-  // (siguen tras recargar) y los liberados en esta visita mientras la
-  // relectura no llega. Si alguien vuelve a ocuparlo, deja de estar libre
-  const deLaPartida = huecosLiberados(jugadores).map((p) => ({
-    slotId: p.participantId,
-    slot: p.name,
-  }));
+  // (siguen tras recargar). Si alguien vuelve a ocuparlo, deja de estar libre.
+  // Lo liberado en esta visita solo cuenta con una API que no trae el campo:
+  // con él, la relectura ya lo dice (y si no lo trae, no está libre)
+  const conElCampo = jugadores.some((p) => typeof p.released === 'boolean');
+  const ocupadosPorSitio = new Set(ocupados.map((p) => p.slotId));
+  const sigueLibre = (l) => !ocupadosPorSitio.has(l.slotId);
+  const deLaPartida = huecosLiberados(jugadores)
+    .map(aSitioLibre)
+    .filter(sigueLibre);
+  const enLaPartida = new Set(deLaPartida.map((d) => d.slotId));
   const libres = enPlazo
     ? [
         ...deLaPartida,
-        ...liberados.filter(
-          (l) =>
-            !ocupados.some((p) => p.slotId === l.slotId) &&
-            !deLaPartida.some((d) => d.slotId === l.slotId),
-        ),
+        ...(conElCampo
+          ? []
+          : liberados.filter(
+              (l) => sigueLibre(l) && !enLaPartida.has(l.slotId),
+            )),
       ]
     : [];
+  // Su enlace se prepara (se pide, o se saca otro) solo si quien crea lo pide:
+  // con el panel desplegado, o el que acaba de liberar
+  const recienLiberados = new Set(liberados.map((l) => l.slotId));
   const pendiente = quickMatch.status === QuickMatchStatus.PENDING;
   const sinSuEquipo = enPlazo && pendiente ? sinEquipo(jugadores) : [];
   // Si hay una confirmación de «Liberar» abierta: la página
@@ -226,7 +239,12 @@ const HuecosDeLaPartida = ({
               id={tituloDeOcupados}
               className="text-base font-semibold text-tinta"
             >
-              {t('organiser.slots.claimedTitle')}
+              {/* Solo sitios libres: su propio título */}
+              {t(
+                ocupados.length > 0
+                  ? 'organiser.slots.claimedTitle'
+                  : 'organiser.slots.releasedTitle',
+              )}
             </h2>
             <ul className="mt-2 flex flex-col gap-2">
               {ocupados.map((p) => (
@@ -255,6 +273,7 @@ const HuecosDeLaPartida = ({
               {libres.map((l) => (
                 <OtroEnlace
                   key={l.slotId}
+                  prepara={abierto || recienLiberados.has(l.slotId)}
                   quickMatchId={quickMatch.id}
                   participantId={l.slotId}
                   slot={l.slot}
@@ -325,10 +344,17 @@ const HuecosDeLaPartida = ({
           titulo={t('organiser.slots.confirmTitle', {
             slot: confirmacion.datos.slotName ?? confirmacion.datos.name,
           })}
-          cuerpo={t('organiser.slots.confirmBody', {
-            name: confirmacion.datos.name,
-            slot: confirmacion.datos.slotName ?? confirmacion.datos.name,
-          })}
+          cuerpo={
+            // Sin el nombre del sitio, sin repetir el suyo
+            confirmacion.datos.slotName
+              ? t('organiser.slots.confirmBody', {
+                  name: confirmacion.datos.name,
+                  slot: confirmacion.datos.slotName,
+                })
+              : t('organiser.slots.confirmBodyOwnSpot', {
+                  name: confirmacion.datos.name,
+                })
+          }
           confirmar={t('organiser.slots.confirm')}
           enviando={confirmacion.enviando}
           fallo={confirmacion.fallo}

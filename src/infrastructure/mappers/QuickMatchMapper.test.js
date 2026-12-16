@@ -80,7 +80,8 @@ describe('QuickMatchMapper', () => {
         claimed: false,
         slotName: null,
         slotId: null,
-        released: false,
+        // Sin el campo (una API anterior): null, no false
+        released: null,
         teamPending: false,
         joinedViaLink: false,
       });
@@ -107,6 +108,7 @@ describe('QuickMatchMapper', () => {
             claimed: true,
             slot_name: 'Juan P.',
             slot_id: 'sitio-3',
+            released: false,
           },
           {
             participant_id: 'p-4',
@@ -132,7 +134,8 @@ describe('QuickMatchMapper', () => {
         [true, false, null, null, true, false, false],
         // El id de su sitio (solo para el creador), no el de su cuenta
         [false, true, 'Juan P.', 'sitio-3', false, false, false],
-        [false, false, null, null, false, true, true],
+        // Sin el campo: null
+        [false, false, null, null, null, true, true],
       ]);
     });
 

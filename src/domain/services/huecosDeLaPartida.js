@@ -48,7 +48,7 @@ export const huecosOcupados = (jugadores) =>
  * (ADR-067; solo para el creador): a esos se les manda otro enlace.
  */
 export const huecosLiberados = (jugadores) =>
-  (jugadores ?? []).filter((p) => p.released);
+  (jugadores ?? []).filter((p) => p.released === true);
 
 /** Los que entraron por el enlace en una por parejas y aún no tienen equipo. */
 export const sinEquipo = (jugadores) =>
