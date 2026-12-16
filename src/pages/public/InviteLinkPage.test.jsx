@@ -543,6 +543,31 @@ describe('InviteLinkPage', () => {
       },
     );
 
+    it.each([
+      ['ALREADY_USED', 'USED'],
+      ['ALREADY_PLAYING', 'ALREADY_PLAYING'],
+    ])(
+      'C6e: %s y la ficha releída ya no deja entrar: el motivo una sola vez',
+      async (motivo, estado) => {
+        casos.join.mockRejectedValue(fallo(motivo));
+        abrir();
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'inviteLink.actions.join',
+          }),
+        );
+        casos.preview.mockResolvedValue(vista({ state: estado }));
+        await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+        await waitFor(() =>
+          expect(
+            screen.queryByRole('button', { name: 'inviteLink.actions.join' }),
+          ).toBeNull(),
+        );
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.getAllByText(/inviteLink\.problems\./)).toHaveLength(1);
+      },
+    );
+
     it('C6c: si esa recarga falla, se queda la ficha que había', async () => {
       casos.join.mockRejectedValue(fallo('ALREADY_USED'));
       abrir();

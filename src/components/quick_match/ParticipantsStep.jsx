@@ -41,6 +41,8 @@ const ParticipantsStep = ({
   isFreePlay,
   selectedTeam,
   onSelectedTeamChange,
+  // El equipo lleno no se elige
+  equiposLlenos = {},
   participantTab,
   onParticipantTabChange,
   availableFriends,
@@ -189,8 +191,9 @@ const ParticipantsStep = ({
               <button
                 type="button"
                 onClick={() => onSelectedTeamChange(Team.A)}
+                disabled={equiposLlenos[Team.A]}
                 data-testid="quick-match-team-A"
-                className={`flex-1 px-3 py-1.5 rounded-md text-sm border transition-colors ${
+                className={`flex-1 px-3 py-1.5 rounded-md text-sm border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                   selectedTeam === Team.A
                     ? COLOR_DE_LO_ELEGIDO
                     : 'border-linea text-tinta-suave'
@@ -201,8 +204,9 @@ const ParticipantsStep = ({
               <button
                 type="button"
                 onClick={() => onSelectedTeamChange(Team.B)}
+                disabled={equiposLlenos[Team.B]}
                 data-testid="quick-match-team-B"
-                className={`flex-1 px-3 py-1.5 rounded-md text-sm border transition-colors ${
+                className={`flex-1 px-3 py-1.5 rounded-md text-sm border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                   selectedTeam === Team.B
                     ? COLOR_DE_LO_ELEGIDO
                     : 'border-linea text-tinta-suave'

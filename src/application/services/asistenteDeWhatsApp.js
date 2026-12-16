@@ -1,4 +1,7 @@
-import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
+import {
+  InviteLinkProblem,
+  InviteTargetKind,
+} from '../../domain/value_objects/InviteLink';
 import { esNoEncontrada } from '../../utils/noEncontrada';
 
 /** Lo que pasa en segundo plano y no tiene arreglo aquí: no se dice nada. */
@@ -11,6 +14,12 @@ const yaNoEsta = esNoEncontrada;
 // Un fallo sin respuesta clara (sin red, cortado, un 5xx): pudo hacerse. Un
 // 4xx de la API dice que no
 const pudoHacerse = (error) => !(error?.status >= 400 && error.status < 500);
+
+// Los 429 de `/invite-links`, envueltos en `InviteLinkError` sin su estado
+const LIMITE_DE_ENLACES = new Set([
+  InviteLinkProblem.TOO_MANY_REQUESTS,
+  InviteLinkProblem.LIMIT_REACHED,
+]);
 
 /** Lo que devuelve `borra()` si no puede borrar: quizá ya empezó. */
 export const BORRADO_BLOQUEADO = 'bloqueado';
@@ -148,7 +157,10 @@ export const creaElAsistenteDeWhatsApp = ({
     return promesa;
   };
 
-  const prepara = (conInvitados, ajustes) => {
+  // El equipo del último sitio pedido (en parejas): reintentar lo repite
+  let suEquipo = null;
+  const prepara = (conInvitados, ajustes, equipo = suEquipo) => {
+    suEquipo = equipo;
     const participantId = nuevoId();
     const este = ++turno;
     const esEste = () => turno === este;
@@ -164,7 +176,7 @@ export const creaElAsistenteDeWhatsApp = ({
         // pudo crearse y se quita (un 404 al quitarlo dice que no se creó)
         preparados.add(participantId);
         try {
-          await casos.preparaUnSitio.execute(id, participantId);
+          await casos.preparaUnSitio.execute(id, participantId, equipo);
         } catch (error) {
           if (pudoHacerse(error)) quitaElSitio(id, participantId);
           else preparados.delete(participantId);
@@ -203,8 +215,10 @@ export const creaElAsistenteDeWhatsApp = ({
             participantId,
             estado: 'fallo',
             url: null,
-            // Demasiadas seguidas (429): su propio aviso
-            demasiadas: error?.status === 429,
+            // Demasiadas seguidas (429, también el del enlace, que llega
+            // envuelto con su problema): su propio aviso
+            demasiadas:
+              error?.status === 429 || LIMITE_DE_ENLACES.has(error?.problem),
           });
         },
       );
@@ -212,15 +226,16 @@ export const creaElAsistenteDeWhatsApp = ({
 
   /**
    * Lo cierra sin enviar: su sitio se quita. Si aún se estaba preparando, lo
-   * quita la preparación al terminar.
+   * quita la preparación al terminar. Devuelve el quitado en vuelo, si lo hay.
    */
-  const cierra = () => {
+  const cierraYQuita = () => {
     if (!sitio) return;
     turno += 1;
     const { participantId, estado } = sitio;
     ponElSitio(null);
-    if (estado === 'preparando' || !preparados.has(participantId)) return;
-    guardada?.promesa
+    if (estado === 'preparando' || !preparados.has(participantId))
+      return undefined;
+    return guardada?.promesa
       .then((id) => quitaElSitio(id, participantId))
       .catch(sinAviso);
   };
@@ -257,15 +272,27 @@ export const creaElAsistenteDeWhatsApp = ({
      * Abre el formulario: prepara su sitio, si no lo tiene ya.
      * @param {boolean} conInvitados - Si ya hay invitados por WhatsApp
      * @param {Object} ajustes - Los de la partida ahora, sin el id
+     * @param {'A'|'B'|null} [equipo] - En parejas, el equipo con plaza
      */
-    abre: (conInvitados, ajustes) => {
-      if (!sitio) prepara(conInvitados, ajustes);
+    abre: (conInvitados, ajustes, equipo = null) => {
+      if (!sitio) prepara(conInvitados, ajustes, equipo);
     },
-    cierra,
-    /** Vuelve a prepararlo tras un fallo. */
+    /** Lo cierra sin enviar (sin esperar a que se quite). */
+    cierra: () => {
+      cierraYQuita();
+    },
+    /**
+     * Vuelve a prepararlo tras un fallo, con el mismo equipo. Espera a que se
+     * quite el de antes: en la última plaza, el nuevo no cabría hasta entonces.
+     */
     reintenta: (conInvitados, ajustes) => {
-      cierra();
-      prepara(conInvitados, ajustes);
+      const quitado = cierraYQuita();
+      const este = ++turno;
+      ponElSitio({ participantId: null, estado: 'preparando', url: null });
+      Promise.resolve(quitado).then(() => {
+        // Cerrado mientras se quitaba: ya no se prepara
+        if (turno === este) prepara(conInvitados, ajustes);
+      });
     },
 
     /**

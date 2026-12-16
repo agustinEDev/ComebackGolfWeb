@@ -51,17 +51,18 @@ export const setInviteLinkApprovalUseCase = new SetInviteLinkApprovalUseCase({
 });
 
 // Los huecos y los equipos de quien entra por el enlace de una partida rápida.
-// Liberar uno olvida su enlace guardado (su estado cambia): solo el suyo
+// Liberar uno olvida el enlace guardado de su SITIO (su estado cambia): solo
+// ese. El sitio, por `slotId` (el id de quien lo ocupó es el de su cuenta)
 const liberar = new ReleaseReservedSlotUseCase({ reservedSlotRepository });
 export const releaseReservedSlotUseCase = {
-  execute: (quickMatchId, participantId) =>
+  execute: (quickMatchId, participantId, slotId = null) =>
     liberar
       .execute(quickMatchId, participantId)
       .finally(() =>
         inviteLinkRepository.olvida(
           InviteTargetKind.QUICK_MATCH,
           quickMatchId,
-          participantId,
+          slotId ?? participantId,
         ),
       ),
 };

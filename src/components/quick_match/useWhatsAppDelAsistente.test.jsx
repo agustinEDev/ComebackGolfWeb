@@ -681,4 +681,65 @@ describe('useWhatsAppDelAsistente', () => {
     });
     expect(listo).toBe(true);
   });
+
+  // Pasada del Kind (16 dic 2026)
+  it('K1: en parejas, el sitio se prepara con su equipo; reintentar lo repite', async () => {
+    casos.enlace.mockRejectedValueOnce(new Error('x'));
+    const { result } = monta();
+    act(() => result.current.abre(false, 'B'));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    expect(casos.prepara.mock.calls[0][2]).toBe('B');
+    act(() => result.current.reintenta(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    expect(casos.prepara.mock.calls[1][2]).toBe('B');
+  });
+
+  it('K2: reintentar espera a que se quite el sitio de antes (la última plaza)', async () => {
+    casos.enlace.mockRejectedValueOnce(new Error('x'));
+    const quitado = diferido();
+    casos.quita.mockReturnValueOnce(quitado.promesa);
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    act(() => result.current.reintenta(false));
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(result.current.sitio?.estado).toBe('preparando');
+    expect(casos.prepara).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      quitado.suelta();
+    });
+    await waitFor(() => expect(casos.prepara).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+  });
+
+  it('K2b: si se cierra mientras se quita el de antes, ya no se prepara', async () => {
+    casos.enlace.mockRejectedValueOnce(new Error('x'));
+    const quitado = diferido();
+    casos.quita.mockReturnValueOnce(quitado.promesa);
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    act(() => result.current.reintenta(false));
+    act(() => result.current.cierra());
+    await act(async () => {
+      quitado.suelta();
+    });
+    await act(async () => {});
+    expect(casos.prepara).toHaveBeenCalledTimes(1);
+    expect(result.current.sitio).toBeNull();
+  });
+
+  it.each(['TOO_MANY_REQUESTS', 'LIMIT_REACHED'])(
+    'K3: el 429 de su enlace (%s, envuelto) da el aviso de demasiadas',
+    async (problema) => {
+      casos.enlace.mockRejectedValueOnce(
+        Object.assign(new Error('x'), { problem: problema }),
+      );
+      const { result } = monta();
+      act(() => result.current.abre(false));
+      await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+      expect(result.current.sitio.demasiadas).toBe(true);
+    },
+  );
 });

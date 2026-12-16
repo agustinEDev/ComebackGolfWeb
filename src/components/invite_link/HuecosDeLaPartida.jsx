@@ -76,9 +76,7 @@ const HuecosDeLaPartida = ({
   const ocupados = enPlazo ? huecosOcupados(jugadores) : [];
   // Si alguien vuelve a ocuparlo, deja de estar libre
   const libres = enPlazo
-    ? liberados.filter(
-        (l) => !ocupados.some((p) => p.participantId === l.participantId),
-      )
+    ? liberados.filter((l) => !ocupados.some((p) => p.slotId === l.slotId))
     : [];
   const pendiente = quickMatch.status === QuickMatchStatus.PENDING;
   const sinSuEquipo = enPlazo && pendiente ? sinEquipo(jugadores) : [];
@@ -125,6 +123,7 @@ const HuecosDeLaPartida = ({
           await releaseReservedSlotUseCase.execute(
             quickMatch.id,
             jugador.participantId,
+            jugador.slotId,
           );
         } catch (error) {
           if (error?.errorCode !== YA_LIBRE) throw error;
@@ -134,13 +133,14 @@ const HuecosDeLaPartida = ({
       .then((bien) => {
         if (!bien) return;
         focoTrasLiberar.current = jugador.participantId;
-        setLiberados((antes) => [
-          ...antes.filter((l) => l.participantId !== jugador.participantId),
-          {
-            participantId: jugador.participantId,
-            slot: jugador.slotName ?? jugador.name,
-          },
-        ]);
+        // El enlace nuevo es el de su SITIO (`slotId`), no el de su cuenta;
+        // sin él (una API anterior) no se puede pedir: no se ofrece
+        const { slotId } = jugador;
+        if (slotId)
+          setLiberados((antes) => [
+            ...antes.filter((l) => l.slotId !== slotId),
+            { slotId, slot: jugador.slotName ?? jugador.name },
+          ]);
         if (!yaEstabaLibre) customToast.success(t('organiser.slots.released'));
         refetch();
       });
@@ -238,9 +238,9 @@ const HuecosDeLaPartida = ({
               ))}
               {libres.map((l) => (
                 <OtroEnlace
-                  key={l.participantId}
+                  key={l.slotId}
                   quickMatchId={quickMatch.id}
-                  participantId={l.participantId}
+                  participantId={l.slotId}
                   slot={l.slot}
                   mensaje={mensajeDeLaInvitacion(t, {
                     nombre: l.slot,

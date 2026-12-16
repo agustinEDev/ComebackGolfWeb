@@ -353,7 +353,10 @@ const PaginaDelEnlace = ({ token }) => {
                 )
               )}
 
-              {problemaAlEntrar && (
+              {/* Si la ficha releída ya no deja entrar, ella dice por qué: el
+                  aviso no se repite (el segundo en pulsar «Entrar» veía «ya
+                  se ha usado» dos veces) */}
+              {problemaAlEntrar && (puedeEntrar || !vista) && (
                 <div>
                   <p
                     role="alert"

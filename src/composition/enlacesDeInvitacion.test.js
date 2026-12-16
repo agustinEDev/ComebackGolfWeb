@@ -60,4 +60,15 @@ describe('enlacesDeInvitacion · liberar y la caché', () => {
     await getMyInviteLinkUseCase.execute('QUICK_MATCH', 'q2', 's3');
     expect(pedidosDelEnlace('s3')).toBe(2);
   });
+
+  it('quien lo ocupó tiene su propio id: se olvida el del SITIO (slotId)', async () => {
+    await getMyInviteLinkUseCase.execute('QUICK_MATCH', 'q3', 'sitio-9');
+    await releaseReservedSlotUseCase.execute('q3', 'cuenta-9', 'sitio-9');
+    expect(apiRequest).toHaveBeenCalledWith(
+      '/api/v1/quick-matches/q3/participants/cuenta-9/release',
+      { method: 'POST' },
+    );
+    await getMyInviteLinkUseCase.execute('QUICK_MATCH', 'q3', 'sitio-9');
+    expect(pedidosDelEnlace('sitio-9')).toBe(2);
+  });
 });

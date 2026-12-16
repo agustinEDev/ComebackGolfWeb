@@ -230,6 +230,7 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     expect(casos.prepara).toHaveBeenCalledWith(
       idGuardada(),
       expect.stringMatching(/^[0-9a-f-]{36}$/),
+      null,
     );
     expect(casos.enlace).toHaveBeenCalledWith(
       'QUICK_MATCH',

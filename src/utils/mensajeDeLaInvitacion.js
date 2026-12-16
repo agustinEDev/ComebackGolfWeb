@@ -59,3 +59,31 @@ export const mensajeDelTorneo = (t, { nombre, torneo }) =>
     name: nombre,
     competition: torneo ?? '',
   });
+
+// La frase de cada freno, con cuántas admite (namespace `invitations`). Aquí
+// y no aparte: lo comparten las mismas pantallas, sin otro trozo en el arranque
+const FRASES = {
+  INVITATION_RATE_LIMIT: 'errors.rateLimited',
+  INVITATION_USER_RATE_LIMIT: 'errors.userRateLimited',
+  INVITATION_EMAIL_DAILY_LIMIT: 'errors.emailDailyLimited',
+};
+
+/**
+ * El aviso de un freno al invitar (429), el mismo por correo, por cuenta o
+ * con una invitación personal: el de la competición por hora, el del
+ * organizador (C7, B-03) y el de los correos de hoy (V-01), con cuántas
+ * admite. Sin el número no hay frase: `failedToSend`. Si no es un freno de
+ * invitaciones, `null` (el «espera un minuto» del 429 general es de otro
+ * límite).
+ *
+ * @param {any} error
+ * @returns {{clave: string, opciones?: {count: number}}|null}
+ */
+export const avisoDelLimiteDeInvitaciones = (error) => {
+  const frase = FRASES[error?.errorCode];
+  if (!frase) return null;
+  const limite = error.data?.limit;
+  return Number.isFinite(limite)
+    ? { clave: frase, opciones: { count: limite } }
+    : { clave: 'errors.failedToSend' };
+};

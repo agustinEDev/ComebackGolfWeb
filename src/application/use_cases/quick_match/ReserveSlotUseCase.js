@@ -19,11 +19,18 @@ class ReserveSlotUseCase {
   /**
    * @param {string} quickMatchId
    * @param {string} participantId
+   * @param {'A'|'B'|null} [team] - En parejas, el equipo con plaza
    */
-  async execute(quickMatchId, participantId) {
+  async execute(quickMatchId, participantId, team = null) {
     exige(quickMatchId, 'quickMatchId');
     exige(participantId, 'participantId');
-    return this.#reservedSlotRepository.reserve(quickMatchId, participantId);
+    if (team !== null && team !== 'A' && team !== 'B')
+      throw new Error('team must be A, B or null');
+    return this.#reservedSlotRepository.reserve(
+      quickMatchId,
+      participantId,
+      team,
+    );
   }
 }
 

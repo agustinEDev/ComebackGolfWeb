@@ -354,4 +354,21 @@ describe('ParticipantsStep · hueco para el enlace', () => {
       'create.participants.whatsappTooMany',
     );
   });
+
+  it('W7: en parejas, el equipo lleno no se puede elegir', () => {
+    const onSelectedTeamChange = vi.fn();
+    render(
+      <Paso
+        handicap=""
+        isTeamFormat
+        isFreePlay={false}
+        equiposLlenos={{ A: true, B: false }}
+        onSelectedTeamChange={onSelectedTeamChange}
+      />,
+    );
+    expect(screen.getByTestId('quick-match-team-A')).toBeDisabled();
+    expect(screen.getByTestId('quick-match-team-B')).toBeEnabled();
+    fireEvent.click(screen.getByTestId('quick-match-team-A'));
+    expect(onSelectedTeamChange).not.toHaveBeenCalled();
+  });
 });

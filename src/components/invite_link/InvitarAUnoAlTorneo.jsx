@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { sendPersonalInvitationUseCase } from '../../composition/enlacesDeInvitacion';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 import { esFalloDeRed } from '../../utils/sinCobertura';
-import { mensajeDelTorneo } from '../../utils/mensajeDeLaInvitacion';
+import {
+  avisoDelLimiteDeInvitaciones,
+  mensajeDelTorneo,
+} from '../../utils/mensajeDeLaInvitacion';
 import InvitadoPorWhatsApp, { BotonDeLaAgenda } from './InvitadoPorWhatsApp';
 import AvisoVerificaParaLlegarAOtros from '../auth/AvisoVerificaParaLlegarAOtros';
 import { useAuth } from '../../hooks/useAuth';
@@ -65,7 +68,10 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
       ]);
       setNombre('');
     } catch (error) {
+      // El freno de invitaciones (429), con la misma frase que por correo
+      const limite = avisoDelLimiteDeInvitaciones(error);
       if (error?.errorCode === SIN_VERIFICAR) setFallo(SIN_VERIFICAR);
+      else if (limite) setFallo(limite);
       else
         setFallo(
           esFalloDeRed(error)
@@ -120,7 +126,9 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
         )}
         {fallo && fallo !== SIN_VERIFICAR && (
           <p role="alert" className="text-sm text-error">
-            {t(fallo)}
+            {typeof fallo === 'string'
+              ? t(fallo)
+              : t(fallo.clave, fallo.opciones)}
           </p>
         )}
         <button type="submit" disabled={enviando} className={BOTON_DE_WHATSAPP}>

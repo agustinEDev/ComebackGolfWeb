@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   mensajeDeLaInvitacion,
   mensajeDelTorneo,
+  avisoDelLimiteDeInvitaciones,
 } from './mensajeDeLaInvitacion';
 
 // «Juan, te invito a jugar en Abama el sábado con Comeback Golf:» (R1-R5):
@@ -87,5 +88,37 @@ describe('mensajeDelTorneo', () => {
     expect(mensajeDelTorneo(t, { nombre: 'Juan', torneo: null })).toBe(
       `organiser.personal.messageCompetition(${JSON.stringify({ name: 'Juan', competition: '' })})`,
     );
+  });
+});
+
+// El mismo aviso del freno al invitar por correo, por cuenta o con una
+// invitación personal (pasada del Kind, F15)
+describe('avisoDelLimiteDeInvitaciones', () => {
+  const con = (errorCode, limit) => ({
+    status: 429,
+    errorCode,
+    ...(limit === undefined ? {} : { data: { limit } }),
+  });
+
+  it.each([
+    ['INVITATION_RATE_LIMIT', 'errors.rateLimited'],
+    ['INVITATION_USER_RATE_LIMIT', 'errors.userRateLimited'],
+    ['INVITATION_EMAIL_DAILY_LIMIT', 'errors.emailDailyLimited'],
+  ])('%s: su frase con cuántas admite', (codigo, clave) => {
+    expect(avisoDelLimiteDeInvitaciones(con(codigo, 4))).toEqual({
+      clave,
+      opciones: { count: 4 },
+    });
+  });
+
+  it('sin el número, el aviso genérico del envío', () => {
+    expect(avisoDelLimiteDeInvitaciones(con('INVITATION_RATE_LIMIT'))).toEqual({
+      clave: 'errors.failedToSend',
+    });
+  });
+
+  it('otro 429 (el general) u otro error: no es suyo', () => {
+    expect(avisoDelLimiteDeInvitaciones({ status: 429 })).toBeNull();
+    expect(avisoDelLimiteDeInvitaciones(null)).toBeNull();
   });
 });

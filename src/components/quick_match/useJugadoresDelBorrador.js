@@ -164,9 +164,15 @@ export const useJugadoresDelBorrador = ({
   // el mismo gesto.
   // El equipo elegido ya tiene a los suyos: lo diría el servidor al confirmar,
   // pero aquí se puede arreglar en el momento
-  const teamIsFull = () =>
-    isTeamFormat &&
-    participants.filter((p) => p.team === selectedTeam).length >= capacity / 2;
+  const enElEquipo = (equipo) =>
+    participants.filter((p) => p.team === equipo).length;
+  const equipoLleno = (equipo) =>
+    isTeamFormat && enElEquipo(equipo) >= capacity / 2;
+  const teamIsFull = () => equipoLleno(selectedTeam);
+  // En parejas, el sitio por WhatsApp se prepara en un equipo con plaza (la
+  // API lo exige): el de menos jugadores; a la par, el A
+  const equipoConPlaza = () =>
+    enElEquipo(Team.B) < enElEquipo(Team.A) ? Team.B : Team.A;
 
   const handleAddFriend = (friend, friendTeeKeyValue) => {
     if (
@@ -215,8 +221,18 @@ export const useJugadoresDelBorrador = ({
     if (reserved && sinBarrasParaWhatsApp) return;
     setError(null);
     setGuestForm((g) => ({ ...g, reserved }));
-    if (reserved) whatsapp?.abre(participants.some((p) => p.reservedForLink));
-    else whatsapp?.cierra();
+    if (!reserved) {
+      whatsapp?.cierra();
+      return;
+    }
+    // En parejas, con su equipo con plaza (el formulario deja cambiarlo: la
+    // confirmación manda el elegido)
+    const equipo = isTeamFormat ? equipoConPlaza() : null;
+    if (equipo) setSelectedTeam(equipo);
+    whatsapp?.abre(
+      participants.some((p) => p.reservedForLink),
+      equipo,
+    );
   };
 
   // Salir del formulario de WhatsApp sin enviar (otra pestaña, otro paso): su
@@ -356,6 +372,11 @@ export const useJugadoresDelBorrador = ({
     setParticipantTab,
     selectedTeam,
     setSelectedTeam,
+    // Lleno, no se puede elegir
+    equiposLlenos: {
+      [Team.A]: equipoLleno(Team.A),
+      [Team.B]: equipoLleno(Team.B),
+    },
     guestForm,
     guestTeeKey,
     setGuestTeeKey,

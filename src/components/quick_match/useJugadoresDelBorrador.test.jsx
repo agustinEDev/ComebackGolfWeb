@@ -239,7 +239,7 @@ describe('useJugadoresDelBorrador', () => {
     const { result } = renderHook(() => useConJugadores({ whatsapp }));
     act(() => result.current.handleCourseNext());
     act(() => result.current.handleGuestReservedChange(true));
-    expect(whatsapp.abre).toHaveBeenCalledWith(false);
+    expect(whatsapp.abre).toHaveBeenCalledWith(false, null);
     act(() => result.current.handleGuestFirstNameChange(' Juan '));
     act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
     act(() => result.current.handleAddGuest(evento));
@@ -524,5 +524,57 @@ describe('useJugadoresDelBorrador', () => {
     act(() => result.current.handleConfirmParticipantHandicap(5));
     expect(result.current.participants[1].handicap).toBeNull();
     expect(result.current.editingHandicapParticipant).toBeNull();
+  });
+
+  // Parejas (pasada del Kind, A20): el sitio por WhatsApp lleva equipo
+  const enParejas = (whatsapp) =>
+    renderHook(() =>
+      useConJugadores({
+        whatsapp,
+        matchFormat: 'FOURBALL',
+        isTeamFormat: true,
+        capacity: 4,
+      }),
+    );
+
+  it('J20: en parejas se prepara en el equipo con menos jugadores, y el formulario lo elige', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    // Quien crea va en el A: el B tiene plaza
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(whatsapp.abre).toHaveBeenLastCalledWith(false, 'B');
+    expect(result.current.selectedTeam).toBe('B');
+    // Lo cambia a mano: la confirmación manda el elegido
+    act(() => result.current.setSelectedTeam('A'));
+    act(() => result.current.handleGuestFirstNameChange('Juan'));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(whatsapp.envia.mock.calls[0][0].team).toBe('A');
+  });
+
+  it('J21: a la par, el A; y el equipo lleno no se puede elegir', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    expect(result.current.equiposLlenos).toEqual({ A: false, B: false });
+    // Uno a mano en el B: uno y uno
+    act(() => result.current.setSelectedTeam('B'));
+    act(() => result.current.handleGuestFirstNameChange('Ana'));
+    act(() => result.current.handleGuestLastNameChange('Gil'));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(whatsapp.abre).toHaveBeenLastCalledWith(false, 'A');
+    act(() => result.current.handleGuestReservedChange(false));
+    // Otro en el A: el A, lleno
+    act(() => result.current.setSelectedTeam('A'));
+    act(() => result.current.handleGuestFirstNameChange('Eva'));
+    act(() => result.current.handleGuestLastNameChange('Sol'));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(result.current.equiposLlenos).toEqual({ A: true, B: false });
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(whatsapp.abre).toHaveBeenLastCalledWith(false, 'B');
   });
 });

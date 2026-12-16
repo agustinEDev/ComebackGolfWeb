@@ -445,6 +445,22 @@ describe('InvitarAlTorneo', () => {
       }
     });
 
+    it('T18: con el freno de invitaciones (429), la misma frase que por correo', async () => {
+      casos.personal.mockRejectedValueOnce(
+        Object.assign(new Error('x'), {
+          status: 429,
+          errorCode: 'INVITATION_RATE_LIMIT',
+          data: { limit: 4 },
+        }),
+      );
+      pinta();
+      escribe('Juan');
+      crea();
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'errors.rateLimited:4',
+      );
+    });
+
     it('T17: mientras se crea, ni el nombre ni la agenda cambian', async () => {
       globalThis.navigator.contacts = { select: vi.fn() };
       let suelta;

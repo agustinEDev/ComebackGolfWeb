@@ -357,6 +357,7 @@ const CreateQuickMatchModal = ({
             isTeamFormat={isTeamFormat}
             isFreePlay={isFreePlay}
             selectedTeam={jugadores.selectedTeam}
+            equiposLlenos={jugadores.equiposLlenos}
             onSelectedTeamChange={(team) => {
               jugadores.setSelectedTeam(team);
               setError(null);
