@@ -360,6 +360,8 @@ const InvitationsPage = () => {
   // abajo lo tapaba a 360 px (batería del Kind antes de la v2.97.0). Lo que la cierra
   // sigue como aviso: ya no hay nada que tapar
   const avisarDelEnvioFallido = (error) => {
+    // El freno de invitaciones, mirado una sola vez
+    const limite = avisoDelLimiteDeInvitaciones(error);
     if (error?.errorCode === 'EMAIL_NOT_VERIFIED') {
       setFaltaVerificar(true);
       setShowSendModal(false);
@@ -398,9 +400,8 @@ const InvitationsPage = () => {
       // El freno por hora de la competición, el del organizador o el de los
       // correos de hoy: con cuántas admite, y no el «espera un minuto» del 429
       // general, que es de otro límite (probado en el Kind)
-    } else if (avisoDelLimiteDeInvitaciones(error)) {
-      const { clave, opciones } = avisoDelLimiteDeInvitaciones(error);
-      return { texto: t(clave, opciones) };
+    } else if (limite) {
+      return { texto: t(limite.clave, limite.opciones) };
       // Por el estado: el texto del servidor no lleva «409» (revisión local)
     } else if (error?.status === 409) {
       return { texto: t('errors.duplicateInvitation') };

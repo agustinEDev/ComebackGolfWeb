@@ -537,44 +537,103 @@ describe('useJugadoresDelBorrador', () => {
       }),
     );
 
-  it('J20: en parejas se prepara en el equipo con menos jugadores, y el formulario lo elige', () => {
+  // Añade uno a mano en ese equipo
+  const aMano = (result, equipo, nombre) => {
+    act(() => result.current.setSelectedTeam(equipo));
+    act(() => result.current.handleGuestFirstNameChange(nombre));
+    act(() => result.current.handleGuestLastNameChange('Gil'));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+  };
+
+  it('J20: abrir WhatsApp no pisa el equipo elegido si tiene plaza; la confirmación manda el elegido', () => {
     const whatsapp = conWhatsApp();
     const { result } = enParejas(whatsapp);
     act(() => result.current.handleCourseNext());
-    // Quien crea va en el A: el B tiene plaza
+    // Quien crea va en el A, que aún tiene plaza
     act(() => result.current.handleGuestReservedChange(true));
-    expect(whatsapp.abre).toHaveBeenLastCalledWith(false, 'B');
-    expect(result.current.selectedTeam).toBe('B');
-    // Lo cambia a mano: la confirmación manda el elegido
-    act(() => result.current.setSelectedTeam('A'));
+    expect(whatsapp.abre).toHaveBeenLastCalledWith(false, 'A');
+    expect(result.current.selectedTeam).toBe('A');
+    // Lo cambia a mano
+    act(() => result.current.setSelectedTeam('B'));
     act(() => result.current.handleGuestFirstNameChange('Juan'));
     act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
     act(() => result.current.handleAddGuest(evento));
-    expect(whatsapp.envia.mock.calls[0][0].team).toBe('A');
+    expect(whatsapp.envia.mock.calls[0][0].team).toBe('B');
   });
 
-  it('J21: a la par, el A; y el equipo lleno no se puede elegir', () => {
+  it('J21: con el elegido lleno, el otro; al cerrar sin enviar vuelve el de antes', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    aMano(result, 'A', 'Ana');
+    expect(result.current.selectedTeam).toBe('A');
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(whatsapp.abre).toHaveBeenLastCalledWith(false, 'B');
+    expect(result.current.selectedTeam).toBe('B');
+    act(() => result.current.handleGuestReservedChange(false));
+    expect(result.current.selectedTeam).toBe('A');
+    // Y por la otra salida (otra pestaña o paso), igual
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(result.current.selectedTeam).toBe('B');
+    act(() => result.current.cierraElDeWhatsApp());
+    expect(result.current.selectedTeam).toBe('A');
+  });
+
+  it('J22: el sitio preparado cuenta: su equipo, lleno, pero el marcado se puede seguir eligiendo', () => {
     const whatsapp = conWhatsApp();
     const { result } = enParejas(whatsapp);
     act(() => result.current.handleCourseNext());
     expect(result.current.equiposLlenos).toEqual({ A: false, B: false });
-    // Uno a mano en el B: uno y uno
-    act(() => result.current.setSelectedTeam('B'));
-    act(() => result.current.handleGuestFirstNameChange('Ana'));
-    act(() => result.current.handleGuestLastNameChange('Gil'));
-    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
-    act(() => result.current.handleAddGuest(evento));
+    // A: quien crea + el sitio de WhatsApp = lleno
     act(() => result.current.handleGuestReservedChange(true));
-    expect(whatsapp.abre).toHaveBeenLastCalledWith(false, 'A');
-    act(() => result.current.handleGuestReservedChange(false));
-    // Otro en el A: el A, lleno
-    act(() => result.current.setSelectedTeam('A'));
-    act(() => result.current.handleGuestFirstNameChange('Eva'));
-    act(() => result.current.handleGuestLastNameChange('Sol'));
-    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
-    act(() => result.current.handleAddGuest(evento));
     expect(result.current.equiposLlenos).toEqual({ A: true, B: false });
+    // Cerrado, el sitio ya no cuenta
+    act(() => result.current.handleGuestReservedChange(false));
+    expect(result.current.equiposLlenos).toEqual({ A: false, B: false });
+  });
+
+  it('J23: con los dos equipos llenos, WhatsApp ni se abre ni reserva', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    aMano(result, 'A', 'Ana');
+    aMano(result, 'B', 'Eva');
+    aMano(result, 'B', 'Sol');
     act(() => result.current.handleGuestReservedChange(true));
-    expect(whatsapp.abre).toHaveBeenLastCalledWith(false, 'B');
+    expect(whatsapp.abre).not.toHaveBeenCalled();
+    expect(result.current.guestForm.reserved).toBeFalsy();
+  });
+
+  it('J24: sin el de WhatsApp no se cambia el equipo', () => {
+    const { result } = renderHook(() =>
+      useConJugadores({
+        matchFormat: 'FOURBALL',
+        isTeamFormat: true,
+        capacity: 4,
+      }),
+    );
+    act(() => result.current.handleCourseNext());
+    aMano(result, 'A', 'Ana');
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(result.current.selectedTeam).toBe('A');
+  });
+
+  it('J25: «Reintentar» con el equipo de ahora (y otro con plaza si el elegido se llenó)', () => {
+    const whatsapp = { ...conWhatsApp(), reintenta: vi.fn() };
+    const { result } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.setSelectedTeam('B'));
+    act(() => result.current.reintentaElDeWhatsApp());
+    expect(whatsapp.reintenta).toHaveBeenLastCalledWith(false, 'B');
+    // Con el B lleno (dos a mano), el A
+    act(() => result.current.handleGuestReservedChange(false));
+    aMano(result, 'B', 'Eva');
+    aMano(result, 'B', 'Sol');
+    act(() => result.current.setSelectedTeam('B'));
+    act(() => result.current.reintentaElDeWhatsApp());
+    expect(whatsapp.reintenta).toHaveBeenLastCalledWith(false, 'A');
+    expect(result.current.selectedTeam).toBe('A');
   });
 });

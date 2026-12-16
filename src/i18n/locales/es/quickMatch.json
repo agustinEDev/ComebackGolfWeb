@@ -92,6 +92,7 @@
       "whatsappPreparing": "Preparando…",
       "whatsappFailed": "No se ha podido preparar su invitación.",
       "whatsappTooMany": "Has preparado demasiadas invitaciones seguidas; espera un rato.",
+      "whatsappDailyLimit": "Has creado muchos enlaces hoy. Podrás invitar más mañana.",
       "whatsappRetry": "Reintentar"
     },
     "scorers": {

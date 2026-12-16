@@ -683,15 +683,15 @@ describe('useWhatsAppDelAsistente', () => {
   });
 
   // Pasada del Kind (16 dic 2026)
-  it('K1: en parejas, el sitio se prepara con su equipo; reintentar lo repite', async () => {
+  it('K1: en parejas, el sitio se prepara con su equipo; reintentar, con el de ahora', async () => {
     casos.enlace.mockRejectedValueOnce(new Error('x'));
     const { result } = monta();
     act(() => result.current.abre(false, 'B'));
     await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
     expect(casos.prepara.mock.calls[0][2]).toBe('B');
-    act(() => result.current.reintenta(false));
+    act(() => result.current.reintenta(false, 'A'));
     await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
-    expect(casos.prepara.mock.calls[1][2]).toBe('B');
+    expect(casos.prepara.mock.calls[1][2]).toBe('A');
   });
 
   it('K2: reintentar espera a que se quite el sitio de antes (la última plaza)', async () => {
@@ -730,16 +730,131 @@ describe('useWhatsAppDelAsistente', () => {
     expect(result.current.sitio).toBeNull();
   });
 
-  it.each(['TOO_MANY_REQUESTS', 'LIMIT_REACHED'])(
-    'K3: el 429 de su enlace (%s, envuelto) da el aviso de demasiadas',
-    async (problema) => {
+  it.each([
+    ['TOO_MANY_REQUESTS', true, false],
+    ['LIMIT_REACHED', false, true],
+  ])(
+    'K3: el 429 de su enlace (%s, envuelto): demasiadas %s, tope del día %s',
+    async (problema, demasiadas, topeDelDia) => {
       casos.enlace.mockRejectedValueOnce(
         Object.assign(new Error('x'), { problem: problema }),
       );
       const { result } = monta();
       act(() => result.current.abre(false));
       await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
-      expect(result.current.sitio.demasiadas).toBe(true);
+      expect(result.current.sitio.demasiadas).toBe(demasiadas);
+      expect(result.current.sitio.topeDelDia).toBe(topeDelDia);
     },
   );
+
+  // Reservar otro sitio espera a lo que se está quitando (revisiones)
+  it('K4: WhatsApp → a mano → WhatsApp en la última plaza: reserva tras quitar el de antes', async () => {
+    const quitado = diferido();
+    casos.quita.mockReturnValueOnce(quitado.promesa);
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    act(() => result.current.cierra());
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(casos.prepara).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      quitado.suelta();
+    });
+    await waitFor(() => expect(casos.prepara).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+  });
+
+  it('K5: reservar sin respuesta (5xx): reintentar espera a que se quite el dudoso', async () => {
+    casos.prepara.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { status: 503 }),
+    );
+    const quitado = diferido();
+    casos.quita.mockReturnValueOnce(quitado.promesa);
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    await waitFor(() => expect(casos.quita).toHaveBeenCalledTimes(1));
+    act(() => result.current.reintenta(false));
+    await act(async () => {});
+    expect(casos.prepara).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      quitado.suelta();
+    });
+    await waitFor(() => expect(casos.prepara).toHaveBeenCalledTimes(2));
+  });
+
+  it('K6: reintentar dos veces seguidas reserva un solo sitio más', async () => {
+    casos.enlace.mockRejectedValueOnce(new Error('x'));
+    const quitado = diferido();
+    casos.quita.mockReturnValueOnce(quitado.promesa);
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    act(() => result.current.reintenta(false));
+    act(() => result.current.reintenta(false));
+    await act(async () => {
+      quitado.suelta();
+    });
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    expect(casos.prepara).toHaveBeenCalledTimes(2);
+  });
+
+  it('K7: si se borra la partida mientras espera, no reserva', async () => {
+    const quitado = diferido();
+    casos.quita.mockReturnValueOnce(quitado.promesa);
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    act(() => result.current.cierra());
+    act(() => result.current.abre(false));
+    await act(async () => {
+      await result.current.borra();
+    });
+    await act(async () => {
+      quitado.suelta();
+    });
+    await act(async () => {});
+    expect(casos.prepara).toHaveBeenCalledTimes(1);
+    expect(result.current.sitio).toBeNull();
+  });
+
+  it('K7b: con el borrado en vuelo, reservar espera a saber cómo acaba', async () => {
+    const quitado = diferido();
+    casos.quita.mockReturnValueOnce(quitado.promesa);
+    const borrado = diferido();
+    casos.borra.mockReturnValueOnce(borrado.promesa);
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('listo'));
+    act(() => result.current.cierra());
+    act(() => result.current.abre(false));
+    let cancelado;
+    act(() => {
+      cancelado = result.current.borra().catch(() => 'fallo');
+    });
+    await act(async () => {
+      quitado.suelta();
+    });
+    await act(async () => {});
+    expect(casos.prepara).toHaveBeenCalledTimes(1);
+    // No se pudo borrar: la partida sigue y ya se reserva
+    await act(async () => {
+      borrado.falla(new Error('x'));
+      await cancelado;
+    });
+    await waitFor(() => expect(casos.prepara).toHaveBeenCalledTimes(2));
+  });
+
+  it('K8: si la web rechaza reservar antes de mandarlo (validación), no se intenta quitar', async () => {
+    casos.prepara.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { noSeHizo: true }),
+    );
+    const { result } = monta();
+    act(() => result.current.abre(false));
+    await waitFor(() => expect(result.current.sitio?.estado).toBe('fallo'));
+    await act(async () => {});
+    expect(casos.quita).not.toHaveBeenCalled();
+  });
 });

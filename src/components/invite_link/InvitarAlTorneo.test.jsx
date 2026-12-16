@@ -461,6 +461,21 @@ describe('InvitarAlTorneo', () => {
       );
     });
 
+    it('T19: el freno sin el número: el aviso genérico del envío', async () => {
+      casos.personal.mockRejectedValueOnce(
+        Object.assign(new Error('x'), {
+          status: 429,
+          errorCode: 'INVITATION_RATE_LIMIT',
+        }),
+      );
+      pinta();
+      escribe('Juan');
+      crea();
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'errors.failedToSend',
+      );
+    });
+
     it('T17: mientras se crea, ni el nombre ni la agenda cambian', async () => {
       globalThis.navigator.contacts = { select: vi.fn() };
       let suelta;

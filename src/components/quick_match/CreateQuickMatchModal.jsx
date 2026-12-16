@@ -379,9 +379,10 @@ const CreateQuickMatchModal = ({
             onGuestFromContacts={jugadores.handleGuestFromContacts}
             estadoDeWhatsApp={whatsapp.sitio?.estado ?? null}
             demasiadasDeWhatsApp={Boolean(whatsapp.sitio?.demasiadas)}
+            topeDelDiaDeWhatsApp={Boolean(whatsapp.sitio?.topeDelDia)}
             idDeLaPartidaGuardada={whatsapp.idGuardada}
             mensajeDeWhatsApp={whatsapp.mensajeDe}
-            onRetryWhatsApp={() => whatsapp.reintenta(conInvitadosPorWhatsApp)}
+            onRetryWhatsApp={jugadores.reintentaElDeWhatsApp}
             onAddGuest={jugadores.handleAddGuest}
             onOpenGuestHandicapPanel={() =>
               jugadores.setShowGuestHandicapPanel(true)

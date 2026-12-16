@@ -56,15 +56,15 @@ export const setInviteLinkApprovalUseCase = new SetInviteLinkApprovalUseCase({
 const liberar = new ReleaseReservedSlotUseCase({ reservedSlotRepository });
 export const releaseReservedSlotUseCase = {
   execute: (quickMatchId, participantId, slotId = null) =>
-    liberar
-      .execute(quickMatchId, participantId)
-      .finally(() =>
-        inviteLinkRepository.olvida(
-          InviteTargetKind.QUICK_MATCH,
-          quickMatchId,
-          slotId ?? participantId,
-        ),
+    liberar.execute(quickMatchId, participantId).finally(() =>
+      inviteLinkRepository.olvida(
+        InviteTargetKind.QUICK_MATCH,
+        quickMatchId,
+        // Sin el id del sitio (lo libera quien no lo pasa), el suyo: es el
+        // del sitio cuando nadie lo ocupaba con su cuenta
+        slotId ?? participantId,
       ),
+    ),
 };
 export const setQuickMatchParticipantTeamUseCase =
   new SetQuickMatchParticipantTeamUseCase({ reservedSlotRepository });

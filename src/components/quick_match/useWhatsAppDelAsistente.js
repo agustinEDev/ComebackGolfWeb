@@ -84,8 +84,8 @@ export const useWhatsAppDelAsistente = ({ ajustesDeLaPartida, campo }) => {
     abre: (conInvitados, equipo = null) =>
       asistente.abre(conInvitados, ajustesDeLaPartida(), equipo),
     cierra: asistente.cierra,
-    reintenta: (conInvitados) =>
-      asistente.reintenta(conInvitados, ajustesDeLaPartida()),
+    reintenta: (conInvitados, equipo = null) =>
+      asistente.reintenta(conInvitados, ajustesDeLaPartida(), equipo),
     envia,
     quita: asistente.quita,
     antesDeEmpezar: asistente.antesDeEmpezar,

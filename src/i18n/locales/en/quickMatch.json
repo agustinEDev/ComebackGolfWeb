@@ -91,6 +91,7 @@
       "pickContact": "Pick from contacts",
       "whatsappPreparing": "Preparing…",
       "whatsappTooMany": "You have prepared too many invitations in a row; wait a while.",
+      "whatsappDailyLimit": "You have created many links today. You can invite more tomorrow.",
       "whatsappFailed": "Their invitation could not be prepared.",
       "whatsappRetry": "Retry"
     },

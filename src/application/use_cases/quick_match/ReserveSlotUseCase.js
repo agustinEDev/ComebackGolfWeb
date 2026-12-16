@@ -1,4 +1,7 @@
-import { dependenciaDe, exige } from './wizardSlots';
+import { Team } from '../../../domain/value_objects/Team';
+import { WizardSlotValidationError, dependenciaDe, exige } from './wizardSlots';
+
+const EQUIPOS = new Set(Object.values(Team));
 
 /**
  * Prepara en la partida guardada un sitio sin nombre para un invitado por
@@ -24,8 +27,8 @@ class ReserveSlotUseCase {
   async execute(quickMatchId, participantId, team = null) {
     exige(quickMatchId, 'quickMatchId');
     exige(participantId, 'participantId');
-    if (team !== null && team !== 'A' && team !== 'B')
-      throw new Error('team must be A, B or null');
+    if (team !== null && !EQUIPOS.has(team))
+      throw new WizardSlotValidationError('team must be A, B or null');
     return this.#reservedSlotRepository.reserve(
       quickMatchId,
       participantId,

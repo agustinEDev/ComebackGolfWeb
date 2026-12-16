@@ -13,13 +13,9 @@ const yaNoEsta = esNoEncontrada;
 
 // Un fallo sin respuesta clara (sin red, cortado, un 5xx): pudo hacerse. Un
 // 4xx de la API dice que no
-const pudoHacerse = (error) => !(error?.status >= 400 && error.status < 500);
-
-// Los 429 de `/invite-links`, envueltos en `InviteLinkError` sin su estado
-const LIMITE_DE_ENLACES = new Set([
-  InviteLinkProblem.TOO_MANY_REQUESTS,
-  InviteLinkProblem.LIMIT_REACHED,
-]);
+// Ni un fallo de validación de la web, que no llegó a mandar nada
+const pudoHacerse = (error) =>
+  !error?.noSeHizo && !(error?.status >= 400 && error.status < 500);
 
 /** Lo que devuelve `borra()` si no puede borrar: quizá ya empezó. */
 export const BORRADO_BLOQUEADO = 'bloqueado';
@@ -157,10 +153,15 @@ export const creaElAsistenteDeWhatsApp = ({
     return promesa;
   };
 
-  // El equipo del último sitio pedido (en parejas): reintentar lo repite
-  let suEquipo = null;
-  const prepara = (conInvitados, ajustes, equipo = suEquipo) => {
-    suEquipo = equipo;
+  // Lo que hay que esperar antes de reservar otro sitio: lo que se está
+  // quitando (en la última plaza, el nuevo no cabría) y el borrado en vuelo
+  let borrado = null;
+  const esperaAntesDeReservar = async () => {
+    while (quitando.size > 0) await Promise.allSettled([...quitando]);
+    if (borrado) await Promise.allSettled([borrado]);
+  };
+
+  const prepara = (conInvitados, ajustes, equipo = null) => {
     const participantId = nuevoId();
     const este = ++turno;
     const esEste = () => turno === este;
@@ -170,6 +171,9 @@ export const creaElAsistenteDeWhatsApp = ({
     guarda(conInvitados, ajustes)
       .then(async (id) => {
         // Cerrado antes de preparar el sitio: no se prepara
+        if (!esEste()) return null;
+        await esperaAntesDeReservar();
+        // Cerrado, o borrada la partida, mientras se esperaba: tampoco
         if (!esEste()) return null;
         suPartida = id;
         // Quizá reservado desde antes de pedirlo: si la respuesta no llega,
@@ -218,7 +222,10 @@ export const creaElAsistenteDeWhatsApp = ({
             // Demasiadas seguidas (429, también el del enlace, que llega
             // envuelto con su problema): su propio aviso
             demasiadas:
-              error?.status === 429 || LIMITE_DE_ENLACES.has(error?.problem),
+              error?.status === 429 ||
+              error?.problem === InviteLinkProblem.TOO_MANY_REQUESTS,
+            // El tope de enlaces del día: no se arregla reintentando
+            topeDelDia: error?.problem === InviteLinkProblem.LIMIT_REACHED,
           });
         },
       );
@@ -226,16 +233,17 @@ export const creaElAsistenteDeWhatsApp = ({
 
   /**
    * Lo cierra sin enviar: su sitio se quita. Si aún se estaba preparando, lo
-   * quita la preparación al terminar. Devuelve el quitado en vuelo, si lo hay.
+   * quita la preparación al terminar.
    */
-  const cierraYQuita = () => {
+  const cierra = () => {
     if (!sitio) return;
     turno += 1;
     const { participantId, estado } = sitio;
     ponElSitio(null);
-    if (estado === 'preparando' || !preparados.has(participantId))
-      return undefined;
-    return guardada?.promesa
+    if (estado === 'preparando' || !preparados.has(participantId)) return;
+    // `quitaElSitio` lo pone en la cola de lo que se quita: reservar otro lo
+    // espera (va antes que cualquier preparación posterior)
+    guardada?.promesa
       .then((id) => quitaElSitio(id, participantId))
       .catch(sinAviso);
   };
@@ -250,7 +258,7 @@ export const creaElAsistenteDeWhatsApp = ({
     const vieja = guardada;
     if (!vieja) return Promise.resolve();
     borrando = true;
-    return vieja.promesa
+    const enVuelo = vieja.promesa
       .then((id) => casos.borraLaPartida.execute(id))
       .then(
         () => {
@@ -265,6 +273,12 @@ export const creaElAsistenteDeWhatsApp = ({
           throw error;
         },
       );
+    // Reservar un sitio espera a saber cómo acaba
+    borrado = enVuelo;
+    enVuelo.catch(sinAviso).finally(() => {
+      if (borrado === enVuelo) borrado = null;
+    });
+    return enVuelo;
   };
 
   return {
@@ -278,21 +292,15 @@ export const creaElAsistenteDeWhatsApp = ({
       if (!sitio) prepara(conInvitados, ajustes, equipo);
     },
     /** Lo cierra sin enviar (sin esperar a que se quite). */
-    cierra: () => {
-      cierraYQuita();
-    },
+    cierra,
     /**
-     * Vuelve a prepararlo tras un fallo, con el mismo equipo. Espera a que se
-     * quite el de antes: en la última plaza, el nuevo no cabría hasta entonces.
+     * Vuelve a prepararlo tras un fallo, con el equipo de ahora del
+     * formulario. Reservar espera a que se quite el de antes.
+     * @param {'A'|'B'|null} [equipo]
      */
-    reintenta: (conInvitados, ajustes) => {
-      const quitado = cierraYQuita();
-      const este = ++turno;
-      ponElSitio({ participantId: null, estado: 'preparando', url: null });
-      Promise.resolve(quitado).then(() => {
-        // Cerrado mientras se quitaba: ya no se prepara
-        if (turno === este) prepara(conInvitados, ajustes);
-      });
+    reintenta: (conInvitados, ajustes, equipo = null) => {
+      cierra();
+      prepara(conInvitados, ajustes, equipo);
     },
 
     /**

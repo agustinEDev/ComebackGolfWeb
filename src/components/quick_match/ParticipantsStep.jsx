@@ -41,7 +41,7 @@ const ParticipantsStep = ({
   isFreePlay,
   selectedTeam,
   onSelectedTeamChange,
-  // El equipo lleno no se elige
+  // El equipo lleno no se elige (el marcado nunca queda deshabilitado)
   equiposLlenos = {},
   participantTab,
   onParticipantTabChange,
@@ -59,6 +59,8 @@ const ParticipantsStep = ({
   onGuestFromContacts = () => {},
   estadoDeWhatsApp = null,
   demasiadasDeWhatsApp = false,
+  // El tope de enlaces del día: su aviso, sin «Reintentar» (no lo arregla)
+  topeDelDiaDeWhatsApp = false,
   onRetryWhatsApp = () => {},
   idDeLaPartidaGuardada = null,
   mensajeDeWhatsApp = () => '',
@@ -191,7 +193,7 @@ const ParticipantsStep = ({
               <button
                 type="button"
                 onClick={() => onSelectedTeamChange(Team.A)}
-                disabled={equiposLlenos[Team.A]}
+                disabled={equiposLlenos[Team.A] && selectedTeam !== Team.A}
                 data-testid="quick-match-team-A"
                 className={`flex-1 px-3 py-1.5 rounded-md text-sm border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                   selectedTeam === Team.A
@@ -204,7 +206,7 @@ const ParticipantsStep = ({
               <button
                 type="button"
                 onClick={() => onSelectedTeamChange(Team.B)}
-                disabled={equiposLlenos[Team.B]}
+                disabled={equiposLlenos[Team.B] && selectedTeam !== Team.B}
                 data-testid="quick-match-team-B"
                 className={`flex-1 px-3 py-1.5 rounded-md text-sm border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                   selectedTeam === Team.B
@@ -399,18 +401,22 @@ const ParticipantsStep = ({
                 <div className="flex flex-wrap items-center gap-3">
                   <p role="alert" className="text-sm text-error">
                     {t(
-                      demasiadasDeWhatsApp
-                        ? 'create.participants.whatsappTooMany'
-                        : 'create.participants.whatsappFailed',
+                      topeDelDiaDeWhatsApp
+                        ? 'create.participants.whatsappDailyLimit'
+                        : demasiadasDeWhatsApp
+                          ? 'create.participants.whatsappTooMany'
+                          : 'create.participants.whatsappFailed',
                     )}
                   </p>
-                  <button
-                    type="button"
-                    onClick={onRetryWhatsApp}
-                    className={BOTON_SECUNDARIO_DE_WHATSAPP}
-                  >
-                    {t('create.participants.whatsappRetry')}
-                  </button>
+                  {!topeDelDiaDeWhatsApp && (
+                    <button
+                      type="button"
+                      onClick={onRetryWhatsApp}
+                      className={BOTON_SECUNDARIO_DE_WHATSAPP}
+                    >
+                      {t('create.participants.whatsappRetry')}
+                    </button>
+                  )}
                 </div>
               )}
               <button
