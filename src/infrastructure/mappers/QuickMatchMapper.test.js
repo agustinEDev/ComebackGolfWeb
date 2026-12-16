@@ -79,6 +79,9 @@ describe('QuickMatchMapper', () => {
         reservedForLink: false,
         claimed: false,
         slotName: null,
+        slotId: null,
+        // Sin el campo (una API anterior): null, no false
+        released: null,
         teamPending: false,
         joinedViaLink: false,
       });
@@ -96,6 +99,7 @@ describe('QuickMatchMapper', () => {
             first_name: 'Juan',
             is_guest: true,
             reserved_for_link: true,
+            released: true,
           },
           {
             participant_id: 'p-3',
@@ -103,6 +107,8 @@ describe('QuickMatchMapper', () => {
             name: 'Juan Pérez',
             claimed: true,
             slot_name: 'Juan P.',
+            slot_id: 'sitio-3',
+            released: false,
           },
           {
             participant_id: 'p-4',
@@ -118,13 +124,18 @@ describe('QuickMatchMapper', () => {
           p.reservedForLink,
           p.claimed,
           p.slotName,
+          p.slotId,
+          p.released,
           p.teamPending,
           p.joinedViaLink,
         ]),
       ).toEqual([
-        [true, false, null, false, false],
-        [false, true, 'Juan P.', false, false],
-        [false, false, null, true, true],
+        // Liberado: alguien lo ocupó y volvió a quedar libre (solo el creador)
+        [true, false, null, null, true, false, false],
+        // El id de su sitio (solo para el creador), no el de su cuenta
+        [false, true, 'Juan P.', 'sitio-3', false, false, false],
+        // Sin el campo: null
+        [false, false, null, null, null, true, true],
       ]);
     });
 

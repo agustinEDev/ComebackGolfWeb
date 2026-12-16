@@ -66,9 +66,9 @@ vi.mock('../../components/scoring/mapa/VentanaDelMapa', () => ({
 }));
 // Lo del enlace de WhatsApp tiene sus tests; aquí, solo si la página lo pinta
 vi.mock('../../components/invite_link/HuecosDeLaPartida', () => ({
-  default: ({ quickMatch, courseName, alCambiarLaConfirmacion }) => (
+  default: ({ quickMatch, alCambiarLaConfirmacion }) => (
     <div data-testid="huecos-de-la-partida">
-      {quickMatch.id}|{courseName}
+      {quickMatch.id}
       <button type="button" onClick={() => alCambiarLaConfirmacion(true)}>
         abre-confirmacion-de-huecos
       </button>
@@ -266,7 +266,7 @@ describe('QuickMatchScoringPage', () => {
     });
     renderPage();
     const huecos = screen.queryByTestId('huecos-de-la-partida');
-    if (se) expect(huecos).toHaveTextContent('qm-1|Real Club de Golf');
+    if (se) expect(huecos).toHaveTextContent('qm-1');
     else expect(huecos).not.toBeInTheDocument();
   });
 

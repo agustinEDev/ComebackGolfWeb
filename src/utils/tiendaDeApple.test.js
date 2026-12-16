@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   ENLACE_DE_LA_APP_STORE,
+  esAndroid,
   insigniaDeLaAppStore,
   seOfreceLaAppStore,
 } from './tiendaDeApple';
@@ -86,5 +87,14 @@ describe('ENLACE_DE_LA_APP_STORE', () => {
     expect(ENLACE_DE_LA_APP_STORE).toBe(
       'https://apps.apple.com/app/comeback-golf/id6842559469',
     );
+  });
+});
+
+describe('esAndroid', () => {
+  it('por el agente o por la plataforma (la «versión de escritorio»)', () => {
+    expect(esAndroid('Mozilla/5.0 (Linux; Android 14)', undefined)).toBe(true);
+    expect(esAndroid('Mozilla/5.0 (X11; Linux x86_64)', 'Android')).toBe(true);
+    expect(esAndroid('Mozilla/5.0 (iPhone)', 'iOS')).toBe(false);
+    expect(esAndroid(undefined, undefined)).toBe(false);
   });
 });

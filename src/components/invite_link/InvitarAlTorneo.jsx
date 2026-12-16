@@ -5,6 +5,7 @@ import EnrollmentStatus from '../../domain/value_objects/EnrollmentStatus';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 import { Visibility } from '../../domain/value_objects/Visibility';
 import InvitarPorWhatsApp from './InvitarPorWhatsApp';
+import InvitarAUnoAlTorneo from './InvitarAUnoAlTorneo';
 
 /**
  * «Invitar por WhatsApp» en la ficha de un torneo (W1, W2): solo para quien lo
@@ -55,20 +56,28 @@ const InvitarAlTorneo = ({
     (e) => e.status === EnrollmentStatus.REQUESTED && e.joinedViaLink,
   ).length;
 
+  // Las dos (R11): a alguien, con su enlace personal; y el de grupo de siempre
   return (
-    <InvitarPorWhatsApp
-      key={competition.id}
-      targetKind={InviteTargetKind.COMPETITION}
-      targetId={competition.id}
-      mensaje={t('organiser.message.COMPETITION', { name: competition.name })}
-      pista={t('organiser.hint')}
-      pistaConAprobacion={t('organiser.hintApproval')}
-      conAprobacion={privado}
-      pendientesPorEnlace={pendientesPorEnlace}
-      alApagarLaAprobacion={(entraron) => {
-        if (entraron > 0) alCambiarLasInscripciones();
-      }}
-    />
+    <>
+      <InvitarAUnoAlTorneo
+        key={`uno-${competition.id}`}
+        competition={competition}
+      />
+      <InvitarPorWhatsApp
+        key={competition.id}
+        titulo={t('organiser.groupTitle')}
+        targetKind={InviteTargetKind.COMPETITION}
+        targetId={competition.id}
+        mensaje={t('organiser.message.COMPETITION', { name: competition.name })}
+        pista={t('organiser.hint')}
+        pistaConAprobacion={t('organiser.hintApproval')}
+        conAprobacion={privado}
+        pendientesPorEnlace={pendientesPorEnlace}
+        alApagarLaAprobacion={(entraron) => {
+          if (entraron > 0) alCambiarLasInscripciones();
+        }}
+      />
+    </>
   );
 };
 

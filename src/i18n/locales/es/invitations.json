@@ -151,16 +151,6 @@
     "freePlaces_other": "Quedan {{count}} plazas",
     "requiresApproval": "El organizador revisará tu entrada.",
     "loading": "Cargando la invitación...",
-    "slots": {
-      "legend": "¿Eres uno de ellos?",
-      "hint": "Si uno es el tuyo, elígelo y entrarás con lo que ya se haya anotado.",
-      "slot": "Soy {{name}}",
-      "newPlayer": "No, soy otra persona",
-      "chooseFirst": "Elige una opción para seguir.",
-      "hintNamed": "Sitios guardados por {{name}}. Si uno es el tuyo, elígelo y entrarás con lo que ya se haya anotado.",
-      "savedFor": "Hay sitio guardado para {{slots}}.",
-      "savedForNamed": "{{name}} ha guardado sitio para {{slots}}."
-    },
     "actions": {
       "join": "Entrar",
       "requestJoin": "Pedir entrar",
@@ -186,14 +176,15 @@
       "FULL": "Ya no quedan plazas.",
       "REVOKED": "Este enlace se ha anulado.",
       "OWN_LINK": "Este es tu propio enlace: compártelo con quien quieras invitar.",
-      "SLOT_TAKEN": "Ese hueco ya lo ha ocupado otra persona.",
-      "ALREADY_PLAYING": "Ya estás jugando esta partida.",
+      "ALREADY_PLAYING": "Ya estás dentro: no hace falta volver a entrar.",
       "TOO_MANY_REQUESTS": "Demasiados intentos. Inténtalo más tarde.",
       "UNKNOWN": "No se ha podido completar. Inténtalo de nuevo.",
       "SESSION_EXPIRED": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
       "RELOAD": "Recarga la página e inténtalo de nuevo.",
       "TERMS_PENDING": "Para entrar, acepta antes los Términos actualizados.",
-      "OFFLINE": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura."
+      "OFFLINE": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura.",
+      "USED": "Esta invitación ya se ha usado.",
+      "ALREADY_USED": "Esta invitación ya se ha usado."
     },
     "missing": {
       "genderTitle": "Para entrar, indica tu género",
@@ -210,13 +201,26 @@
       "save": "Guardar y entrar",
       "invalid": "Revisa el dato: no se ha podido guardar.",
       "notSaved": "No se ha podido guardar. Comprueba la conexión e inténtalo de nuevo."
-    }
+    },
+    "personal": {
+      "tee": "Tu barra: {{tee}}",
+      "by": {
+        "QUICK_MATCH": "{{name}} te ha invitado a la partida en {{course}}",
+        "COMPETITION": "{{name}} te ha invitado a {{competition}}",
+        "generic": "{{name}} te ha invitado"
+      },
+      "anonymous": {
+        "QUICK_MATCH": "Te han invitado a la partida en {{course}}",
+        "COMPETITION": "Te han invitado a {{competition}}",
+        "generic": "Te han invitado"
+      }
+    },
+    "googlePlay": "Descárgala en Google Play"
   },
   "organiser": {
     "title": "Invitar por WhatsApp",
     "hint": "Quien entre con el enlace queda dentro directamente, también si se lo reenvían.",
     "hintApproval": "Quien entre con el enlace deja su solicitud, y tú decides si entra.",
-    "hintMatch": "Cada uno elige su hueco al entrar y anota desde ahí, con lo que ya se haya anotado.",
     "loading": "Preparando el enlace…",
     "share": "Invitar por WhatsApp",
     "copy": "Copiar enlace",
@@ -226,9 +230,7 @@
     "linkLabel": "Tu enlace",
     "retry": "Reintentar",
     "message": {
-      "COMPETITION": "Te invito a {{name}} en Comeback Golf. Entra con este enlace:",
-      "QUICK_MATCH": "Te invito a mi partida en {{course}} en Comeback Golf. Entra con este enlace:",
-      "QUICK_MATCH_NoCourse": "Te invito a mi partida de golf en Comeback Golf. Entra con este enlace:"
+      "COMPETITION": "Te invito a {{name}} en Comeback Golf. Entra con este enlace:"
     },
     "confirm": {
       "rotateTitle": "¿Sacar otro enlace?",
@@ -256,16 +258,19 @@
       "offline": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura."
     },
     "slots": {
-      "free_one": "Hueco libre: {{names}}",
-      "free_other": "Huecos libres: {{names}}",
-      "claimedTitle": "Han ocupado su hueco",
-      "claimedRow": "{{name}} ocupó el hueco de {{slot}}",
+      "claimedTitle": "Ya han entrado",
+      "releasedTitle": "Libres de nuevo",
+      "claimedRow": "{{name}} entró como {{slot}}",
       "release": "Liberar",
-      "releaseAria": "Liberar el hueco de {{slot}}",
-      "confirmTitle": "¿Liberar el hueco de {{slot}}?",
-      "confirmBody": "{{name}} sale de la partida y el hueco vuelve a quedar libre, con lo que se haya anotado.",
+      "releaseAria": "Liberar el sitio de {{slot}}",
+      "confirmTitle": "¿Liberar el sitio de {{slot}}?",
+      "confirmBody": "{{name}} sale de la partida. Lo anotado se queda en el sitio de {{slot}}, que vuelve a quedar libre.",
+      "confirmBodyOwnSpot": "{{name}} sale de la partida. Lo anotado se queda en su sitio, que vuelve a quedar libre.",
       "confirm": "Liberar",
-      "released": "Hueco liberado",
+      "released": "Sitio liberado",
+      "releasedRow": "Sitio de {{slot}} libre",
+      "sendNew": "Enviar otro enlace",
+      "sendNewAria": "Enviar otro enlace para el sitio de {{slot}}",
       "noTeamTitle": "Sin equipo",
       "noTeamHint": "Entraron con el enlace: ponles equipo para poder empezar.",
       "teamA": "Equipo A",
@@ -276,14 +281,42 @@
         "offline": "Sin conexión. Inténtalo cuando vuelvas a tener cobertura.",
         "generic": "No se ha podido completar. Inténtalo de nuevo."
       },
-      "inviteAction": "Invitar",
-      "claimedSummary_one": "{{count}} hueco ocupado",
-      "claimedSummary_other": "{{count}} huecos ocupados",
+      "claimedSummary_one": "{{count}} ya ha entrado",
+      "claimedSummary_other": "{{count}} ya han entrado",
       "noTeamSummary_one": "{{count}} sin equipo",
-      "noTeamSummary_other": "{{count}} sin equipo"
+      "noTeamSummary_other": "{{count}} sin equipo",
+      "releasedSummary_one": "{{count}} sitio libre de nuevo",
+      "releasedSummary_other": "{{count}} sitios libres de nuevo",
+      "byWhatsApp": "Por WhatsApp",
+      "send": "Enviar por WhatsApp",
+      "resend": "Volver a enviar",
+      "sendAria": "Enviar a {{name}} su invitación por WhatsApp",
+      "resendAria": "Volver a enviar a {{name}} su invitación por WhatsApp",
+      "title": "Por WhatsApp",
+      "alreadyIn": "{{name}} ya ha entrado."
     },
     "renewed": "Ese enlace se había anulado: aquí tienes el nuevo.",
     "shareFailed": "No se ha podido abrir para compartir.",
-    "openWhatsApp": "Abrir WhatsApp"
+    "openWhatsApp": "Abrir WhatsApp",
+    "personal": {
+      "message": "{{name}}, te invito a jugar{{where}}{{when}} con Comeback Golf:",
+      "where": " en {{course}}",
+      "today": " hoy",
+      "onDay": " el {{day}}",
+      "title": "Invitar a alguien por WhatsApp",
+      "hint": "Escribe su nombre y mándale su enlace: es solo para esa persona.",
+      "nameLabel": "Nombre",
+      "pickContact": "Elegir de la agenda",
+      "create": "Crear su invitación",
+      "creating": "Creando…",
+      "errors": {
+        "name": "Escribe el nombre de quien vas a invitar."
+      },
+      "messageCompetition": "{{name}}, te invito a {{competition}} con Comeback Golf:"
+    },
+    "groupTitle": "Enlace para un grupo",
+    "wizard": {
+      "notSaved": "No se ha podido añadir a {{name}}: el enlace que le has mandado no vale. Vuelve a añadirlo."
+    }
   }
 }

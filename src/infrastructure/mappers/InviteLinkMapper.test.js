@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  aEnlaceDelCreador,
   aResultadoDeEntrada,
   aVistaPrevia,
   problemaDelError,
@@ -34,7 +35,7 @@ const deLaApi = (status, data = {}) =>
   });
 
 describe('aVistaPrevia', () => {
-  it('pasa la vista previa a camelCase, con sus huecos reservados', () => {
+  it('pasa la vista previa a camelCase, con lo del enlace personal (ADR-067)', () => {
     expect(
       aVistaPrevia({
         target_kind: 'QUICK_MATCH',
@@ -43,11 +44,13 @@ describe('aVistaPrevia', () => {
         date: '2026-12-20',
         course_name: 'La Reserva',
         format: 'FOURBALL',
-        free_places: 2,
+        free_places: null,
         state: 'OPEN',
         token: 'tok',
         requires_approval: false,
-        reserved_slots: [{ participant_id: 'p1', name: 'Juan P.' }],
+        personal: true,
+        tee_color: 'YELLOW',
+        tee_gender: 'MALE',
       }),
     ).toEqual({
       targetKind: 'QUICK_MATCH',
@@ -56,11 +59,13 @@ describe('aVistaPrevia', () => {
       date: '2026-12-20',
       courseName: 'La Reserva',
       format: 'FOURBALL',
-      freePlaces: 2,
+      freePlaces: null,
       state: 'OPEN',
       token: 'tok',
       requiresApproval: false,
-      reservedSlots: [{ participantId: 'p1', name: 'Juan P.' }],
+      personal: true,
+      teeColor: 'YELLOW',
+      teeGender: 'MALE',
     });
   });
 
@@ -82,30 +87,58 @@ describe('aVistaPrevia', () => {
       state: 'REVOKED',
       token: 't',
       requiresApproval: false,
-      reservedSlots: [],
+      personal: false,
+      teeColor: null,
+      teeGender: null,
     });
   });
 
-  it('requires_approval solo vale si es true (no una cadena)', () => {
+  it.each([
+    ['requires_approval', 'requiresApproval'],
+    ['personal', 'personal'],
+  ])('%s solo vale si es true (no una cadena)', (deLaApi, nuestro) => {
     expect(
-      aVistaPrevia({ state: 'OPEN', token: 't', requires_approval: 'true' })
-        .requiresApproval,
+      aVistaPrevia({ state: 'OPEN', token: 't', [deLaApi]: 'true' })[nuestro],
     ).toBe(false);
+  });
+
+  it('ya no lleva la lista de huecos («¿Eres Juan?» se quitó)', () => {
+    expect(
+      aVistaPrevia({
+        state: 'OPEN',
+        token: 't',
+        reserved_slots: [{ participant_id: 'p1', name: 'Juan P.' }],
+      }),
+    ).not.toHaveProperty('reservedSlots');
   });
 });
 
-it('aVistaPrevia ignora los huecos nulos o sin id', () => {
-  expect(
-    aVistaPrevia({
-      state: 'OPEN',
-      token: 't',
-      reserved_slots: [
-        null,
-        { name: 'Sin id' },
-        { participant_id: 'p1', name: 'Juan P.' },
-      ],
-    }).reservedSlots,
-  ).toEqual([{ participantId: 'p1', name: 'Juan P.' }]);
+describe('aEnlaceDelCreador', () => {
+  it('el personal dice de quién es y si ya se usó', () => {
+    expect(
+      aEnlaceDelCreador({
+        id: 'l1',
+        url: 'https://x/i/t',
+        requires_approval: false,
+        personal_for: 'p9',
+        used_at: '2026-12-15T10:00:00Z',
+      }),
+    ).toEqual({
+      id: 'l1',
+      url: 'https://x/i/t',
+      requiresApproval: false,
+      approvedCount: 0,
+      personalFor: 'p9',
+      usedAt: '2026-12-15T10:00:00Z',
+    });
+  });
+
+  it('el de grupo, sin ellos', () => {
+    expect(aEnlaceDelCreador({ id: 'l1', url: 'u' })).toMatchObject({
+      personalFor: null,
+      usedAt: null,
+    });
+  });
 });
 
 describe('aResultadoDeEntrada', () => {
@@ -154,7 +187,7 @@ describe('problemaDelError', () => {
     'FULL',
     'REVOKED',
     'OWN_LINK',
-    'SLOT_TAKEN',
+    'ALREADY_USED',
     'ALREADY_PLAYING',
   ])('E3: 409 con reason %s', (reason) => {
     expect(
@@ -237,5 +270,27 @@ describe('problemaDelError', () => {
 
   it('E13: un TypeError sin la marca (un fallo del código) no es sin red', () => {
     expect(problemaDelError(new TypeError('x.y is undefined'))).toBe('UNKNOWN');
+  });
+});
+
+describe('problemaDelError · lo que se quitó (ADR-067)', () => {
+  it.each([
+    [409, 'TEE_LOCKED'],
+    [422, 'INVALID_TEE'],
+  ])('%s %s: la barra es fija, ya no hay problema propio', (status, codigo) => {
+    expect(problemaDelError(deLaApi(status, { error_code: codigo }))).toBe(
+      'UNKNOWN',
+    );
+  });
+
+  it('el reason SLOT_TAKEN (del «¿Eres Juan?» que se quitó) ya no es un problema propio', () => {
+    expect(
+      problemaDelError(
+        deLaApi(409, {
+          error_code: 'INVITE_LINK_NOT_AVAILABLE',
+          reason: 'SLOT_TAKEN',
+        }),
+      ),
+    ).toBe('UNKNOWN');
   });
 });

@@ -67,3 +67,38 @@ export const copiarEnlace = async (url, nav = globalThis.navigator) => {
     return false;
   }
 };
+
+/**
+ * La agenda del teléfono en el navegador (Contact Picker API): hoy solo en
+ * Chrome de Android (R1-R5). Solo para rellenar el nombre de quien se invita
+ * por WhatsApp: su teléfono ni se pide. Donde no existe, se escribe a mano.
+ */
+
+/** Si el navegador deja elegir de la agenda. */
+export const hayAgenda = (nav = globalThis.navigator) =>
+  typeof nav?.contacts?.select === 'function';
+
+/**
+ * El nombre entero de un contacto. `null` si se cancela, no hay contacto o el
+ * navegador no deja.
+ *
+ * @returns {Promise<{firstName: string, lastName: string}|null>}
+ */
+export const eligeDeLaAgenda = async (nav = globalThis.navigator) => {
+  try {
+    const [contacto] = await nav.contacts.select(['name'], {
+      multiple: false,
+    });
+    // Como mucho lo que cabe en el campo del nombre (100), como al escribirlo
+    const nombre = String(contacto?.name?.[0] ?? '')
+      .trim()
+      .slice(0, 100)
+      .trim();
+    if (!nombre) return null;
+    // Entero en el nombre, sin adivinar dónde empiezan los apellidos (un
+    // nombre compuesto se partía mal), como al repetir una partida
+    return { firstName: nombre, lastName: '' };
+  } catch {
+    return null;
+  }
+};

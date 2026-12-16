@@ -49,17 +49,31 @@ describe('ApiInviteLinkRepository', () => {
     });
   });
 
-  it('ocupar un hueco es un POST a /claim con su participant_id', async () => {
-    apiRequest.mockResolvedValue({
-      target_kind: 'QUICK_MATCH',
-      target_id: 'q1',
-      already_in: false,
+  it('ya no hay /claim («¿Eres Juan?» se quitó, ADR-067)', () => {
+    expect(repo.claim).toBeUndefined();
+  });
+
+  it('el enlace personal se pide con personal_for (ADR-067)', async () => {
+    apiRequest.mockResolvedValue({ id: 'l1', url: 'u', personal_for: 'p9' });
+    const mio = await repo.getMine('QUICK_MATCH', 'q1', 'p9');
+    expect(apiRequest).toHaveBeenCalledWith('/api/v1/invite-links', {
+      method: 'POST',
+      body: JSON.stringify({
+        target_kind: 'QUICK_MATCH',
+        target_id: 'q1',
+        personal_for: 'p9',
+      }),
     });
-    await repo.claim(TOKEN, 'p1');
-    expect(apiRequest).toHaveBeenCalledWith(
-      `/api/v1/invite-links/${TOKEN}/claim`,
-      { method: 'POST', body: JSON.stringify({ participant_id: 'p1' }) },
-    );
+    expect(mio.personalFor).toBe('p9');
+  });
+
+  it('el de grupo, sin personal_for', async () => {
+    apiRequest.mockResolvedValue({ id: 'l1', url: 'u' });
+    await repo.getMine('COMPETITION', 'c1');
+    expect(JSON.parse(apiRequest.mock.calls[0][1].body)).toEqual({
+      target_kind: 'COMPETITION',
+      target_id: 'c1',
+    });
   });
 
   it.each([['a/b'], ['..']])(
@@ -74,7 +88,7 @@ describe('ApiInviteLinkRepository', () => {
   it.each([
     ['preview', [TOKEN]],
     ['join', [TOKEN]],
-    ['claim', [TOKEN, 'p1']],
+    ['getMine', ['QUICK_MATCH', 'q1', 'p9']],
   ])(
     '%s: un error de la API sale con su problema y su causa',
     async (metodo, args) => {

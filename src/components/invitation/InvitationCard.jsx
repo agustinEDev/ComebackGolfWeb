@@ -59,6 +59,9 @@ const InvitationCard = ({
   onReinvite,
   isProcessing,
   t,
+  // Algo más del organizador al pie de la tarjeta, en su propia fila: «Enviar
+  // por WhatsApp» de una invitación personal (ADR-067)
+  extra = null,
 }) => {
   const showActions = mode === 'player' && invitation.isPending;
   // En lista de espera (15 nov 2026): no se acepta hasta que se reabra; se
@@ -107,7 +110,10 @@ const InvitationCard = ({
 
   return (
     <Contenedor data-testid="invitation-card" {...propsDelContenedor}>
-      <div className="flex items-start justify-between gap-3">
+      <div
+        className="flex items-start justify-between gap-3"
+        data-testid="invitacion-fila"
+      >
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <h3 className="text-sm font-semibold text-tinta truncate">
@@ -249,6 +255,15 @@ const InvitationCard = ({
           />
         )}
       </div>
+
+      {/* En su propia fila, a todo el ancho: en la de arriba se comía la
+          columna del nombre, que a 360 px salía letra a letra (pasada del
+          Kind, F16) */}
+      {extra && (
+        <div className="mt-3" data-testid="invitacion-extra">
+          {extra}
+        </div>
+      )}
     </Contenedor>
   );
 };

@@ -712,4 +712,35 @@ describe('InvitationCard · invitado sin nombre (fase 3)', () => {
       );
     });
   });
+
+  // Pasada del Kind (F16): a 360 px, el WhatsApp en la fila del nombre dejaba
+  // su columna a 1 px y el nombre salía letra a letra
+  it('lo extra del organizador va en su propia fila, fuera de la del nombre y «Retirar»', () => {
+    render(
+      <InvitationCard
+        invitation={pendingInvitation}
+        mode="creator"
+        onWithdraw={vi.fn()}
+        t={mockT}
+        extra={<button type="button">enviar por whatsapp</button>}
+      />,
+    );
+    const fila = screen.getByTestId('invitacion-fila');
+    const extra = screen.getByRole('button', { name: 'enviar por whatsapp' });
+    expect(fila).toContainElement(screen.getByTestId('withdraw-button'));
+    expect(fila).not.toContainElement(extra);
+    expect(screen.getByTestId('invitacion-extra')).toContainElement(extra);
+    expect(screen.getByTestId('invitation-card')).toContainElement(extra);
+  });
+
+  it('sin nada extra, ni su fila', () => {
+    render(
+      <InvitationCard
+        invitation={pendingInvitation}
+        mode="creator"
+        t={mockT}
+      />,
+    );
+    expect(screen.queryByTestId('invitacion-extra')).toBeNull();
+  });
 });

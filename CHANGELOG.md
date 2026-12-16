@@ -7,6 +7,91 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.106.0] - 2026-12-16
+
+Needs API 2.90.0, deployed right before this one (the API drops `/claim` and `reserved_slots`).
+
+Personal WhatsApp invite links (ADR-067 of the API): inviting from the quick match wizard in one tap
+and personal invitations to tournaments (#177), the fixes from the Kind test pass (#178), and the
+released slots read from the match data, with the new «Liberar» text (#179).
+
+### Added
+
+- **«Añadir por WhatsApp» in the quick match wizard, in one tap** (#177, #178). Opening it saves the
+  match pending (`from_wizard`). It also prepares a slot with its tee, and its team in pairs formats
+  (the selected one, or one with room). The slot's personal link is fetched before the tap.
+  - «Añadir y enviar» opens WhatsApp in that same tap (share sheet on mobile, `wa.me` without a
+    number on desktop, «Abrir WhatsApp» if the sheet fails) and confirms the slot with name, tee and
+    team.
+  - Each guest's row offers «Volver a enviar», or «Ya ha entrado» once the link is used. Their
+    handicap comes from their profile.
+  - With WhatsApp guests the step 1 settings are locked. «Cancelar» asks first and deletes the saved
+    match with its slots and links.
+  - Leaving the wizard without starting deletes it in the background (the API also deletes it after
+    24 h). A start with no answer is neither deleted nor replaced; the wizard says «No sabemos si la
+    partida llegó a empezar».
+  - Not offered on a course without tees. The contact picker only fills the name (up to 100
+    characters); the phone is never read or used.
+- **Personal invite page `/i/:token`** (#177): «Ana te ha invitado a la partida en Abama», with the
+  slot's tee shown fixed and joining with the token only. Used and already-in links show their state
+  once, with no join button. The App Store banner meta is only set when the app id is known.
+- **Personal invitations to tournaments** (#177, #178). «Invitar a alguien por WhatsApp» on the
+  tournament page creates one from a name (or a contact) and offers «Enviar por WhatsApp» for each.
+  - The organiser's invitations list offers it too, for pending personal invitations (creator only),
+    on its own row.
+  - An unverified email shows the verify notice with «reenviar» instead of an error.
+- **«Enviar otro enlace» for released slots** (#177, #179), the only WhatsApp action left on the
+  scoring screen. Slots someone claimed and that are free again (after «Liberar», «Quitar» or leaving
+  before starting) come from the match data (`released`, `slot_id`), so they survive a reload and
+  disappear when claimed again.
+  - The new link is prepared only when the creator expands the panel (or right after releasing), with
+    fresh state, and rotated if the live one was used.
+  - Offline it is not requested and the row says so.
+- **Repeating a quick match** (#177): who joined by WhatsApp with an account is copied as a
+  registered player (as a friend, or left out with the usual non-friend notice). Unclaimed WhatsApp
+  guests are left out with «vuelve a invitarle».
+- Limit messages (#177, #178):
+  - «Has preparado demasiadas invitaciones seguidas; espera un rato» (429).
+  - The daily invite link limit has its own message and no retry.
+  - The tournament invitation rate limit reads the same as when inviting by email.
+- Spanish and English texts for all of the above.
+
+### Changed
+
+- The wizard's WhatsApp flow is an application service with one use case per step. The
+  `participants/{pid}` endpoints live in one repository, and the `SLOT_NOT_CONFIRMED`-style start
+  codes are shared constants (#177).
+- Personal links are cached for 2 minutes, 3 requests at a time, in a repository decorator. Releasing
+  a slot forgets only that slot's entry (#177, #178, #179).
+- Failures in the background of the wizard go to Sentry as warnings, without names, phones or links
+  (#177).
+- «Liberar» confirmation: «Lo anotado se queda en el sitio de X, que vuelve a quedar libre» (and
+  without the slot name, «en su sitio») (#179).
+- Invitations list at 360 px: the WhatsApp action has its own row, so the name keeps its width (#178).
+
+### Removed
+
+- The reserved-slot flow of 2.105.0: «¿Eres Juan P.?», the «Huecos libres» bar and reserving slots
+  from the scoring screen, the quick match group link and `/claim` (#177).
+- Any use of the phone number: chats are always chosen in WhatsApp (#177).
+
+### Fixed
+
+- Fourball and Foursomes: preparing a WhatsApp slot sends its team (it gave 422). A full team cannot
+  be chosen, except the one of the slot being prepared (#178).
+- «Enviar otro enlace» uses the slot id, not the claimer's account id (it gave 404) (#178).
+- «Reintentar» in the last place waits for the previous slot to be removed, and reserving never
+  overlaps a removal or a match deletion in flight (#178).
+- A 429 from `/invite-links` shows the «too many» message instead of a generic error (#178).
+- The second person to tap «Entrar» sees «ya se ha usado» only once (#178).
+- Wizard robustness (#177, #178):
+  - Cancelling forgets the saved match only after the server deletes it, and a start in flight
+    blocks deleting it.
+  - Pending removals keep their own match, and saves or reservations without a clear answer are
+    cleaned up.
+  - A doubtful earlier start is reread before starting the saved one.
+  - The cancel confirmation makes the wizard inert and returns the focus.
+
 ## [2.105.0] - 2026-12-14
 
 Invite links by WhatsApp, web side (#166, #167), the web side of private tournaments (#168) and the

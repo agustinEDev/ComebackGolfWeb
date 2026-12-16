@@ -21,14 +21,25 @@ class GetMyInviteLinkUseCase {
   /**
    * @param {string} targetKind - Un valor de `InviteTargetKind`
    * @param {string} targetId
+   * @param {string|null} [personalFor] - El hueco o la invitación del enlace
+   *   personal (ADR-067); sin él, el de grupo
    * @throws {InviteLinkError}
    */
-  async execute(targetKind, targetId) {
+  async execute(targetKind, targetId, personalFor = null) {
     if (!DESTINOS.has(targetKind)) throw new Error('Unknown targetKind');
     if (!targetId || typeof targetId !== 'string') {
       throw new Error('targetId is required');
     }
-    return this.#inviteLinkRepository.getMine(targetKind, targetId);
+    if (
+      personalFor !== null &&
+      (typeof personalFor !== 'string' || !personalFor)
+    )
+      throw new Error('personalFor must be an id');
+    return this.#inviteLinkRepository.getMine(
+      targetKind,
+      targetId,
+      personalFor,
+    );
   }
 }
 

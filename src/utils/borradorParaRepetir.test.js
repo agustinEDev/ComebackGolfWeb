@@ -481,7 +481,9 @@ describe('borradorParaRepetir', () => {
     ]);
   });
 
-  it('W1: un hueco sin ocupar vuelve a ser hueco reservado, sin aviso', () => {
+  // ADR-067 (Agustín, 15 dic 2026): el enlace se manda al añadirlo en el
+  // asistente, así que un invitado por WhatsApp no se copia: se dice
+  it('W1: un invitado por WhatsApp que no entró no se copia: su aviso', () => {
     const b = repite({
       partida: partida({
         participants: [
@@ -498,16 +500,11 @@ describe('borradorParaRepetir', () => {
         ],
       }),
     });
-    expect(b.avisos).toEqual([]);
-    const juan = b.inicial.participants[2];
-    expect(juan.participantId).toMatch(/^invitado-/);
-    expect(juan).toMatchObject({
-      name: 'Juan',
-      firstName: 'Juan',
-      lastName: null,
-      isGuest: true,
-      reservedForLink: true,
-    });
+    expect(b.avisos).toEqual([
+      { tipo: 'porWhatsApp', nombre: 'Juan', paso: 2 },
+    ]);
+    expect(nombres(b)).not.toContain('Juan');
+    expect(b.inicial.participants.some((p) => p.reservedForLink)).toBe(false);
   });
 
   it('W2: un hueco ocupado por alguien con cuenta repite a esa persona', () => {
@@ -526,7 +523,7 @@ describe('borradorParaRepetir', () => {
     expect(luis.reservedForLink).toBeUndefined();
   });
 
-  it('W3: un hueco que ocupó alguien que no es amigo vuelve como hueco', () => {
+  it('W3: entró por WhatsApp con su cuenta y no es amigo: como un no amigo, por su nombre', () => {
     const b = repite({
       partida: partida({
         participants: [
@@ -541,79 +538,28 @@ describe('borradorParaRepetir', () => {
         ],
       }),
     });
-    expect(b.avisos).toEqual([]);
-    const marta = b.inicial.participants[2];
-    expect(marta.participantId).toMatch(/^invitado-/);
-    expect(marta).toMatchObject({
-      userId: null,
-      name: 'Marta',
-      firstName: 'Marta',
-      lastName: null,
-      isGuest: true,
-      reservedForLink: true,
-      color: 'YELLOW',
-    });
-  });
-
-  // Un hueco lleva su barra, como cualquier jugador (Agustín, 12 dic 2026):
-  // si ya no está en el campo, el mismo aviso que con un jugador, y se vuelve
-  // a añadir con otra
-  it.each([
-    [
-      'con una barra que ya no está',
-      { color: 'BLUE', teeGender: 'MALE' },
-      { tipo: 'barra', color: 'BLUE', genero: 'MALE' },
-    ],
-    [
-      'sin barra',
-      { color: null, teeGender: null },
-      { tipo: 'sinBarra', color: null, genero: null },
-    ],
-  ])('W4: un hueco %s: fuera, con el aviso de su barra', (_, barra, aviso) => {
-    const b = repite({
-      partida: partida({
-        participants: [
-          jugador('u-yo'),
-          invitado({
-            name: 'Juan',
-            firstName: 'Juan',
-            lastName: null,
-            reservedForLink: true,
-            ...barra,
-          }),
-        ],
-      }),
-    });
     expect(b.avisos).toEqual([
-      { ...aviso, propia: false, nombre: 'Juan', paso: 2 },
+      { tipo: 'noEsAmigo', nombre: 'Elena Esteban', paso: 2 },
     ]);
-    expect(nombres(b)).toEqual(['Yo Mismo']);
+    expect(b.inicial.participants).toHaveLength(2);
   });
 
-  it('W3b: el hueco que ocupó un no amigo con una barra que ya no está', () => {
+  it('W3b: aunque no traiga «por el enlace», quien ocupó su sitio nunca «fue» tu amigo', () => {
     const b = repite({
       partida: partida({
         participants: [
           jugador('u-yo'),
           jugador('u-elena', {
+            name: 'Elena Esteban',
             claimed: true,
             slotName: 'Marta',
-            color: 'BLUE',
           }),
         ],
       }),
     });
     expect(b.avisos).toEqual([
-      {
-        tipo: 'barra',
-        propia: false,
-        nombre: 'Marta',
-        color: 'BLUE',
-        genero: 'MALE',
-        paso: 2,
-      },
+      { tipo: 'noEsAmigo', nombre: 'Elena Esteban', paso: 2 },
     ]);
-    expect(nombres(b)).toEqual(['Yo Mismo']);
   });
 
   it('W5: un no amigo que entró por el enlace no «ya no es» tu amigo', () => {

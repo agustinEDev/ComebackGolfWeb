@@ -117,10 +117,17 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
       // Sin nombre y apellidos por separado (un servidor anterior a BE #717, o
       // lo guardado en el móvil antes) no se adivina: partir por un espacio
       // equivocaba los nombres compuestos sin decirlo (`/code-review`)
-      // Un hueco del enlace que nadie ocupó vuelve a ser hueco: basta el
-      // nombre (Agustín, 11 dic 2026)
-      const hueco = p.reservedForLink === true;
-      if (!p.firstName || (!p.lastName && !hueco)) {
+      // Un invitado por WhatsApp que no entró no se copia: su enlace se manda
+      // desde el asistente al añadirlo (ADR-067; Agustín, 15 dic 2026)
+      if (p.reservedForLink === true) {
+        avisos.push({
+          tipo: 'porWhatsApp',
+          nombre: p.name,
+          paso: PASO_DE_LOS_JUGADORES,
+        });
+        continue;
+      }
+      if (!p.firstName || !p.lastName) {
         avisos.push({
           tipo: 'invitado',
           nombre: p.name,
@@ -128,8 +135,6 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
         });
         continue;
       }
-      // Un hueco lleva su barra como cualquiera: si ya no está, fuera y su
-      // aviso, y se vuelve a añadir con otra (Agustín, 12 dic 2026)
       if (!barraVale(p)) {
         avisos.push(avisoDeBarra(p, p.name));
         continue;
@@ -141,34 +146,20 @@ export const borradorParaRepetir = ({ partida, yo, amigos, campo }) => {
           handicap: p.handicap ?? null,
           team: equipo(p),
           ...barraDe(p),
-          reservedForLink: hueco,
         }),
       );
       continue;
     }
+    // Quien entró por WhatsApp con su cuenta (`claimed`) se repite como
+    // cualquier jugador con cuenta: si es amigo, como amigo; si no, como un no
+    // amigo (Agustín, 15 dic 2026)
     const amigo = amigos.find((a) => a.otherUserId === p.userId);
-    // Ocupó un hueco y no es amigo: vuelve el hueco, con su nombre (12 dic)
-    if (!amigo && p.claimed && p.slotName) {
-      if (!barraVale(p)) {
-        avisos.push(avisoDeBarra(p, p.slotName));
-        continue;
-      }
-      jugadores.push(
-        jugadorInvitado({
-          firstName: p.slotName,
-          lastName: null,
-          handicap: null,
-          team: equipo(p),
-          ...barraDe(p),
-          reservedForLink: true,
-        }),
-      );
-      continue;
-    }
     if (!amigo) {
       // «Ya no es tu amigo» solo si lo fue: lo añadió quien repite, que
-      // creó la partida. Si entró por el enlace, o la creó otro, no lo fue
-      const loFue = partida.creatorId === yo.id && !p.joinedViaLink;
+      // creó la partida. Si entró por el enlace (de grupo o el suyo), o la
+      // creó otro, no lo fue
+      const loFue =
+        partida.creatorId === yo.id && !p.joinedViaLink && !p.claimed;
       avisos.push({
         tipo: loFue ? 'noAmigo' : 'noEsAmigo',
         nombre: p.name,

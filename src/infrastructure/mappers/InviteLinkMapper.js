@@ -22,12 +22,11 @@ export const aVistaPrevia = (api) => ({
   state: api?.state ?? null,
   token: api?.token ?? null,
   requiresApproval: api?.requires_approval === true,
-  reservedSlots: (api?.reserved_slots ?? [])
-    .filter((hueco) => hueco?.participant_id)
-    .map((hueco) => ({
-      participantId: hueco.participant_id,
-      name: hueco.name,
-    })),
+  // El personal (ADR-067): de una persona, con la barra de su sitio, que es
+  // fija (la pone el creador)
+  personal: api?.personal === true,
+  teeColor: api?.tee_color ?? null,
+  teeGender: api?.tee_gender ?? null,
 });
 
 /** Dónde se ha entrado, si ya se estaba y si es una solicitud. */
@@ -51,6 +50,9 @@ export const aEnlaceDelCreador = (api) => ({
     Number.isInteger(api?.approved_count) && api.approved_count > 0
       ? api.approved_count
       : 0,
+  // El personal: de qué hueco o invitación es, y si ya lo gastó alguien
+  personalFor: api?.personal_for ?? null,
+  usedAt: api?.used_at ?? null,
 });
 
 // Los motivos de un 409 INVITE_LINK_NOT_AVAILABLE
@@ -59,7 +61,7 @@ const MOTIVOS_DEL_409 = new Set([
   InviteLinkProblem.FULL,
   InviteLinkProblem.REVOKED,
   InviteLinkProblem.OWN_LINK,
-  InviteLinkProblem.SLOT_TAKEN,
+  InviteLinkProblem.ALREADY_USED,
   InviteLinkProblem.ALREADY_PLAYING,
 ]);
 

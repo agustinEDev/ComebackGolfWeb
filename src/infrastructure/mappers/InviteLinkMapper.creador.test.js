@@ -42,6 +42,8 @@ describe('aEnlaceDelCreador', () => {
       url: 'https://www.comebackgolf.com/i/tok',
       requiresApproval: true,
       approvedCount: 3,
+      personalFor: null,
+      usedAt: null,
     });
   });
 
