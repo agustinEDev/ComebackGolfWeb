@@ -360,8 +360,11 @@ describe('SignInForm', () => {
   });
 
   it('B1: con la red bloqueada (423) dice qué hacer, traducido (BE #732)', async () => {
-    const bloqueo = new Error('Too many failed attempts from this network');
-    bloqueo.code = 'LOGIN_LOCKED';
+    // Como lo da el repositorio: su código y su estado
+    const bloqueo = Object.assign(new Error('LOGIN_LOCKED'), {
+      code: 'LOGIN_LOCKED',
+      status: 423,
+    });
     ejecutarLogin.mockRejectedValue(bloqueo);
     pintar();
 
@@ -520,8 +523,9 @@ describe('SignInForm · contraseña mala, traducida', () => {
 
   it('401: dice «credenciales inválidas» con la clave traducida, no un texto en inglés', async () => {
     await fallaCon(
-      Object.assign(new Error('Incorrect email or password'), {
+      Object.assign(new Error('INVALID_CREDENTIALS'), {
         code: 'INVALID_CREDENTIALS',
+        status: 401,
       }),
     );
 

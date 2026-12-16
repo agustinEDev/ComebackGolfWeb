@@ -5,6 +5,7 @@ import apiRequest, {
   apuntaElCierrePendiente,
   mandaElCierrePendiente,
 } from '../http/api.js';
+import { errorDeDominio } from './errorDeDominio';
 
 /**
  * El cuerpo de las rutas nativas de Apple: el nombre solo si lo dio Apple (la
@@ -26,15 +27,6 @@ const cuerpoNativoDeApple = ({
   ...(givenName ? { given_name: givenName } : {}),
   ...(familyName ? { family_name: familyName } : {}),
 });
-
-/**
- * Un rechazo esperado del login: su código (el texto lo pone la pantalla) y su
- * estado, para que `registraElFallo` no lo mande a Sentry (FRONTEND-3E).
- *
- * @returns {Error & {code: string, status: number}}
- */
-const rechazoDelLogin = (code, status) =>
-  Object.assign(new Error(code), { code, status });
 
 class ApiAuthRepository extends IAuthRepository {
   /** @type {() => unknown} */
@@ -90,12 +82,12 @@ class ApiAuthRepository extends IAuthRepository {
       // código: el texto, traducido, lo pone la pantalla. Y con su estado: es un
       // rechazo esperado, que `registraElFallo` no manda a Sentry (FRONTEND-3E)
       if (error.status === 423 || error.statusCode === 423)
-        throw rechazoDelLogin('LOGIN_LOCKED', 423);
+        throw errorDeDominio('LOGIN_LOCKED', 423, error);
 
       // HTTP 401: correo o contraseña mal. Con su código: el texto, traducido, lo pone
       // la pantalla (antes salía este mensaje, en inglés, en cualquier idioma)
       if (error.status === 401 || error.statusCode === 401)
-        throw rechazoDelLogin('INVALID_CREDENTIALS', 401);
+        throw errorDeDominio('INVALID_CREDENTIALS', 401, error);
       throw error;
     }
   }

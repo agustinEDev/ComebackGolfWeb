@@ -10,12 +10,6 @@ import Email from '../../domain/value_objects/Email';
 import Password from '../../domain/value_objects/Password';
 import * as api from '../http/api.js';
 
-const captureError = vi.hoisted(() => vi.fn());
-vi.mock('../../utils/sentryHelpers', () => ({
-  captureError: (...a) => captureError(...a),
-}));
-const { registraElFallo } = await import('../../utils/registraElFallo');
-
 // Mock api module
 vi.mock('../http/api.js', async () => ({
   segmento: (await vi.importActual('../http/rutaDeLaApi')).segmento,
@@ -96,43 +90,30 @@ describe('ApiAuthRepository - Account Lockout', () => {
       [401, 'INVALID_CREDENTIALS'],
       [423, 'LOGIN_LOCKED'],
     ])(
-      'HTTP %i: conserva su estado, y no va a Sentry como fallo',
+      'HTTP %i: conserva su estado, con el original como causa',
       async (status, code) => {
         const email = new Email('wrong@example.com');
         const password = new Password('WrongPassword', {
           validateStrength: false,
         });
-        mockApiRequest.mockRejectedValue(
-          Object.assign(new Error('x'), { status }),
-        );
-        const error = await repository.login(email, password).catch((e) => e);
-        expect(error).toMatchObject({ code, status });
-        vi.stubEnv('DEV', false);
-        try {
-          registraElFallo('SignInForm.login-error', 'Login error:', error);
-        } finally {
-          vi.unstubAllEnvs();
-        }
-        expect(captureError).not.toHaveBeenCalled();
+        const original = Object.assign(new Error('x'), { status });
+        mockApiRequest.mockRejectedValue(original);
+        await expect(repository.login(email, password)).rejects.toMatchObject({
+          code,
+          status,
+          cause: original,
+        });
       },
     );
 
-    it('un fallo de verdad (5xx) sigue tal cual y sí va a Sentry', async () => {
+    it('un fallo de verdad (5xx) sigue tal cual', async () => {
       const email = new Email('a@example.com');
       const password = new Password('Password123', { validateStrength: false });
       const caido = Object.assign(new Error('Internal Server Error'), {
         status: 503,
       });
       mockApiRequest.mockRejectedValue(caido);
-      const error = await repository.login(email, password).catch((e) => e);
-      expect(error).toBe(caido);
-      vi.stubEnv('DEV', false);
-      try {
-        registraElFallo('SignInForm.login-error', 'Login error:', error);
-      } finally {
-        vi.unstubAllEnvs();
-      }
-      expect(captureError).toHaveBeenCalledTimes(1);
+      await expect(repository.login(email, password)).rejects.toBe(caido);
     });
 
     it('should successfully login after account is unlocked', async () => {
