@@ -40,6 +40,11 @@ import BotonDeGooglePlay from '../../components/invite_link/BotonDeGooglePlay';
 import { ENLACE_DE_LA_APP_STORE } from '../../utils/tiendaDeApple';
 
 const ESTADOS_CONOCIDOS = Object.values(InviteLinkState);
+// Los motivos de no entrar que la ficha releída ya dice por sí misma
+const OCULTOS_TRAS_RELEER = new Set([
+  InviteLinkProblem.ALREADY_USED,
+  InviteLinkProblem.ALREADY_PLAYING,
+]);
 
 const problemaDe = (error) => error?.problem ?? InviteLinkProblem.UNKNOWN;
 
@@ -71,13 +76,22 @@ const PaginaDelEnlace = ({ token }) => {
   const quienMira = user?.id ?? null;
   // La vista previa, o su problema
   const [lectura, setLectura] = useState({ vista: null, problema: null });
+  const [problemaAlEntrar, setProblemaAlEntrar] = useState(null);
   const { cargando, recargar } = useCargaCancelableEffect(
     () => previewInviteLinkUseCase.execute(token),
     // Y otra vez cuando se sabe quién mira: con sesión, la API dice si ya estaba
     // invitado (entra directo, sin aprobación); la primera puede salir anónima
     [token, quienMira],
     {
-      alCargar: (datos) => setLectura({ vista: datos, problema: null }),
+      alCargar: (datos) => {
+        setLectura({ vista: datos, problema: null });
+        // Ya usado o ya dentro, y la ficha releída ya no deja entrar: ella
+        // dice por qué, y el aviso no se repite (ni vuelve si reabre)
+        if (datos?.state !== InviteLinkState.OPEN)
+          setProblemaAlEntrar((antes) =>
+            OCULTOS_TRAS_RELEER.has(antes) ? null : antes,
+          );
+      },
       // Una recarga silenciosa que falla deja la ficha que había
       alFallar: (error, { silenciosa }) => {
         if (!silenciosa)
@@ -87,7 +101,6 @@ const PaginaDelEnlace = ({ token }) => {
   );
   const { vista, problema: problemaAlVer } = lectura;
   const [enviando, setEnviando] = useState(false);
-  const [problemaAlEntrar, setProblemaAlEntrar] = useState(null);
   // Lo que pide la API para entrar
   const [falta, setFalta] = useState(null);
   const [solicitudEnviada, setSolicitudEnviada] = useState(false);

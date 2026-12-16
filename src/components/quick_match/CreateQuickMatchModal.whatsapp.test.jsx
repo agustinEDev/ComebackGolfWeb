@@ -230,6 +230,7 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     expect(casos.prepara).toHaveBeenCalledWith(
       idGuardada(),
       expect.stringMatching(/^[0-9a-f-]{36}$/),
+      null,
     );
     expect(casos.enlace).toHaveBeenCalledWith(
       'QUICK_MATCH',
@@ -753,6 +754,23 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     expect(casos.iniciar).toHaveBeenCalledTimes(1);
     unmount();
     await waitFor(() => expect(casos.borra).toHaveBeenCalledWith(guardada));
+  });
+
+  it('A24: el tope de enlaces del día: su aviso, sin «Reintentar»', async () => {
+    casos.enlace.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { problem: 'LIMIT_REACHED' }),
+    );
+    abre();
+    await alPaso2();
+    await abreWhatsApp();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'create.participants.whatsappDailyLimit',
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: 'create.participants.whatsappRetry',
+      }),
+    ).toBeNull();
   });
 
   it('A16: ya entró (su enlace usado): «Ya ha entrado», sin nada que enviar', async () => {

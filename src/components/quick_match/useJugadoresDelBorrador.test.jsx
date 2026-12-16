@@ -239,7 +239,7 @@ describe('useJugadoresDelBorrador', () => {
     const { result } = renderHook(() => useConJugadores({ whatsapp }));
     act(() => result.current.handleCourseNext());
     act(() => result.current.handleGuestReservedChange(true));
-    expect(whatsapp.abre).toHaveBeenCalledWith(false);
+    expect(whatsapp.abre).toHaveBeenCalledWith(false, null);
     act(() => result.current.handleGuestFirstNameChange(' Juan '));
     act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
     act(() => result.current.handleAddGuest(evento));
@@ -524,5 +524,137 @@ describe('useJugadoresDelBorrador', () => {
     act(() => result.current.handleConfirmParticipantHandicap(5));
     expect(result.current.participants[1].handicap).toBeNull();
     expect(result.current.editingHandicapParticipant).toBeNull();
+  });
+
+  // Parejas (pasada del Kind, A20): el sitio por WhatsApp lleva equipo
+  const enParejas = (whatsapp) =>
+    renderHook(() =>
+      useConJugadores({
+        whatsapp,
+        matchFormat: 'FOURBALL',
+        isTeamFormat: true,
+        capacity: 4,
+      }),
+    );
+
+  // Añade uno a mano en ese equipo
+  const aMano = (result, equipo, nombre) => {
+    act(() => result.current.setSelectedTeam(equipo));
+    act(() => result.current.handleGuestFirstNameChange(nombre));
+    act(() => result.current.handleGuestLastNameChange('Gil'));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+  };
+
+  it('J20: abrir WhatsApp no pisa el equipo elegido si tiene plaza; la confirmación manda el elegido', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    // Quien crea va en el A, que aún tiene plaza
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(whatsapp.abre).toHaveBeenLastCalledWith(false, 'A');
+    expect(result.current.selectedTeam).toBe('A');
+    // Lo cambia a mano
+    act(() => result.current.setSelectedTeam('B'));
+    act(() => result.current.handleGuestFirstNameChange('Juan'));
+    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
+    act(() => result.current.handleAddGuest(evento));
+    expect(whatsapp.envia.mock.calls[0][0].team).toBe('B');
+  });
+
+  it('J21: con el elegido lleno, el otro; al cerrar sin enviar vuelve el de antes', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    aMano(result, 'A', 'Ana');
+    expect(result.current.selectedTeam).toBe('A');
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(whatsapp.abre).toHaveBeenLastCalledWith(false, 'B');
+    expect(result.current.selectedTeam).toBe('B');
+    act(() => result.current.handleGuestReservedChange(false));
+    expect(result.current.selectedTeam).toBe('A');
+    // Y por la otra salida (otra pestaña o paso), igual
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(result.current.selectedTeam).toBe('B');
+    act(() => result.current.cierraElDeWhatsApp());
+    expect(result.current.selectedTeam).toBe('A');
+  });
+
+  it('J22: el sitio preparado cuenta: su equipo, lleno, pero el marcado se puede seguir eligiendo', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    expect(result.current.equiposLlenos).toEqual({ A: false, B: false });
+    // A: quien crea + el sitio de WhatsApp = lleno
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(result.current.equiposLlenos).toEqual({ A: true, B: false });
+    // Cerrado, el sitio ya no cuenta
+    act(() => result.current.handleGuestReservedChange(false));
+    expect(result.current.equiposLlenos).toEqual({ A: false, B: false });
+  });
+
+  it('J23: con los dos equipos llenos, WhatsApp ni se abre ni reserva', () => {
+    const whatsapp = conWhatsApp();
+    const { result } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    aMano(result, 'A', 'Ana');
+    aMano(result, 'B', 'Eva');
+    aMano(result, 'B', 'Sol');
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(whatsapp.abre).not.toHaveBeenCalled();
+    expect(result.current.guestForm.reserved).toBeFalsy();
+  });
+
+  it('J24: sin el de WhatsApp no se cambia el equipo', () => {
+    const { result } = renderHook(() =>
+      useConJugadores({
+        matchFormat: 'FOURBALL',
+        isTeamFormat: true,
+        capacity: 4,
+      }),
+    );
+    act(() => result.current.handleCourseNext());
+    aMano(result, 'A', 'Ana');
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(result.current.selectedTeam).toBe('A');
+  });
+
+  it('J25: «Reintentar» con el equipo de ahora (y otro con plaza si el elegido se llenó)', () => {
+    const whatsapp = { ...conWhatsApp(), reintenta: vi.fn() };
+    const { result } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    act(() => result.current.setSelectedTeam('B'));
+    act(() => result.current.reintentaElDeWhatsApp());
+    expect(whatsapp.reintenta).toHaveBeenLastCalledWith(false, 'B');
+    // Con el B lleno (dos a mano), el A
+    act(() => result.current.handleGuestReservedChange(false));
+    aMano(result, 'B', 'Eva');
+    aMano(result, 'B', 'Sol');
+    act(() => result.current.setSelectedTeam('B'));
+    act(() => result.current.reintentaElDeWhatsApp());
+    expect(whatsapp.reintenta).toHaveBeenLastCalledWith(false, 'A');
+    expect(result.current.selectedTeam).toBe('A');
+  });
+
+  // La ocupación del sitio por WhatsApp sigue a su estado (CodeRabbit)
+  it('J26: si la preparación falla antes de reservarlo, su equipo deja de contar; reservado y sin enlace, cuenta', () => {
+    // El mismo objeto, con su `sitio` cambiando (como el del asistente)
+    const whatsapp = { ...conWhatsApp(), sitio: { estado: 'preparando' } };
+    const { result, rerender } = enParejas(whatsapp);
+    act(() => result.current.handleCourseNext());
+    act(() => result.current.handleGuestReservedChange(true));
+    expect(result.current.equiposLlenos.A).toBe(true);
+    expect(result.current.equipoDelSitio).toBe('A');
+    // Falló antes de reservar: la plaza vuelve
+    whatsapp.sitio = { estado: 'fallo', reservado: false };
+    rerender();
+    expect(result.current.equiposLlenos.A).toBe(false);
+    expect(result.current.equipoDelSitio).toBeNull();
+    // Reservado y falló su enlace: sigue ocupando
+    whatsapp.sitio = { estado: 'fallo', reservado: true };
+    rerender();
+    expect(result.current.equiposLlenos.A).toBe(true);
+    expect(result.current.equipoDelSitio).toBe('A');
   });
 });

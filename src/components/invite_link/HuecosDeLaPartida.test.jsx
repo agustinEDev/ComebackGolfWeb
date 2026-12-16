@@ -98,6 +98,8 @@ const ocupado = {
   name: 'Pedro Gil',
   claimed: true,
   slotName: 'Pedro G.',
+  // El id de su sitio: el que vuelve a quedar libre
+  slotId: 'g-pedro',
 };
 const sinEquipo = {
   participantId: 'u4',
@@ -235,7 +237,7 @@ describe('HuecosDeLaPartida', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('organiser.slots.released'),
     );
-    expect(casos.release).toHaveBeenCalledWith('q1', 'u3');
+    expect(casos.release).toHaveBeenCalledWith('q1', 'u3', 'g-pedro');
     expect(refetch).toHaveBeenCalled();
     expect(
       screen.queryByTestId('liberar-hueco-confirmar'),
@@ -488,7 +490,7 @@ describe('HuecosDeLaPartida', () => {
       finishedAt: '2026-12-10T10:00:00Z',
       slotsClaimableUntil: '2026-12-12T10:00:00Z',
     };
-    const liberado = { ...libre, participantId: 'u3', name: 'Pedro G.' };
+    const liberado = { ...libre, participantId: 'g-pedro', name: 'Pedro G.' };
     const pintaConCampo = (qm) =>
       render(
         <HuecosDeLaPartida
@@ -541,7 +543,12 @@ describe('HuecosDeLaPartida', () => {
         ).toBeInTheDocument();
         await waitFor(() => expect(enviarOtro()).toBeEnabled());
         expect(enviarOtro()).toHaveTextContent('organiser.slots.sendNew');
-        expect(casos.getMine).toHaveBeenCalledWith('QUICK_MATCH', 'q1', 'u3');
+        // El enlace de su SITIO, no de la cuenta de quien lo ocupó
+        expect(casos.getMine).toHaveBeenCalledWith(
+          'QUICK_MATCH',
+          'q1',
+          'g-pedro',
+        );
         expect(casos.rotate).toHaveBeenCalledWith('l1');
         expect(compartir.compartirEnlace).not.toHaveBeenCalled();
         fireEvent.click(enviarOtro());
@@ -627,6 +634,32 @@ describe('HuecosDeLaPartida', () => {
           courseName="Abama"
         />,
       );
+      expect(
+        screen.queryByRole('button', { name: /organiser\.slots\.sendNewAria/ }),
+      ).toBeNull();
+    });
+
+    it('N6: sin el id de su sitio (una API anterior) no se ofrece: no se pide el de su cuenta', async () => {
+      casos.release.mockResolvedValue(undefined);
+      const sinSitio = { ...ocupado, slotId: null };
+      const vista = pintaConCampo(
+        partida({ ...enPlazo, participants: [yo, sinSitio] }),
+      );
+      desplegar();
+      fireEvent.click(liberarDe());
+      confirmarLiberar();
+      await waitFor(() => expect(refetch).toHaveBeenCalled());
+      // La relectura ya lo trae libre
+      vista.rerender(
+        <HuecosDeLaPartida
+          quickMatch={partida({ ...enPlazo, participants: [yo, liberado] })}
+          refetch={refetch}
+          ahora={AHORA}
+          courseName="Abama"
+        />,
+      );
+      await act(async () => {});
+      expect(casos.getMine).not.toHaveBeenCalled();
       expect(
         screen.queryByRole('button', { name: /organiser\.slots\.sendNewAria/ }),
       ).toBeNull();

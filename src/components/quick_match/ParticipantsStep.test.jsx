@@ -354,4 +354,72 @@ describe('ParticipantsStep · hueco para el enlace', () => {
       'create.participants.whatsappTooMany',
     );
   });
+
+  it('W7: en parejas, el equipo lleno no se puede elegir; el marcado, aunque lleno, nunca queda deshabilitado', () => {
+    const onSelectedTeamChange = vi.fn();
+    const { rerender } = render(
+      <Paso
+        handicap=""
+        isTeamFormat
+        isFreePlay={false}
+        selectedTeam="B"
+        equiposLlenos={{ A: true, B: false }}
+        onSelectedTeamChange={onSelectedTeamChange}
+      />,
+    );
+    expect(screen.getByTestId('quick-match-team-A')).toBeDisabled();
+    expect(screen.getByTestId('quick-match-team-B')).toBeEnabled();
+    fireEvent.click(screen.getByTestId('quick-match-team-A'));
+    expect(onSelectedTeamChange).not.toHaveBeenCalled();
+    rerender(
+      <Paso
+        handicap=""
+        isTeamFormat
+        isFreePlay={false}
+        selectedTeam="A"
+        equiposLlenos={{ A: true, B: false }}
+        onSelectedTeamChange={onSelectedTeamChange}
+      />,
+    );
+    expect(screen.getByTestId('quick-match-team-A')).toBeEnabled();
+  });
+
+  it('W8: el tope de enlaces del día: su aviso y sin «Reintentar»', () => {
+    const reservado = {
+      firstName: '',
+      lastName: '',
+      handicap: '',
+      reserved: true,
+    };
+    render(
+      <Paso
+        handicap=""
+        guestForm={reservado}
+        estadoDeWhatsApp="fallo"
+        topeDelDiaDeWhatsApp
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'create.participants.whatsappDailyLimit',
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: 'create.participants.whatsappRetry',
+      }),
+    ).toBeNull();
+  });
+
+  it('W9: el equipo de este sitio, lleno solo por su reserva, se puede elegir; uno lleno de jugadores, no', () => {
+    render(
+      <Paso
+        handicap=""
+        isTeamFormat
+        isFreePlay={false}
+        selectedTeam="B"
+        equiposLlenos={{ A: true, B: false }}
+        equipoDelSitio="A"
+      />,
+    );
+    expect(screen.getByTestId('quick-match-team-A')).toBeEnabled();
+  });
 });

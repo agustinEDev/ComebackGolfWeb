@@ -60,6 +60,9 @@ class QuickMatchMapper {
       reservedForLink: !!p.reserved_for_link,
       claimed: !!p.claimed,
       slotName: p.slot_name ?? null,
+      // El id del sitio que ocupó por su enlace (solo lo ve el creador): con
+      // él se libera y se saca otro enlace de ESE sitio, no de su cuenta
+      slotId: p.slot_id ?? null,
       teamPending: !!p.team_pending,
       // Si entró por el enlace (solo lo ve el creador): al repetir, no «ya no
       // es tu amigo» de quien nunca lo fue

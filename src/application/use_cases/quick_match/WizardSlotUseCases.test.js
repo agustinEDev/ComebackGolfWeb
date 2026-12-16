@@ -65,11 +65,21 @@ describe('casos de uso del asistente por WhatsApp', () => {
     const quita = new RemoveSlotUseCase({ reservedSlotRepository: r });
     await prepara.execute('q1', 'p1');
     await quita.execute('q1', 'p1');
-    expect(r.reserve).toHaveBeenCalledWith('q1', 'p1');
+    expect(r.reserve).toHaveBeenCalledWith('q1', 'p1', null);
+    await prepara.execute('q1', 'p2', 'A');
+    expect(r.reserve).toHaveBeenLastCalledWith('q1', 'p2', 'A');
+    // Rechazado aquí, sin mandar nada: el asistente no intenta deshacerlo
+    await expect(prepara.execute('q1', 'p3', 'C')).rejects.toMatchObject({
+      name: 'WizardSlotValidationError',
+      noSeHizo: true,
+    });
+    await expect(prepara.execute('', 'p3')).rejects.toMatchObject({
+      noSeHizo: true,
+    });
     expect(r.remove).toHaveBeenCalledWith('q1', 'p1');
     await expect(prepara.execute('q1', '')).rejects.toThrow();
     await expect(quita.execute('', 'p1')).rejects.toThrow();
-    expect(r.reserve).toHaveBeenCalledTimes(1);
+    expect(r.reserve).toHaveBeenCalledTimes(2);
     expect(r.remove).toHaveBeenCalledTimes(1);
   });
 

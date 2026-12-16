@@ -63,6 +63,18 @@ describe('ApiReservedSlotRepository', () => {
     expect(apiRequest).not.toHaveBeenCalled();
   });
 
+  it('preparar en parejas lleva su equipo', async () => {
+    apiRequest.mockResolvedValue({});
+    await repo.reserve('q1', 'p1', 'B');
+    expect(apiRequest).toHaveBeenCalledWith(
+      '/api/v1/quick-matches/q1/participants/slot',
+      {
+        method: 'POST',
+        body: JSON.stringify({ participant_id: 'p1', team: 'B' }),
+      },
+    );
+  });
+
   it('liberar es un POST a /release del participante', async () => {
     apiRequest.mockResolvedValue({ id: 'q1' });
     await expect(repo.release('q1', 'p 1')).resolves.toBeUndefined();

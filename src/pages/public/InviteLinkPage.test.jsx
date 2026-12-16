@@ -543,6 +543,86 @@ describe('InviteLinkPage', () => {
       },
     );
 
+    it.each([
+      ['ALREADY_USED', 'USED'],
+      ['ALREADY_PLAYING', 'ALREADY_PLAYING'],
+    ])(
+      'C6e: %s y la ficha releída ya no deja entrar: el motivo una sola vez',
+      async (motivo, estado) => {
+        casos.join.mockRejectedValue(fallo(motivo));
+        abrir();
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'inviteLink.actions.join',
+          }),
+        );
+        casos.preview.mockResolvedValue(vista({ state: estado }));
+        await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+        await waitFor(() =>
+          expect(
+            screen.queryByRole('button', { name: 'inviteLink.actions.join' }),
+          ).toBeNull(),
+        );
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.getAllByText(/inviteLink\.problems\./)).toHaveLength(1);
+      },
+    );
+
+    it('C6f: limpiado al releer, el aviso no vuelve si la ficha reabre', async () => {
+      casos.join.mockRejectedValue(fallo('ALREADY_USED'));
+      const { rerender } = abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      casos.preview.mockResolvedValue(vista({ state: 'USED' }));
+      await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      // Otra lectura (otra sesión) la trae abierta: el aviso no reaparece
+      casos.preview.mockResolvedValue(vista());
+      sesion.actual = { ...sesion.actual, user: { ...USUARIO, id: 'otro' } };
+      rerender(
+        <MemoryRouter initialEntries={[`/i/${TOKEN}`]}>
+          <Routes>
+            <Route path="/i/:token" element={<InviteLinkPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(3));
+      expect(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('C6g: otro motivo (cerrado) se sigue diciendo con la ficha releída', async () => {
+      casos.join.mockRejectedValue(fallo('CLOSED'));
+      const { rerender } = abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'inviteLink.problems.CLOSED',
+      );
+      casos.preview.mockResolvedValue(vista({ state: 'CLOSED' }));
+      sesion.actual = { ...sesion.actual, user: { ...USUARIO, id: 'otro' } };
+      rerender(
+        <MemoryRouter initialEntries={[`/i/${TOKEN}`]}>
+          <Routes>
+            <Route path="/i/:token" element={<InviteLinkPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: 'inviteLink.actions.join' }),
+        ).toBeNull(),
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'inviteLink.problems.CLOSED',
+      );
+    });
+
     it('C6c: si esa recarga falla, se queda la ficha que había', async () => {
       casos.join.mockRejectedValue(fallo('ALREADY_USED'));
       abrir();

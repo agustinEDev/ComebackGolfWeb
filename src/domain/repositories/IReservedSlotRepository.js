@@ -7,12 +7,14 @@
  */
 class IReservedSlotRepository {
   /**
-   * Prepara un sitio sin nombre, con el id que genera la web.
+   * Prepara un sitio sin nombre, con el id que genera la web. En parejas, con
+   * su equipo (la API lo exige).
    * @param {string} quickMatchId
    * @param {string} participantId
+   * @param {'A'|'B'|null} [team]
    * @returns {Promise<void>}
    */
-  async reserve(quickMatchId, participantId) {
+  async reserve(quickMatchId, participantId, team = null) {
     throw new Error('Method not implemented: reserve');
   }
 

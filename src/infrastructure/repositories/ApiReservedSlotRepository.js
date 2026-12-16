@@ -14,12 +14,15 @@ import { segmento } from '../http/api';
  * - PUT    /api/v1/quick-matches/{id}/participants/{pid}/team  {team}
  */
 class ApiReservedSlotRepository extends IReservedSlotRepository {
-  async reserve(quickMatchId, participantId) {
+  async reserve(quickMatchId, participantId, team = null) {
     await apiRequest(
       `/api/v1/quick-matches/${segmento(quickMatchId)}/participants/slot`,
       {
         method: 'POST',
-        body: JSON.stringify({ participant_id: participantId }),
+        body: JSON.stringify({
+          participant_id: participantId,
+          ...(team ? { team } : {}),
+        }),
       },
     );
   }

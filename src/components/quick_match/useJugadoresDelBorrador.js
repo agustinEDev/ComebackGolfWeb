@@ -85,6 +85,10 @@ export const useJugadoresDelBorrador = ({
   const [participantTab, setParticipantTab] = useState('friends');
   const [friends, setFriends] = useState([]);
   const [selectedTeam, setSelectedTeam] = useState(Team.A);
+  // En parejas, el equipo del sitio preparado por WhatsApp (ocupa plaza en el
+  // servidor) y el elegido antes de cambiarlo por estar lleno
+  const [equipoDelSitio, setEquipoDelSitio] = useState(null);
+  const [equipoAntes, setEquipoAntes] = useState(null);
   const [guestTeeKey, setGuestTeeKey] = useState(NO_TEE_KEY);
   const [guestForm, setGuestForm] = useState(initialGuestForm);
   // Which participant's handicap keypad is open (step 4 summary), or null when closed.
@@ -164,9 +168,32 @@ export const useJugadoresDelBorrador = ({
   // el mismo gesto.
   // El equipo elegido ya tiene a los suyos: lo diría el servidor al confirmar,
   // pero aquí se puede arreglar en el momento
-  const teamIsFull = () =>
+  const enElEquipo = (equipo) =>
+    participants.filter((p) => p.team === equipo).length;
+  const equipoLleno = (equipo) =>
+    isTeamFormat && enElEquipo(equipo) >= capacity / 2;
+  const teamIsFull = () => equipoLleno(selectedTeam);
+  // En parejas, el sitio por WhatsApp se prepara en un equipo con plaza (la
+  // API lo exige): el de menos jugadores (a la par, el A); los dos llenos, null
+  const equipoConPlaza = () => {
+    const conPlaza = [Team.A, Team.B].filter((e) => !equipoLleno(e));
+    if (conPlaza.length < 2) return conPlaza[0] ?? null;
+    return enElEquipo(Team.B) < enElEquipo(Team.A) ? Team.B : Team.A;
+  };
+  // El equipo que ocupa el sitio por WhatsApp: ninguno si la preparación
+  // falló antes de reservarlo (si se reservó y falló su enlace, lo ocupa)
+  const sitioDeWhatsApp = whatsapp?.sitio;
+  const suSitioOcupa =
+    sitioDeWhatsApp?.estado === 'fallo' && !sitioDeWhatsApp.reservado
+      ? null
+      : equipoDelSitio;
+  // Con el sitio preparado por WhatsApp, que también ocupa plaza
+  const llenoConElSitio = (equipo) =>
     isTeamFormat &&
-    participants.filter((p) => p.team === selectedTeam).length >= capacity / 2;
+    enElEquipo(equipo) + (suSitioOcupa === equipo ? 1 : 0) >= capacity / 2;
+  // El del sitio por WhatsApp: el elegido, salvo que esté lleno
+  const equipoParaWhatsApp = () =>
+    equipoLleno(selectedTeam) ? equipoConPlaza() : selectedTeam;
 
   const handleAddFriend = (friend, friendTeeKeyValue) => {
     if (
@@ -210,13 +237,64 @@ export const useJugadoresDelBorrador = ({
   // «Invitar por WhatsApp» (un sitio con su enlace personal, ADR-067) o
   // «Añadir a mano»: basta el nombre, como en la API
   // Abrir el de WhatsApp prepara su sitio por detrás; volver a mano, lo quita
+  // Al cerrar el de WhatsApp sin enviar: el sitio ya no ocupa plaza, y el
+  // equipo que se cambió por estar lleno vuelve al que estaba elegido
+  const sueltaElSitio = () => {
+    setEquipoDelSitio(null);
+    if (equipoAntes) setSelectedTeam(equipoAntes);
+    setEquipoAntes(null);
+  };
+
+  // El equipo del sitio por WhatsApp, en parejas: el elegido si tiene plaza;
+  // si no, otro con plaza, y queda elegido. Sin plaza en ninguno, `undefined`
+  const eligeElEquipoDelSitio = () => {
+    if (!isTeamFormat) return null;
+    const equipo = equipoParaWhatsApp();
+    if (!equipo) return undefined;
+    if (equipo !== selectedTeam) {
+      setEquipoAntes((antes) => antes ?? selectedTeam);
+      setSelectedTeam(equipo);
+    }
+    setEquipoDelSitio(equipo);
+    return equipo;
+  };
+
   const handleGuestReservedChange = (reserved) => {
     // Su sitio lleva la barra: sin barras en el campo, no hay WhatsApp
     if (reserved && sinBarrasParaWhatsApp) return;
+    if (!reserved) {
+      setError(null);
+      setGuestForm((g) => ({ ...g, reserved }));
+      whatsapp?.cierra();
+      sueltaElSitio();
+      return;
+    }
+    // Sin el de WhatsApp (no debería pasar) no se toca nada más
+    if (!whatsapp) {
+      setError(null);
+      setGuestForm((g) => ({ ...g, reserved }));
+      return;
+    }
+    // En parejas, con su equipo con plaza (el formulario deja cambiarlo: la
+    // confirmación manda el elegido). Sin plaza en ninguno, ni se abre
+    const equipo = eligeElEquipoDelSitio();
+    if (equipo === undefined) return;
     setError(null);
     setGuestForm((g) => ({ ...g, reserved }));
-    if (reserved) whatsapp?.abre(participants.some((p) => p.reservedForLink));
-    else whatsapp?.cierra();
+    whatsapp.abre(
+      participants.some((p) => p.reservedForLink),
+      equipo,
+    );
+  };
+
+  /** «Reintentar» el de WhatsApp, con el equipo de ahora del formulario. */
+  const reintentaElDeWhatsApp = () => {
+    const equipo = eligeElEquipoDelSitio();
+    if (equipo === undefined) return;
+    whatsapp?.reintenta(
+      participants.some((p) => p.reservedForLink),
+      equipo,
+    );
   };
 
   // Salir del formulario de WhatsApp sin enviar (otra pestaña, otro paso): su
@@ -225,6 +303,7 @@ export const useJugadoresDelBorrador = ({
     if (!guestForm.reserved) return;
     setGuestForm((g) => ({ ...g, reserved: false }));
     whatsapp?.cierra();
+    sueltaElSitio();
   };
 
   // Un contacto de la agenda (Chrome de Android): solo su nombre
@@ -292,6 +371,9 @@ export const useJugadoresDelBorrador = ({
       if (!suSitio) return;
       nuevo.participantId = suSitio;
       nuevo.handicap = null;
+      // Ya es un jugador de la lista: el equipo elegido se queda
+      setEquipoDelSitio(null);
+      setEquipoAntes(null);
     }
     setParticipants((prev) => [...prev, nuevo]);
     setGuestForm(initialGuestForm);
@@ -356,6 +438,14 @@ export const useJugadoresDelBorrador = ({
     setParticipantTab,
     selectedTeam,
     setSelectedTeam,
+    // Lleno, no se puede elegir: cuenta también el sitio preparado
+    equiposLlenos: {
+      [Team.A]: llenoConElSitio(Team.A),
+      [Team.B]: llenoConElSitio(Team.B),
+    },
+    reintentaElDeWhatsApp,
+    // Su equipo se puede elegir aunque esté lleno por su propio sitio
+    equipoDelSitio: suSitioOcupa,
     guestForm,
     guestTeeKey,
     setGuestTeeKey,
