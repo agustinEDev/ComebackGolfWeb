@@ -19,6 +19,7 @@ import { esFalloDeRed } from '../../utils/sinCobertura';
 import { useSondeoMientras } from '../../hooks/useSondeoMientras';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../../utils/barraInferior';
 import { CompetitionStatusEnum } from '../../domain/value_objects/CompetitionStatus';
+import { sePuedeCompartirLaGeneral } from '../../domain/services/cuandoSeComparte';
 import { mensajeDelError } from '../../utils/mensajeDelError';
 import { Visibility } from '../../domain/value_objects/Visibility';
 import { marcaDeAgua } from '../../utils/marcaDeAgua';
@@ -414,11 +415,19 @@ const LeaderboardPage = () => {
             competitionId={competitionId}
             userId={jugador || user?.id}
             enJuego={enJuego}
+            // Compartir pide sesión, y que el torneo haya empezado (ADR-068)
+            conCompartir={
+              Boolean(user) && sePuedeCompartirLaGeneral(general.status)
+            }
           />
         ) : (
           !isLoading &&
           !error && (
-            <LeaderboardView leaderboard={leaderboard} jugador={jugador} />
+            <LeaderboardView
+              leaderboard={leaderboard}
+              jugador={jugador}
+              conCompartir={Boolean(user)}
+            />
           )
         )}
       </main>

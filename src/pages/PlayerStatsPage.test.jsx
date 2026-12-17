@@ -376,3 +376,31 @@ describe('PlayerStatsPage', () => {
     });
   });
 });
+
+describe('PlayerStatsPage · compartir (ADR-068)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetRecentMatches.mockResolvedValue(matches);
+    mockGetScoringBreakdown.mockResolvedValue(null);
+  });
+
+  it('con alguna vuelta, «Compartir» las suyas', async () => {
+    mockGetPlayerStats.mockResolvedValue(fullStats);
+    renderPage();
+    expect(
+      await screen.findByRole('button', { name: 'share.button' }),
+    ).toBeInTheDocument();
+  });
+
+  it('sin vueltas, no', async () => {
+    mockGetPlayerStats.mockResolvedValue(
+      PlayerStats.fromPersistence({ roundsPlayed: 0 }),
+    );
+    renderPage();
+    await vi.waitFor(() => expect(mockGetPlayerStats).toHaveBeenCalled());
+    await screen.findByText('playerStats.title');
+    expect(
+      screen.queryByRole('button', { name: 'share.button' }),
+    ).not.toBeInTheDocument();
+  });
+});

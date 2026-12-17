@@ -268,3 +268,38 @@ describe('ClasificacionesDeLaCompeticion · en su propia página (14 oct 2026, F
     ).toBeInTheDocument();
   });
 });
+
+describe('ClasificacionesDeLaCompeticion · compartir (ADR-068)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGeneral.mockResolvedValue(clasificacion([fila('ana')]));
+  });
+
+  it('con conCompartir, «Compartir» en la general', async () => {
+    render(
+      <ClasificacionesDeLaCompeticion
+        competitionId="c-1"
+        userId="nadie"
+        enJuego
+        conCompartir
+      />,
+    );
+    expect(
+      await screen.findByRole('button', { name: 'share.button' }),
+    ).toBeInTheDocument();
+  });
+
+  it('sin conCompartir, no', async () => {
+    render(
+      <ClasificacionesDeLaCompeticion
+        competitionId="c-1"
+        userId="nadie"
+        enJuego
+      />,
+    );
+    await screen.findAllByText('ANA');
+    expect(
+      screen.queryByRole('button', { name: 'share.button' }),
+    ).not.toBeInTheDocument();
+  });
+});

@@ -409,6 +409,7 @@ const QuickMatchScoringPage = () => {
               participantStrokes={quickMatch?.participantStrokes ?? []}
               tees={tees}
               allowancePercentage={quickMatch?.effectiveAllowance}
+              quickMatchId={quickMatch?.id ?? null}
             />
           </PanelDePestana>
         </GrupoDePestanas>

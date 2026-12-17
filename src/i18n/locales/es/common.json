@@ -220,5 +220,9 @@
   },
   "appStore": {
     "badgeAlt": "Consíguelo en el App Store"
+  },
+  "share": {
+    "button": "Compartir",
+    "cardOf": "Compartir la tarjeta de {{name}}"
   }
 }

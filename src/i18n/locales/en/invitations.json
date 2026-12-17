@@ -348,6 +348,35 @@
     "error": {
       "title": "It couldn't be loaded",
       "body": "Please try again."
+    },
+    "sheet": {
+      "title": {
+        "STANDINGS": "Share leaderboard",
+        "SCORECARD": "Share scorecard",
+        "MATCH": "Share match",
+        "STATS": "Share stats"
+      },
+      "close": "Close",
+      "preparing": "Preparing the image...",
+      "previewAlt": "The image that will be shared",
+      "themeLabel": "Image theme",
+      "light": "Light",
+      "dark": "Dark",
+      "themeHint": "By default, the theme you use in the app.",
+      "send": "Send by WhatsApp",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copyFailed": "The link couldn't be copied",
+      "shareFailed": "The share sheet couldn't open: we copied the link so you can paste it in WhatsApp.",
+      "retry": "Try again",
+      "problems": {
+        "OFFLINE": "No connection: connect to share.",
+        "LIMIT_REACHED": "You've shared a lot today. Try again tomorrow.",
+        "NOT_AVAILABLE": "There's nothing to share yet.",
+        "NOT_FOUND": "We couldn't find what you want to share.",
+        "UNKNOWN": "It couldn't be prepared. Please try again.",
+        "IMAGE": "The image couldn't be prepared. Please try again."
+      }
     }
   }
 }

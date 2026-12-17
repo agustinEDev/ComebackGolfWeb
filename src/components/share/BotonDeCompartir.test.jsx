@@ -1,0 +1,79 @@
+import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+
+/**
+ *   #   | situación                       | qué pasa
+ *   ----|---------------------------------|---------------------------------------------
+ *   B1  | sin pulsar                      | «Compartir», sin hoja (ni se descarga)
+ *   B2  | al pulsar                       | la hoja, con lo que se comparte y su título
+ *   B3  | al cerrarla                     | se va
+ *   B4  | con etiqueta                    | ese nombre accesible
+ */
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (c) => c, i18n: { language: 'es' } }),
+}));
+
+const hoja = vi.hoisted(() => ({ props: null }));
+vi.mock('./HojaDeCompartir', () => ({
+  default: (props) => {
+    hoja.props = props;
+    return (
+      <div role="dialog" aria-label="hoja">
+        <button type="button" onClick={props.onClose}>
+          cerrar
+        </button>
+      </div>
+    );
+  },
+}));
+
+const { default: BotonDeCompartir } = await import('./BotonDeCompartir');
+
+describe('BotonDeCompartir', () => {
+  it('B1-B3: abre la hoja con lo que se comparte, y se cierra', async () => {
+    render(
+      <BotonDeCompartir
+        kind="SCORECARD"
+        scope="STROKE_GROUP"
+        targetId="g1"
+        subjectId="u1"
+        que="SCORECARD"
+      />,
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'share.button' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(hoja.props.peticion).toEqual({
+      kind: 'SCORECARD',
+      scope: 'STROKE_GROUP',
+      targetId: 'g1',
+      subjectId: 'u1',
+    });
+    expect(hoja.props.que).toBe('SCORECARD');
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('B4: con su etiqueta', () => {
+    render(
+      <BotonDeCompartir
+        kind="STATS"
+        scope="PROFILE"
+        que="STATS"
+        etiqueta="Compartir la tarjeta de Ana"
+      />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Compartir la tarjeta de Ana' }),
+    ).toHaveAttribute('aria-haspopup', 'dialog');
+  });
+});
+
+describe('BotonDeCompartir · texto', () => {
+  it('B5: con su texto', () => {
+    render(
+      <BotonDeCompartir kind="STATS" scope="PROFILE" que="STATS" texto="Ana" />,
+    );
+    expect(screen.getByRole('button', { name: 'Ana' })).toBeInTheDocument();
+  });
+});

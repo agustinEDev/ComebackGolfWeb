@@ -15,11 +15,6 @@ import { useCargaCancelableEffect } from '../../hooks/useCargaCancelableEffect';
 import { useAuth } from '../../hooks/useAuth';
 import { useTema } from '../../hooks/useTema';
 import { verCompartidoUseCase } from '../../composition/compartidos';
-// Sin usar nada de ella: la composition root ya va en el arranque, y alcanzarla
-// entera desde aquí (como la página de un enlace) evita que el empaquetador saque
-// del arranque trozos sueltos (el cliente de la API, el usuario) solo porque esta
-// página usa algunos: cada trozo de más pesa en el presupuesto del arranque (#374)
-import '../../composition';
 import {
   EstadoDelCompartido,
   ProblemaDelCompartido,

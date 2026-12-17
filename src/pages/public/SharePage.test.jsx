@@ -58,7 +58,6 @@ const sesion = vi.hoisted(() => ({ user: null }));
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: sesion.user, loading: false }),
 }));
-vi.mock('../../composition', () => ({}));
 
 const pantalla = vi.hoisted(() => ({ tema: 'claro' }));
 vi.mock('../../hooks/useTema', () => ({

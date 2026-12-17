@@ -1,6 +1,8 @@
 import {
   EstadoDelCompartido,
   ProblemaDelCompartido,
+  RUTA_DE_LA_IMAGEN,
+  esRutaDeLaImagen,
 } from '../../domain/value_objects/Compartido';
 import { esNoEncontrada } from '../../utils/noEncontrada';
 import { rutaPropia as rutaDeEsteSitio } from '../../utils/auth';
@@ -9,10 +11,6 @@ import { rutaPropia as rutaDeEsteSitio } from '../../utils/auth';
  * La ficha pública de un compartido (`GET /api/v1/shares/{ref}`, ADR-068), a
  * camelCase, y sus errores a un problema con nombre.
  */
-
-// La ruta de su imagen en la API: «/api/v1/shares/<ref>/image/v<n>/<tema>.png»
-const RUTA_DE_LA_IMAGEN =
-  /^(\/api\/v1\/shares\/[A-Za-z0-9_-]{32}\/image\/v\d+\/)(light|dark)\.png$/;
 
 /**
  * La imagen en los dos temas: la página enseña la del tema de quien la abre (en
@@ -66,4 +64,35 @@ export const problemaDelError = (error) => {
   if (error?.sinConexion === true) return ProblemaDelCompartido.OFFLINE;
   if (esNoEncontrada(error)) return ProblemaDelCompartido.NOT_FOUND;
   return ProblemaDelCompartido.UNKNOWN;
+};
+
+/**
+ * Lo creado: el enlace, el mensaje SIN el enlace al final (la hoja de compartir y
+ * WhatsApp Web lo añaden aparte: si no, saldría dos veces) y la ruta de la imagen
+ * de cada tema (null si no es la de un compartido).
+ */
+export const aCompartidoCreado = (api) => {
+  const url = String(api?.url ?? '');
+  const texto = String(api?.text ?? '');
+  const mensaje =
+    url && texto.endsWith(url) ? texto.slice(0, -url.length) : texto;
+  const ruta = (tema) => {
+    const candidata = api?.image_paths?.[tema];
+    return esRutaDeLaImagen(candidata) ? candidata : null;
+  };
+  return {
+    url,
+    mensaje: mensaje.trim(),
+    rutasDeLaImagen: { light: ruta('light'), dark: ruta('dark') },
+  };
+};
+
+/** El problema de un error al crear: los de ver, más el 409 y el 429. */
+export const problemaAlCrear = (error) => {
+  const status = error?.status ?? error?.response?.status;
+  if (error?.sinConexion === true) return ProblemaDelCompartido.OFFLINE;
+  // El tope diario (SHARE_LIMIT_REACHED) y el de peticiones por minuto: lo mismo
+  if (status === 429) return ProblemaDelCompartido.LIMIT_REACHED;
+  if (status === 409) return ProblemaDelCompartido.NOT_AVAILABLE;
+  return problemaDelError(error);
 };

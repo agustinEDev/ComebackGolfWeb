@@ -30,17 +30,46 @@ export const EstadoDelCompartido = Object.freeze({
 });
 
 /**
- * Por qué no se ha podido ver.
+ * Por qué no se ha podido ver, crear o descargar su imagen.
  * @readonly
  * @enum {string}
  */
 export const ProblemaDelCompartido = Object.freeze({
-  // No existe, o la referencia no tiene la forma de una: la genérica
+  // No existe (o no se ve), o la referencia no tiene la forma de una: la genérica
   NOT_FOUND: 'NOT_FOUND',
+  // Al crear: aún no ha empezado, no ha terminado o no hay golpes (409)
+  NOT_AVAILABLE: 'NOT_AVAILABLE',
+  // Al crear: ya compartió lo que cabe hoy, o muy deprisa (429)
+  LIMIT_REACHED: 'LIMIT_REACHED',
   // Sin red: no llegó a preguntar
   OFFLINE: 'OFFLINE',
   UNKNOWN: 'UNKNOWN',
 });
+
+/**
+ * El tema de la imagen que se comparte (el de la API).
+ * @readonly
+ * @enum {string}
+ */
+export const TemaDeLaImagen = Object.freeze({
+  LIGHT: 'light',
+  DARK: 'dark',
+});
+
+/**
+ * La ruta de la imagen de un compartido en la API, en un tema:
+ * «/api/v1/shares/<ref>/image/v<n>/<tema>.png».
+ */
+export const RUTA_DE_LA_IMAGEN =
+  /^(\/api\/v1\/shares\/[A-Za-z0-9_-]{32}\/image\/v\d+\/)(light|dark)\.png$/;
+
+/**
+ * Si un texto es la ruta de la imagen de un compartido.
+ * @param {unknown} ruta
+ * @returns {boolean}
+ */
+export const esRutaDeLaImagen = (ruta) =>
+  typeof ruta === 'string' && RUTA_DE_LA_IMAGEN.test(ruta);
 
 /** Un error al ver un compartido, con su problema. */
 export class CompartidoError extends Error {

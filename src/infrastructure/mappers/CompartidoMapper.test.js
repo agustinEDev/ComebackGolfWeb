@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { aFicha, problemaDelError } from './CompartidoMapper';
+import {
+  aCompartidoCreado,
+  aFicha,
+  problemaAlCrear,
+  problemaDelError,
+} from './CompartidoMapper';
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz012-_9';
 const IMAGEN = `/api/v1/shares/${TOKEN}/image/v1/dark.png`;
@@ -103,5 +108,66 @@ describe('CompartidoMapper', () => {
     [new TypeError('x'), 'UNKNOWN'],
   ])('M6: %o es %s', (error, problema) => {
     expect(problemaDelError(error)).toBe(problema);
+  });
+});
+
+/**
+ *   #   | al crear                                        | qué sale
+ *   ----|-------------------------------------------------|-------------------------------
+ *   K1  | la respuesta                                    | url, el mensaje SIN el enlace al
+ *       |                                                 | final y las rutas de las imágenes
+ *   K2  | una ruta de imagen que no es la de un compartido| null en ese tema
+ *   K3  | errores: sin red, 429 (de los dos), 409, 404,   | OFFLINE, LIMIT_REACHED,
+ *       | otro                                            | NOT_AVAILABLE, NOT_FOUND, UNKNOWN
+ */
+describe('CompartidoMapper · al crear', () => {
+  const URL_DEL_ENLACE = `https://www.comebackgolf.com/c/${TOKEN}`;
+
+  it('K1: el enlace, el mensaje sin el enlace y las rutas', () => {
+    expect(
+      aCompartidoCreado({
+        url: URL_DEL_ENLACE,
+        text: `Tarjeta de Ana en Copa, en Comeback Golf: ${URL_DEL_ENLACE}`,
+        image_paths: {
+          light: `/api/v1/shares/${TOKEN}/image/v1/light.png`,
+          dark: IMAGEN,
+        },
+      }),
+    ).toEqual({
+      url: URL_DEL_ENLACE,
+      mensaje: 'Tarjeta de Ana en Copa, en Comeback Golf:',
+      rutasDeLaImagen: {
+        light: `/api/v1/shares/${TOKEN}/image/v1/light.png`,
+        dark: IMAGEN,
+      },
+    });
+  });
+
+  it('K1: un mensaje sin el enlace al final se queda entero', () => {
+    expect(
+      aCompartidoCreado({ url: URL_DEL_ENLACE, text: 'Hola', image_paths: {} })
+        .mensaje,
+    ).toBe('Hola');
+  });
+
+  it('K2: una ruta de otro sitio no vale', () => {
+    expect(
+      aCompartidoCreado({
+        url: URL_DEL_ENLACE,
+        text: '',
+        image_paths: { light: 'https://evil.test/x.png', dark: IMAGEN },
+      }).rutasDeLaImagen,
+    ).toEqual({ light: null, dark: IMAGEN });
+  });
+
+  it.each([
+    [{ sinConexion: true }, 'OFFLINE'],
+    [{ status: 429, errorCode: 'SHARE_LIMIT_REACHED' }, 'LIMIT_REACHED'],
+    [{ status: 429 }, 'LIMIT_REACHED'],
+    [{ status: 409, errorCode: 'SHARE_NOT_AVAILABLE' }, 'NOT_AVAILABLE'],
+    [{ status: 404, deLaApi: true }, 'NOT_FOUND'],
+    [{ status: 422 }, 'UNKNOWN'],
+  ])('K3: %o es %s', (error, problema) => {
+    expect(problemaAlCrear(error)).toBe(problema);
   });
 });

@@ -13,6 +13,8 @@ import { useTranslation } from 'react-i18next';
 import HeaderAuth from '../components/layout/HeaderAuth';
 import RecentMatches from '../components/dashboard/RecentMatches';
 import ScoringBreakdown from '../components/stats/ScoringBreakdown';
+import BotonDeCompartir from '../components/share/BotonDeCompartir';
+import { sePuedenCompartirLasEstadisticas } from '../domain/services/cuandoSeComparte';
 import { useAuth } from '../hooks/useAuth';
 import { useEntryMotion } from '../hooks/useEntryMotion';
 import { useCargaCancelableEffect } from '../hooks/useCargaCancelableEffect';
@@ -222,6 +224,16 @@ const PlayerStatsPage = () => {
               <p className="mt-1 text-sm text-tinta-suave">
                 {t('playerStats.subtitle')}
               </p>
+              {/* Las suyas, con alguna vuelta: todas, aunque haya un campo
+                  elegido (la imagen es la de todas, ADR-068) */}
+              {sePuedenCompartirLasEstadisticas(globalStats) && (
+                <BotonDeCompartir
+                  kind="STATS"
+                  scope="PROFILE"
+                  que="STATS"
+                  className="mt-3"
+                />
+              )}
             </motion.div>
 
             {/* Selector de campo */}

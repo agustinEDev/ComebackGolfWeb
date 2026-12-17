@@ -30,6 +30,8 @@ import {
 
 import { Team } from '../../domain/value_objects/Team';
 import { PlayModeType } from '../../domain/value_objects/HandicapSettings';
+import { tieneHoyosAnotados } from '../../domain/services/cuandoSeComparte';
+import BotonDeCompartir from '../share/BotonDeCompartir';
 
 const MAX_STROKE_DOTS = 2;
 
@@ -55,6 +57,9 @@ const LETRA_DE_LA_CIFRA = 'text-[10px] font-semibold text-tinta';
  * La cabecera dice desde qué barra juega cada uno. No es adorno: una barra del
  * género equivocado cambia el Playing Handicap varios golpes y hasta ahora no
  * había forma de verlo desde la tarjeta.
+ *
+ * Con `quickMatchId`, cada tarjeta con algún hoyo anotado ofrece «Compartir» por
+ * WhatsApp (ADR-068): la de un invitado también; en foursomes, la de la pareja.
  */
 const QuickMatchScorecardTable = ({
   holes = [],
@@ -67,8 +72,25 @@ const QuickMatchScorecardTable = ({
   matchFormat = null,
   playMode = PlayModeType.HANDICAP,
   participantStrokes = [],
+  quickMatchId = null,
 }) => {
   const { t } = useTranslation('quickMatch');
+  const { t: tc } = useTranslation('common');
+  // «Compartir» su tarjeta, con algún hoyo suyo (el del dueño de la bola en foursomes)
+  const botonDeCompartir = (card) =>
+    quickMatchId &&
+    tieneHoyosAnotados(holeScores, card.strokesId) && (
+      <div className="flex justify-end">
+        <BotonDeCompartir
+          kind="SCORECARD"
+          scope="QUICK_MATCH"
+          targetId={quickMatchId}
+          subjectId={card.strokesId}
+          que="SCORECARD"
+          etiqueta={tc('share.cardOf', { name: card.title })}
+        />
+      </div>
+    );
   const { t: ts } = useTranslation('scoring');
   const { t: tCourses } = useTranslation('golfCourses');
   const esMovil = useEsMovil();
@@ -689,7 +711,12 @@ const QuickMatchScorecardTable = ({
               card.members[0]?.team === Team.B
                 ? card.members[0].team
                 : undefined,
-            contenido: tarjetaVertical(card),
+            contenido: (
+              <>
+                {tarjetaVertical(card)}
+                {botonDeCompartir(card)}
+              </>
+            ),
           }))}
         />
       </div>
@@ -725,6 +752,7 @@ const QuickMatchScorecardTable = ({
                 'vuelta',
                 true,
               )}
+            {botonDeCompartir(card)}
           </div>
         </div>
       ))}

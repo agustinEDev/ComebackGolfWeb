@@ -1538,3 +1538,41 @@ describe('QuickMatchScorecardTable · la cifra pequeña tiene nombre (#419)', ()
     expect(screen.queryByText('scoring.scorecard.netShort')).toBeNull();
   });
 });
+
+describe('QuickMatchScorecardTable · compartir (ADR-068)', () => {
+  const holeScores = [{ holeNumber: 1, participantId: 'p-1', score: 4 }];
+
+  it('con la partida, «Compartir» en la tarjeta con hoyos; no en la vacía', () => {
+    render(
+      <QuickMatchScorecardTable
+        holes={holes}
+        holeScores={holeScores}
+        participants={participants}
+        currentParticipantId="p-1"
+        quickMatchId="q-1"
+      />,
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'share.cardOf {"name":"Alice"}',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'share.cardOf {"name":"Bob"}' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('sin la partida, ninguno', () => {
+    render(
+      <QuickMatchScorecardTable
+        holes={holes}
+        holeScores={holeScores}
+        participants={participants}
+        currentParticipantId="p-1"
+      />,
+    );
+    expect(
+      screen.queryByRole('button', { name: /share.cardOf/ }),
+    ).not.toBeInTheDocument();
+  });
+});

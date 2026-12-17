@@ -12,6 +12,17 @@ Needs the API with shares (ADR-068, #179 and #181) and, for the WhatsApp preview
 
 ### Added
 
+- **«Compartir» by WhatsApp** (ADR-068 of the API): on the tournament standings (Ryder and stroke
+  play, also from the scratch tab), the round standings of a stroke play group, each Ryder match,
+  each scorecard (Ryder, stroke play group, quick match, guests' too), the standings of a finished
+  quick match and your own stats. Only where the API would accept it: not before it starts, not
+  an unfinished quick match, not without holes.
+- The share sheet: it creates the share with the app's theme, language and time zone, and
+  prepares its image; «Claro | Oscuro» prepares the other one without flicker. «Enviar por
+  WhatsApp» is enabled once the image is ready and shares in the same tap: on mobile, the system
+  sheet with the PNG (text and link if files can't be shared); on desktop, WhatsApp Web. If the
+  sheet really fails, the link is copied. «Copiar enlace» too. No network, daily limit and
+  nothing-to-share notices.
 - **The page of what is shared by WhatsApp, `/c/:token`** (ADR-068 of the API). Public: the big logo,
   the shared image in the theme of whoever opens it, who shared it and what («Agustín te ha
   compartido una tarjeta»), and the App Store badge (Google Play once published). With a session
