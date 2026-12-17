@@ -60,23 +60,11 @@ const claveDeLaTarjeta = (evento) =>
     ? `${PIDE_ENTRAR}${evento.payload.competition_id}:${diaDe(evento)}`
     : evento.groupKey || evento.id;
 
-// El backend cuenta con tope de 99, que va tal cual al icono de la
-// aplicación; el botón no pinta más de una cifra
-const TOPE_DE_LA_INSIGNIA = 9;
-
 const MINUTO = 60 * 1000;
 const HORA = 60 * MINUTO;
 
-/**
- * El texto del número del botón de Actividad: nada a 0, «1»…«9» y «9+».
- *
- * @param {number} n
- * @returns {string}
- */
-export const textoDeLaInsignia = (n) => {
-  if (!Number.isFinite(n) || n <= 0) return '';
-  return n > TOPE_DE_LA_INSIGNIA ? `${TOPE_DE_LA_INSIGNIA}+` : String(n);
-};
+// El número del botón de Actividad vive en su módulo: lo pinta el arranque (#374)
+export { textoDeLaInsignia } from './textoDeLaInsignia';
 
 const valida = (fecha) =>
   fecha instanceof Date && !Number.isNaN(fecha.getTime());

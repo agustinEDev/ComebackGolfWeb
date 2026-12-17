@@ -1,4 +1,4 @@
-import { textoDeLaInsignia } from '../../domain/services/lineaDeActividad';
+import { textoDeLaInsignia } from '../../domain/services/textoDeLaInsignia';
 
 /**
  * El número de novedades sobre el botón de Actividad (FE-1): nada a 0, «1»…«9»
