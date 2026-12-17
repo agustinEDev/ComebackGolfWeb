@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.107.1] - 2026-12-17
+
+Fixes seen on an iPhone after 2.107.0 (#189). Needs API 2.91.1 for the course par fix in the image.
+
+### Changed
+
+- **«Compartir» in the header** of each scorecard and standings, next to the player's name or the
+  title (icon and label; icon only where narrow), instead of at the bottom of an 18-hole card: quick
+  match, stroke play, Ryder (on desktop, a row above the table), standings and own stats. Its
+  notices no longer resize the header.
+- The bottom App Store notice no longer shows on `/c/` and `/i/` on iPhone and iPad, where the page
+  already offers the store; the web install prompt stays on Android and desktop.
+
+### Fixed
+
+- A 404 now asks the service worker for a newer version and waits for the reload (up to 15 s) with
+  «Buscando la versión más reciente…», instead of «Esta página no existe» from a stale cached build
+  (a new `/c/` link opened right after a release). It helps from this version on.
+
 ## [2.107.0] - 2026-12-17
 
 Needs API 2.91.0, deployed right before this one. For the WhatsApp preview, the
