@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   apuntarLaRecarga,
   buildDeLaPagina,
+  esFalloDeCargaDeTrozo,
   olvidarLaRecarga,
   puedeRecargar,
 } from './recargaDeLaBarrera';
@@ -187,5 +188,18 @@ describe('la nota de la recarga', () => {
     } finally {
       Object.defineProperty(globalThis, 'sessionStorage', original);
     }
+  });
+});
+
+describe('esFalloDeCargaDeTrozo', () => {
+  it.each([
+    [Object.assign(new Error('x'), { name: 'ChunkLoadError' }), true],
+    [new Error('Loading chunk 12 failed'), true],
+    [new TypeError('Importing a module script failed.'), true],
+    [new TypeError('Failed to fetch dynamically imported module: a.js'), true],
+    [new TypeError('x is undefined'), false],
+    [undefined, false],
+  ])('%s: %s', (error, esperado) => {
+    expect(esFalloDeCargaDeTrozo(error)).toBe(esperado);
   });
 });

@@ -101,6 +101,17 @@ export const olvidarLaRecarga = (almacen) => {
 };
 
 /**
+ * Si el error es el de un trozo diferido que no se pudo descargar (un trozo
+ * viejo tras un despliegue, o sin red): el que se arregla recargando.
+ */
+export const esFalloDeCargaDeTrozo = (error) =>
+  error?.name === 'ChunkLoadError' ||
+  error?.message?.includes('Loading chunk') ||
+  error?.message?.includes('Importing a module script failed') ||
+  error?.message?.includes('Failed to fetch dynamically imported module') ||
+  false;
+
+/**
  * Sin red y sin service worker, recargar deja la página de error del navegador
  * en vez del aviso de la aplicación: entonces no.
  */

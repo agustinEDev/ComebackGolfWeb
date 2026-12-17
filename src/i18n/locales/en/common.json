@@ -225,6 +225,7 @@
     "button": "Share",
     "cardOf": "Share {{name}}'s scorecard",
     "opening": "Opening...",
+    "updating": "Updating...",
     "openOffline": "No connection: it couldn't open. Try again when you have coverage.",
     "openFailed": "It couldn't open. Try again."
   }

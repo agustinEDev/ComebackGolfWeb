@@ -225,6 +225,7 @@
     "button": "Compartir",
     "cardOf": "Compartir la tarjeta de {{name}}",
     "opening": "Abriendo...",
+    "updating": "Actualizando...",
     "openOffline": "Sin conexión: no se ha podido abrir. Vuelve a probar cuando tengas cobertura.",
     "openFailed": "No se ha podido abrir. Vuelve a probar."
   }

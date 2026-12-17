@@ -1,45 +1,52 @@
-import { Component, Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share2 } from 'lucide-react';
 import { BOTON_SECUNDARIO_DE_WHATSAPP } from '../ui/clasesDeComportamiento';
+import SiFallaNada from '../ui/SiFallaNada';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { useMemoriaDeLoCompartido } from './memoriaDeLoCompartido';
 import { useSinConexion } from '../../hooks/useSinConexion';
-import { registraElFallo } from '../../utils/registraElFallo';
-import { esElEcoDeLaRecarga } from '../../utils/recargaPorTrozoViejo';
+import { captureError } from '../../utils/sentryHelpers';
+import {
+  apuntarLaRecarga,
+  esFalloDeCargaDeTrozo,
+  puedeRecargar,
+  recargarTraeLaPagina,
+} from '../../utils/recargaDeLaBarrera';
 
-// La hoja, aparte: solo se descarga al pulsar «Compartir» (#374). Otra carga
-// tras un fallo: React guarda la que falló, y la hoja ya no abriría hasta
-// recargar la página (como el mapa de hoyos)
 const cargaLaHoja = () => lazyWithRetry(() => import('./HojaDeCompartir'));
+// La hoja, aparte: solo se descarga al pulsar «Compartir» (#374). Una para
+// todo el módulo, así reabrir u otro botón no vuelven a pasar por «Abriendo».
+// Otra solo tras un fallo: React guarda la que falló, y la hoja ya no abriría
+// hasta recargar la página (como el mapa de hoyos)
+let laHoja = cargaLaHoja();
+
+// El aviso de que no abrió se va solo (o al volver la red)
+const AVISO_MS = 6000;
 
 /**
- * Si la hoja no llega (sin red y sin service worker, C28 del Kind) o falla al
- * pintarse, el fallo se queda en el botón: sin esto sube al límite de la
- * aplicación y tapa la pantalla entera.
+ * Por qué no abrió la hoja. Un trozo que no llega con red (uno viejo tras un
+ * despliegue) se arregla como en la barrera de la aplicación: recargando una
+ * vez por versión y página. Si no se puede (ya se hizo, sin almacenamiento, o
+ * sin red ni service worker), el aviso junto al botón. Otro error es un fallo
+ * de la hoja: a Sentry como error, sin datos de nadie, y también el aviso.
+ *
+ * @returns {'recarga'|'trozo'|'fallo'}
  */
-class SiNoAbre extends Component {
-  constructor(props) {
-    super(props);
-    this.state = { fallo: false };
+const queHacerCon = (error, contexto) => {
+  if (esFalloDeCargaDeTrozo(error)) {
+    const recarga =
+      puedeRecargar() === true && recargarTraeLaPagina() && apuntarLaRecarga();
+    if (recarga) globalThis.location.reload();
+    return recarga ? 'recarga' : 'trozo';
   }
-
-  static getDerivedStateFromError() {
-    return { fallo: true };
-  }
-
-  componentDidCatch(error) {
-    // Recargando por un trozo viejo no falló nada: llega el build nuevo
-    if (!esElEcoDeLaRecarga(error)) {
-      registraElFallo('BotonDeCompartir', 'La hoja no se pudo abrir:', error);
-    }
-    this.props.alFallar();
-  }
-
-  render() {
-    return this.state.fallo ? null : this.props.children;
-  }
-}
+  captureError(error, {
+    level: 'error',
+    tags: { modulo: 'compartir', fallo: 'hoja' },
+    extra: contexto,
+  });
+  return 'fallo';
+};
 
 /**
  * «Compartir» por WhatsApp (ADR-068, casos F): abre la hoja de compartir, que
@@ -69,8 +76,8 @@ const BotonDeCompartir = ({
 }) => {
   const { t } = useTranslation('common');
   const [abierta, setAbierta] = useState(false);
-  const [HojaDeCompartir, setHoja] = useState(cargaLaHoja);
-  const [sinAbrir, setSinAbrir] = useState(false);
+  // null; 'aviso' (no abrió); 'recarga' (recargando por un trozo viejo)
+  const [estado, setEstado] = useState(null);
   const sinConexion = useSinConexion();
   // Lo creado para compartir esto, mientras la pantalla siga montada: la de la
   // pantalla (sobrevive a cambiar de pestaña) o, fuera de un proveedor, la del botón
@@ -78,40 +85,75 @@ const BotonDeCompartir = ({
   const [propia] = useState(() => ({}));
   const memoria = deLaPantalla ?? propia;
 
+  useEffect(() => {
+    if (estado !== 'aviso') return undefined;
+    const quita = () => setEstado(null);
+    const espera = setTimeout(quita, AVISO_MS);
+    globalThis.addEventListener('online', quita);
+    return () => {
+      clearTimeout(espera);
+      globalThis.removeEventListener('online', quita);
+    };
+  }, [estado]);
+
+  const alFallar = (error) => {
+    const que = queHacerCon(error, { kind, scope });
+    if (que === 'recarga') {
+      setEstado('recarga');
+      return true;
+    }
+    laHoja = cargaLaHoja();
+    setAbierta(false);
+    setEstado('aviso');
+    // El de la hoja ya fue a Sentry; el del trozo lo registra `SiFallaNada`
+    return que === 'fallo';
+  };
+
+  const actualizando = (
+    <span role="status" className="text-sm text-tinta-suave">
+      {t('share.updating')}
+    </span>
+  );
+  const HojaDeCompartir = laHoja;
+
   return (
-    <>
+    // Botón y aviso en su columna: el aviso no aprieta el botón (360 px) ni se
+    // mete entre los botones de al lado
+    <span
+      className={`inline-flex flex-col items-end gap-1 ${className}`.trim()}
+    >
       <button
         type="button"
         onClick={() => {
-          if (sinAbrir) {
-            setHoja(cargaLaHoja());
-            setSinAbrir(false);
-          }
+          setEstado(null);
           setAbierta(true);
         }}
         aria-label={etiqueta}
         aria-haspopup="dialog"
-        className={`${BOTON_SECUNDARIO_DE_WHATSAPP} ${className}`.trim()}
+        className={BOTON_SECUNDARIO_DE_WHATSAPP}
       >
         <Share2 aria-hidden="true" className="size-4" />
         {texto ?? t('share.button')}
       </button>
-      {sinAbrir && (
-        <span role="alert" className="ml-2 text-sm font-semibold text-error">
+      {estado === 'aviso' && (
+        <span
+          role="alert"
+          className="max-w-64 text-right text-sm font-semibold text-error"
+        >
           {t(sinConexion ? 'share.openOffline' : 'share.openFailed')}
         </span>
       )}
-      {abierta && (
-        <SiNoAbre
-          alFallar={() => {
-            setAbierta(false);
-            setSinAbrir(true);
-          }}
+      {estado === 'recarga' && actualizando}
+      {abierta && estado !== 'recarga' && (
+        <SiFallaNada
+          sitio="BotonDeCompartir"
+          alFallar={alFallar}
+          mientrasRecarga={actualizando}
         >
           <Suspense
             fallback={
               // Mientras llega el trozo de la hoja: que se note el toque
-              <span role="status" className="ml-2 text-sm text-tinta-suave">
+              <span role="status" className="text-sm text-tinta-suave">
                 {t('share.opening')}
               </span>
             }
@@ -123,9 +165,9 @@ const BotonDeCompartir = ({
               onClose={() => setAbierta(false)}
             />
           </Suspense>
-        </SiNoAbre>
+        </SiFallaNada>
       )}
-    </>
+    </span>
   );
 };
 
