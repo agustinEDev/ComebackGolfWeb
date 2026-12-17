@@ -37,7 +37,7 @@ import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 import customToast from '../../utils/toast';
 import { nombreDeLaBarra } from '../../utils/nombreDeLaBarra';
 import BotonDeGooglePlay from '../../components/invite_link/BotonDeGooglePlay';
-import BotonAbrirEnLaApp from '../../components/invite_link/BotonAbrirEnLaApp';
+import BotonAbrirEnLaApp from '../../components/ui/BotonAbrirEnLaApp';
 import { ENLACE_DE_LA_APP_STORE } from '../../utils/tiendaDeApple';
 
 const ESTADOS_CONOCIDOS = Object.values(InviteLinkState);
@@ -276,9 +276,6 @@ const PaginaDelEnlace = ({ token }) => {
           ) : (
             <div className="grid gap-4">
               <BotonDeGooglePlay />
-              {/* Fuera de la app: en el iPhone siempre, en Android si la tiene. Con
-                  el token que da la API, como el banner de la App Store */}
-              <BotonAbrirEnLaApp tipo="i" token={vista.token} />
               <FichaDelEnlace vista={vista} />
 
               {!puedeEntrar && (
@@ -369,6 +366,13 @@ const PaginaDelEnlace = ({ token }) => {
                     )}
                   </>
                 )
+              )}
+
+              {/* En el navegador: en el iPhone siempre, en Android si la tiene. Solo
+                  si se puede usar, con el token que da la API (como el banner), y
+                  tras los botones: en Android aparece tarde y así no empuja nada */}
+              {puedeEntrar && (
+                <BotonAbrirEnLaApp tipo="i" token={vista.token} />
               )}
 
               {problemaAlEntrar && (

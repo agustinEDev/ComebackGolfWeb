@@ -7,20 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Needs ComebackGolfApp 1.3 for everything in the app, and the new Worker deployed (ADR-020).
+ADR-020. Publication order: the AASA can ship now (without app 1.3 it has no effect); «Abrir en la
+app» stays switched off until app 1.3 is approved in the App Store and the new Worker is deployed,
+and is switched on in a later web release (Android, once 1.3 is on Google Play).
 
 ### Added
 
-- **«Abrir en la app»** on `/c/` and `/i/` outside the store app: on iPhone and iPad always (a link
-  to the same page on `app.comebackgolf.com`, which opens the app, or the App Store without it); on
-  Android only when Chrome confirms the app is installed (`getInstalledRelatedApps`; the manifest
-  lists the app as related, not preferred).
+- **«Abrir en la app»** on `/c/` (when the share exists) and `/i/` (while the link can be used), in
+  the browser only and last of the buttons. **Off by default** (`ABRIR_EN_LA_APP`). On iPhone and
+  iPad, a link to the same page on `app.comebackgolf.com`, which opens the app, or the App Store
+  without it; on Android only when Chrome confirms the app is installed (`getInstalledRelatedApps`;
+  the manifest lists the app as related, not preferred), with the page as fallback.
 - **Universal Links** for `/c/*` and `/i/*` in the `apple-app-site-association` of www
   (`webcredentials` unchanged).
-- **`cloudflare/open-in-app-worker`**: `app.comebackgolf.com`, its own AASA and redirects (App
-  Store; on Android, the page on www).
-- **Sharing with the image inside the app** through its native sheet (`CompartirDelMovil`, app
-  1.3), also on Android, where the WebView has no `navigator.share`. ADR-020.
+- **`cloudflare/open-in-app-worker`**: `app.comebackgolf.com`, its own AASA; 302 to the App Store
+  from iOS and to the page on www from anything else; CSP `default-src 'none'`, `noindex`, no
+  observability.
+- **Sharing inside the app** through its native sheet (`CompartirDelMovil`, app 1.3), also on
+  Android, where the WebView has no `navigator.share`: with the image, or with the text and the
+  link when there is none (never blocked); no answer within a minute is a failure.
+
+### Changed
+
+- The iOS check of the install notice is the shared `esDispositivoIOS`; the Android package and
+  the related apps live in `utils/appDeLasTiendas`.
 
 ### Removed
 

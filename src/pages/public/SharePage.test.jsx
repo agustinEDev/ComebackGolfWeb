@@ -62,7 +62,7 @@ import { PRINCIPAL, SECUNDARIO } from '../../components/ui/clasesDeBoton';
  *   L8  | GONE, sin sesión                            | los dos
  *   L9  | con pantalla que abrir (aún sin `user`)     | solo «Ver en Comeback Golf»
  *   B2  | iPhone, fuera de la app, OK                 | «Abrir en la app», a app.comebackgolf.com,
- *       |                                             | lo primero de los botones
+ *       |                                             | lo último (al aparecer no empuja nada)
  *   B1  | iPhone dentro de la app                     | sin «Abrir en la app»
  *   B9  | GONE, sin red o fuera del iPhone            | sin «Abrir en la app»
  */
@@ -105,7 +105,13 @@ vi.mock('../../utils/tiendaDeGooglePlay', async (importOriginal) => ({
 vi.mock('../../utils/standalone', async (importOriginal) => ({
   ...(await importOriginal()),
   esLaAppDeLasTiendas: () => tiendas.app,
+  detectStandalone: () => tiendas.app,
   esDispositivoIOS: () => tiendas.ios,
+}));
+// «Abrir en la app», encendido aquí (DECISIÓN: sale apagado hasta la app 1.3)
+vi.mock('../../utils/appDeLasTiendas', async (importOriginal) => ({
+  ...(await importOriginal()),
+  ABRIR_EN_LA_APP: { ios: true, android: true },
 }));
 vi.mock('../../utils/tiendaDeApple', async (importOriginal) => {
   const original = await importOriginal();
@@ -584,7 +590,7 @@ describe('SharePage', () => {
   const despues = (a, b) =>
     Boolean(
       a.compareDocumentPosition(b) &
-      globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      globalThis.globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
     );
 
   it('L1: con tiendas, «Iniciar sesión» y «Crear cuenta» tras ellas, secundarios', async () => {
@@ -705,20 +711,39 @@ describe('SharePage', () => {
     const abrirEnLaApp = () =>
       screen.queryByRole('link', { name: 'inviteLink.openInApp' });
 
-    it('B2: en el iPhone, a la misma página en app.comebackgolf.com, lo primero', async () => {
+    it('B2: en el iPhone, a la misma página en app.comebackgolf.com, lo último', async () => {
       tiendas.ios = true;
       casos.ver.mockResolvedValue(ficha({ rutaParaAbrir: '/competitions/c1' }));
       abrir();
-      await screen.findByRole('link', { name: 'share.open.inApp' });
+      const ver = await screen.findByRole('link', { name: 'share.open.inApp' });
       const enlace = abrirEnLaApp();
       expect(enlace).toHaveAttribute(
         'href',
         `https://app.comebackgolf.com/c/${TOKEN}`,
       );
-      const enlaces = screen.getAllByRole('link');
-      expect(enlaces.indexOf(enlace)).toBeLessThan(
-        enlaces.indexOf(screen.getByRole('link', { name: 'share.open.inApp' })),
-      );
+      // Tras todo lo demás: si aparece tarde (Android), no empuja nada
+      expect(
+        ver.compareDocumentPosition(enlace) &
+          globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('B2: sin sesión, tras la App Store, «Iniciar sesión» y «Crear cuenta»', async () => {
+      tiendas.ios = true;
+      abrir();
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'share.open.title',
+      });
+      const enlace = abrirEnLaApp();
+      for (const antes of [
+        screen.getByRole('link', { name: 'appStore.badgeAlt' }),
+        crearCuenta(),
+      ])
+        expect(
+          antes.compareDocumentPosition(enlace) &
+            globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
     });
 
     it('B2: también sin sesión y con la App Store', async () => {

@@ -1,6 +1,6 @@
 import { esUnTokenDeCompartido } from '../domain/value_objects/CompartidoToken';
 import { esUnTokenDeEnlace } from '../domain/value_objects/InviteLinkToken';
-import { PAQUETE_DE_LA_APP } from './enlaceDeVueltaALaApp';
+import { PAQUETE_DE_LA_APP } from './appDeLasTiendas';
 
 /**
  * «Abrir en la app» en las páginas de lo compartido (`/c/`) y de las invitaciones
@@ -13,8 +13,9 @@ import { PAQUETE_DE_LA_APP } from './enlaceDeVueltaALaApp';
  *
  * En Android, Chrome tampoco salta a la app dentro del mismo dominio: un `intent:`
  * de esa página de www dirigido SOLO a nuestro paquete (el mismo patrón que la
- * vuelta de Google, `enlaceDeVueltaALaApp`). Solo se ofrece si Chrome confirma que
- * está instalada (`laAppEstaInstalada`).
+ * vuelta de Google, `enlaceDeVueltaALaApp`), que si no la abre vuelve a esta
+ * página (`S.browser_fallback_url`). Solo se ofrece si Chrome confirma que está
+ * instalada (`laAppEstaInstalada`).
  *
  * Siempre el sitio de producción: la app solo conoce ese. Y solo con un token que
  * tenga la forma del de su página: nada que no lo sea acaba en el enlace.
@@ -39,8 +40,10 @@ export const enlaceParaAbrirEnLaApp = (tipo, token, plataforma) => {
   if (!FORMA_SEGUN_EL_TIPO[tipo](token)) return null;
   const ruta = `/${tipo}/${token}`;
   if (plataforma === 'ios') return `${PARA_ABRIR_EN_EL_IPHONE}${ruta}`;
+  // Si Chrome no puede abrir la app, se queda en esta misma página
+  const vuelta = encodeURIComponent(`https://${SITIO}${ruta}`);
   if (plataforma === 'android')
-    return `intent://${SITIO}${ruta}#Intent;scheme=https;package=${PAQUETE_DE_LA_APP};end`;
+    return `intent://${SITIO}${ruta}#Intent;scheme=https;package=${PAQUETE_DE_LA_APP};S.browser_fallback_url=${vuelta};end`;
   return null;
 };
 

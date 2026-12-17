@@ -7,6 +7,7 @@ import { join, resolve, relative } from 'node:path';
 import { execSync } from 'node:child_process';
 import { SITIO } from './src/utils/sitio.js';
 import { robotsTxt, sitemapXml } from './src/utils/buscadores.js';
+import { APPS_RELACIONADAS } from './src/utils/appDeLasTiendas.js';
 
 /**
  * Sella cada build con lo que se está publicando de verdad: una marca `app-build`
@@ -272,9 +273,7 @@ export default defineConfig(() => ({
         // `getInstalledRelatedApps`: «Abrir en la app» solo sale si la tiene. La
         // app lo confirma con sus `asset_statements`. Sin preferirla: la web se
         // sigue pudiendo instalar igual
-        related_applications: [
-          { platform: 'play', id: 'com.comebackgolf.app' },
-        ],
+        related_applications: [...APPS_RELACIONADAS],
         prefer_related_applications: false,
         icons: [
           {

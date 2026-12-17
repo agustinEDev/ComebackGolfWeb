@@ -1,10 +1,10 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
+import { compartirImagen, seComparteLaImagen } from './compartirEnlace';
 import {
+  ESPERA_MAXIMA_MS,
   TOPE_DE_LA_IMAGEN,
-  compartirImagen,
   hayCompartirDeLaApp,
-  seComparteLaImagen,
-} from './compartirEnlace';
+} from './compartirDelMovil';
 
 /**
  * Compartir con imagen DENTRO de la app de las tiendas (app 1.3): su plugin
@@ -18,10 +18,12 @@ import {
  *       |                                               | navigator.share ni WhatsApp Web
  *   S11 | contesta compartido / cancelado               | eso
  *   S11 | contesta otra cosa, nada, o rechaza           | 'fallo'
- *   S5  | imagen de más de 3 MB                         | 'fallo', sin llamar al plugin
+ *   S5  | imagen de más de 3 MB                         | el plugin, solo con texto y enlace
+ *   S15 | el plugin no contesta en ESPERA_MAXIMA_MS     | 'fallo' (la pantalla da el enlace)
  *   S12 | app vieja (sin plugin), o el plugin fuera de  | lo de hoy
  *       | la app (un `Capacitor` en otra web)           |
- *   S13 | sin imagen                                    | lo de hoy (texto y enlace)
+ *   S13 | sin imagen (no llegó o no hay)                | el plugin, solo con texto y enlace:
+ *       |                                               | nunca bloqueado
  *   S14 | con el plugin, la imagen se espera (también   | seComparteLaImagen
  *       | en el WebView de Android, sin hoja propia)    |
  */
@@ -121,24 +123,48 @@ describe('compartir con imagen dentro de la app', () => {
     }
   });
 
-  it('S5: una imagen de más de 3 MB no se manda', async () => {
+  it('S5: una imagen de más de 3 MB no se manda: solo el texto y el enlace', async () => {
     expect(TOPE_DE_LA_IMAGEN).toBe(3 * 1024 * 1024);
-    const comparte = vi.fn();
+    const comparte = vi.fn().mockResolvedValue({ resultado: 'compartido' });
     conLaApp(comparte);
-    const justa = {
-      size: TOPE_DE_LA_IMAGEN,
-      arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)),
-    };
     const grande = { size: TOPE_DE_LA_IMAGEN + 1, arrayBuffer: vi.fn() };
     await expect(
       compartirImagen({ imagen: grande, mensaje: MENSAJE, url: URL }),
-    ).resolves.toBe('fallo');
-    expect(comparte).not.toHaveBeenCalled();
-    expect(grande.arrayBuffer).not.toHaveBeenCalled();
-    comparte.mockResolvedValue({ resultado: 'compartido' });
-    await expect(
-      compartirImagen({ imagen: justa, mensaje: MENSAJE, url: URL }),
     ).resolves.toBe('compartido');
+    expect(comparte).toHaveBeenCalledWith({ mensaje: MENSAJE, url: URL });
+    expect(grande.arrayBuffer).not.toHaveBeenCalled();
+    // La justa, sí con su imagen
+    const justa = {
+      size: TOPE_DE_LA_IMAGEN,
+      arrayBuffer: () => Promise.resolve(new Uint8Array([1]).buffer),
+    };
+    await compartirImagen({ imagen: justa, mensaje: MENSAJE, url: URL });
+    expect(comparte).toHaveBeenLastCalledWith({
+      imagen: 'AQ==',
+      mensaje: MENSAJE,
+      url: URL,
+    });
+  });
+
+  it('S15: si el plugin no contesta a tiempo, fallo (y se ofrece el enlace)', async () => {
+    vi.useFakeTimers();
+    try {
+      conLaApp(vi.fn(() => new Promise(() => {})));
+      let como = null;
+      compartirImagen({ imagen: PNG, mensaje: MENSAJE, url: URL }).then((r) => {
+        como = r;
+      });
+      await vi.advanceTimersByTimeAsync(ESPERA_MAXIMA_MS - 1);
+      expect(como).toBeNull();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(como).toBe('fallo');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('S15: DECISIÓN: la espera es de un minuto (la hoja sigue abierta mientras se elige)', () => {
+    expect(ESPERA_MAXIMA_MS).toBe(60_000);
   });
 
   it('S12: app vieja, sin el plugin: lo de hoy (la hoja de la web)', async () => {
@@ -177,19 +203,23 @@ describe('compartir con imagen dentro de la app', () => {
     expect(hayCompartirDeLaApp()).toBe(false);
   });
 
-  it('S13: sin imagen, lo de hoy aunque esté el plugin', async () => {
-    const comparte = vi.fn();
+  it('S13: sin imagen, el plugin con el texto y el enlace (nunca bloqueado)', async () => {
+    const comparte = vi.fn().mockResolvedValue({ resultado: 'cancelado' });
     conLaApp(comparte);
     const nav = navConHoja();
-    await compartirImagen({
-      imagen: null,
-      mensaje: MENSAJE,
-      url: URL,
-      nav,
-      ventana: movil(),
-    });
-    expect(comparte).not.toHaveBeenCalled();
-    expect(nav.share).toHaveBeenCalledTimes(1);
+    const ventana = movil();
+    await expect(
+      compartirImagen({
+        imagen: null,
+        mensaje: MENSAJE,
+        url: URL,
+        nav,
+        ventana,
+      }),
+    ).resolves.toBe('cancelado');
+    expect(comparte).toHaveBeenCalledWith({ mensaje: MENSAJE, url: URL });
+    expect(nav.share).not.toHaveBeenCalled();
+    expect(ventana.open).not.toHaveBeenCalled();
   });
 
   it('S14: con el plugin se espera a la imagen; sin él, según la hoja de la web', () => {

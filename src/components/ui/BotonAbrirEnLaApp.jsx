@@ -1,36 +1,42 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AL_PULSAR_ENLACE, SECUNDARIO } from '../ui/clasesDeBoton';
+import { AL_PULSAR_ENLACE, SECUNDARIO } from './clasesDeBoton';
 import {
   enlaceParaAbrirEnLaApp,
   laAppEstaInstalada,
 } from '../../utils/abrirEnLaApp';
-import { esDispositivoIOS, esLaAppDeLasTiendas } from '../../utils/standalone';
+import { ABRIR_EN_LA_APP } from '../../utils/appDeLasTiendas';
+import { detectStandalone, esDispositivoIOS } from '../../utils/standalone';
 import { enAndroidAhora } from '../../utils/tiendaDeGooglePlay';
 
 /**
  * «Abrir en la app» en la página de lo compartido (`/c/`) o de una invitación
- * (`/i/`), fuera de la app (app 1.3; `utils/abrirEnLaApp`).
+ * (`/i/`), en el navegador (ADR-020; `utils/abrirEnLaApp`).
  *
+ * - Cada plataforma, solo con su interruptor encendido (`ABRIR_EN_LA_APP`;
+ *   DECISIÓN: apagados hasta publicar la app 1.3).
  * - En el iPhone, siempre: con la app, iOS la abre en esta página; sin ella, el
  *   host del enlace manda a la App Store.
- * - En Android, solo si Chrome confirma que la app está instalada: sin ella no
- *   hay nada que abrir (aún no está en Google Play).
- * - En el ordenador y dentro de la app, nada.
+ * - En Android, solo si Chrome confirma que la app está instalada.
+ * - Dentro de la app, en la web instalada (`detectStandalone`: también la del
+ *   iPhone añadida a la pantalla de inicio) y en el ordenador, nada.
  *
- * @param {{tipo: 'c'|'i', token: string, className?: string, enLaApp?: boolean, enIOS?: boolean, enAndroid?: boolean, nav?: Navigator}} props
+ * @param {{tipo: 'c'|'i', token: string, className?: string, interruptor?: {ios: boolean, android: boolean}, enLaApp?: boolean, enIOS?: boolean, enAndroid?: boolean, nav?: Navigator}} props
  */
 const BotonAbrirEnLaApp = ({
   tipo,
   token,
   className = '',
-  enLaApp = esLaAppDeLasTiendas(),
+  interruptor = ABRIR_EN_LA_APP,
+  enLaApp = detectStandalone(),
   enIOS = esDispositivoIOS(),
   enAndroid = enAndroidAhora(),
   nav = globalThis.navigator,
 }) => {
   const { t } = useTranslation('invitations');
-  const preguntaAChrome = !enLaApp && !enIOS && enAndroid;
+  const enElIPhone = interruptor.ios && !enLaApp && enIOS;
+  const preguntaAChrome =
+    interruptor.android && !enLaApp && !enIOS && enAndroid;
   const [instalada, setInstalada] = useState(false);
   useEffect(() => {
     if (!preguntaAChrome) return undefined;
@@ -44,7 +50,7 @@ const BotonAbrirEnLaApp = ({
   }, [preguntaAChrome, nav]);
 
   let plataforma = null;
-  if (!enLaApp && enIOS) plataforma = 'ios';
+  if (enElIPhone) plataforma = 'ios';
   else if (preguntaAChrome && instalada) plataforma = 'android';
   const enlace = enlaceParaAbrirEnLaApp(tipo, token, plataforma);
   if (!enlace) return null;

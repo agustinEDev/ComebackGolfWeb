@@ -93,6 +93,9 @@ import {
  *       |                                             | con el token que da la API
  *   B1  | iPhone dentro de la app                     | sin «Abrir en la app»
  *   B9  | no existe o con error                       | sin «Abrir en la app»
+ *   B10 | la invitación ya no se puede usar (USED,     | sin «Abrir en la app»: solo con OPEN
+ *       | CLOSED, FULL, REVOKED, ALREADY_PLAYING, otro)|
+ *   B11 | dónde                                       | tras «Crear cuenta»/«Entrar»: no empuja
  */
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
@@ -164,6 +167,12 @@ vi.mock('../../utils/standalone', async (importOriginal) => ({
   ...(await importOriginal()),
   esDispositivoIOS: () => dispositivo.ios,
   esLaAppDeLasTiendas: () => dispositivo.app,
+  detectStandalone: () => dispositivo.app,
+}));
+// «Abrir en la app», encendido aquí (DECISIÓN: sale apagado hasta la app 1.3)
+vi.mock('../../utils/appDeLasTiendas', async (importOriginal) => ({
+  ...(await importOriginal()),
+  ABRIR_EN_LA_APP: { ios: true, android: true },
 }));
 
 const { default: InviteLinkPage } = await import('./InviteLinkPage');
@@ -1450,6 +1459,35 @@ describe('InviteLinkPage', () => {
       abrir();
       await screen.findByText('inviteLink.actions.signUp');
       expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
+
+    it.each(['USED', 'CLOSED', 'FULL', 'REVOKED', 'ALREADY_PLAYING', 'RARO'])(
+      'B10: con la invitación %s, no',
+      async (state) => {
+        dispositivo.ios = true;
+        sinSesion();
+        casos.preview.mockResolvedValue(vista({ state }));
+        abrir();
+        // Lo que dice la ficha de por qué no se puede usar (uno raro: el genérico)
+        const clave = state === 'RARO' ? 'UNKNOWN' : state;
+        await screen.findByText(`inviteLink.problems.${clave}`);
+        expect(abrirEnLaApp()).not.toBeInTheDocument();
+      },
+    );
+
+    it('B11: va tras los botones de entrar, para no empujar nada', async () => {
+      dispositivo.ios = true;
+      sinSesion();
+      casos.preview.mockResolvedValue(vista());
+      abrir();
+      const crear = await screen.findByText('inviteLink.actions.signUp');
+      const enlace = await screen.findByRole('link', {
+        name: 'inviteLink.openInApp',
+      });
+      expect(
+        crear.compareDocumentPosition(enlace) &
+          globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
   });
 });

@@ -27,13 +27,17 @@ describe('el enlace de «Abrir en la app»', () => {
     );
   });
 
-  it('B6: en Android, un intent de esa página de www solo para nuestro paquete', () => {
+  it('B6: en Android, un intent de esa página de www solo para nuestro paquete, y si no la abre, la página', () => {
+    const vuelta = (ruta) =>
+      encodeURIComponent(`https://www.comebackgolf.com${ruta}`);
     expect(enlaceParaAbrirEnLaApp('c', REF, 'android')).toBe(
-      `intent://www.comebackgolf.com/c/${REF}#Intent;scheme=https;package=com.comebackgolf.app;end`,
+      `intent://www.comebackgolf.com/c/${REF}#Intent;scheme=https;package=com.comebackgolf.app;S.browser_fallback_url=${vuelta(`/c/${REF}`)};end`,
     );
     expect(enlaceParaAbrirEnLaApp('i', TOKEN, 'android')).toBe(
-      `intent://www.comebackgolf.com/i/${TOKEN}#Intent;scheme=https;package=com.comebackgolf.app;end`,
+      `intent://www.comebackgolf.com/i/${TOKEN}#Intent;scheme=https;package=com.comebackgolf.app;S.browser_fallback_url=${vuelta(`/i/${TOKEN}`)};end`,
     );
+    // Codificada: ni «;» ni «#» que cierren el intent
+    expect(vuelta(`/c/${REF}`)).not.toMatch(/[;#/:]/);
   });
 
   it('B8: sin plataforma con app, nada', () => {

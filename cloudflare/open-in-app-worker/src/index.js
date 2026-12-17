@@ -1,17 +1,19 @@
 /* global Response, URL */
 /**
- * `app.comebackgolf.com`: el host al que apunta «Abrir en la app» en el iPhone.
+ * `app.comebackgolf.com`: el host al que apunta «Abrir en la app» en el iPhone
+ * (ADR-020 de la web).
  *
  * iOS no abre la app desde un enlace del MISMO dominio que la página en que se
  * está: un enlace de www a www se queda en Safari. Este host es otro dominio y
  * declara su propio AASA con las mismas rutas que www (`/c/*`, `/i/*`), así que,
  * con la app instalada, iOS abre la app sin pedir nada aquí. Si llega una
- * petición, es que no la tiene (o tiene los Universal Links apagados): en el
- * iPhone y en el ordenador, la App Store; en Android (la app aún no está en
- * Google Play), esa misma página en www, o su portada.
+ * petición, es que no la tiene (o tiene los Universal Links apagados): desde iOS,
+ * la App Store; desde cualquier otra cosa (Android, también en modo escritorio, u
+ * ordenador), esa misma página en www, o su portada.
  *
- * Sin origen detrás: no pide nada a nadie, no lee cookies y no escribe logs. Las
- * redirecciones van a direcciones fijas, con el token solo si tiene su forma.
+ * Sin origen detrás: no pide nada a nadie, no lee cookies y no escribe logs (ni
+ * observabilidad en wrangler.toml). Las redirecciones van a direcciones fijas,
+ * con el token solo si tiene su forma.
  */
 
 // La ficha de la app (la misma que la insignia de la web: lo vigila un test)
@@ -43,7 +45,26 @@ const AASA = JSON.stringify({
   },
 });
 
-const COMUNES = { 'X-Content-Type-Options': 'nosniff' };
+// En todas las respuestas: nada que cargar ni enmarcar, nada que indexar
+const COMUNES = {
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Robots-Tag': 'noindex',
+};
+
+/**
+ * Si la petición viene de iOS: su agente dice iPhone, iPad o iPod y no hay
+ * pistas de cliente de otra plataforma (iOS no las manda; Chrome y Edge sí, y no
+ * se pueden falsear desde una página). El iPad que se declara Mac no se
+ * distingue aquí: va a la página de www, que ofrece la App Store.
+ * @param {Request} request
+ */
+const esIOS = (request) => {
+  const plataforma = request.headers.get('Sec-CH-UA-Platform');
+  if (plataforma && plataforma.replaceAll('"', '').toLowerCase() !== 'ios')
+    return false;
+  return /iphone|ipad|ipod/i.test(request.headers.get('User-Agent') ?? '');
+};
 
 /**
  * La página de www de esta ruta, solo si es `/c/<ref>` o `/i/<token>` con su
@@ -63,7 +84,6 @@ const redirige = (destino) =>
       ...COMUNES,
       Location: destino,
       'Cache-Control': 'no-store',
-      'X-Robots-Tag': 'noindex',
       'Referrer-Policy': 'no-referrer',
     },
   });
@@ -93,8 +113,7 @@ export default {
           'Cache-Control': 'public, max-age=3600',
         },
       });
-    const android = /android/i.test(request.headers.get('User-Agent') ?? '');
-    if (!android) return redirige(ENLACE_DE_LA_APP_STORE);
+    if (esIOS(request)) return redirige(ENLACE_DE_LA_APP_STORE);
     return redirige(paginaDeWww(pathname) ?? `${WEB}/`);
   },
 };

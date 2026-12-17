@@ -68,7 +68,7 @@ export const claseDePestana = (abierta) =>
   }`;
 
 /**
- * Los botones de lo de WhatsApp (invitar, enviar, la agenda, reintentar), con
+ * Los botones de lo de WhatsApp (invitar, enviar, reintentar), con
  * un solo estilo: `BOTON_DE_WHATSAPP` el principal (enviar, crear) y
  * `BOTON_SECUNDARIO_DE_WHATSAPP` el otro.
  */

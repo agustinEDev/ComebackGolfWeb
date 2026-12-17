@@ -10,7 +10,11 @@
  * bloquearía. Se devuelve `'fallo'` y la pantalla ofrece el enlace a mano.
  */
 
-import { esLaAppDeLasTiendas } from './standalone';
+import {
+  compartirConLaApp,
+  hayCompartirDeLaApp,
+  pluginDeCompartir,
+} from './compartirDelMovil';
 
 /** La dirección de WhatsApp con el mensaje y el enlace. */
 export const direccionDeWhatsApp = (texto, url) =>
@@ -65,28 +69,6 @@ export const compartirEnlace = ({
 };
 
 /**
- * Lo más grande que se manda al plugin de la app: las imágenes de la API ocupan
- * mucho menos. El plugin tiene el mismo tope.
- */
-export const TOPE_DE_LA_IMAGEN = 3 * 1024 * 1024;
-
-const RESULTADOS_DE_LA_APP = new Set(['compartido', 'cancelado']);
-
-/**
- * El plugin `CompartirDelMovil` de la app de las tiendas (1.3+), o null: fuera de
- * la app, o en una app que no lo trae. Como `AvisosDelMovil`: un plugin que no
- * está o que falla es un plugin que no está.
- */
-const pluginDeCompartir = () => {
-  if (!esLaAppDeLasTiendas()) return null;
-  const plugin = globalThis.Capacitor?.Plugins?.CompartirDelMovil;
-  return typeof plugin?.comparte === 'function' ? plugin : null;
-};
-
-/** Si aquí comparte la app con su hoja nativa. */
-export const hayCompartirDeLaApp = () => pluginDeCompartir() !== null;
-
-/**
  * Si se comparte la imagen (y por eso se espera a tenerla antes de «Enviar»):
  * con la hoja nativa de la app, o con la del navegador en el móvil.
  */
@@ -95,40 +77,9 @@ export const seComparteLaImagen = (
   ventana = globalThis,
 ) => hayCompartirDeLaApp() || usaLaHojaDeCompartir(nav, ventana);
 
-// Los bytes en base64, a trozos: `fromCharCode(...)` con todo junto se pasa de
-// la pila con una imagen de verdad
-const enBase64 = async (imagen) => {
-  const bytes = new Uint8Array(await imagen.arrayBuffer());
-  let binario = '';
-  for (let i = 0; i < bytes.length; i += 0x8000)
-    binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return globalThis.btoa(binario);
-};
-
-/**
- * La hoja nativa de la app con la PNG (en base64, sin prefijo), el mensaje y el
- * enlace. Aquí no hace falta el mismo toque: la abre el código nativo.
- * @returns {Promise<'compartido'|'cancelado'|'fallo'>}
- */
-const compartirConLaApp = async (plugin, { imagen, mensaje, url }) => {
-  try {
-    if (!(imagen.size <= TOPE_DE_LA_IMAGEN)) return 'fallo';
-    const respuesta = await plugin.comparte({
-      imagen: await enBase64(imagen),
-      mensaje,
-      url,
-    });
-    return RESULTADOS_DE_LA_APP.has(respuesta?.resultado)
-      ? respuesta.resultado
-      : 'fallo';
-  } catch {
-    return 'fallo';
-  }
-};
-
 /**
  * Compartir lo compartido por WhatsApp con su imagen (ADR-068). Dentro de la app
- * de las tiendas con su plugin, su hoja nativa con la PNG. En el móvil, la
+ * de las tiendas con su plugin, su hoja nativa (`compartirDelMovil`). En el móvil, la
  * hoja del sistema con la PNG como fichero; si el navegador no comparte ficheros,
  * solo el texto y el enlace. En el ordenador, WhatsApp Web con el mensaje y el
  * enlace, como `compartirEnlace`. La imagen llega ya descargada: `share` se llama
@@ -144,7 +95,9 @@ export const compartirImagen = ({
   nav = globalThis.navigator,
   ventana = globalThis,
 }) => {
-  const plugin = imagen ? pluginDeCompartir() : null;
+  // En la app con su plugin, siempre su hoja: con la imagen o, sin ella, con el
+  // texto y el enlace
+  const plugin = pluginDeCompartir();
   if (plugin) return compartirConLaApp(plugin, { imagen, mensaje, url });
   if (!usaLaHojaDeCompartir(nav, ventana))
     return Promise.resolve(abreWhatsApp(mensaje, url, ventana));

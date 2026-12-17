@@ -5,7 +5,7 @@ import BlockLoader from '../../components/ui/BlockLoader';
 import { Wordmark } from '../../components/ui/BrandMark';
 import InsigniaDeLaAppStore from '../../components/ui/InsigniaDeLaAppStore';
 import BotonDeGooglePlay from '../../components/invite_link/BotonDeGooglePlay';
-import BotonAbrirEnLaApp from '../../components/invite_link/BotonAbrirEnLaApp';
+import BotonAbrirEnLaApp from '../../components/ui/BotonAbrirEnLaApp';
 import {
   AL_PULSAR_BOTON,
   AL_PULSAR_ENLACE,
@@ -223,11 +223,6 @@ const PaginaDelCompartido = ({ token }) => {
     const destino = salida(rutaParaAbrir);
     return (
       <>
-        {/* Fuera de la app: en el iPhone siempre, en Android si la tiene. Solo si
-            existe: uno que ya no existe no tiene nada que abrir */}
-        {ficha?.estado === EstadoDelCompartido.OK && (
-          <BotonAbrirEnLaApp tipo="c" token={token} className="mt-6" />
-        )}
         {destino && (
           <Link
             to={destino.ruta}
@@ -239,6 +234,12 @@ const PaginaDelCompartido = ({ token }) => {
         {!enLaApp && <Tiendas />}
         {/* Sin destino es que no hay sesión: entonces, entrar (sabiéndolo ya) */}
         {!destino && seSabeLaSesion && paraEntrar}
+        {/* En el navegador: en el iPhone siempre, en Android si la tiene. Solo si
+            existe (uno que ya no existe no tiene nada que abrir), y lo último: en
+            Android aparece tras preguntar a Chrome y así no empuja nada */}
+        {ficha?.estado === EstadoDelCompartido.OK && (
+          <BotonAbrirEnLaApp tipo="c" token={token} className="mt-4" />
+        )}
       </>
     );
   };
