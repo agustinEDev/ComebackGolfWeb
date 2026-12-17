@@ -168,6 +168,8 @@ const LeaderboardPage = lazyWithRetry(
 const InviteLinkPage = lazyWithRetry(
   () => import('./pages/public/InviteLinkPage'),
 );
+// Lo compartido por WhatsApp (ADR-068 del backend): público, con sesión opcional
+const SharePage = lazyWithRetry(() => import('./pages/public/SharePage'));
 const DraftRoomPage = lazyWithRetry(() => import('./pages/DraftRoomPage'));
 const EnvelopePage = lazyWithRetry(() => import('./pages/EnvelopePage'));
 const Pricing = lazyWithRetry(() => import('./pages/public/Pricing'));
@@ -511,6 +513,8 @@ export const rutasDeLaApp = createRoutesFromElements(
       />
       {/* El enlace de invitación por WhatsApp: público, con sesión opcional */}
       <Route path="/i/:token" element={<InviteLinkPage />} />
+      {/* Lo compartido por WhatsApp: su imagen y las tiendas; con sesión, su pantalla */}
+      <Route path="/c/:token" element={<SharePage />} />
 
       {/* Protected routes */}
       <Route

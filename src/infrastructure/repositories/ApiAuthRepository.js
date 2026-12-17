@@ -5,6 +5,7 @@ import apiRequest, {
   apuntaElCierrePendiente,
   mandaElCierrePendiente,
 } from '../http/api.js';
+import { errorDeDominio } from './errorDeDominio';
 
 /**
  * El cuerpo de las rutas nativas de Apple: el nombre solo si lo dio Apple (la
@@ -78,22 +79,15 @@ class ApiAuthRepository extends IAuthRepository {
       };
     } catch (error) {
       // HTTP 423: demasiados fallos desde esta red para esta cuenta (BE #732). Con su
-      // código: el texto, traducido, lo pone la pantalla
-      if (error.status === 423 || error.statusCode === 423) {
-        /** @type {Error & {code?: string}} */
-        const bloqueo = new Error('Too many failed attempts from this network');
-        bloqueo.code = 'LOGIN_LOCKED';
-        throw bloqueo;
-      }
+      // código: el texto, traducido, lo pone la pantalla. Y con su estado: es un
+      // rechazo esperado, que `registraElFallo` no manda a Sentry (FRONTEND-3E)
+      if (error.status === 423 || error.statusCode === 423)
+        throw errorDeDominio('LOGIN_LOCKED', 423, error);
 
       // HTTP 401: correo o contraseña mal. Con su código: el texto, traducido, lo pone
       // la pantalla (antes salía este mensaje, en inglés, en cualquier idioma)
-      if (error.status === 401 || error.statusCode === 401) {
-        /** @type {Error & {code?: string}} */
-        const credenciales = new Error('Incorrect email or password');
-        credenciales.code = 'INVALID_CREDENTIALS';
-        throw credenciales;
-      }
+      if (error.status === 401 || error.statusCode === 401)
+        throw errorDeDominio('INVALID_CREDENTIALS', 401, error);
       throw error;
     }
   }

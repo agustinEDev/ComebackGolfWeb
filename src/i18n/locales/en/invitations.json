@@ -318,5 +318,69 @@
     "wizard": {
       "notSaved": "{{name}} could not be added: the link you sent does not work. Add them again."
     }
+  },
+  "share": {
+    "loading": "Loading what was shared...",
+    "retry": "Try again",
+    "open": {
+      "title": "Open it in Comeback Golf",
+      "hint": "Get the app to see it all, follow their rounds and play with your group.",
+      "inApp": "View in Comeback Golf"
+    },
+    "sharedWithYou": {
+      "STANDINGS": "{{name}} shared a leaderboard with you.",
+      "SCORECARD": "{{name}} shared a scorecard with you.",
+      "STATS": "{{name}} shared their stats with you.",
+      "MATCH": "{{name}} shared a match with you.",
+      "anonymous": "Someone shared something from Comeback Golf with you."
+    },
+    "generic": {
+      "title": "Play with your group on Comeback Golf",
+      "body": "What was shared with you is no longer available. Get the app to organise tournaments and rounds with your friends.",
+      "bodyInApp": "What was shared with you is no longer available."
+    },
+    "offline": {
+      "title": "No connection",
+      "body": "What was shared couldn't be loaded. Check your connection and try again."
+    },
+    "goToApp": "Go to Comeback Golf",
+    "footer": "comebackgolf.com",
+    "error": {
+      "title": "It couldn't be loaded",
+      "body": "Please try again."
+    },
+    "sheet": {
+      "title": {
+        "STANDINGS": "Share leaderboard",
+        "SCORECARD": "Share scorecard",
+        "MATCH": "Share match",
+        "STATS": "Share stats"
+      },
+      "close": "Close",
+      "preparing": "Preparing the image...",
+      "previewAlt": "The image that will be shared",
+      "themeLabel": "Image theme",
+      "light": "Light",
+      "dark": "Dark",
+      "themeHint": "By default, the theme you use in the app.",
+      "send": "Send by WhatsApp",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copyFailed": "The link couldn't be copied",
+      "shareFailed": "The share sheet couldn't open. Copy the link and paste it in WhatsApp:",
+      "retry": "Try again",
+      "problems": {
+        "OFFLINE": "No connection: connect to share.",
+        "LIMIT_REACHED": "You've shared a lot today. Try again tomorrow.",
+        "NOT_AVAILABLE": "There's nothing to share yet.",
+        "NOT_FOUND": "We couldn't find what you want to share.",
+        "UNKNOWN": "It couldn't be prepared. Please try again.",
+        "IMAGE": "The image couldn't be prepared. Please try again.",
+        "TOO_MANY_REQUESTS": "Wait a moment and try again.",
+        "NOT_SUPPORTED": "This can't be shared.",
+        "NO_IMAGE": "This has no image to share.",
+        "CARD_NOT_SHAREABLE": "This scorecard can't be shared."
+      }
+    }
   }
 }

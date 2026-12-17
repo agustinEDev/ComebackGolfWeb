@@ -46,6 +46,7 @@ import {
   participacionEnLaRapida,
 } from '../../utils/estadoDeLaAnotacionRapida';
 import { marcaDeAguaDeLaPestana } from '../../utils/marcaDeAgua';
+import ProveedorDeLoCompartido from '../../components/share/ProveedorDeLoCompartido';
 
 const TABS = PESTANAS_DE_LA_RAPIDA;
 
@@ -409,6 +410,8 @@ const QuickMatchScoringPage = () => {
               participantStrokes={quickMatch?.participantStrokes ?? []}
               tees={tees}
               allowancePercentage={quickMatch?.effectiveAllowance}
+              quickMatchId={quickMatch?.id ?? null}
+              hoyosDelServidor={quickMatch?.holeScores ?? []}
             />
           </PanelDePestana>
         </GrupoDePestanas>
@@ -443,4 +446,14 @@ const QuickMatchScoringPage = () => {
   );
 };
 
-export default QuickMatchScoringPage;
+/**
+ * Con la memoria de lo compartido de la pantalla (ADR-068): lo creado para
+ * compartir sobrevive a cambiar de pestaña mientras la pantalla está abierta.
+ */
+const QuickMatchScoringPageConLoCompartido = () => (
+  <ProveedorDeLoCompartido>
+    <QuickMatchScoringPage />
+  </ProveedorDeLoCompartido>
+);
+
+export default QuickMatchScoringPageConLoCompartido;

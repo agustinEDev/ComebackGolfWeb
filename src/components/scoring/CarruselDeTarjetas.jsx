@@ -66,6 +66,8 @@ const CarruselDeTarjetas = ({ tarjetas, inicial }) => {
   };
 
   const alTeclear = (e) => {
+    // Las de un diálogo abierto dentro de una tarjeta (la hoja de compartir) son suyas
+    if (e.target?.closest?.('[role="dialog"]')) return;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       ir(actual + 1);

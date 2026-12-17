@@ -84,6 +84,38 @@ describe('ApiAuthRepository - Account Lockout', () => {
       });
     });
 
+    // La contraseña mal (y el bloqueo) llegaban a Sentry
+    // porque el error convertido perdía su estado
+    it.each([
+      [401, 'INVALID_CREDENTIALS'],
+      [423, 'LOGIN_LOCKED'],
+    ])(
+      'HTTP %i: conserva su estado, con el original como causa',
+      async (status, code) => {
+        const email = new Email('wrong@example.com');
+        const password = new Password('WrongPassword', {
+          validateStrength: false,
+        });
+        const original = Object.assign(new Error('x'), { status });
+        mockApiRequest.mockRejectedValue(original);
+        await expect(repository.login(email, password)).rejects.toMatchObject({
+          code,
+          status,
+          cause: original,
+        });
+      },
+    );
+
+    it('un fallo de verdad (5xx) sigue tal cual', async () => {
+      const email = new Email('a@example.com');
+      const password = new Password('Password123', { validateStrength: false });
+      const caido = Object.assign(new Error('Internal Server Error'), {
+        status: 503,
+      });
+      mockApiRequest.mockRejectedValue(caido);
+      await expect(repository.login(email, password)).rejects.toBe(caido);
+    });
+
     it('should successfully login after account is unlocked', async () => {
       const email = new Email('unlocked@example.com');
       const password = new Password('Password123', { validateStrength: false });

@@ -49,6 +49,35 @@ describe('registraElFallo', () => {
       vi.stubEnv('DEV', false);
     });
 
+    // FRONTEND-3E: los rechazos esperados que convierten los repositorios
+    // conservan su estado y no avisan; un fallo de verdad, sí (sitio propio)
+    it.each([
+      ['INVALID_CREDENTIALS', 401],
+      ['LOGIN_LOCKED', 423],
+      ['DEVICE_NOT_FOUND', 404],
+    ])('un rechazo esperado (%s, %i) no se avisa', async (code, status) => {
+      const registraElFallo = await carga();
+      registraElFallo(
+        `rechazo-${code}`,
+        'Login error:',
+        Object.assign(new Error(code), { code, status }),
+      );
+      expect(captureError).not.toHaveBeenCalled();
+    });
+
+    it('un 5xx convertido por un repositorio sí se avisa', async () => {
+      const registraElFallo = await carga();
+      registraElFallo(
+        'dispositivo-5xx',
+        'Revoke error:',
+        Object.assign(new Error('FAILED_TO_REVOKE_DEVICE'), {
+          code: 'FAILED_TO_REVOKE_DEVICE',
+          status: 500,
+        }),
+      );
+      expect(captureError).toHaveBeenCalledTimes(1);
+    });
+
     it('reports a warning with a stable fingerprint per site', async () => {
       const registraElFallo = await carga();
       const error = http(500, { errorCode: 'BOOM' });

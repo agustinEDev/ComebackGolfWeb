@@ -1,9 +1,13 @@
 import QuickMatchClassificationTable from './QuickMatchClassificationTable';
+import BotonDeCompartir from '../share/BotonDeCompartir';
+import { sePuedeCompartirLaRapida } from '../../domain/services/cuandoSeComparte';
 
 /**
  * La pestaña «Clasificación» de la anotación de partida rápida
  * (`QuickMatchScoringPage`): la tabla, con el aviso de que puede ir atrasada
- * mientras queden golpes en el móvil. Sin estado ni efectos.
+ * mientras queden golpes en el móvil. Sin estado ni efectos. Terminada y con algo
+ * que enseñar, «Compartir» por WhatsApp (ADR-068): la clasificación, o el partido
+ * en match play.
  */
 const PestanaDeClasificacionRapida = ({
   t,
@@ -19,6 +23,16 @@ const PestanaDeClasificacionRapida = ({
   yaCerrada,
 }) => (
   <>
+    {sePuedeCompartirLaRapida(quickMatch) && (
+      <div className="mb-3 flex justify-end">
+        <BotonDeCompartir
+          kind="STANDINGS"
+          scope="QUICK_MATCH"
+          targetId={quickMatch.id}
+          que={quickMatch.matchFormat ? 'MATCH' : 'STANDINGS'}
+        />
+      </div>
+    )}
     {/* Lo nuestro sí está al día —sale de este móvil—, pero de los demás
         solo tenemos la última foto del servidor: lo que hayan anotado
         desde el corte no ha llegado. Así que se pintan los dos, cada

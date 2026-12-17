@@ -17,6 +17,8 @@ import { conGenero } from '../../utils/genero';
 import NombreConHandicap from './NombreConHandicap';
 import { TournamentType } from '../../domain/value_objects/TournamentType';
 import { ValidationStatus } from '../../domain/value_objects/ValidationStatus';
+import { tieneHoyosValidados } from '../../domain/services/cuandoSeComparte';
+import BotonDeCompartir from '../share/BotonDeCompartir';
 
 const RECOGIDA = 'RECOGIDA';
 const SIN_GOLPE = '';
@@ -51,6 +53,7 @@ const SOLO_AVISO = ['SCORECARD_ALREADY_OPEN'];
  */
 const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
   const { t } = useTranslation('scoring');
+  const { t: tc } = useTranslation('common');
   const [corrigiendo, setCorrigiendo] = useState(null);
   const [confirmando, setConfirmando] = useState(null);
   // Adónde va el foco al acabar una acción: cuando el botón deja de estar
@@ -324,6 +327,19 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
                 </>
               )}
             </div>
+            {/* Compartir su tarjeta por WhatsApp, con algún hoyo validado (ADR-068) */}
+            {tieneHoyosValidados(scoringView.scores, jugador) && (
+              <div className="mt-2 flex justify-end">
+                <BotonDeCompartir
+                  kind="SCORECARD"
+                  scope="STROKE_GROUP"
+                  targetId={scoringView.matchId}
+                  subjectId={jugador}
+                  que="SCORECARD"
+                  etiqueta={tc('share.cardOf', { name })}
+                />
+              </div>
+            )}
 
             {/* La de un no presentado no enseña golpes: los que metiera su
                 marcador no son suyos (QA del 11 oct 2026) */}

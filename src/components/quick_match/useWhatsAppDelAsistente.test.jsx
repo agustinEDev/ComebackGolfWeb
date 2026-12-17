@@ -74,7 +74,8 @@ describe('useWhatsAppDelAsistente', () => {
     for (const f of ['guarda', 'prepara', 'borra', 'quita', 'confirma'])
       casos[f].mockResolvedValue(undefined);
     casos.enlace.mockResolvedValue({ url: 'https://x/i/t' });
-    abre = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+    // La pestaña de WhatsApp Web abierta (sin `noopener`, `open` la devuelve)
+    abre = vi.spyOn(globalThis, 'open').mockReturnValue({ opener: globalThis });
   });
   afterEach(() => abre.mockRestore());
 

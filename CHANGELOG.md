@@ -7,6 +7,72 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.107.0] - 2026-12-17
+
+Needs API 2.91.0, deployed right before this one. For the WhatsApp preview, the
+`www.comebackgolf.com/c/*` route of the card Worker is added by hand in Cloudflare.
+
+Sharing by WhatsApp (ADR-068 of the API): the public page `/c/:token` (#183), the «Compartir»
+button and its sheet (#184), the fixes from the Kind test pass (#185) and signing in or creating an
+account from the shared page (#186); expected login and device rejections off Sentry (#182).
+
+### Added
+
+- **«Compartir» by WhatsApp** (ADR-068 of the API): on the tournament standings (Ryder and stroke
+  play), the round standings of a stroke play group, each Ryder match, each scorecard (Ryder, stroke
+  play group, quick match, guests' too), the standings of a finished quick match and your own
+  stats. Only where the API would accept it: not before it starts, not an unfinished quick match
+  (nor a match play that doesn't count for Activity), not without holes already sent, not on the
+  scratch tab nor with a category filter (the API keeps the overall one). In Ryder foursomes, one
+  per pair.
+- The share sheet: the theme travels in the link, so there is one share per theme, created when
+  needed (the app's theme on opening; the other one, once, when chosen) with the language and time
+  zone, and reused while the screen stays open. «Claro | Oscuro» shows the previous image until the
+  new one arrives. «Enviar por WhatsApp» shares the chosen theme's in the same tap: on mobile, the
+  system sheet with the PNG (text and link if files can't be shared); on desktop, WhatsApp Web
+  without waiting for the image. If the sheet really fails, the link is shown to copy. «Copiar
+  enlace» too. Notices for no network, the daily limit, too many at once, nothing to share yet,
+  something that can't be shared and a scorecard the API won't share.
+- **The page of what is shared by WhatsApp, `/c/:token`** (ADR-068 of the API). Public: the big
+  logo, the shared image in the theme of whoever opens it, who shared it and what («Agustín te ha
+  compartido una tarjeta»), and the App Store badge (Google Play once published). With a session
+  and a screen that shows it, «Ver en Comeback Golf»; with a session and no such screen, «Ir a
+  Comeback Golf». Inside the app, no stores. Gone or unknown: a generic page with the stores;
+  without network or on another failure, its notice and «Reintentar». An image that does not load
+  falls back to the other theme's, then to the site's generic one. `noindex` and no Referer.
+- **«Iniciar sesión» and «Crear cuenta» on `/c/:token`** without a session (#186), also on a
+  computer and on Android, where there is no store to offer: after the stores as secondary
+  buttons, or «Iniciar sesión» as the main one with no store (Android today, or inside the store
+  app). Both come back to the same `/c/:token` when done, registration and Google included (the
+  return is kept like the invite link one, 30 minutes in the tab). While the session is unknown
+  they don't show, and after three seconds they do.
+- The card Worker also serves `/c/*`: preview bots get `GET /api/v1/shares/{ref}/card` (a
+  32-character reference); people, the web with `noindex`; any failure or a slow API (over 3 s),
+  the web.
+
+### Fixed
+
+- **The share sheet failing to load stays inside the button** (#185). Without network and without
+  a service worker (first visit), tapping «Compartir» replaced the whole app with «No se ha podido
+  cargar la aplicación». Now a stale chunk after a deploy reloads once, as the app boundary does,
+  with «Actualizando…»; otherwise an inline notice under the button («Sin conexión…» or «No se ha
+  podido abrir»), which clears when the network comes back or after six seconds, and tapping again
+  retries. A real error of the sheet goes to Sentry as an error. The sheet chunk is loaded once
+  for every button.
+- Expected login and device rejections (401 and 423 on signing in, and on revoking a device) keep
+  their status and cause, so they no longer reach Sentry as failures (#182).
+
+### Changed
+
+- The activity badge no longer pulls the whole Activity timeline into the startup JS (#183): from
+  287,014 to 285,829 bytes gzip. The invite and share return only adds the share reference shape
+  to startup, in its own module.
+
+### Security
+
+- The share reference is redacted towards Sentry in `/c/` (also `/C/`, `/%63/`, `/%43/`) and in
+  `/api/v1/shares/…`, and Replay does not record on `/c/*`, as on `/i/*`.
+
 ## [2.106.0] - 2026-12-16
 
 Needs API 2.90.0, deployed right before this one (the API drops `/claim` and `reserved_slots`).

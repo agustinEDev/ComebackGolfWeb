@@ -1,4 +1,5 @@
 import { MatchFormat } from '../value_objects/MatchFormat';
+import { Team } from '../value_objects/Team';
 
 /**
  * Cuándo cuenta un match play de partida rápida ya cerrado: decidido antes
@@ -8,6 +9,21 @@ import { MatchFormat } from '../value_objects/MatchFormat';
  * Actividad no lo dice (Agustín, 24 oct 2026).
  */
 export const MIN_HOYOS_QUE_CUENTAN = 9;
+
+/**
+ * Los dos bandos de un match play de partida rápida, como los cuenta el servidor
+ * (`ScoringService._compute_standing`): el equipo solo existe en fourball y
+ * foursomes, así que un individual sin equipos se resuelve por orden (el primero
+ * es el bando A).
+ */
+export const bandosDelMatchPlay = (participants) => {
+  const teamA = participants.filter((p) => (p.team ?? Team.A) === Team.A);
+  const teamB = participants.filter((p) => p.team === Team.B);
+  if (teamB.length === 0 && participants.length === 2) {
+    return { teamA: [participants[0]], teamB: [participants[1]] };
+  }
+  return { teamA, teamB };
+};
 
 const hoyosDe = (holeScores, participantId) =>
   new Set(

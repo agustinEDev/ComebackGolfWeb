@@ -256,7 +256,6 @@ describe('InvitationsPage · volver a invitar (release social 2)', () => {
       expect(abre).toHaveBeenCalledWith(
         expect.stringMatching(/^https:\/\/wa\.me\/\?text=.*juan/),
         '_blank',
-        'noopener,noreferrer',
       );
     } finally {
       abre.mockRestore();

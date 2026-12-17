@@ -113,7 +113,8 @@
     "noMatches": "No hay partidos disponibles",
     "private": "Esta clasificación solo la ven quienes participan",
     "signIn": "Iniciar sesión",
-    "backToHome": "Volver al inicio"
+    "backToHome": "Volver al inicio",
+    "shareMatch": "Compartir el partido {{numero}}"
   },
   "validation": {
     "match": "Coincide",

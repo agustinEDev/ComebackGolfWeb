@@ -113,7 +113,8 @@
     "noMatches": "No matches available",
     "private": "Only participants can see these standings",
     "signIn": "Sign in",
-    "backToHome": "Back to home"
+    "backToHome": "Back to home",
+    "shareMatch": "Share match {{numero}}"
   },
   "validation": {
     "match": "Match",

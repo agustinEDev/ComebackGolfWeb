@@ -1375,3 +1375,19 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
     });
   });
 });
+
+describe('TarjetasDeLaPartida · compartir (ADR-068)', () => {
+  it('«Compartir» en la tarjeta con algún hoyo validado, no en la otra', () => {
+    pintar();
+    expect(
+      within(screen.getByTestId('tarjeta-ana')).getByRole('button', {
+        name: 'share.cardOf {"name":"ANA"}',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('tarjeta-bea')).queryByRole('button', {
+        name: /share.cardOf/,
+      }),
+    ).not.toBeInTheDocument();
+  });
+});
