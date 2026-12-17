@@ -27,6 +27,7 @@ const ClasificacionDeLaFranja = ({ roundId, userId, activa }) => {
       activa={activa}
       cada={CADA}
       centraEnMi="alAbrir"
+      compartir={{ scope: 'ROUND', targetId: roundId }}
     />
   );
 };

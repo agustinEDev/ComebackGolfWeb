@@ -196,7 +196,10 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     casos.quita.mockResolvedValue(undefined);
     casos.borra.mockResolvedValue(undefined);
     casos.enlace.mockResolvedValue({ id: 'l1', url: 'https://x/i/juan' });
-    abreVentana = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+    // La pestaña de WhatsApp Web abierta (sin `noopener`, `open` la devuelve)
+    abreVentana = vi
+      .spyOn(globalThis, 'open')
+      .mockReturnValue({ opener: globalThis });
     olvidaLosEnlaces();
   });
   afterEach(() => {
@@ -267,7 +270,6 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     expect(abreVentana).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/wa\.me\/\?text=.*juan/),
       '_blank',
-      'noopener,noreferrer',
     );
     expect(casos.confirma).toHaveBeenCalledWith(idGuardada(), sitio(), {
       firstName: 'Juan Pérez',
@@ -303,7 +305,6 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     expect(abreVentana).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/wa\.me\/\?text=/),
       '_blank',
-      'noopener,noreferrer',
     );
   });
 
@@ -317,7 +318,6 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     expect(abreVentana).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/wa\.me\/\?text=/),
       '_blank',
-      'noopener,noreferrer',
     );
   });
 

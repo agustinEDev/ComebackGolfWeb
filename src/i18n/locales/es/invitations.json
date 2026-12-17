@@ -348,6 +348,39 @@
     "error": {
       "title": "No se ha podido cargar",
       "body": "Inténtalo de nuevo."
+    },
+    "sheet": {
+      "title": {
+        "STANDINGS": "Compartir clasificación",
+        "SCORECARD": "Compartir tarjeta",
+        "MATCH": "Compartir partido",
+        "STATS": "Compartir estadísticas"
+      },
+      "close": "Cerrar",
+      "preparing": "Preparando la imagen...",
+      "previewAlt": "La imagen que se compartirá",
+      "themeLabel": "Tema de la imagen",
+      "light": "Claro",
+      "dark": "Oscuro",
+      "themeHint": "Por defecto, el tema que usas en la app.",
+      "send": "Enviar por WhatsApp",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado",
+      "copyFailed": "No se ha podido copiar el enlace",
+      "shareFailed": "No se ha podido abrir la hoja de compartir. Copia el enlace y pégalo en WhatsApp:",
+      "retry": "Reintentar",
+      "problems": {
+        "OFFLINE": "Sin conexión: conéctate para compartir.",
+        "LIMIT_REACHED": "Has compartido mucho hoy. Vuelve a probar mañana.",
+        "NOT_AVAILABLE": "Todavía no hay nada que compartir.",
+        "NOT_FOUND": "No hemos encontrado lo que quieres compartir.",
+        "UNKNOWN": "No se ha podido preparar. Inténtalo de nuevo.",
+        "IMAGE": "No se ha podido preparar la imagen. Inténtalo de nuevo.",
+        "TOO_MANY_REQUESTS": "Espera un momento y vuelve a probar.",
+        "NOT_SUPPORTED": "Esto no se puede compartir.",
+        "NO_IMAGE": "Esto no tiene imagen que compartir.",
+        "CARD_NOT_SHAREABLE": "Esta tarjeta no se puede compartir."
+      }
     }
   }
 }

@@ -31,9 +31,20 @@ const PESTANAS = ['overall', 'scratch'];
  * @param {string} props.competitionId
  * @param {string} [props.userId] - Quién mira, destacado
  * @param {boolean} props.enJuego - Si la competición está en juego
+ * @param {boolean} [props.conCompartir] - «Compartir» la general por WhatsApp
+ *   (ADR-068): con sesión y el torneo empezado. Solo en la pestaña General: la API
+ *   guarda la general con hándicap, no la scratch (DECISIÓN)
  */
-const ClasificacionesDeLaCompeticion = ({ competitionId, userId, enJuego }) => {
+const ClasificacionesDeLaCompeticion = ({
+  competitionId,
+  userId,
+  enJuego,
+  conCompartir = false,
+}) => {
   const { t } = useTranslation('scoring');
+  const compartir = conCompartir
+    ? { scope: 'OVERALL', targetId: competitionId }
+    : null;
   const [pestana, setPestana] = useState('overall');
   const pedirGeneral = useCallback(
     (categoria) =>
@@ -73,6 +84,7 @@ const ClasificacionesDeLaCompeticion = ({ competitionId, userId, enJuego }) => {
             conRegla
             centraEnMi="una"
             vacia="partida.noResultsYet"
+            compartir={compartir}
           />
         </PanelDePestana>
         <PanelDePestana id="scratch" montadoSiempre enfocable>

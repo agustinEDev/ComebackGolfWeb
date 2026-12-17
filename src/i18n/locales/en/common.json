@@ -220,5 +220,10 @@
   },
   "appStore": {
     "badgeAlt": "Download on the App Store"
+  },
+  "share": {
+    "button": "Share",
+    "cardOf": "Share {{name}}'s scorecard",
+    "opening": "Opening..."
   }
 }

@@ -7,6 +7,7 @@ import { useCentrarEnMiFila } from '../../hooks/useCentrarEnMiFila';
 import { conGenero } from '../../utils/genero';
 import { esDeUnaPrivada } from '../../utils/competicionPrivada';
 import { TournamentType } from '../../domain/value_objects/TournamentType';
+import BotonDeCompartir from '../share/BotonDeCompartir';
 
 const HOYOS = 18;
 
@@ -29,6 +30,8 @@ const HOYOS = 18;
  * @param {string} [props.vacia] - Qué decir sin nadie todavía
  * @param {boolean} [props.filtrable] - Con filtro de categoría (la scratch no lo tiene)
  * @param {'una'|'alAbrir'} [props.centraEnMi] - Si participo, llevarme a mi fila
+ * @param {{scope: string, targetId: string}} [props.compartir] - «Compartir» por
+ *   WhatsApp (ADR-068), cuando alguien ya tiene puesto y no hay categoría filtrada
  */
 const Clasificacion = ({
   pedir,
@@ -40,6 +43,7 @@ const Clasificacion = ({
   vacia = 'partida.standingsEmpty',
   filtrable = true,
   centraEnMi = null,
+  compartir = null,
 }) => {
   const { t } = useTranslation('scoring');
   const [clasificacion, setClasificacion] = useState(null);
@@ -262,8 +266,25 @@ const Clasificacion = ({
     </table>
   );
 
+  // Con alguien con puesto y sin categoría filtrada: la API guarda la general entera
+  // (ADR-068; DECISIÓN)
+  const conPuestos =
+    !ajena &&
+    categoria === null &&
+    (clasificacion.rows ?? []).some((fila) => fila.position != null);
+
   return (
     <div ref={bloqueRef} className="space-y-3">
+      {compartir && conPuestos && (
+        <div className="flex justify-end">
+          <BotonDeCompartir
+            kind="STANDINGS"
+            scope={compartir.scope}
+            targetId={compartir.targetId}
+            que="STANDINGS"
+          />
+        </div>
+      )}
       {conRegla && (
         <p className="text-xs text-tinta-suave">
           {t(`partida.rule.${clasificacion.rule}`)}

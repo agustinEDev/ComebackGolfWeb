@@ -82,7 +82,7 @@ vi.mock('../../components/layout/Footer', () => ({
 const mockMontajes = vi.fn();
 vi.mock('../../components/scoring/ClasificacionesDeLaCompeticion', async () => {
   const { useEffect } = await vi.importActual('react');
-  const General = ({ competitionId, userId, enJuego }) => {
+  const General = ({ competitionId, userId, enJuego, conCompartir }) => {
     useEffect(() => mockMontajes(), []);
     return (
       <div
@@ -90,6 +90,7 @@ vi.mock('../../components/scoring/ClasificacionesDeLaCompeticion', async () => {
         data-competition={competitionId}
         data-user={userId}
         data-en-juego={String(enJuego)}
+        data-compartir={String(conCompartir)}
       />
     );
   };
@@ -97,9 +98,13 @@ vi.mock('../../components/scoring/ClasificacionesDeLaCompeticion', async () => {
 });
 
 vi.mock('../../components/scoring/LeaderboardView', () => ({
-  default: ({ leaderboard, jugador }) =>
+  default: ({ leaderboard, jugador, conCompartir }) =>
     leaderboard ? (
-      <div data-testid="leaderboard-view" data-jugador={jugador ?? ''}>
+      <div
+        data-testid="leaderboard-view"
+        data-jugador={jugador ?? ''}
+        data-compartir={String(conCompartir)}
+      >
         Leaderboard
       </div>
     ) : null,
@@ -1892,5 +1897,56 @@ describe('LeaderboardPage · el nombre de la competición', () => {
     expect(nombre()).toHaveTextContent('Copa');
     expect(screen.getAllByText('Copa')).toHaveLength(1);
     expect(titulo().className.split(' ')).toContain('mb-1');
+  });
+});
+
+describe('LeaderboardPage · compartir (ADR-068)', () => {
+  const resumen = (hasTeams, status = 'IN_PROGRESS') => ({
+    id: 'c-1',
+    name: 'Torneo',
+    hasTeams,
+    tournamentType: hasTeams ? 'RYDER_CUP' : 'STABLEFORD',
+    visibility: 'PUBLIC',
+    status,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockDetalle.mockReset().mockResolvedValue(null);
+    mockUser.current = null;
+    mockLocationState.state = null;
+    mockLocationState.search = '';
+  });
+
+  it.each([
+    ['con sesión y en juego', { id: 'u-1' }, 'IN_PROGRESS', 'true'],
+    ['con sesión y terminado', { id: 'u-1' }, 'COMPLETED', 'true'],
+    ['con sesión y sin empezar', { id: 'u-1' }, 'CLOSED', 'false'],
+    ['sin sesión', null, 'IN_PROGRESS', 'false'],
+  ])('la general de stroke play, %s: %s', async (_, user, status, sale) => {
+    mockUser.current = user;
+    // Con sesión, la general sale de la ficha; sin ella, del resumen
+    mockDetalle
+      .mockReset()
+      .mockResolvedValue(user ? resumen(false, status) : null);
+    mockResumen.mockReset().mockResolvedValue(resumen(false, status));
+    render(<LeaderboardPage />);
+    expect(await screen.findByTestId('general-stroke-play')).toHaveAttribute(
+      'data-compartir',
+      sale,
+    );
+  });
+
+  it.each([
+    ['con sesión', { id: 'u-1' }, 'true'],
+    ['sin sesión', null, 'false'],
+  ])('la de una Ryder, %s: %s', async (_, user, sale) => {
+    mockUser.current = user;
+    mockResumen.mockReset().mockResolvedValue(resumen(true));
+    render(<LeaderboardPage />);
+    expect(await screen.findByTestId('leaderboard-view')).toHaveAttribute(
+      'data-compartir',
+      sale,
+    );
   });
 });

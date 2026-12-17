@@ -15,6 +15,21 @@ export const direccionDeWhatsApp = (texto, url) =>
   `https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`;
 
 /**
+ * Abre WhatsApp Web con el mensaje y el enlace en otra pestaña. Si el navegador la
+ * bloquea (`open` devuelve null), es un fallo: la pantalla ofrece el enlace. Sin
+ * `noopener` en las opciones, que hace que `open` devuelva siempre null: el
+ * `opener` se corta a mano.
+ *
+ * @returns {'whatsapp'|'fallo'}
+ */
+export const abreWhatsApp = (texto, url, ventana = globalThis) => {
+  const pestana = ventana.open(direccionDeWhatsApp(texto, url), '_blank');
+  if (pestana === null) return 'fallo';
+  if (pestana) pestana.opener = null;
+  return 'whatsapp';
+};
+
+/**
  * Si se usa la hoja de compartir: hay `share` y el puntero es un dedo. Un
  * ordenador con `share` (Safari en el Mac) abre WhatsApp Web, como se decidió.
  */
@@ -24,6 +39,13 @@ export const usaLaHojaDeCompartir = (
 ) =>
   typeof nav?.share === 'function' &&
   ventana?.matchMedia?.('(pointer: coarse)')?.matches === true;
+
+// Cómo acaba la hoja de compartir: cerrarla no es un fallo
+const comoAcaba = (promesa) =>
+  promesa.then(
+    () => 'compartido',
+    (error) => (error?.name === 'AbortError' ? 'cancelado' : 'fallo'),
+  );
 
 /**
  * @param {{texto: string, url: string, nav?: Navigator, ventana?: Window}} opciones
@@ -35,20 +57,38 @@ export const compartirEnlace = ({
   nav = globalThis.navigator,
   ventana = globalThis,
 }) => {
-  const abreWhatsApp = () => {
-    ventana.open(
-      direccionDeWhatsApp(texto, url),
-      '_blank',
-      'noopener,noreferrer',
-    );
-    return 'whatsapp';
-  };
   if (!usaLaHojaDeCompartir(nav, ventana))
-    return Promise.resolve(abreWhatsApp());
-  return nav.share({ text: texto, url }).then(
-    () => 'compartido',
-    // Cerrar la hoja no es un fallo
-    (error) => (error?.name === 'AbortError' ? 'cancelado' : 'fallo'),
+    return Promise.resolve(abreWhatsApp(texto, url, ventana));
+  return comoAcaba(nav.share({ text: texto, url }));
+};
+
+/**
+ * Compartir lo compartido por WhatsApp con su imagen (ADR-068). En el móvil, la
+ * hoja del sistema con la PNG como fichero; si el navegador no comparte ficheros,
+ * solo el texto y el enlace. En el ordenador, WhatsApp Web con el mensaje y el
+ * enlace, como `compartirEnlace`. La imagen llega ya descargada: `share` se llama
+ * en el mismo toque, sin esperar nada (Safari).
+ *
+ * @param {{imagen: Blob, mensaje: string, url: string, nav?: Navigator, ventana?: Window}} opciones
+ * @returns {Promise<'compartido'|'cancelado'|'whatsapp'|'fallo'>}
+ */
+export const compartirImagen = ({
+  imagen,
+  mensaje,
+  url,
+  nav = globalThis.navigator,
+  ventana = globalThis,
+}) => {
+  if (!usaLaHojaDeCompartir(nav, ventana))
+    return Promise.resolve(abreWhatsApp(mensaje, url, ventana));
+  const files = [
+    new globalThis.File([imagen], 'comebackgolf.png', { type: 'image/png' }),
+  ];
+  const conFichero = nav.canShare?.({ files }) === true;
+  return comoAcaba(
+    nav.share(
+      conFichero ? { files, text: mensaje, url } : { text: mensaje, url },
+    ),
   );
 };
 
