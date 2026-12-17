@@ -1,12 +1,45 @@
-import { Suspense, useState } from 'react';
+import { Component, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share2 } from 'lucide-react';
 import { BOTON_SECUNDARIO_DE_WHATSAPP } from '../ui/clasesDeComportamiento';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { useMemoriaDeLoCompartido } from './memoriaDeLoCompartido';
+import { useSinConexion } from '../../hooks/useSinConexion';
+import { registraElFallo } from '../../utils/registraElFallo';
+import { esElEcoDeLaRecarga } from '../../utils/recargaPorTrozoViejo';
 
-// La hoja, aparte: solo se descarga al pulsar «Compartir» (#374)
-const HojaDeCompartir = lazyWithRetry(() => import('./HojaDeCompartir'));
+// La hoja, aparte: solo se descarga al pulsar «Compartir» (#374). Otra carga
+// tras un fallo: React guarda la que falló, y la hoja ya no abriría hasta
+// recargar la página (como el mapa de hoyos)
+const cargaLaHoja = () => lazyWithRetry(() => import('./HojaDeCompartir'));
+
+/**
+ * Si la hoja no llega (sin red y sin service worker, C28 del Kind) o falla al
+ * pintarse, el fallo se queda en el botón: sin esto sube al límite de la
+ * aplicación y tapa la pantalla entera.
+ */
+class SiNoAbre extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { fallo: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { fallo: true };
+  }
+
+  componentDidCatch(error) {
+    // Recargando por un trozo viejo no falló nada: llega el build nuevo
+    if (!esElEcoDeLaRecarga(error)) {
+      registraElFallo('BotonDeCompartir', 'La hoja no se pudo abrir:', error);
+    }
+    this.props.alFallar();
+  }
+
+  render() {
+    return this.state.fallo ? null : this.props.children;
+  }
+}
 
 /**
  * «Compartir» por WhatsApp (ADR-068, casos F): abre la hoja de compartir, que
@@ -36,6 +69,9 @@ const BotonDeCompartir = ({
 }) => {
   const { t } = useTranslation('common');
   const [abierta, setAbierta] = useState(false);
+  const [HojaDeCompartir, setHoja] = useState(cargaLaHoja);
+  const [sinAbrir, setSinAbrir] = useState(false);
+  const sinConexion = useSinConexion();
   // Lo creado para compartir esto, mientras la pantalla siga montada: la de la
   // pantalla (sobrevive a cambiar de pestaña) o, fuera de un proveedor, la del botón
   const deLaPantalla = useMemoriaDeLoCompartido();
@@ -46,7 +82,13 @@ const BotonDeCompartir = ({
     <>
       <button
         type="button"
-        onClick={() => setAbierta(true)}
+        onClick={() => {
+          if (sinAbrir) {
+            setHoja(cargaLaHoja());
+            setSinAbrir(false);
+          }
+          setAbierta(true);
+        }}
         aria-label={etiqueta}
         aria-haspopup="dialog"
         className={`${BOTON_SECUNDARIO_DE_WHATSAPP} ${className}`.trim()}
@@ -54,22 +96,34 @@ const BotonDeCompartir = ({
         <Share2 aria-hidden="true" className="size-4" />
         {texto ?? t('share.button')}
       </button>
+      {sinAbrir && (
+        <span role="alert" className="ml-2 text-sm font-semibold text-error">
+          {t(sinConexion ? 'share.openOffline' : 'share.openFailed')}
+        </span>
+      )}
       {abierta && (
-        <Suspense
-          fallback={
-            // Mientras llega el trozo de la hoja: que se note el toque
-            <span role="status" className="ml-2 text-sm text-tinta-suave">
-              {t('share.opening')}
-            </span>
-          }
+        <SiNoAbre
+          alFallar={() => {
+            setAbierta(false);
+            setSinAbrir(true);
+          }}
         >
-          <HojaDeCompartir
-            peticion={{ kind, scope, targetId, subjectId }}
-            que={que}
-            memoria={memoria}
-            onClose={() => setAbierta(false)}
-          />
-        </Suspense>
+          <Suspense
+            fallback={
+              // Mientras llega el trozo de la hoja: que se note el toque
+              <span role="status" className="ml-2 text-sm text-tinta-suave">
+                {t('share.opening')}
+              </span>
+            }
+          >
+            <HojaDeCompartir
+              peticion={{ kind, scope, targetId, subjectId }}
+              que={que}
+              memoria={memoria}
+              onClose={() => setAbierta(false)}
+            />
+          </Suspense>
+        </SiNoAbre>
       )}
     </>
   );
