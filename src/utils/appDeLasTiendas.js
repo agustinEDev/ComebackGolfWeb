@@ -16,7 +16,7 @@ export const APPS_RELACIONADAS = Object.freeze([
 ]);
 
 /**
- * Los interruptores de «Abrir en la app» (ADR-020). DECISIÓN (17 dic 2026):
+ * Los interruptores de «Abrir en la app» (ADR-021). DECISIÓN (17 dic 2026):
  * apagados hasta que la app 1.3 esté publicada. El orden: app 1.3 aprobada →
  * Worker de app.comebackgolf.com desplegado → encender aquí, en una release de
  * la web. Android, además, cuando la 1.3 (con sus App Links) esté en Google Play.

@@ -77,13 +77,13 @@ export const useHojaDeCompartir = ({
       .join('|'),
   );
   const [tema, setTema] = useState(temaInicial);
-  // Por tema: lo creado, su imagen, su dirección local y su problema
+  // Por tema: lo creado, la dirección local de su imagen (la vista previa) y su problema
   const [estados, setEstados] = useState({});
   const [ultimoVisto, setUltimoVisto] = useState(null);
   const [intento, setIntento] = useState(0);
-  // Si ese tema ya tiene su imagen o su problema: leído al correr el efecto
+  // Si ese tema ya tiene su vista previa o su problema: leído al correr el efecto
   const yaEsta = useEffectEvent((cual) =>
-    Boolean(estados[cual]?.imagen || estados[cual]?.problema),
+    Boolean(estados[cual]?.url || estados[cual]?.problema),
   );
   const temaElegido = useRef(temaInicial);
   const direcciones = useRef([]);
@@ -122,7 +122,7 @@ export const useHojaDeCompartir = ({
             if (!vigente) return;
             const url = globalThis.URL.createObjectURL(imagen);
             direcciones.current.push(url);
-            pon({ imagen, url });
+            pon({ url });
             if (temaElegido.current === tema) setUltimoVisto(tema);
           },
           () => pon({ problema: PROBLEMA_DE_LA_IMAGEN }),

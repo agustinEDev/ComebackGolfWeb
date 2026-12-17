@@ -1,8 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { compartirLoCompartido } from './compartirEnlace';
+import {
+  abreWhatsApp,
+  compartirEnlace,
+  compartirLoCompartido,
+} from './compartirEnlace';
 
 /**
- * Compartir lo compartido por WhatsApp (ADR-068, ADR-020) en el navegador: SOLO el
+ * Compartir lo compartido por WhatsApp (ADR-068, ADR-021) en el navegador: SOLO el
  * mensaje y el enlace, como `compartirEnlace`. La imagen no se adjunta: en la fila de
  * contactos recientes de iOS WhatsApp se quedaba solo con ella y perdía el enlace; la
  * pone WhatsApp con la vista previa del enlace (decidido el 17 dic 2026).
@@ -14,6 +18,10 @@ import { compartirLoCompartido } from './compartirEnlace';
  *   F3  | se cierra la hoja                         | 'cancelado'
  *   F4  | la hoja falla                             | 'fallo'
  *   F5  | ordenador                                 | wa.me con el mensaje y el enlace
+ *   F6  | el navegador bloquea la pestaña           | 'fallo'; si la abre, sin `opener`
+ *       |                                           | (antitabnabbing)
+ *   F7  | `share` o `matchMedia` lanzan en síncrono | 'fallo' (la hoja da el enlace a mano),
+ *       |                                           | también al compartir una invitación
  */
 const URL = 'https://www.comebackgolf.com/c/AbCdEfGhIjKlMnOpQrStUvWxYz012-_9';
 const MENSAJE = 'Tarjeta de Ana en Copa, en Comeback Golf:';
@@ -69,5 +77,35 @@ describe('compartirLoCompartido en el navegador', () => {
       `https://wa.me/?text=${encodeURIComponent(`${MENSAJE} ${URL}`)}`,
       '_blank',
     );
+  });
+
+  it('F6: pestaña bloqueada, fallo; abierta, sin opener', () => {
+    expect(abreWhatsApp(MENSAJE, URL, { open: () => null })).toBe('fallo');
+    const pestana = { opener: globalThis };
+    expect(abreWhatsApp(MENSAJE, URL, { open: () => pestana })).toBe(
+      'whatsapp',
+    );
+    expect(pestana.opener).toBeNull();
+  });
+
+  it('F7: si share o matchMedia lanzan en síncrono, fallo y nada sale despedido', async () => {
+    const lanza = () => {
+      throw new TypeError('roto');
+    };
+    for (const compartir of [compartirLoCompartido, compartirEnlace]) {
+      const opciones = (nav, ventana) => ({
+        mensaje: MENSAJE,
+        texto: MENSAJE,
+        url: URL,
+        nav,
+        ventana,
+      });
+      await expect(compartir(opciones({ share: lanza }, movil))).resolves.toBe(
+        'fallo',
+      );
+      await expect(
+        compartir(opciones({ share: vi.fn() }, { matchMedia: lanza })),
+      ).resolves.toBe('fallo');
+    }
   });
 });

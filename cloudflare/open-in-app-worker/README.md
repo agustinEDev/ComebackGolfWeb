@@ -27,7 +27,7 @@ Con el resto de la web: `npx vitest run cloudflare`.
 ## Cuándo
 
 El botón que apunta aquí sale apagado en la web (`ABRIR_EN_LA_APP` en
-`src/utils/appDeLasTiendas.js`). El orden (ADR-020): la app 1.3 aprobada en la App Store
+`src/utils/appDeLasTiendas.js`). El orden (ADR-021): la app 1.3 aprobada en la App Store
 → este Worker desplegado → encender el interruptor del iPhone en una release de la web.
 
 ## Desplegar (a mano, paso a paso)

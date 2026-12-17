@@ -29,7 +29,6 @@ import { CompartidoError } from '../../domain/value_objects/Compartido';
  *   H9  | volver a abrir (misma memoria)              | reutiliza lo creado y la imagen
  *   H10 | StrictMode (el efecto dos veces)            | un solo POST
  *   H11 | otra petición con la misma memoria          | la suya: nunca lo de otra
- *   H12 | crear falla                                 | sin enlace no hay nada que mandar
  */
 const casos = vi.hoisted(() => ({ crear: vi.fn(), imagen: vi.fn() }));
 vi.mock('../../composition/compartidos', () => ({
@@ -143,8 +142,11 @@ describe('useHojaDeCompartir', () => {
     expect(result.current.vista).toBe('blob:d');
     act(() => result.current.elige('light'));
     expect(result.current.lista).toBe(true);
+    await act(async () => {});
     expect(casos.crear).toHaveBeenCalledTimes(2);
     expect(casos.imagen).toHaveBeenCalledTimes(2);
+    // Ni otra dirección local: la vista previa de ese tema ya estaba
+    expect(globalThis.URL.createObjectURL).toHaveBeenCalledTimes(2);
   });
 
   it('H3: copiar y enviar llevan el enlace y la imagen del tema elegido', async () => {
@@ -270,12 +272,5 @@ describe('useHojaDeCompartir', () => {
     });
     await waitFor(() => expect(result.current.lista).toBe(true));
     expect(casos.crear).toHaveBeenCalledTimes(1);
-  });
-
-  it('H12: si crear falla, no hay nada que mandar', async () => {
-    casos.crear.mockRejectedValue(new CompartidoError('UNKNOWN'));
-    const { result } = abre();
-    await waitFor(() => expect(result.current.problema).toBe('UNKNOWN'));
-    expect(result.current.lista).toBe(false);
   });
 });

@@ -3,7 +3,7 @@ import { compartirLoCompartido } from './compartirEnlace';
 import { ESPERA_MAXIMA_MS, pluginDeCompartir } from './compartirDelMovil';
 
 /**
- * Compartir lo compartido DENTRO de la app de las tiendas (app 1.3, ADR-020): su
+ * Compartir lo compartido DENTRO de la app de las tiendas (app 1.3, ADR-021): su
  * plugin `CompartirDelMovil` abre la hoja nativa con SOLO el mensaje y el enlace
  * (decidido el 17 dic 2026: la imagen la pone WhatsApp con la vista previa). El
  * plugin acepta `imagen` opcional: sin ella, nada cambia en la app.

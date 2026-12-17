@@ -366,8 +366,12 @@ describe('SharePage', () => {
   it('A4: deja sitio arriba a la barra de estado (el logo quedaba debajo de la hora)', async () => {
     abrir();
     await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
-    expect(screen.getByRole('main').className).toContain(
-      'env(safe-area-inset-top)',
+    const principal = screen.getByRole('main').className.split(' ');
+    expect(principal).toContain('pt-[calc(2.5rem+env(safe-area-inset-top))]');
+    // El margen de abajo, una sola vez: el del pie
+    expect(principal.join(' ')).not.toContain('safe-area-inset-bottom');
+    expect(screen.getByRole('contentinfo').className).toContain(
+      'pb-[calc(1.75rem+env(safe-area-inset-bottom))]',
     );
   });
 

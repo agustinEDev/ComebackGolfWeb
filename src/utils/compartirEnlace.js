@@ -59,13 +59,19 @@ export const compartirEnlace = ({
   nav = globalThis.navigator,
   ventana = globalThis,
 }) => {
-  if (!usaLaHojaDeCompartir(nav, ventana))
-    return Promise.resolve(abreWhatsApp(texto, url, ventana));
-  return comoAcaba(nav.share({ text: texto, url }));
+  // Un navegador que lanza en síncrono (en `share` o en `matchMedia`) es un fallo
+  // como otro: la pantalla da el enlace a mano, y el toque no rompe nada
+  try {
+    if (!usaLaHojaDeCompartir(nav, ventana))
+      return Promise.resolve(abreWhatsApp(texto, url, ventana));
+    return comoAcaba(nav.share({ text: texto, url }));
+  } catch {
+    return Promise.resolve('fallo');
+  }
 };
 
 /**
- * Compartir lo compartido por WhatsApp (ADR-068, ADR-020): SOLO el mensaje y el
+ * Compartir lo compartido por WhatsApp (ADR-068, ADR-021): SOLO el mensaje y el
  * enlace, sin adjuntar la imagen. En la fila de contactos recientes de iOS, WhatsApp
  * se quedaba solo con la imagen y perdía el enlace; la imagen la pone WhatsApp con la
  * vista previa del enlace (la tarjeta del Worker), decidido el 17 dic 2026. Dentro de

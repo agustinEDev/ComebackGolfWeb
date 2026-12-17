@@ -2,7 +2,7 @@ import { esLaAppDeLasTiendas } from './standalone';
 
 /**
  * El puente con el plugin nativo `CompartirDelMovil` de la app de las tiendas
- * (app 1.3, ADR-020): su hoja de compartir, con el mensaje y el enlace. Solo existe
+ * (app 1.3, ADR-021): su hoja de compartir, con el mensaje y el enlace. Solo existe
  * dentro de la app y en una versión que lo traiga; fuera, «no hay». Como
  * `AvisosDelMovil`: un plugin que no está o que falla es un plugin que no está.
  */
