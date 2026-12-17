@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { detectStandalone } from './useStandalone';
-import { esLaAppDeLasTiendas } from '../utils/standalone';
+import { esDispositivoIOS, esLaAppDeLasTiendas } from '../utils/standalone';
 import {
   getCapturedInstallPrompt,
   onInstallPromptCaptured,
@@ -31,14 +31,9 @@ function isDismissed(key = DISMISSED_KEY) {
  * que trae avisos y número en el icono (Agustín, 9 dic 2026); dentro de la app
  * de la tienda, nada.
  */
+// iPhone o iPad (también iPadOS, que se declara Mac) y no la app de las tiendas
 function detectIOS() {
-  const ua = navigator.userAgent;
-  const isIOS = /iphone|ipad|ipod/i.test(ua);
-  // iPadOS 13+ reports as MacIntel with touch support
-  const isIPadOS =
-    (/macintosh/i.test(ua) || navigator.platform === 'MacIntel') &&
-    navigator.maxTouchPoints > 1;
-  return (isIOS || isIPadOS) && !esLaAppDeLasTiendas();
+  return esDispositivoIOS() && !esLaAppDeLasTiendas();
 }
 
 function detectDesktopSafari() {

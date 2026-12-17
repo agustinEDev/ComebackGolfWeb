@@ -306,12 +306,6 @@ export const useJugadoresDelBorrador = ({
     sueltaElSitio();
   };
 
-  // Un contacto de la agenda (Chrome de Android): solo su nombre
-  const handleGuestFromContacts = ({ firstName, lastName }) => {
-    setError(null);
-    setGuestForm((g) => ({ ...g, firstName, lastName }));
-  };
-
   // Por qué no se puede añadir al invitado, o `null`
   const faltaEnElInvitado = (firstName, lastName) => {
     // Solo espacios pasan el `required` del navegador: se dice, no se calla
@@ -459,7 +453,6 @@ export const useJugadoresDelBorrador = ({
     handleGuestLastNameChange,
     handleGuestReservedChange,
     sinBarrasParaWhatsApp,
-    handleGuestFromContacts,
     cierraElDeWhatsApp,
     handleAddGuest,
     handleRemoveParticipant,

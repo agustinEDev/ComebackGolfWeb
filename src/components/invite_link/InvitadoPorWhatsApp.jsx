@@ -4,12 +4,10 @@ import {
   BOTON_DE_WHATSAPP,
 } from '../ui/clasesDeComportamiento';
 import { useTranslation } from 'react-i18next';
-import { BookUser, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import {
   compartirEnlace,
   direccionDeWhatsApp,
-  eligeDeLaAgenda,
-  hayAgenda,
 } from '../../utils/compartirEnlace';
 import {
   getFreshMyInviteLinkUseCase,
@@ -18,35 +16,6 @@ import {
 } from '../../composition/enlacesDeInvitacion';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 import { useSinConexion } from '../../hooks/useSinConexion';
-
-/**
- * «Elegir de la agenda» (Chrome de Android): solo el nombre de un contacto.
- * Donde el navegador no deja, no sale.
- *
- * @param {{etiqueta: string, alElegir: (contacto: {firstName: string, lastName: string}) => void, testId?: string, disabled?: boolean}} props
- */
-export const BotonDeLaAgenda = ({
-  etiqueta,
-  alElegir,
-  testId,
-  disabled = false,
-}) =>
-  hayAgenda() ? (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() =>
-        eligeDeLaAgenda().then((contacto) => {
-          if (contacto) alElegir(contacto);
-        })
-      }
-      data-testid={testId}
-      className={`w-full ${BOTON_SECUNDARIO_DE_WHATSAPP}`}
-    >
-      <BookUser aria-hidden="true" className="size-4" />
-      {etiqueta}
-    </button>
-  ) : null;
 
 /**
  * Un enlace personal NUEVO para el sitio que se acaba de liberar (ADR-067: el

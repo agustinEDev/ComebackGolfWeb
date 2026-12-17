@@ -102,16 +102,29 @@ class TestAssetLinks(unittest.TestCase):
 class TestAppleAppSiteAssociation(unittest.TestCase):
     # El regreso de Google en la app de iOS usa ASWebAuthenticationSession con una vuelta
     # https (iOS 17.4+), y eso exige que el dominio declare la app en «webcredentials».
-    # Nada de «applinks»: la app no recoge enlaces de la web (ComebackGolfApp,
-    # docs/ios-google-sign-in.md)
-    def test_declares_only_webcredentials_for_the_ios_app(self):
+    # Y la app 1.3 abre lo compartido (/c/) y las invitaciones (/i/) con Universal Links:
+    # solo esas dos rutas, así que las vueltas de entrar de la web siguen en Safari
+    # (ComebackGolfApp, docs/ios-google-sign-in.md)
+    APP = "K3ZB78KK3A.com.comebackgolf.app"
+
+    def _datos(self):
         import json
 
         ruta = RAIZ / "public" / ".well-known" / "apple-app-site-association"
-        datos = json.loads(ruta.read_text(encoding="utf-8"))
-        self.assertEqual(
-            datos, {"webcredentials": {"apps": ["K3ZB78KK3A.com.comebackgolf.app"]}}
-        )
+        return json.loads(ruta.read_text(encoding="utf-8"))
+
+    def test_keeps_the_webcredentials_of_the_ios_app(self):
+        self.assertEqual(self._datos()["webcredentials"], {"apps": [self.APP]})
+
+    def test_the_app_opens_only_shares_and_invitations(self):
+        datos = self._datos()
+        self.assertEqual(set(datos), {"webcredentials", "applinks"})
+        (detalle,) = datos["applinks"]["details"]
+        self.assertEqual(detalle["appIDs"], [self.APP])
+        self.assertEqual([c["/"] for c in detalle["components"]], ["/c/*", "/i/*"])
+        # Ni exclusiones ni consultas: solo la ruta (y su comentario)
+        for componente in detalle["components"]:
+            self.assertLessEqual(set(componente), {"/", "comment"})
 
     def test_is_served_as_json(self):
         # Sin extensión, el Static Site de Render lo serviría con otro tipo: la cabecera

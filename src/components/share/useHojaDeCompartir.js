@@ -12,8 +12,9 @@ import {
 import {
   compartirImagen,
   copiarEnlace,
-  usaLaHojaDeCompartir,
+  seComparteLaImagen,
 } from '../../utils/compartirEnlace';
+import { hayCompartirDeLaApp } from '../../utils/compartirDelMovil';
 import { ProblemaDelCompartido } from '../../domain/value_objects/Compartido';
 
 /** La imagen no se ha podido descargar: se reintenta solo ella. */
@@ -155,8 +156,16 @@ export const useHojaDeCompartir = ({
 
   const delTema = estados[tema];
   const creado = delTema?.creado ?? null;
-  // En el móvil se comparte el fichero; en el ordenador basta el enlace
-  const lista = Boolean(creado && (delTema.imagen || !usaLaHojaDeCompartir()));
+  // En el móvil (y en la app, con su hoja) se comparte el fichero; en el
+  // ordenador basta el enlace. En la app, si la imagen falla o no la hay, su hoja
+  // manda el texto y el enlace: nunca se queda bloqueado
+  const sinImagenQueEsperar =
+    hayCompartirDeLaApp() &&
+    (delTema?.problema === PROBLEMA_DE_LA_IMAGEN ||
+      delTema?.problema === SIN_IMAGEN);
+  const lista = Boolean(
+    creado && (delTema.imagen || !seComparteLaImagen() || sinImagenQueEsperar),
+  );
 
   /**
    * Comparte el del tema elegido, en este mismo toque, sin esperar nada antes.

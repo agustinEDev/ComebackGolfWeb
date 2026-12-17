@@ -377,7 +377,6 @@ const CreateQuickMatchModal = ({
             onGuestLastNameChange={jugadores.handleGuestLastNameChange}
             onGuestReservedChange={jugadores.handleGuestReservedChange}
             sinBarrasParaWhatsApp={jugadores.sinBarrasParaWhatsApp}
-            onGuestFromContacts={jugadores.handleGuestFromContacts}
             estadoDeWhatsApp={whatsapp.sitio?.estado ?? null}
             demasiadasDeWhatsApp={Boolean(whatsapp.sitio?.demasiadas)}
             topeDelDiaDeWhatsApp={Boolean(whatsapp.sitio?.topeDelDia)}

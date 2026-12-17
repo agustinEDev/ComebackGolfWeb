@@ -215,6 +215,7 @@
         "generic": "You have been invited"
       }
     },
+    "openInApp": "Open in the app",
     "googlePlay": "Get it on Google Play"
   },
   "organiser": {
@@ -306,7 +307,6 @@
       "title": "Invite someone by WhatsApp",
       "hint": "Type their name and send them their link: it is for that person only.",
       "nameLabel": "Name",
-      "pickContact": "Pick from contacts",
       "create": "Create their invitation",
       "creating": "Creating…",
       "errors": {
