@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import BlockLoader from '../../components/ui/BlockLoader';
 import { Wordmark } from '../../components/ui/BrandMark';
@@ -20,7 +20,8 @@ import {
   ProblemaDelCompartido,
 } from '../../domain/value_objects/Compartido';
 import { seOfreceLaAppStore } from '../../utils/tiendaDeApple';
-import { esLaAppDeLasTiendas, inicioSegun } from '../../utils/standalone';
+import { esLaAppDeLasTiendas } from '../../utils/standalone';
+import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 
 // Qué se ha compartido, para la frase de quien lo comparte: por su tipo, y una
 // clasificación de un partido (de la Ryder) es un partido. Un tipo que no se
@@ -88,9 +89,11 @@ const ImagenCompartida = ({ imagenes, alt }) => {
  * «Ver en Comeback Golf». Si ya no existe (o el token no vale), la genérica con
  * las tiendas; sin red o con otro fallo, su aviso y «Reintentar».
  *
- * Siempre hay salida: con sesión o dentro de la app de las tiendas, «Ir a Comeback
- * Golf» cuando no hay pantalla que abrir; dentro de la app, sin tiendas ni
- * «Descarga la app». Sin la cabecera de la aplicación: el diseño lleva el logo
+ * Siempre hay salida: con sesión, «Ir a Comeback Golf» cuando no hay pantalla que
+ * abrir. Sin sesión, «Iniciar sesión», que vuelve aquí tras entrar (D4 del Kind: en
+ * el ordenador y en Android no había por dónde entrar): tras las tiendas en la web
+ * y, dentro de la app de las tiendas, en su lugar (sin tiendas ni «Descarga la
+ * app»). Mientras no se sabe si hay sesión, no sale (no parpadea). Sin la cabecera de la aplicación: el diseño lleva el logo
  * grande, y la marca pide uno solo por vista (DECISIÓN).
  *
  * El token se queda en la barra (sin él no hay página): Sentry lo tapa, Replay no
@@ -98,7 +101,9 @@ const ImagenCompartida = ({ imagenes, alt }) => {
  */
 const PaginaDelCompartido = ({ token }) => {
   const { t } = useTranslation('invitations');
-  const { user } = useAuth();
+  const { user, loading: sinSaberLaSesion } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const enLaApp = esLaAppDeLasTiendas();
   const quienMira = user?.id ?? null;
   const [lectura, setLectura] = useState({ ficha: null, problema: null });
@@ -152,17 +157,23 @@ const PaginaDelCompartido = ({ token }) => {
     </section>
   );
   // La salida a la aplicación: a la pantalla de lo compartido si la API la da; si
-  // no, con sesión o dentro de la app, a su inicio
+  // no, con sesión, a su panel
   const salida = (rutaParaAbrir) => {
     if (rutaParaAbrir)
       return { ruta: rutaParaAbrir, texto: t('share.open.inApp') };
-    if (user || enLaApp)
-      return {
-        ruta: user ? '/dashboard' : inicioSegun(enLaApp),
-        texto: t('share.goToApp'),
-      };
+    if (user) return { ruta: '/dashboard', texto: t('share.goToApp') };
     return null;
   };
+  // Al login, volviendo aquí tras entrar (la vuelta de /c/ no se ata a la cuenta)
+  const botonDeEntrar = (
+    <button
+      type="button"
+      onClick={() => navigate('/login', { state: estadoParaElLogin(location) })}
+      className={`${enLaApp ? 'mt-6' : 'mt-4'} w-full px-5 py-3 ${enLaApp ? PRINCIPAL : SECUNDARIO} ${AL_PULSAR_BOTON}`}
+    >
+      {t('share.signIn')}
+    </button>
+  );
   const botones = (rutaParaAbrir) => {
     const destino = salida(rutaParaAbrir);
     return (
@@ -176,6 +187,8 @@ const PaginaDelCompartido = ({ token }) => {
           </Link>
         )}
         {!enLaApp && <Tiendas />}
+        {/* Sin destino es que no hay sesión: entonces, entrar (sabiéndolo ya) */}
+        {!destino && !sinSaberLaSesion && botonDeEntrar}
       </>
     );
   };

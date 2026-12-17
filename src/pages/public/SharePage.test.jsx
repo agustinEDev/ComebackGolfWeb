@@ -3,6 +3,7 @@ import { act, render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 import { CompartidoError } from '../../domain/value_objects/Compartido';
+import { vueltaTrasEntrar } from '../../utils/vueltaTrasEntrar';
 
 /**
  * La página de lo compartido por WhatsApp, `/c/:token` (ADR-068, casos C y E).
@@ -25,8 +26,8 @@ import { CompartidoError } from '../../domain/value_objects/Compartido';
  *   I1  | la imagen no carga                          | la del otro tema; si tampoco, la genérica
  *       |                                             | de la web; si tampoco, ninguna
  *   I2  | sin una de las dos imágenes                 | la genérica de la página
- *   A1  | dentro de la app, sin ruta                  | «Ir a Comeback Golf» (/start sin sesión),
- *       |                                             | sin tiendas ni «Descarga la app»
+ *   A1  | dentro de la app, sin ruta                  | sin sesión, «Iniciar sesión» (L4); sin
+ *       |                                             | tiendas ni «Descarga la app»
  *   A2  | dentro de la app, con ruta                  | «Ver en Comeback Golf», sin tiendas
  *   A3  | dentro de la app, GONE                      | su texto, «Ir a», sin tiendas
  *   E1  | GONE                                        | la genérica, con las tiendas, sin imagen
@@ -42,6 +43,15 @@ import { CompartidoError } from '../../domain/value_objects/Compartido';
  *       |                                             | salir, se quitan
  *   S1  | de /c/A a /c/B en la misma pestaña          | nada de A
  *   X1  | accesibilidad                               | axe sin nada en OK, genérica y sin red
+ *   L1  | sin sesión, en el ordenador                 | «Iniciar sesión», tras las tiendas: al
+ *       |                                             | login, y tras entrar vuelve a /c/<ref>
+ *       |                                             | (sin atarla a la cuenta de antes)
+ *   L2  | sin sesión, en Android (sin App Store)      | «Iniciar sesión»
+ *   L3  | con sesión                                  | sin «Iniciar sesión»
+ *   L4  | dentro de la app, sin sesión                | «Iniciar sesión» en vez de «Ir a»
+ *   L5  | mientras se sabe si hay sesión              | sin «Iniciar sesión» (no parpadea)
+ *   L6  | GONE, sin sesión                            | también «Iniciar sesión»
+ *   L7  | con pantalla que abrir (aún sin `user`)     | solo «Ver en Comeback Golf»
  */
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz012-_9';
 const OTRO = 'ZyXwVuTsRqPoNmLkJiHgFeDcBa987-_1';
@@ -54,9 +64,9 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-const sesion = vi.hoisted(() => ({ user: null }));
+const sesion = vi.hoisted(() => ({ user: null, loading: false }));
 vi.mock('../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: sesion.user, loading: false }),
+  useAuth: () => ({ user: sesion.user, loading: sesion.loading }),
 }));
 
 const pantalla = vi.hoisted(() => ({ tema: 'claro' }));
@@ -102,11 +112,22 @@ const ficha = (extra = {}) => ({
 
 const Donde = () => <span data-testid="donde">{useLocation().pathname}</span>;
 
+// El login: a dónde volvería tras entrar con otra cuenta, con el estado que le llega
+const ElLogin = () => {
+  const { state } = useLocation();
+  return (
+    <span data-testid="login">
+      {vueltaTrasEntrar(state?.from, { cuenta: 'u-que-entra' })}
+    </span>
+  );
+};
+
 const abrir = (ruta = `/c/${TOKEN}`) =>
   render(
     <MemoryRouter initialEntries={[ruta]}>
       <Routes>
         <Route path="/c/:token" element={<SharePage />} />
+        <Route path="/login" element={<ElLogin />} />
         <Route path="*" element={<Donde />} />
       </Routes>
     </MemoryRouter>,
@@ -115,6 +136,7 @@ const abrir = (ruta = `/c/${TOKEN}`) =>
 beforeEach(() => {
   vi.clearAllMocks();
   sesion.user = null;
+  sesion.loading = false;
   tiendas.app = false;
   tiendas.android = false;
   pantalla.tema = 'claro';
@@ -291,11 +313,12 @@ describe('SharePage', () => {
     ).toHaveAttribute('href', '/competitions/c1');
   });
 
-  it('A1: dentro de la app y sin ruta, «Ir a» y sin tiendas', async () => {
+  it('A1: dentro de la app, con sesión y sin ruta, «Ir a» al panel', async () => {
     tiendas.app = true;
+    sesion.user = { id: 'u1' };
     abrir();
     fireEvent.click(await screen.findByRole('link', { name: 'share.goToApp' }));
-    expect(screen.getByTestId('donde')).toHaveTextContent('/start');
+    expect(screen.getByTestId('donde')).toHaveTextContent('/dashboard');
   });
 
   it('A1: dentro de la app, sin «Descarga la app» ni tiendas', async () => {
@@ -517,5 +540,76 @@ describe('SharePage', () => {
       });
       expect(await violacionesDeAccesibilidad(container)).toEqual([]);
     });
+  });
+
+  const botonDeEntrar = () =>
+    screen.queryByRole('button', { name: 'share.signIn' });
+
+  it('L1: sin sesión, «Iniciar sesión» tras las tiendas y vuelve a lo compartido', async () => {
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    const boton = botonDeEntrar();
+    const tienda = screen.getByRole('link', { name: 'appStore.badgeAlt' });
+    expect(
+      tienda.compareDocumentPosition(boton) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(boton);
+
+    // En el login, la vuelta es a /c/<ref>, también si entra otra cuenta
+    expect(screen.getByTestId('login')).toHaveTextContent(`/c/${TOKEN}`);
+  });
+
+  it('L2: en Android, sin App Store, también «Iniciar sesión»', async () => {
+    tiendas.android = true;
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(
+      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
+    ).not.toBeInTheDocument();
+    expect(botonDeEntrar()).toBeInTheDocument();
+  });
+
+  it('L3: con sesión, sin «Iniciar sesión»', async () => {
+    sesion.user = { id: 'u1' };
+    abrir();
+    await screen.findByRole('link', { name: 'share.goToApp' });
+    expect(botonDeEntrar()).not.toBeInTheDocument();
+  });
+
+  it('L4: dentro de la app y sin sesión, «Iniciar sesión» en vez de «Ir a»', async () => {
+    tiendas.app = true;
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(
+      screen.queryByRole('link', { name: 'share.goToApp' }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(botonDeEntrar());
+    expect(screen.getByTestId('login')).toHaveTextContent(`/c/${TOKEN}`);
+  });
+
+  it('L5: mientras se sabe si hay sesión, sin «Iniciar sesión»', async () => {
+    sesion.loading = true;
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(botonDeEntrar()).not.toBeInTheDocument();
+  });
+
+  it('L6: GONE y sin sesión, también «Iniciar sesión»', async () => {
+    casos.ver.mockResolvedValue({ estado: 'GONE', imagenes: null });
+    abrir();
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'share.generic.title',
+    });
+    expect(botonDeEntrar()).toBeInTheDocument();
+  });
+
+  it('L7: con pantalla que abrir, solo «Ver en Comeback Golf»', async () => {
+    casos.ver.mockResolvedValue(ficha({ rutaParaAbrir: '/competitions/c1' }));
+    abrir();
+    await screen.findByRole('link', { name: 'share.open.inApp' });
+    expect(botonDeEntrar()).not.toBeInTheDocument();
   });
 });
