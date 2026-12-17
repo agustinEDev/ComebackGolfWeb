@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
@@ -9,10 +9,10 @@ import {
   PRINCIPAL,
   SECUNDARIO,
 } from '../../components/ui/clasesDeBoton';
-import { recargaSiHayVersionNueva } from '../../utils/versionNuevaDelServiceWorker';
+import { buscaVersionNueva } from '../../utils/versionNuevaDelServiceWorker';
 
-// Lo más que se espera a saber si hay una versión nueva antes de dar el 404
-const TOPE_DE_LA_VERSION_MS = 4000;
+// Lo más que se espera a la versión nueva (y a su recarga) antes de dar el 404
+const TOPE_DE_LA_VERSION_MS = 15_000;
 
 const BOTON = 'inline-flex items-center justify-center h-10 px-5 text-sm';
 
@@ -28,7 +28,10 @@ const BOTON = 'inline-flex items-center justify-center h-10 px-5 text-sm';
  *
  * Con un service worker, antes del 404 se pregunta por una versión nueva: la de
  * la caché puede no conocer la dirección (`/c/` desde WhatsApp, 17 dic 2026). Si la
- * hay, recarga a ella (una vez); mientras, un texto neutro, y tras un tope, el 404.
+ * hay, «Buscando la versión más reciente…» hasta que llegue la recarga, que hace el
+ * `controllerchange` del registro (aquí no se recarga); si se descarta o no llega
+ * en el tope, el 404. Ayuda desde esta versión: quien tenga en caché una anterior
+ * verá ese 404 una vez.
  */
 const NotFound = () => {
   const { t } = useTranslation('common');
@@ -36,23 +39,34 @@ const NotFound = () => {
   const [buscando, setBuscando] = useState(() =>
     Boolean(globalThis.navigator?.serviceWorker?.controller),
   );
+  // Una pregunta por visita, también con el doble montaje de StrictMode
+  const pregunta = useRef(null);
   useEffect(() => {
     if (!buscando) return undefined;
     let vivo = true;
-    recargaSiHayVersionNueva().then(
-      (recarga) => {
-        if (vivo && !recarga) setBuscando(false);
-      },
-      () => {
-        if (vivo) setBuscando(false);
-      },
-    );
-    const tope = setTimeout(() => setBuscando(false), TOPE_DE_LA_VERSION_MS);
+    let nuevo = null;
+    const da404 = () => {
+      if (vivo) setBuscando(false);
+    };
+    const siSeDescarta = () => {
+      if (nuevo?.state === 'redundant') da404();
+    };
+    pregunta.current ??= buscaVersionNueva();
+    pregunta.current.then((trabajador) => {
+      if (!vivo) return;
+      if (!trabajador) {
+        da404();
+        return;
+      }
+      nuevo = trabajador;
+      nuevo.addEventListener('statechange', siSeDescarta);
+    }, da404);
+    const tope = setTimeout(da404, TOPE_DE_LA_VERSION_MS);
     return () => {
       vivo = false;
       clearTimeout(tope);
+      nuevo?.removeEventListener('statechange', siSeDescarta);
     };
-    // Una pregunta por visita: al dejar de buscar no se vuelve a preguntar
   }, [buscando]);
 
   // La pantalla menos el hueco de la barra inferior, si App la pinta (21 oct)
@@ -63,9 +77,9 @@ const NotFound = () => {
     >
       <div className="w-full max-w-md rounded-lg bg-white px-6 py-10 text-center shadow-sm">
         {buscando ? (
-          <p role="status" className="text-gray-600">
+          <h1 aria-live="polite" className="text-xl font-bold text-gray-900">
             {t('notFound.checking')}
-          </p>
+          </h1>
         ) : (
           <>
             <p

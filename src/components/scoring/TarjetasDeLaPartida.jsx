@@ -314,34 +314,39 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
               <span className="rounded-full bg-tarjeta px-2 py-0.5 text-xs text-tinta">
                 {t(`partida.cardStatus.${cardStatus}`, conGenero(teeGender))}
               </span>
-              {cardStatus === 'NO_PRESENTADO' ? (
-                // Sin «PAR · tras 0 hoyos»: no jugó (#854)
-                <span className="ml-auto text-sm font-bold text-tinta-suave">
-                  {t('partida.noShowTotal')}
-                </span>
-              ) : (
-                <>
-                  <span className="ml-auto text-sm font-bold text-tinta">
-                    {total(tarjeta)}
+              {/* A la derecha, en un grupo que no se parte: el total y «Compartir»
+                  (con algún hoyo validado, ADR-068), compacto (a 360 px, el icono) */}
+              <span
+                data-testid={`cabecera-${jugador}-derecha`}
+                className="ml-auto flex shrink-0 flex-nowrap items-center gap-2"
+              >
+                {cardStatus === 'NO_PRESENTADO' ? (
+                  // Sin «PAR · tras 0 hoyos»: no jugó (#854)
+                  <span className="text-sm font-bold text-tinta-suave">
+                    {t('partida.noShowTotal')}
                   </span>
-                  <span className="text-xs text-tinta-suave">
-                    {t('partida.thru', { count: tarjeta.totals.thru })}
-                  </span>
-                </>
-              )}
-              {/* Compartir su tarjeta por WhatsApp, con algún hoyo validado
-                  (ADR-068): en su cabecera, compacto (a 360 px, solo el icono) */}
-              {tieneHoyosValidados(scoringView.scores, jugador) && (
-                <BotonDeCompartir
-                  kind="SCORECARD"
-                  scope="STROKE_GROUP"
-                  targetId={scoringView.matchId}
-                  subjectId={jugador}
-                  que="SCORECARD"
-                  etiqueta={tc('share.cardOf', { name })}
-                  compacto
-                />
-              )}
+                ) : (
+                  <>
+                    <span className="text-sm font-bold text-tinta">
+                      {total(tarjeta)}
+                    </span>
+                    <span className="text-xs text-tinta-suave">
+                      {t('partida.thru', { count: tarjeta.totals.thru })}
+                    </span>
+                  </>
+                )}
+                {tieneHoyosValidados(scoringView.scores, jugador) && (
+                  <BotonDeCompartir
+                    kind="SCORECARD"
+                    scope="STROKE_GROUP"
+                    targetId={scoringView.matchId}
+                    subjectId={jugador}
+                    que="SCORECARD"
+                    etiqueta={tc('share.cardOf', { name })}
+                    compacto
+                  />
+                )}
+              </span>
             </div>
 
             {/* La de un no presentado no enseña golpes: los que metiera su

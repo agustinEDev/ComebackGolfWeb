@@ -112,7 +112,8 @@ describe('QuickMatchScorecardTable · «Compartir» en la cabecera de la tarjeta
       boton.compareDocumentPosition(tabla) &
         globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(boton).toHaveAttribute('data-compacto', 'false');
+    // Compacto: a 360 px no aprieta el nombre (solo el icono)
+    expect(boton).toHaveAttribute('data-compacto', 'true');
     pantalla.movil = false;
   });
 });

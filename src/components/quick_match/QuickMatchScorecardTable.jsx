@@ -94,6 +94,8 @@ const QuickMatchScorecardTable = ({
         subjectId={conHoyos.participantId}
         que="SCORECARD"
         etiqueta={tc('share.cardOf', { name: card.title })}
+        // Compacto: a 360 px no aprieta el nombre ni la línea de su barra
+        compacto
       />
     );
   };

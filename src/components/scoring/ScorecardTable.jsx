@@ -47,11 +47,10 @@ const ScorecardTable = ({
   const { t } = useTranslation('scoring');
   const { t: tc } = useTranslation('common');
   // «Compartir» la tarjeta de cada uno con algo que compartir (en foursomes, una
-  // por pareja, a nombre del primero): en la cabecera de su tarjeta (ADR-068;
-  // Agustín, opción A del canvas)
+  // por pareja, a nombre del primero; ADR-068): en el móvil, en la cabecera de
+  // su tarjeta (Agustín, opción A del canvas); en el ordenador, una tabla para
+  // todos sin cabecera por jugador, en una fila encima de ella
   const aCompartir = compartir?.targetId ? (compartir.jugadores ?? []) : [];
-  const compartirDe = (row) =>
-    aCompartir.find((j) => row.playerIds.includes(j.id)) ?? null;
   const [showNet, setShowNet] = useState(false);
   const esMovil = useEsMovil();
 
@@ -184,6 +183,15 @@ const ScorecardTable = ({
     equipoDe: (row) => row.team,
   });
 
+  // Lo que se comparte de una fila, con su nombre como lo dice su cabecera: sus
+  // miembros ya van en orden de lectura (en la pareja, quien mira primero)
+  const compartirDe = (row) => {
+    const suya = aCompartir.find((j) => row.playerIds.includes(j.id));
+    if (!suya) return null;
+    const nombre = row.miembros.map((p) => p.userName).join(' / ');
+    return { id: suya.id, nombre };
+  };
+
   const getPlayerScore = (holeNumber, userId) => {
     const holeData = scores.find((s) => s.holeNumber === holeNumber);
     if (!holeData) return null;
@@ -313,6 +321,7 @@ const ScorecardTable = ({
   // FE #739 · en el móvil, una tarjeta por participante con los hoyos de arriba
   // abajo: la horizontal no cabía a 360 px y se desplazaba de lado
   const tarjetaVertical = (row) => {
+    const suya = compartirDe(row);
     const nombreDelEquipo =
       row.team === Team.A ? teamAName : row.team === Team.B ? teamBName : null;
     return (
@@ -338,14 +347,14 @@ const ScorecardTable = ({
                 </p>
               )}
             </div>
-            {compartirDe(row) && (
+            {suya && (
               <BotonDeCompartir
                 kind="SCORECARD"
                 scope={compartir.scope}
                 targetId={compartir.targetId}
-                subjectId={compartirDe(row).id}
+                subjectId={suya.id}
                 que="SCORECARD"
-                etiqueta={tc('share.cardOf', { name: compartirDe(row).nombre })}
+                etiqueta={tc('share.cardOf', { name: suya.nombre })}
                 compacto
               />
             )}
@@ -602,11 +611,12 @@ const ScorecardTable = ({
         />
       ) : (
         <>
-          {/* Una tabla para todos: «Compartir» de cada uno, en su cabecera */}
+          {/* Una tabla para todos, sin cabecera por jugador: «Compartir» de cada
+              uno en una fila encima de ella, en el orden de sus filas */}
           <CompartirTarjetas
             scope={compartir?.scope}
             targetId={compartir?.targetId}
-            jugadores={aCompartir}
+            jugadores={filasOrdenadas.map(compartirDe).filter(Boolean)}
           />
           {renderSection(outHoles, t('scorecard.out'), inHoles.length === 0)}
           {inHoles.length > 0 &&

@@ -11,8 +11,11 @@ import { render, screen, within } from '@testing-library/react';
  *   R1  | móvil, individual                      | en la cabecera de la tarjeta vertical
  *       |                                        | de cada uno con algo que compartir
  *   R2  | móvil, foursomes                       | uno por pareja, en la de su bando
- *   R3  | ordenador (una tabla para todos)       | en la cabecera de la tabla, antes de
- *       |                                        | los hoyos, uno por jugador con su nombre
+ *   R3  | ordenador (una tabla para todos, sin   | una fila encima de la tabla, antes de
+ *       | cabecera por jugador)                  | los hoyos, uno por jugador con su nombre,
+ *       |                                        | en el orden de las filas
+ *   R6  | foursomes, quien mira es el segundo    | el nombre de la pareja en el orden de
+ *       | de la pareja                           | la cabecera (él primero), también encima
  *   R4  | sin nada que compartir                 | ninguno
  *   R5  | sin partido (aún sin id)               | ninguno, aunque haya jugadores
  */
@@ -98,17 +101,17 @@ describe('ScorecardTable · «Compartir» en la cabecera de cada tarjeta', () =>
     expect(screen.getAllByTestId(/^compartir-/)).toHaveLength(1);
   });
 
-  it('R3: en el ordenador, en la cabecera de la tabla, antes de los hoyos', () => {
+  it('R3: en el ordenador, una fila encima de la tabla, antes de los hoyos', () => {
     pantalla.movil = false;
     pinta(singles, 'SINGLES', [
       { id: 'u1', nombre: 'Ana' },
       { id: 'u2', nombre: 'Luis' },
     ]);
-    const cabecera = screen.getByTestId('compartir-tarjetas');
-    expect(within(cabecera).getByText('Ana')).toBeInTheDocument();
+    const fila = screen.getByTestId('compartir-tarjetas');
+    expect(within(fila).getByText('Ana')).toBeInTheDocument();
     const primeraTabla = screen.getAllByTestId('vuelta-horizontal')[0];
     expect(
-      cabecera.compareDocumentPosition(primeraTabla) &
+      fila.compareDocumentPosition(primeraTabla) &
         globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
@@ -138,4 +141,30 @@ describe('ScorecardTable · «Compartir» en la cabecera de cada tarjeta', () =>
     );
     expect(screen.queryAllByTestId(/^compartir-/)).toHaveLength(0);
   });
+
+  it.each([
+    ['móvil', true],
+    ['ordenador', false],
+  ])(
+    'R6: en %s, el nombre de la pareja en el orden de la cabecera',
+    (_, movil) => {
+      pantalla.movil = movil;
+      render(
+        <ScorecardTable
+          holes={holes}
+          players={foursomes}
+          currentUserId="u3"
+          matchFormat="FOURSOMES"
+          compartir={{
+            scope: 'RYDER_MATCH',
+            targetId: 'm1',
+            jugadores: [{ id: 'u1', nombre: 'Ana / Eva' }],
+          }}
+        />,
+      );
+      expect(
+        screen.getByRole('button', { name: 'share.cardOf:Eva / Ana' }),
+      ).toBeInTheDocument();
+    },
+  );
 });
