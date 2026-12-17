@@ -86,3 +86,45 @@ describe('BotonDeCompartir · texto', () => {
     expect(screen.getByRole('button', { name: 'Ana' })).toBeInTheDocument();
   });
 });
+
+describe('BotonDeCompartir · con la memoria de la pantalla', () => {
+  it('B6: dentro de un proveedor, todos sus botones usan la misma, aunque se desmonten', async () => {
+    const { default: ProveedorDeLoCompartido } =
+      await import('./ProveedorDeLoCompartido');
+    const Pantalla = ({ conBoton }) => (
+      <ProveedorDeLoCompartido>
+        {conBoton && (
+          <BotonDeCompartir kind="STATS" scope="PROFILE" que="STATS" />
+        )}
+      </ProveedorDeLoCompartido>
+    );
+    const { rerender } = render(<Pantalla conBoton />);
+    fireEvent.click(screen.getByRole('button', { name: 'share.button' }));
+    await screen.findByRole('dialog');
+    const memoria = hoja.props.memoria;
+    // Cambiar de pestaña desmonta el botón; al volver, la misma memoria
+    rerender(<Pantalla conBoton={false} />);
+    rerender(<Pantalla conBoton />);
+    fireEvent.click(screen.getByRole('button', { name: 'share.button' }));
+    await screen.findByRole('dialog');
+    expect(hoja.props.memoria).toBe(memoria);
+  });
+
+  it('B7: otra pantalla, otra memoria', async () => {
+    const { default: ProveedorDeLoCompartido } =
+      await import('./ProveedorDeLoCompartido');
+    const abrirEn = async () => {
+      const vista = render(
+        <ProveedorDeLoCompartido>
+          <BotonDeCompartir kind="STATS" scope="PROFILE" que="STATS" />
+        </ProveedorDeLoCompartido>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'share.button' }));
+      await screen.findByRole('dialog');
+      const memoria = hoja.props.memoria;
+      vista.unmount();
+      return memoria;
+    };
+    expect(await abrirEn()).not.toBe(await abrirEn());
+  });
+});

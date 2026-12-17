@@ -13,7 +13,7 @@ Needs the API with shares (ADR-068, #179 and #181) and, for the WhatsApp preview
 ### Added
 
 - **«Compartir» by WhatsApp** (ADR-068 of the API): on the tournament standings (Ryder and stroke
-  play, also from the scratch tab), the round standings of a stroke play group, each Ryder match,
+  play), the round standings of a stroke play group, each Ryder match,
   each scorecard (Ryder, stroke play group, quick match, guests' too), the standings of a finished
   quick match and your own stats. Only where the API would accept it: not before it starts, not
   an unfinished quick match (nor a match play that doesn't count for Activity), not without holes

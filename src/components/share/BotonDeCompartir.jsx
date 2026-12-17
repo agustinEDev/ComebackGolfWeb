@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Share2 } from 'lucide-react';
 import { BOTON_SECUNDARIO_DE_WHATSAPP } from '../ui/clasesDeComportamiento';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
+import { useMemoriaDeLoCompartido } from './memoriaDeLoCompartido';
 
 // La hoja, aparte: solo se descarga al pulsar «Compartir» (#374)
 const HojaDeCompartir = lazyWithRetry(() => import('./HojaDeCompartir'));
@@ -35,9 +36,11 @@ const BotonDeCompartir = ({
 }) => {
   const { t } = useTranslation('common');
   const [abierta, setAbierta] = useState(false);
-  // Lo creado para compartir esto, mientras la pantalla siga montada: volver a abrir
-  // la hoja lo reutiliza (y StrictMode no repite el POST)
-  const [memoria] = useState(() => ({}));
+  // Lo creado para compartir esto, mientras la pantalla siga montada: la de la
+  // pantalla (sobrevive a cambiar de pestaña) o, fuera de un proveedor, la del botón
+  const deLaPantalla = useMemoriaDeLoCompartido();
+  const [propia] = useState(() => ({}));
+  const memoria = deLaPantalla ?? propia;
 
   return (
     <>

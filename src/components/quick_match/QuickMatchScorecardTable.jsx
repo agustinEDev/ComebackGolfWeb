@@ -78,22 +78,27 @@ const QuickMatchScorecardTable = ({
 }) => {
   const { t } = useTranslation('quickMatch');
   const { t: tc } = useTranslation('common');
-  // «Compartir» su tarjeta, con algún hoyo suyo ya subido (el del dueño de la bola en
-  // foursomes): lo que solo está en el móvil, la API no lo conoce
-  const botonDeCompartir = (card) =>
-    quickMatchId &&
-    tieneHoyosAnotados(hoyosDelServidor, card.strokesId) && (
+  // «Compartir» su tarjeta, con algún hoyo ya subido (en foursomes, de cualquiera de
+  // la pareja): lo que solo está en el móvil, la API no lo conoce
+  const botonDeCompartir = (card) => {
+    // De la pareja en foursomes: el miembro con hoyos ya subidos es el de la bola
+    const conHoyos = card.members.find((m) =>
+      tieneHoyosAnotados(hoyosDelServidor, m.participantId),
+    );
+    if (!quickMatchId || !conHoyos) return null;
+    return (
       <div className="flex justify-end">
         <BotonDeCompartir
           kind="SCORECARD"
           scope="QUICK_MATCH"
           targetId={quickMatchId}
-          subjectId={card.strokesId}
+          subjectId={conHoyos.participantId}
           que="SCORECARD"
           etiqueta={tc('share.cardOf', { name: card.title })}
         />
       </div>
     );
+  };
   const { t: ts } = useTranslation('scoring');
   const { t: tCourses } = useTranslation('golfCourses');
   const esMovil = useEsMovil();

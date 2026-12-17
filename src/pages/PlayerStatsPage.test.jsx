@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import PlayerStatsPage from './PlayerStatsPage';
@@ -32,6 +32,15 @@ vi.mock('../hooks/useAuth', () => ({
 }));
 
 vi.mock('../components/layout/HeaderAuth', () => ({ default: () => <div /> }));
+
+// La hoja de compartir, con un espía de la memoria que recibe
+const hojaEspia = vi.hoisted(() => ({ memoria: null }));
+vi.mock('../components/share/HojaDeCompartir', () => ({
+  default: ({ memoria }) => {
+    hojaEspia.memoria = memoria;
+    return <div data-testid="hoja-espia" />;
+  },
+}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -402,5 +411,37 @@ describe('PlayerStatsPage · compartir (ADR-068)', () => {
     expect(
       screen.queryByRole('button', { name: 'share.button' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('PlayerStatsPage · lo compartido es de la cuenta (ADR-068)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetPlayerStats.mockResolvedValue(fullStats);
+    mockGetRecentMatches.mockResolvedValue(matches);
+    mockGetScoringBreakdown.mockResolvedValue(null);
+  });
+  afterEach(() => {
+    authUser.id = 'user-1';
+  });
+
+  it('si cambia la sesión, la hoja no reutiliza lo de la cuenta anterior', async () => {
+    const { rerender } = renderPage();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'share.button' }),
+    );
+    await screen.findByTestId('hoja-espia');
+    const primera = hojaEspia.memoria;
+    authUser.id = 'user-2';
+    rerender(
+      <MemoryRouter>
+        <PlayerStatsPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'share.button' }),
+    );
+    await screen.findByTestId('hoja-espia');
+    expect(hojaEspia.memoria).not.toBe(primera);
   });
 });

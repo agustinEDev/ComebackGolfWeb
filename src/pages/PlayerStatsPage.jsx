@@ -30,6 +30,7 @@ import BlockLoader from '../components/ui/BlockLoader';
 import { formatoDeIndice } from '../utils/formatoDeHandicap';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import { registraElFallo } from '../utils/registraElFallo';
+import ProveedorDeLoCompartido from '../components/share/ProveedorDeLoCompartido';
 
 /**
  * Las estadísticas completas del jugador (FE #306, fase 2).
@@ -228,6 +229,8 @@ const PlayerStatsPage = () => {
                   elegido (la imagen es la de todas, ADR-068) */}
               {sePuedenCompartirLasEstadisticas(globalStats) && (
                 <BotonDeCompartir
+                  // Por cuenta: otra sesión no ve la hoja de la anterior
+                  key={user?.id}
                   kind="STATS"
                   scope="PROFILE"
                   que="STATS"
@@ -420,4 +423,17 @@ const PlayerStatsPage = () => {
   );
 };
 
-export default PlayerStatsPage;
+/**
+ * Con la memoria de lo compartido de la pantalla (ADR-068), una por cuenta: si
+ * cambia la sesión, lo creado para la anterior se olvida.
+ */
+const PlayerStatsPageConLoCompartido = () => {
+  const { user } = useAuth();
+  return (
+    <ProveedorDeLoCompartido key={user?.id ?? ''}>
+      <PlayerStatsPage />
+    </ProveedorDeLoCompartido>
+  );
+};
+
+export default PlayerStatsPageConLoCompartido;

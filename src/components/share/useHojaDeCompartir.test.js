@@ -25,6 +25,7 @@ import { CompartidoError } from '../../domain/value_objects/Compartido';
  *   H8  | al cerrar                                   | suelta las direcciones locales
  *   H9  | volver a abrir (misma memoria)              | reutiliza lo creado y la imagen
  *   H10 | StrictMode (el efecto dos veces)            | un solo POST
+ *   H11 | otra petición con la misma memoria          | la suya: nunca lo de otra
  */
 const casos = vi.hoisted(() => ({ crear: vi.fn(), imagen: vi.fn() }));
 vi.mock('../../composition/compartidos', () => ({
@@ -247,6 +248,20 @@ describe('useHojaDeCompartir', () => {
     expect(casos.crear).toHaveBeenCalledTimes(1);
     expect(casos.imagen).toHaveBeenCalledTimes(1);
     expect(segunda.result.current.url).toBe(creado('light').url);
+  });
+
+  it('H11: con la misma memoria, otra petición nunca reutiliza lo de otra', async () => {
+    const memoria = {};
+    const primera = abre({ memoria });
+    await waitFor(() => expect(primera.result.current.lista).toBe(true));
+    primera.unmount();
+    const otra = abre({ memoria, peticion: { ...PIDE, subjectId: 'p2' } });
+    await waitFor(() => expect(otra.result.current.lista).toBe(true));
+    expect(casos.crear).toHaveBeenCalledTimes(2);
+    expect(casos.crear).toHaveBeenLastCalledWith(
+      expect.objectContaining({ subjectId: 'p2' }),
+    );
+    expect(casos.imagen).toHaveBeenCalledTimes(2);
   });
 
   it('H10: en StrictMode, un solo POST', async () => {

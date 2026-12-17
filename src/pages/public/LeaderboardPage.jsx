@@ -23,6 +23,7 @@ import { sePuedeCompartirLaGeneral } from '../../domain/services/cuandoSeCompart
 import { mensajeDelError } from '../../utils/mensajeDelError';
 import { Visibility } from '../../domain/value_objects/Visibility';
 import { marcaDeAgua } from '../../utils/marcaDeAgua';
+import ProveedorDeLoCompartido from '../../components/share/ProveedorDeLoCompartido';
 
 const POLL_INTERVAL = 30000; // 30 seconds
 // La ficha de un stroke play en juego, para enterarse de que empieza o acaba
@@ -437,4 +438,14 @@ const LeaderboardPage = () => {
   );
 };
 
-export default LeaderboardPage;
+/**
+ * Con la memoria de lo compartido de la pantalla (ADR-068): lo creado para
+ * compartir sobrevive a cambiar de pestaña mientras la pantalla está abierta.
+ */
+const LeaderboardPageConLoCompartido = () => (
+  <ProveedorDeLoCompartido>
+    <LeaderboardPage />
+  </ProveedorDeLoCompartido>
+);
+
+export default LeaderboardPageConLoCompartido;

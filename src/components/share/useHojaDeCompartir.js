@@ -22,9 +22,11 @@ export const PROBLEMA_DE_LA_IMAGEN = 'IMAGE';
 export const SIN_IMAGEN = 'NO_IMAGE';
 
 /**
- * Lo pedido una vez, guardado en la memoria del botón mientras su pantalla siga
- * montada: volver a abrir la hoja (o el doble efecto de StrictMode) no repite el
- * POST ni la descarga. Lo que falla se olvida, para poder reintentarlo.
+ * Lo pedido una vez, guardado en la memoria de la pantalla mientras siga montada:
+ * volver a abrir la hoja, cambiar de pestaña o el doble efecto de StrictMode no
+ * repiten el POST ni la descarga. Lo que falla se olvida, para poder reintentarlo.
+ * La clave lleva la petición entera: otra competición, partido o jugador nunca
+ * reutiliza lo de otro.
  */
 const unaVez = (memoria, clave, pide) => {
   memoria.promesas ??= new Map();
@@ -68,6 +70,12 @@ export const useHojaDeCompartir = ({
     language: idioma,
     timeZone: zona,
   }));
+  // Quién es esta petición en la memoria de la pantalla
+  const [identidad] = useState(() =>
+    [peticion.kind, peticion.scope, peticion.targetId, peticion.subjectId]
+      .map((parte) => parte ?? '')
+      .join('|'),
+  );
   const [tema, setTema] = useState(temaInicial);
   // Por tema: lo creado, su imagen, su dirección local y su problema
   const [estados, setEstados] = useState({});
@@ -96,7 +104,7 @@ export const useHojaDeCompartir = ({
         [tema]: { ...antes[tema], ...cambio },
       }));
     };
-    unaVez(memoria, `crear:${tema}`, () =>
+    unaVez(memoria, `${identidad}|crear|${tema}`, () =>
       crearCompartidoUseCase.execute({ ...base, theme: tema }),
     ).then(
       (creado) => {
@@ -107,7 +115,7 @@ export const useHojaDeCompartir = ({
           pon({ problema: SIN_IMAGEN });
           return;
         }
-        unaVez(memoria, `imagen:${tema}`, () =>
+        unaVez(memoria, `${identidad}|imagen|${tema}`, () =>
           imagenDelCompartidoUseCase.execute(ruta),
         ).then(
           (imagen) => {
@@ -126,7 +134,7 @@ export const useHojaDeCompartir = ({
     return () => {
       vigente = false;
     };
-  }, [tema, intento, base, memoria]);
+  }, [tema, intento, base, memoria, identidad]);
 
   const elige = useCallback(
     (cual) => {
