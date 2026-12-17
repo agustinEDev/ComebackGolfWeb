@@ -4,7 +4,10 @@ import TeamStandingsHeader from './TeamStandingsHeader';
 import MatchStatus from '../../domain/value_objects/MatchStatus';
 import { Winner } from '../../domain/value_objects/Winner';
 import { Team } from '../../domain/value_objects/Team';
-import { sePuedeCompartirElPartido } from '../../domain/services/cuandoSeComparte';
+import {
+  sePuedeCompartirElPartido,
+  sePuedeCompartirLaGeneralDeLaRyder,
+} from '../../domain/services/cuandoSeComparte';
 import BotonDeCompartir from '../share/BotonDeCompartir';
 
 // Converts "5UP" at hole 14 → "5&4" (5 up with 4 to play).
@@ -38,8 +41,9 @@ const juegaEn = (match, jugador) =>
 
 /**
  * La clasificación de una Ryder: el marcador por equipos y los partidos en juego y
- * acabados. Con `conCompartir` (hay sesión), «Compartir» la general en cuanto hay
- * algún partido empezado, y cada partido en juego o acabado con resultado (ADR-068).
+ * acabados. Con `conCompartir` (hay sesión), «Compartir» la general en cuanto algún
+ * partido tiene marcador o resultado, y cada partido en juego con marcador o acabado
+ * con resultado (ADR-068).
  */
 const LeaderboardView = ({
   leaderboard,
@@ -188,7 +192,7 @@ const LeaderboardView = ({
 
   return (
     <div data-testid="leaderboard-view" className="space-y-6">
-      {conCompartir && inProgress.length + completed.length > 0 && (
+      {conCompartir && sePuedeCompartirLaGeneralDeLaRyder(partidos) && (
         <div className="flex justify-end">
           <BotonDeCompartir
             kind="STANDINGS"

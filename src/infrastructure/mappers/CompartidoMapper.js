@@ -5,6 +5,7 @@ import {
   esRutaDeLaImagen,
 } from '../../domain/value_objects/Compartido';
 import { esNoEncontrada } from '../../utils/noEncontrada';
+import { SITIO } from '../../utils/sitio';
 import { rutaPropia as rutaDeEsteSitio } from '../../utils/auth';
 
 /**
@@ -67,21 +68,47 @@ export const problemaDelError = (error) => {
 };
 
 /**
- * Lo creado: el enlace, el mensaje SIN el enlace al final (la hoja de compartir y
- * WhatsApp Web lo añaden aparte: si no, saldría dos veces) y la ruta de la imagen
- * de cada tema (null si no es la de un compartido).
+ * Lo creado: el enlace (null si no es la página de un compartido en esta web o en la
+ * oficial), el mensaje SIN el enlace al final (la hoja de compartir y WhatsApp Web
+ * lo añaden aparte: si no, saldría dos veces) y la ruta de la imagen de cada tema
+ * (null si no es la de un compartido).
  */
+// La página de un compartido: «/c/<ref>», sin búsqueda ni fragmento
+const PAGINA_DE_UN_COMPARTIDO = /^\/c\/[A-Za-z0-9_-]{32}$/;
+
+/** El enlace, solo si es la página de un compartido en esta web o en la oficial. */
+const enlacePropio = (url) => {
+  let leida;
+  try {
+    leida = new globalThis.URL(url);
+  } catch {
+    return null;
+  }
+  const deAqui = [
+    globalThis.location?.origin,
+    new globalThis.URL(SITIO).origin,
+  ];
+  return deAqui.includes(leida.origin) &&
+    PAGINA_DE_UN_COMPARTIDO.test(leida.pathname) &&
+    !leida.search &&
+    !leida.hash
+    ? url
+    : null;
+};
+
 export const aCompartidoCreado = (api) => {
   const url = String(api?.url ?? '');
   const texto = String(api?.text ?? '');
-  const mensaje =
+  const sinEnlace =
     url && texto.endsWith(url) ? texto.slice(0, -url.length) : texto;
+  // Sin el «:» que presentaba el enlace: la hoja y WhatsApp Web lo ponen detrás
+  const mensaje = sinEnlace.replace(/[\s:]+$/, '');
   const ruta = (tema) => {
     const candidata = api?.image_paths?.[tema];
     return esRutaDeLaImagen(candidata) ? candidata : null;
   };
   return {
-    url,
+    url: enlacePropio(url),
     mensaje: mensaje.trim(),
     rutasDeLaImagen: { light: ruta('light'), dark: ruta('dark') },
   };
@@ -91,8 +118,12 @@ export const aCompartidoCreado = (api) => {
 export const problemaAlCrear = (error) => {
   const status = error?.status ?? error?.response?.status;
   if (error?.sinConexion === true) return ProblemaDelCompartido.OFFLINE;
-  // El tope diario (SHARE_LIMIT_REACHED) y el de peticiones por minuto: lo mismo
-  if (status === 429) return ProblemaDelCompartido.LIMIT_REACHED;
+  // El tope diario no se arregla volviendo a probar; el de peticiones por minuto, sí
+  if (status === 429)
+    return error?.errorCode === 'SHARE_LIMIT_REACHED'
+      ? ProblemaDelCompartido.LIMIT_REACHED
+      : ProblemaDelCompartido.TOO_MANY_REQUESTS;
+  if (status === 422) return ProblemaDelCompartido.NOT_SUPPORTED;
   if (status === 409) return ProblemaDelCompartido.NOT_AVAILABLE;
   return problemaDelError(error);
 };

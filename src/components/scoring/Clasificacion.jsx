@@ -31,7 +31,7 @@ const HOYOS = 18;
  * @param {boolean} [props.filtrable] - Con filtro de categoría (la scratch no lo tiene)
  * @param {'una'|'alAbrir'} [props.centraEnMi] - Si participo, llevarme a mi fila
  * @param {{scope: string, targetId: string}} [props.compartir] - «Compartir» por
- *   WhatsApp (ADR-068), cuando alguien ya tiene puesto
+ *   WhatsApp (ADR-068), cuando alguien ya tiene puesto y no hay categoría filtrada
  */
 const Clasificacion = ({
   pedir,
@@ -266,9 +266,12 @@ const Clasificacion = ({
     </table>
   );
 
-  // Con alguien con puesto, lo que la API deja compartir (ADR-068)
+  // Con alguien con puesto y sin categoría filtrada: la API guarda la general entera
+  // (ADR-068; DECISIÓN)
   const conPuestos =
-    !ajena && (clasificacion.rows ?? []).some((fila) => fila.position != null);
+    !ajena &&
+    categoria === null &&
+    (clasificacion.rows ?? []).some((fila) => fila.position != null);
 
   return (
     <div ref={bloqueRef} className="space-y-3">

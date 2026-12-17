@@ -9,10 +9,12 @@ import CrearCompartidoUseCase from '../application/use_cases/share/CrearComparti
 import ImagenDelCompartidoUseCase from '../application/use_cases/share/ImagenDelCompartidoUseCase';
 
 /**
- * Los casos de uso de lo compartido por WhatsApp (ADR-068 del backend), aparte
- * de la composition root del arranque, como `./enlacesDeInvitacion`: solo los
- * importan la página `/c/:token` y la hoja de compartir, que se cargan aparte, así
- * que no pesan en el arranque (#374).
+ * Los casos de uso de lo compartido por WhatsApp (ADR-068 del backend), en su
+ * propio módulo, como `./enlacesDeInvitacion`: solo los importan la página
+ * `/c/:token` y la hoja de compartir, que se cargan aparte, así que lo suyo (el
+ * repositorio y estos casos de uso) no pesa en el arranque (#374). Importa la
+ * composition root (arriba) sin usarla: esa ya está en el arranque, y alcanzarla
+ * entera mantiene sus trozos como están.
  */
 const compartidoRepository = new ApiCompartidoRepository();
 

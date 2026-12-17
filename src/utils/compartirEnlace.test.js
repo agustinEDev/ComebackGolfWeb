@@ -53,7 +53,6 @@ describe('compartirEnlace', () => {
     expect(v.open).toHaveBeenCalledWith(
       direccionDeWhatsApp(TEXTO, URL),
       '_blank',
-      'noopener,noreferrer',
     );
   });
 

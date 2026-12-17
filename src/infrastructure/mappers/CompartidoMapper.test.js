@@ -114,14 +114,17 @@ describe('CompartidoMapper', () => {
 /**
  *   #   | al crear                                        | qué sale
  *   ----|-------------------------------------------------|-------------------------------
- *   K1  | la respuesta                                    | url, el mensaje SIN el enlace al
- *       |                                                 | final y las rutas de las imágenes
+ *   K1  | la respuesta                                    | url, el mensaje SIN el enlace (ni
+ *       |                                                 | los «:» de antes) y las rutas
  *   K2  | una ruta de imagen que no es la de un compartido| null en ese tema
- *   K3  | errores: sin red, 429 (de los dos), 409, 404,   | OFFLINE, LIMIT_REACHED,
- *       | otro                                            | NOT_AVAILABLE, NOT_FOUND, UNKNOWN
+ *   K3  | errores: sin red, 429 diario / por minuto, 422, | OFFLINE, LIMIT_REACHED /
+ *       | 409, 404, otro                                  | TOO_MANY_REQUESTS, NOT_SUPPORTED,
+ *       |                                                 | NOT_AVAILABLE, NOT_FOUND, UNKNOWN
+ *   K4  | el enlace: solo <esta web o la oficial>/c/<ref> | si no, null
  */
 describe('CompartidoMapper · al crear', () => {
-  const URL_DEL_ENLACE = `https://www.comebackgolf.com/c/${TOKEN}`;
+  // La web de la prueba (jsdom): http://localhost:3000
+  const URL_DEL_ENLACE = `${globalThis.location.origin}/c/${TOKEN}`;
 
   it('K1: el enlace, el mensaje sin el enlace y las rutas', () => {
     expect(
@@ -135,7 +138,7 @@ describe('CompartidoMapper · al crear', () => {
       }),
     ).toEqual({
       url: URL_DEL_ENLACE,
-      mensaje: 'Tarjeta de Ana en Copa, en Comeback Golf:',
+      mensaje: 'Tarjeta de Ana en Copa, en Comeback Golf',
       rutasDeLaImagen: {
         light: `/api/v1/shares/${TOKEN}/image/v1/light.png`,
         dark: IMAGEN,
@@ -148,6 +151,19 @@ describe('CompartidoMapper · al crear', () => {
       aCompartidoCreado({ url: URL_DEL_ENLACE, text: 'Hola', image_paths: {} })
         .mensaje,
     ).toBe('Hola');
+  });
+
+  it.each([
+    [`https://www.comebackgolf.com/c/${TOKEN}`, true],
+    [`https://evil.test/c/${TOKEN}`, false],
+    [`${globalThis.location.origin}/i/${TOKEN}`, false],
+    [`${globalThis.location.origin}/c/corto`, false],
+    [`${globalThis.location.origin}/c/${TOKEN}?x=1`, false],
+    ['no es una url', false],
+  ])('K4: el enlace %s vale: %s', (url, vale) => {
+    expect(aCompartidoCreado({ url, text: '', image_paths: {} }).url).toBe(
+      vale ? url : null,
+    );
   });
 
   it('K2: una ruta de otro sitio no vale', () => {
@@ -163,10 +179,13 @@ describe('CompartidoMapper · al crear', () => {
   it.each([
     [{ sinConexion: true }, 'OFFLINE'],
     [{ status: 429, errorCode: 'SHARE_LIMIT_REACHED' }, 'LIMIT_REACHED'],
-    [{ status: 429 }, 'LIMIT_REACHED'],
+    // El de peticiones por minuto: se espera un momento y se vuelve a probar
+    [{ status: 429 }, 'TOO_MANY_REQUESTS'],
+    [{ status: 422, errorCode: 'SHARE_NOT_SUPPORTED' }, 'NOT_SUPPORTED'],
+    [{ status: 422, errorCode: 'SHARE_TOO_BIG' }, 'NOT_SUPPORTED'],
     [{ status: 409, errorCode: 'SHARE_NOT_AVAILABLE' }, 'NOT_AVAILABLE'],
     [{ status: 404, deLaApi: true }, 'NOT_FOUND'],
-    [{ status: 422 }, 'UNKNOWN'],
+    [{ status: 500 }, 'UNKNOWN'],
   ])('K3: %o es %s', (error, problema) => {
     expect(problemaAlCrear(error)).toBe(problema);
   });

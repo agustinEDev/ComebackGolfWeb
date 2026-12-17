@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import ApiCompartidoRepository from './ApiCompartidoRepository';
+import ApiCompartidoRepository, {
+  TOPE_AL_CREAR_MS,
+  TOPE_DE_LA_IMAGEN_MS,
+} from './ApiCompartidoRepository';
 import { CompartidoError } from '../../domain/value_objects/Compartido';
 
 vi.mock('../http/api.js', async () => {
@@ -59,7 +62,7 @@ describe('ApiCompartidoRepository · crear y la imagen', () => {
 
   it('crear es un POST con lo que pide la API, a snake_case', async () => {
     apiRequest.mockResolvedValue({
-      url: 'https://www.comebackgolf.com/c/x',
+      url: `https://www.comebackgolf.com/c/${TOKEN}`,
       text: 'Mira',
       image_paths: {},
     });
@@ -74,6 +77,7 @@ describe('ApiCompartidoRepository · crear y la imagen', () => {
     });
     expect(apiRequest).toHaveBeenCalledWith('/api/v1/shares', {
       method: 'POST',
+      topeMs: TOPE_AL_CREAR_MS,
       body: JSON.stringify({
         kind: 'SCORECARD',
         scope: 'QUICK_MATCH',
@@ -87,7 +91,11 @@ describe('ApiCompartidoRepository · crear y la imagen', () => {
   });
 
   it('sin destino ni jugador (unas estadísticas), no los manda', async () => {
-    apiRequest.mockResolvedValue({ url: 'u', text: '', image_paths: {} });
+    apiRequest.mockResolvedValue({
+      url: `https://www.comebackgolf.com/c/${TOKEN}`,
+      text: '',
+      image_paths: {},
+    });
     await new ApiCompartidoRepository().crear({
       kind: 'STATS',
       scope: 'PROFILE',
@@ -106,8 +114,11 @@ describe('ApiCompartidoRepository · crear y la imagen', () => {
     });
   });
 
-  it('un 429 al crear sale como LIMIT_REACHED', async () => {
-    apiRequest.mockRejectedValue({ status: 429 });
+  it('el 429 del tope diario al crear sale como LIMIT_REACHED', async () => {
+    apiRequest.mockRejectedValue({
+      status: 429,
+      errorCode: 'SHARE_LIMIT_REACHED',
+    });
     const error = await new ApiCompartidoRepository()
       .crear({ kind: 'STATS', scope: 'PROFILE', theme: 'light' })
       .catch((e) => e);
@@ -115,12 +126,39 @@ describe('ApiCompartidoRepository · crear y la imagen', () => {
     expect(error.problem).toBe('LIMIT_REACHED');
   });
 
-  it('la imagen se descarga como Blob, por apiRequest', async () => {
-    const png = new globalThis.Blob(['png']);
+  it('un enlace que no es de un compartido de esta web: UNKNOWN', async () => {
+    apiRequest.mockResolvedValue({
+      url: `https://evil.test/c/${TOKEN}`,
+      text: '',
+      image_paths: {},
+    });
+    const error = await new ApiCompartidoRepository()
+      .crear({ kind: 'STATS', scope: 'PROFILE', theme: 'light' })
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(CompartidoError);
+    expect(error.problem).toBe('UNKNOWN');
+  });
+
+  it('la imagen se descarga como Blob, por apiRequest y con tope', async () => {
+    const png = new globalThis.Blob(['png'], { type: 'image/png' });
     apiRequest.mockResolvedValue(png);
     const ruta = `/api/v1/shares/${TOKEN}/image/v1/light.png`;
     await expect(new ApiCompartidoRepository().imagen(ruta)).resolves.toBe(png);
-    expect(apiRequest).toHaveBeenCalledWith(ruta, { comoBlob: true });
+    expect(apiRequest).toHaveBeenCalledWith(ruta, {
+      comoBlob: true,
+      topeMs: TOPE_DE_LA_IMAGEN_MS,
+    });
+  });
+
+  it('algo que no es una PNG (un portal cautivo) no vale como imagen', async () => {
+    apiRequest.mockResolvedValue(
+      new globalThis.Blob(['<html>'], { type: 'text/html' }),
+    );
+    const error = await new ApiCompartidoRepository()
+      .imagen(`/api/v1/shares/${TOKEN}/image/v1/light.png`)
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(CompartidoError);
+    expect(error.problem).toBe('UNKNOWN');
   });
 
   it('un fallo al descargarla sale como CompartidoError', async () => {

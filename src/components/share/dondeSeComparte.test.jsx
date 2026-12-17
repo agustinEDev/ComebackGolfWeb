@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 /**
  * Dónde sale «Compartir» (ADR-068, casos F) y con qué: cada sitio pasa a la hoja
@@ -96,6 +96,36 @@ describe('D1: una clasificación de stroke play', () => {
     expect(botones()).toHaveLength(0);
   });
 
+  it('con una categoría filtrada, no (la API guarda la general entera)', async () => {
+    const pedir = vi.fn((categoria) =>
+      Promise.resolve({
+        rows:
+          categoria === 2
+            ? [{ ...fila(1), userId: 'u2', name: 'Bea', category: 2 }]
+            : [
+                { ...fila(1), category: 1 },
+                { ...fila(2), userId: 'u2', name: 'Bea', category: 2 },
+              ],
+        me: null,
+      }),
+    );
+    render(
+      <Clasificacion
+        pedir={pedir}
+        activa
+        compartir={{ scope: 'ROUND', targetId: 'r1' }}
+      />,
+    );
+    await screen.findByTestId('compartir-STANDINGS-ROUND-r1-');
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '2' } });
+    // Ya pintada la de la categoría (sin Ana), con puestos: sin botón
+    await vi.waitFor(() => {
+      expect(screen.queryByText('Ana')).toBeNull();
+      expect(screen.getAllByText('Bea').length).toBeGreaterThan(0);
+    });
+    expect(botones()).toHaveLength(0);
+  });
+
   it('sin pedirlo, no', async () => {
     render(<Clasificacion pedir={pedirCon([fila(1)])} activa />);
     await screen.findAllByText('Ana');
@@ -126,8 +156,9 @@ describe('D2: la de una Ryder', () => {
       <LeaderboardView
         conCompartir
         leaderboard={leaderboard([
-          partido('m1', 'IN_PROGRESS'),
+          partido('m1', 'IN_PROGRESS', { standing: '1UP' }),
           partido('m2', 'COMPLETED', { result: { winner: 'A', score: '2&1' } }),
+          partido('m5', 'IN_PROGRESS', { standing: null }),
           partido('m3', 'WALKOVER', { result: { winner: 'A' } }),
           partido('m4', 'SCHEDULED'),
         ])}
@@ -145,14 +176,20 @@ describe('D2: la de una Ryder', () => {
     expect(
       screen.queryByTestId('compartir-STANDINGS-RYDER_MATCH-m3-'),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('compartir-STANDINGS-RYDER_MATCH-m5-'),
+    ).not.toBeInTheDocument();
     expect(pulsados.lista.find((p) => p.targetId === 'm1').que).toBe('MATCH');
   });
 
-  it('sin ningún partido empezado, ni la general', () => {
+  it('sin ningún partido con marcador o resultado, ni la general', () => {
     render(
       <LeaderboardView
         conCompartir
-        leaderboard={leaderboard([partido('m4', 'SCHEDULED')])}
+        leaderboard={leaderboard([
+          partido('m4', 'SCHEDULED'),
+          partido('m5', 'IN_PROGRESS', { standing: null }),
+        ])}
       />,
     );
     expect(botones()).toHaveLength(0);
@@ -161,7 +198,9 @@ describe('D2: la de una Ryder', () => {
   it('sin sesión, nada', () => {
     render(
       <LeaderboardView
-        leaderboard={leaderboard([partido('m1', 'IN_PROGRESS')])}
+        leaderboard={leaderboard([
+          partido('m1', 'IN_PROGRESS', { standing: '1UP' }),
+        ])}
       />,
     );
     expect(botones()).toHaveLength(0);
@@ -238,7 +277,13 @@ describe('D4: la clasificación de una rápida', () => {
   });
 
   it('en match play, el partido', () => {
-    pinta(rapida({ matchFormat: 'SINGLES', standing: { status: '3&2' } }));
+    pinta(
+      rapida({
+        matchFormat: 'SINGLES',
+        standing: { status: '3&2', isDecided: true, holesRemaining: 2 },
+        participants: [{ participantId: 'p1' }, { participantId: 'p2' }],
+      }),
+    );
     expect(pulsados.lista[0].que).toBe('MATCH');
   });
 

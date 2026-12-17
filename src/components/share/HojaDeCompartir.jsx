@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Share2, X } from 'lucide-react';
 import ModalShell from '../ui/ModalShell';
@@ -19,8 +19,19 @@ import {
 const CON_REINTENTO = new Set([
   ProblemaDelCompartido.UNKNOWN,
   ProblemaDelCompartido.OFFLINE,
+  ProblemaDelCompartido.TOO_MANY_REQUESTS,
   PROBLEMA_DE_LA_IMAGEN,
 ]);
+
+/**
+ * El texto de un problema. Una tarjeta que la API no deja compartir (su jugador no
+ * comparte su actividad, o hay un bloqueo) da el mismo 404 que una que no existe:
+ * se dice así, sin reintento (DECISIÓN).
+ */
+const claveDelProblema = (problema, que) =>
+  problema === ProblemaDelCompartido.NOT_FOUND && que === 'SCORECARD'
+    ? 'CARD_NOT_SHAREABLE'
+    : problema;
 
 const zonaDelNavegador = () => {
   try {
@@ -34,16 +45,17 @@ const zonaDelNavegador = () => {
  * La hoja de compartir por WhatsApp (ADR-068, casos F; artboard
  * `movil-elegir-tema`). Sube desde abajo en el móvil; se sale siempre (Escape,
  * tocar fuera, la X). Enseña la imagen, el tema (por defecto el de la app) y
- * «Enviar por WhatsApp», que se activa al tener la imagen del tema elegido y
- * comparte en el mismo toque; «Copiar enlace», como otra salida. Sin red, «Enviar»
- * se desactiva con su aviso.
+ * «Enviar por WhatsApp», que comparte el del tema elegido en el mismo toque;
+ * «Copiar enlace», como otra salida. Si la hoja del sistema falla, enseña el enlace
+ * para copiarlo con su propio toque. Sin red, «Enviar» se desactiva con su aviso.
  *
  * @param {Object} props
  * @param {{kind: string, scope: string, targetId?: string|null, subjectId?: string|null}} props.peticion
  * @param {'STANDINGS'|'SCORECARD'|'MATCH'|'STATS'} props.que - Qué se comparte (el título)
+ * @param {Object} props.memoria - La del botón: lo creado se reutiliza al volver a abrir
  * @param {() => void} props.onClose
  */
-const HojaDeCompartir = ({ peticion, que, onClose }) => {
+const HojaDeCompartir = ({ peticion, que, memoria, onClose }) => {
   const { t, i18n } = useTranslation('invitations');
   const titulo = useId();
   const { tema: temaDeLaApp } = useTema();
@@ -53,13 +65,15 @@ const HojaDeCompartir = ({ peticion, que, onClose }) => {
     temaInicial: temaDeLaApp === 'oscuro' ? 'dark' : 'light',
     idioma: i18n.language ?? '',
     zona: zonaDelNavegador(),
+    memoria,
   });
   const { problema } = hoja;
+  // La hoja del sistema falló de verdad: se enseña el enlace (el de ese tema)
+  const [fallo, setFallo] = useState(null);
 
   const envia = () =>
     hoja.envia().then((como) => {
-      if (como === 'copiado') customToast.info(t('share.sheet.shareFailed'));
-      if (como === 'sinCopiar') customToast.error(t('share.sheet.copyFailed'));
+      setFallo(como === 'fallo' ? hoja.url : null);
     });
 
   const copia = async () => {
@@ -148,7 +162,7 @@ const HojaDeCompartir = ({ peticion, que, onClose }) => {
         <div className="mt-4">
           <p role="alert" className="text-sm font-semibold text-error">
             {t(
-              `share.sheet.problems.${problema ?? ProblemaDelCompartido.OFFLINE}`,
+              `share.sheet.problems.${claveDelProblema(problema ?? ProblemaDelCompartido.OFFLINE, que)}`,
             )}
           </p>
           {problema && CON_REINTENTO.has(problema) && (
@@ -160,6 +174,15 @@ const HojaDeCompartir = ({ peticion, que, onClose }) => {
               {t('share.sheet.retry')}
             </button>
           )}
+        </div>
+      )}
+
+      {fallo && fallo === hoja.url && (
+        // El enlace a la vista, para copiarlo con su propio toque. `sentry-block`:
+        // Replay no lo graba
+        <div role="status" className="sentry-block mt-4 text-sm text-tinta">
+          <p>{t('share.sheet.shareFailed')}</p>
+          <p className="mt-1 break-all select-all font-semibold">{fallo}</p>
         </div>
       )}
 

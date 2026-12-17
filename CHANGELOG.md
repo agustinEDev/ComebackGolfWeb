@@ -16,13 +16,17 @@ Needs the API with shares (ADR-068, #179 and #181) and, for the WhatsApp preview
   play, also from the scratch tab), the round standings of a stroke play group, each Ryder match,
   each scorecard (Ryder, stroke play group, quick match, guests' too), the standings of a finished
   quick match and your own stats. Only where the API would accept it: not before it starts, not
-  an unfinished quick match, not without holes.
-- The share sheet: it creates the share with the app's theme, language and time zone, and
-  prepares its image; «Claro | Oscuro» prepares the other one without flicker. «Enviar por
-  WhatsApp» is enabled once the image is ready and shares in the same tap: on mobile, the system
-  sheet with the PNG (text and link if files can't be shared); on desktop, WhatsApp Web. If the
-  sheet really fails, the link is copied. «Copiar enlace» too. No network, daily limit and
-  nothing-to-share notices.
+  an unfinished quick match (nor a match play that doesn't count for Activity), not without holes
+  already sent, not on the scratch tab nor with a category filter (the API keeps the overall one).
+  In Ryder foursomes, one per pair.
+- The share sheet: the theme travels in the link, so there is one share per theme, created when
+  needed (the app's theme on opening; the other one, once, when chosen) with the language and time
+  zone, and reused while the screen stays open. «Claro | Oscuro» shows the previous image until the
+  new one arrives. «Enviar por WhatsApp» shares the chosen theme's in the same tap: on mobile, the
+  system sheet with the PNG (text and link if files can't be shared); on desktop, WhatsApp Web
+  without waiting for the image. If the sheet really fails, the link is shown to copy. «Copiar
+  enlace» too. Notices for no network, the daily limit, too many at once, nothing to share yet,
+  something that can't be shared and a scorecard the API won't share.
 - **The page of what is shared by WhatsApp, `/c/:token`** (ADR-068 of the API). Public: the big logo,
   the shared image in the theme of whoever opens it, who shared it and what («Agustín te ha
   compartido una tarjeta»), and the App Store badge (Google Play once published). With a session

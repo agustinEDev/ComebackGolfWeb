@@ -15,6 +15,21 @@ export const direccionDeWhatsApp = (texto, url) =>
   `https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`;
 
 /**
+ * Abre WhatsApp Web con el mensaje y el enlace en otra pestaña. Si el navegador la
+ * bloquea (`open` devuelve null), es un fallo: la pantalla ofrece el enlace. Sin
+ * `noopener` en las opciones, que hace que `open` devuelva siempre null: el
+ * `opener` se corta a mano.
+ *
+ * @returns {'whatsapp'|'fallo'}
+ */
+export const abreWhatsApp = (texto, url, ventana = globalThis) => {
+  const pestana = ventana.open(direccionDeWhatsApp(texto, url), '_blank');
+  if (pestana === null) return 'fallo';
+  if (pestana) pestana.opener = null;
+  return 'whatsapp';
+};
+
+/**
  * Si se usa la hoja de compartir: hay `share` y el puntero es un dedo. Un
  * ordenador con `share` (Safari en el Mac) abre WhatsApp Web, como se decidió.
  */
@@ -42,16 +57,8 @@ export const compartirEnlace = ({
   nav = globalThis.navigator,
   ventana = globalThis,
 }) => {
-  const abreWhatsApp = () => {
-    ventana.open(
-      direccionDeWhatsApp(texto, url),
-      '_blank',
-      'noopener,noreferrer',
-    );
-    return 'whatsapp';
-  };
   if (!usaLaHojaDeCompartir(nav, ventana))
-    return Promise.resolve(abreWhatsApp());
+    return Promise.resolve(abreWhatsApp(texto, url, ventana));
   return comoAcaba(nav.share({ text: texto, url }));
 };
 
@@ -72,14 +79,8 @@ export const compartirImagen = ({
   nav = globalThis.navigator,
   ventana = globalThis,
 }) => {
-  if (!usaLaHojaDeCompartir(nav, ventana)) {
-    ventana.open(
-      direccionDeWhatsApp(mensaje, url),
-      '_blank',
-      'noopener,noreferrer',
-    );
-    return Promise.resolve('whatsapp');
-  }
+  if (!usaLaHojaDeCompartir(nav, ventana))
+    return Promise.resolve(abreWhatsApp(mensaje, url, ventana));
   const files = [
     new globalThis.File([imagen], 'comebackgolf.png', { type: 'image/png' }),
   ];

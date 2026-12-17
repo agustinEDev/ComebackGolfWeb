@@ -39,8 +39,12 @@ export const ProblemaDelCompartido = Object.freeze({
   NOT_FOUND: 'NOT_FOUND',
   // Al crear: aún no ha empezado, no ha terminado o no hay golpes (409)
   NOT_AVAILABLE: 'NOT_AVAILABLE',
-  // Al crear: ya compartió lo que cabe hoy, o muy deprisa (429)
+  // Al crear: ya compartió lo que cabe hoy (429 SHARE_LIMIT_REACHED)
   LIMIT_REACHED: 'LIMIT_REACHED',
+  // Al crear: demasiado deprisa (el 429 por minuto): se espera y se vuelve a probar
+  TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
+  // Al crear: no se puede compartir así (422: el tipo, o no cabe)
+  NOT_SUPPORTED: 'NOT_SUPPORTED',
   // Sin red: no llegó a preguntar
   OFFLINE: 'OFFLINE',
   UNKNOWN: 'UNKNOWN',

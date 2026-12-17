@@ -410,6 +410,7 @@ const QuickMatchScoringPage = () => {
               tees={tees}
               allowancePercentage={quickMatch?.effectiveAllowance}
               quickMatchId={quickMatch?.id ?? null}
+              hoyosDelServidor={quickMatch?.holeScores ?? []}
             />
           </PanelDePestana>
         </GrupoDePestanas>

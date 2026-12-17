@@ -1,153 +1,182 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import {
   crearCompartidoUseCase,
   imagenDelCompartidoUseCase,
 } from '../../composition/compartidos';
-import { compartirImagen, copiarEnlace } from '../../utils/compartirEnlace';
+import {
+  compartirImagen,
+  copiarEnlace,
+  usaLaHojaDeCompartir,
+} from '../../utils/compartirEnlace';
 import { ProblemaDelCompartido } from '../../domain/value_objects/Compartido';
 
-/** El problema de la imagen (no se ha podido descargar): se reintenta solo ella. */
+/** La imagen no se ha podido descargar: se reintenta solo ella. */
 export const PROBLEMA_DE_LA_IMAGEN = 'IMAGE';
+/** Lo creado no trae imagen de ese tema: no hay nada que reintentar. */
+export const SIN_IMAGEN = 'NO_IMAGE';
 
 /**
- * Lo que hace la hoja de compartir (ADR-068, casos F): al abrirla crea el
- * compartido, con el tema de la app, el idioma y la zona de quien comparte, y
- * descarga la imagen de ese tema. Elegir el otro tema descarga la suya (la misma
- * referencia, otra ruta) sin dejar de enseñar la de antes hasta que llega: sin
- * parpadeo. «Enviar» solo con la imagen del tema elegido ya descargada, para que
- * la hoja del sistema salga en el mismo toque (Safari); si falla de verdad, se
- * copia el enlace.
- *
- * @param {{peticion: {kind: string, scope: string, targetId?: string|null, subjectId?: string|null}, temaInicial: 'light'|'dark', idioma: string, zona: string}} opciones
+ * Lo pedido una vez, guardado en la memoria del botón mientras su pantalla siga
+ * montada: volver a abrir la hoja (o el doble efecto de StrictMode) no repite el
+ * POST ni la descarga. Lo que falla se olvida, para poder reintentarlo.
  */
-export const useHojaDeCompartir = ({ peticion, temaInicial, idioma, zona }) => {
-  // Lo que se pide, fijado al abrir: la hoja crea UN compartido
-  const [pedido] = useState(() => ({
+const unaVez = (memoria, clave, pide) => {
+  memoria.promesas ??= new Map();
+  let promesa = memoria.promesas.get(clave);
+  if (!promesa) {
+    promesa = pide();
+    memoria.promesas.set(clave, promesa);
+    promesa.catch(() => {
+      if (memoria.promesas.get(clave) === promesa)
+        memoria.promesas.delete(clave);
+    });
+  }
+  return promesa;
+};
+
+/**
+ * Lo que hace la hoja de compartir (ADR-068, casos F). El tema va en el enlace (la
+ * página `/c/` y la vista previa de WhatsApp enseñan el suyo), así que hay un
+ * compartido POR TEMA, creado cuando hace falta: al abrir, el del tema de la app;
+ * al elegir el otro, el suyo, una sola vez. Cada uno trae su imagen, que se
+ * descarga para compartirla como fichero; mientras llega la del tema elegido, se
+ * sigue viendo la de antes (sin parpadeo).
+ *
+ * «Enviar» comparte en el mismo toque (Safari): en el móvil necesita la imagen ya
+ * descargada; en el ordenador abre WhatsApp Web con el enlace, sin esperarla. Si
+ * la hoja del sistema falla de verdad, lo dice ('fallo') y la hoja enseña el
+ * enlace: copiarlo tras esperar a la hoja ya no lo deja Safari.
+ *
+ * @param {{peticion: {kind: string, scope: string, targetId?: string|null, subjectId?: string|null}, temaInicial: 'light'|'dark', idioma: string, zona: string, memoria: Object}} opciones
+ */
+export const useHojaDeCompartir = ({
+  peticion,
+  temaInicial,
+  idioma,
+  zona,
+  memoria,
+}) => {
+  // Lo que se pide, fijado al abrir; el tema va aparte, uno por compartido
+  const [base] = useState(() => ({
     ...peticion,
-    theme: temaInicial,
     language: idioma,
     timeZone: zona,
   }));
-  const [creado, setCreado] = useState(null);
-  const [problemaAlCrear, setProblemaAlCrear] = useState(null);
-  const [intento, setIntento] = useState(0);
   const [tema, setTema] = useState(temaInicial);
-  // Cada tema: su imagen y su dirección local (object URL)
-  const [imagenes, setImagenes] = useState({});
-  // El último tema que se ha visto: se enseña mientras llega el elegido
+  // Por tema: lo creado, su imagen, su dirección local y su problema
+  const [estados, setEstados] = useState({});
   const [ultimoVisto, setUltimoVisto] = useState(null);
-  const [fallidas, setFallidas] = useState(() => new Set());
-  const [descargas, setDescargas] = useState(0);
+  const [intento, setIntento] = useState(0);
+  // Si ese tema ya tiene su imagen o su problema: leído al correr el efecto
+  const yaEsta = useEffectEvent((cual) =>
+    Boolean(estados[cual]?.imagen || estados[cual]?.problema),
+  );
   const temaElegido = useRef(temaInicial);
-  const pidiendo = useRef(new Set());
   const direcciones = useRef([]);
-  const montada = useRef(true);
 
   useEffect(() => {
-    montada.current = true;
     const lasDeAhora = direcciones.current;
-    return () => {
-      montada.current = false;
+    return () =>
       lasDeAhora.forEach((url) => globalThis.URL.revokeObjectURL(url));
-    };
   }, []);
 
   useEffect(() => {
+    if (yaEsta(tema)) return undefined;
     let vigente = true;
-    crearCompartidoUseCase.execute(pedido).then(
-      (datos) => {
-        if (vigente) setCreado(datos);
+    const pon = (cambio) => {
+      if (!vigente) return;
+      setEstados((antes) => ({
+        ...antes,
+        [tema]: { ...antes[tema], ...cambio },
+      }));
+    };
+    unaVez(memoria, `crear:${tema}`, () =>
+      crearCompartidoUseCase.execute({ ...base, theme: tema }),
+    ).then(
+      (creado) => {
+        if (!vigente) return;
+        pon({ creado });
+        const ruta = creado.rutasDeLaImagen?.[tema];
+        if (!ruta) {
+          pon({ problema: SIN_IMAGEN });
+          return;
+        }
+        unaVez(memoria, `imagen:${tema}`, () =>
+          imagenDelCompartidoUseCase.execute(ruta),
+        ).then(
+          (imagen) => {
+            if (!vigente) return;
+            const url = globalThis.URL.createObjectURL(imagen);
+            direcciones.current.push(url);
+            pon({ imagen, url });
+            if (temaElegido.current === tema) setUltimoVisto(tema);
+          },
+          () => pon({ problema: PROBLEMA_DE_LA_IMAGEN }),
+        );
       },
-      (error) => {
-        if (vigente)
-          setProblemaAlCrear(error?.problem ?? ProblemaDelCompartido.UNKNOWN);
-      },
+      (error) =>
+        pon({ problema: error?.problem ?? ProblemaDelCompartido.UNKNOWN }),
     );
     return () => {
       vigente = false;
     };
-  }, [pedido, intento]);
-
-  const descarga = useCallback((cual, ruta) => {
-    if (pidiendo.current.has(cual)) return;
-    pidiendo.current.add(cual);
-    imagenDelCompartidoUseCase
-      .execute(ruta)
-      .then((imagen) => {
-        if (!montada.current) return;
-        const url = globalThis.URL.createObjectURL(imagen);
-        direcciones.current.push(url);
-        setImagenes((antes) => ({ ...antes, [cual]: { imagen, url } }));
-        if (temaElegido.current === cual) setUltimoVisto(cual);
-      })
-      .catch(() => {
-        if (!montada.current) return;
-        pidiendo.current.delete(cual);
-        setFallidas((antes) => new Set(antes).add(cual));
-      });
-  }, []);
-
-  // La imagen del tema elegido, en cuanto hay compartido (y otra vez al reintentar)
-  useEffect(() => {
-    if (!creado || imagenes[tema] || fallidas.has(tema)) return;
-    descarga(tema, creado.rutasDeLaImagen?.[tema]);
-  }, [creado, tema, imagenes, fallidas, descarga, descargas]);
+  }, [tema, intento, base, memoria]);
 
   const elige = useCallback(
     (cual) => {
       temaElegido.current = cual;
       setTema(cual);
-      if (imagenes[cual]) setUltimoVisto(cual);
+      if (estados[cual]?.url) setUltimoVisto(cual);
     },
-    [imagenes],
+    [estados],
   );
 
   const reintenta = useCallback(() => {
-    if (!creado) {
-      setProblemaAlCrear(null);
-      setIntento((n) => n + 1);
-      return;
-    }
-    setFallidas(new Set());
-    setDescargas((n) => n + 1);
-  }, [creado]);
+    setEstados((antes) => ({
+      ...antes,
+      [tema]: { ...antes[tema], problema: null },
+    }));
+    setIntento((n) => n + 1);
+  }, [tema]);
 
-  const lista = Boolean(creado && imagenes[tema]);
+  const delTema = estados[tema];
+  const creado = delTema?.creado ?? null;
+  // En el móvil se comparte el fichero; en el ordenador basta el enlace
+  const lista = Boolean(creado && (delTema.imagen || !usaLaHojaDeCompartir()));
 
   /**
-   * Comparte la imagen del tema elegido. `compartirImagen` sale en este mismo
-   * toque, sin esperar nada antes. Si la hoja falla de verdad, copia el enlace.
-   * @returns {Promise<string|undefined>} cómo acabó: 'copiado' o 'sinCopiar' si falló
+   * Comparte el del tema elegido, en este mismo toque, sin esperar nada antes.
+   * @returns {Promise<string|undefined>} cómo acabó ('fallo' si la hoja falló)
    */
-  const envia = useCallback(async () => {
-    const delTema = imagenes[tema];
-    if (!creado || !delTema) return undefined;
-    const como = await compartirImagen({
-      imagen: delTema.imagen,
+  const envia = useCallback(() => {
+    if (!lista) return Promise.resolve(undefined);
+    return compartirImagen({
+      imagen: delTema.imagen ?? null,
       mensaje: creado.mensaje,
       url: creado.url,
     });
-    if (como !== 'fallo') return como;
-    return (await copiarEnlace(creado.url)) ? 'copiado' : 'sinCopiar';
-  }, [creado, imagenes, tema]);
+  }, [lista, delTema, creado]);
 
   const copia = useCallback(
     () => (creado ? copiarEnlace(creado.url) : Promise.resolve(false)),
     [creado],
   );
 
-  let problema = problemaAlCrear;
-  if (!problema && creado && fallidas.has(tema))
-    problema = PROBLEMA_DE_LA_IMAGEN;
-
+  const problema = delTema?.problema ?? null;
   return {
     tema,
     elige,
     lista,
-    creando: !creado && !problemaAlCrear,
+    creando: !creado && !problema,
     problema,
     url: creado?.url ?? null,
-    vista: imagenes[tema]?.url ?? imagenes[ultimoVisto]?.url ?? null,
+    vista: delTema?.url ?? estados[ultimoVisto]?.url ?? null,
     envia,
     copia,
     reintenta,

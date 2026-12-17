@@ -6,7 +6,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
  *   ----|---------------------------------|---------------------------------------------
  *   B1  | sin pulsar                      | «Compartir», sin hoja (ni se descarga)
  *   B2  | al pulsar                       | la hoja, con lo que se comparte y su título
- *   B3  | al cerrarla                     | se va
+ *   B2b | mientras llega su trozo         | «Abriendo»
+ *   B3  | al cerrarla y volver a abrirla  | se va; vuelve con la misma memoria
  *   B4  | con etiqueta                    | ese nombre accesible
  */
 vi.mock('react-i18next', () => ({
@@ -42,7 +43,11 @@ describe('BotonDeCompartir', () => {
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'share.button' }));
+    // Mientras llega el trozo de la hoja, se nota el toque
+    expect(screen.getByRole('status')).toHaveTextContent('share.opening');
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    const memoria = hoja.props.memoria;
+    expect(memoria).toEqual({});
     expect(hoja.props.peticion).toEqual({
       kind: 'SCORECARD',
       scope: 'STROKE_GROUP',
@@ -52,6 +57,10 @@ describe('BotonDeCompartir', () => {
     expect(hoja.props.que).toBe('SCORECARD');
     fireEvent.click(screen.getByRole('button', { name: 'cerrar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // Volver a abrirla le pasa la misma memoria: lo creado se reutiliza
+    fireEvent.click(screen.getByRole('button', { name: 'share.button' }));
+    await screen.findByRole('dialog');
+    expect(hoja.props.memoria).toBe(memoria);
   });
 
   it('B4: con su etiqueta', () => {

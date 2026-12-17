@@ -1,5 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
-import { compartirImagen } from './compartirEnlace';
+import {
+  abreWhatsApp,
+  compartirEnlace,
+  compartirImagen,
+} from './compartirEnlace';
 
 /**
  * Compartir lo compartido por WhatsApp con su imagen (ADR-068): en el móvil, la
@@ -96,7 +100,33 @@ describe('compartirImagen', () => {
     expect(ordenador.open).toHaveBeenCalledWith(
       `https://wa.me/?text=${encodeURIComponent(`${MENSAJE} ${URL}`)}`,
       '_blank',
-      'noopener,noreferrer',
     );
+  });
+});
+
+describe('abreWhatsApp', () => {
+  it('F6: si el navegador bloquea la ventana (open devuelve null), es un fallo', async () => {
+    const bloqueada = {
+      matchMedia: () => ({ matches: false }),
+      open: () => null,
+    };
+    await expect(
+      compartirImagen({
+        imagen: null,
+        mensaje: MENSAJE,
+        url: URL,
+        nav: {},
+        ventana: bloqueada,
+      }),
+    ).resolves.toBe('fallo');
+    await expect(
+      compartirEnlace({
+        texto: MENSAJE,
+        url: URL,
+        nav: {},
+        ventana: bloqueada,
+      }),
+    ).resolves.toBe('fallo');
+    expect(abreWhatsApp(MENSAJE, URL, bloqueada)).toBe('fallo');
   });
 });

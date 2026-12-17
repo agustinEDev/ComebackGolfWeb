@@ -13,11 +13,13 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
  *   S2  | con la imagen                            | la vista previa; «Enviar» activo
  *   S3  | tema oscuro en la app                    | se pide en oscuro
  *   S4  | elegir el otro tema                      | radio marcado
- *   S5  | «Enviar» / la hoja falla y se copia      | envía; aviso de enlace copiado
+ *   S5  | «Enviar» / la hoja falla                 | envía / el enlace a la vista para
+ *       |                                          | copiarlo con su propio toque
  *   S6  | «Copiar enlace»                          | copia y lo dice
  *   S7  | sin red                                  | «Enviar» desactivado y su aviso
- *   S8  | 429 / 409                                | su aviso, sin reintentar
- *   S9  | otro fallo                               | su aviso y «Reintentar»
+ *   S8  | tope diario, 409, 404, 422, sin imagen   | su aviso, sin reintentar; el 404 de
+ *       |                                          | una tarjeta: «no se puede compartir»
+ *   S9  | otro fallo, sin red, imagen, por minuto  | su aviso y «Reintentar»
  *   S10 | la X, Escape                             | se cierra
  *   X1  | accesibilidad                            | axe sin nada
  */
@@ -65,9 +67,15 @@ const estado = (extra = {}) => ({
 });
 
 const PETICION = { kind: 'SCORECARD', scope: 'QUICK_MATCH', targetId: 'q1' };
+const MEMORIA = {};
 const abrir = (onClose = vi.fn()) =>
   render(
-    <HojaDeCompartir peticion={PETICION} que="SCORECARD" onClose={onClose} />,
+    <HojaDeCompartir
+      peticion={PETICION}
+      que="SCORECARD"
+      memoria={MEMORIA}
+      onClose={onClose}
+    />,
   );
 const enviar = () => screen.getByRole('button', { name: 'share.sheet.send' });
 
@@ -103,6 +111,7 @@ describe('HojaDeCompartir', () => {
       temaInicial: 'light',
       idioma: 'es',
     });
+    expect(hoja.pedido.memoria).toBe(MEMORIA);
   });
 
   it('S2: con la imagen, la vista previa y «Enviar» activo', () => {
@@ -126,26 +135,26 @@ describe('HojaDeCompartir', () => {
     expect(hoja.actual.elige).toHaveBeenCalledWith('dark');
   });
 
-  it('S5: «Enviar» envía; si la hoja falla y se copia, lo dice', async () => {
-    hoja.actual = estado({ envia: vi.fn().mockResolvedValue('copiado') });
+  it('S5: «Enviar» envía; si la hoja falla, enseña el enlace para copiarlo', async () => {
+    hoja.actual = estado({ envia: vi.fn().mockResolvedValue('fallo') });
     abrir();
     await act(async () => fireEvent.click(enviar()));
     expect(hoja.actual.envia).toHaveBeenCalledTimes(1);
-    expect(toast.info).toHaveBeenCalledWith('share.sheet.shareFailed');
+    const aviso = screen.getByRole('status');
+    expect(aviso).toHaveTextContent('share.sheet.shareFailed');
+    expect(aviso).toHaveTextContent('https://www.comebackgolf.com/c/x');
+    // Copiar, con su propio toque (tras esperar a la hoja, Safari no deja)
+    expect(
+      screen.getByRole('button', { name: 'share.sheet.copy' }),
+    ).toBeEnabled();
   });
 
-  it('S5: si tampoco se puede copiar, el aviso de error', async () => {
-    hoja.actual = estado({ envia: vi.fn().mockResolvedValue('sinCopiar') });
+  it('S5: compartido o cancelado, sin enlace a la vista', async () => {
     abrir();
     await act(async () => fireEvent.click(enviar()));
-    expect(toast.error).toHaveBeenCalledWith('share.sheet.copyFailed');
-  });
-
-  it('S5: compartido o cancelado, sin aviso', async () => {
-    abrir();
-    await act(async () => fireEvent.click(enviar()));
-    expect(toast.info).not.toHaveBeenCalled();
-    expect(toast.error).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText('share.sheet.shareFailed'),
+    ).not.toBeInTheDocument();
   });
 
   it('S6: «Copiar enlace»', async () => {
@@ -174,24 +183,48 @@ describe('HojaDeCompartir', () => {
     );
   });
 
-  it.each([['LIMIT_REACHED'], ['NOT_AVAILABLE'], ['NOT_FOUND']])(
-    'S8: %s, su aviso sin reintentar',
-    (problema) => {
-      hoja.actual = estado({ problema, lista: false, vista: null, url: null });
-      abrir();
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        `share.sheet.problems.${problema}`,
-      );
-      expect(
-        screen.queryByRole('button', { name: 'share.sheet.retry' }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByText('share.sheet.preparing'),
-      ).not.toBeInTheDocument();
-    },
-  );
+  it.each([
+    ['LIMIT_REACHED'],
+    ['NOT_AVAILABLE'],
+    ['NOT_FOUND'],
+    ['NOT_SUPPORTED'],
+    ['NO_IMAGE'],
+  ])('S8: %s, su aviso sin reintentar', (problema) => {
+    hoja.actual = estado({ problema, lista: false, vista: null, url: null });
+    render(
+      <HojaDeCompartir
+        peticion={PETICION}
+        que="STANDINGS"
+        memoria={{}}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      `share.sheet.problems.${problema}`,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'share.sheet.retry' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('share.sheet.preparing')).not.toBeInTheDocument();
+  });
 
-  it.each([['UNKNOWN'], ['OFFLINE'], ['IMAGE']])(
+  it('S8: una tarjeta que la API no deja compartir lo dice así, sin reintentar', () => {
+    hoja.actual = estado({
+      problema: 'NOT_FOUND',
+      lista: false,
+      vista: null,
+      url: null,
+    });
+    abrir();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'share.sheet.problems.CARD_NOT_SHAREABLE',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'share.sheet.retry' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([['UNKNOWN'], ['OFFLINE'], ['IMAGE'], ['TOO_MANY_REQUESTS']])(
     'S9: %s, su aviso y «Reintentar»',
     (problema) => {
       hoja.actual = estado({ problema, lista: false, vista: null });

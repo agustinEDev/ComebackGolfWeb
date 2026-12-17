@@ -303,3 +303,31 @@ describe('ClasificacionesDeLaCompeticion · compartir (ADR-068)', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('ClasificacionesDeLaCompeticion · compartir solo la general (ADR-068)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGeneral.mockResolvedValue(clasificacion([fila('ana')]));
+    mockScratch.mockResolvedValue(
+      clasificacion([fila('bea')], { scale: 'SCRATCH' }),
+    );
+  });
+
+  it('en la scratch no hay «Compartir» (la API guarda la general)', async () => {
+    render(
+      <ClasificacionesDeLaCompeticion
+        competitionId="c-1"
+        userId="nadie"
+        enJuego
+        conCompartir
+      />,
+    );
+    await screen.findByRole('button', { name: 'share.button' });
+    fireEvent.click(screen.getByRole('tab', { name: 'partida.scratch' }));
+    await screen.findAllByText('BEA');
+    // La general queda oculta tras su pestaña; en la scratch, ninguno
+    expect(
+      screen.queryByRole('button', { name: 'share.button' }),
+    ).not.toBeInTheDocument();
+  });
+});

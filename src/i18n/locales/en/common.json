@@ -223,6 +223,7 @@
   },
   "share": {
     "button": "Share",
-    "cardOf": "Share {{name}}'s scorecard"
+    "cardOf": "Share {{name}}'s scorecard",
+    "opening": "Opening..."
   }
 }

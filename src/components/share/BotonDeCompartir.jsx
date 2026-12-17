@@ -35,6 +35,9 @@ const BotonDeCompartir = ({
 }) => {
   const { t } = useTranslation('common');
   const [abierta, setAbierta] = useState(false);
+  // Lo creado para compartir esto, mientras la pantalla siga montada: volver a abrir
+  // la hoja lo reutiliza (y StrictMode no repite el POST)
+  const [memoria] = useState(() => ({}));
 
   return (
     <>
@@ -49,10 +52,18 @@ const BotonDeCompartir = ({
         {texto ?? t('share.button')}
       </button>
       {abierta && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            // Mientras llega el trozo de la hoja: que se note el toque
+            <span role="status" className="ml-2 text-sm text-tinta-suave">
+              {t('share.opening')}
+            </span>
+          }
+        >
           <HojaDeCompartir
             peticion={{ kind, scope, targetId, subjectId }}
             que={que}
+            memoria={memoria}
             onClose={() => setAbierta(false)}
           />
         </Suspense>

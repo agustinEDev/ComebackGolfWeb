@@ -58,7 +58,8 @@ const LETRA_DE_LA_CIFRA = 'text-[10px] font-semibold text-tinta';
  * género equivocado cambia el Playing Handicap varios golpes y hasta ahora no
  * había forma de verlo desde la tarjeta.
  *
- * Con `quickMatchId`, cada tarjeta con algún hoyo anotado ofrece «Compartir» por
+ * Con `quickMatchId`, cada tarjeta con algún hoyo ya en el servidor
+ * (`hoyosDelServidor`: los de la cola del móvil aún no) ofrece «Compartir» por
  * WhatsApp (ADR-068): la de un invitado también; en foursomes, la de la pareja.
  */
 const QuickMatchScorecardTable = ({
@@ -73,13 +74,15 @@ const QuickMatchScorecardTable = ({
   playMode = PlayModeType.HANDICAP,
   participantStrokes = [],
   quickMatchId = null,
+  hoyosDelServidor = holeScores,
 }) => {
   const { t } = useTranslation('quickMatch');
   const { t: tc } = useTranslation('common');
-  // «Compartir» su tarjeta, con algún hoyo suyo (el del dueño de la bola en foursomes)
+  // «Compartir» su tarjeta, con algún hoyo suyo ya subido (el del dueño de la bola en
+  // foursomes): lo que solo está en el móvil, la API no lo conoce
   const botonDeCompartir = (card) =>
     quickMatchId &&
-    tieneHoyosAnotados(holeScores, card.strokesId) && (
+    tieneHoyosAnotados(hoyosDelServidor, card.strokesId) && (
       <div className="flex justify-end">
         <BotonDeCompartir
           kind="SCORECARD"

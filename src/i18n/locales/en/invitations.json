@@ -367,7 +367,7 @@
       "copy": "Copy link",
       "copied": "Link copied",
       "copyFailed": "The link couldn't be copied",
-      "shareFailed": "The share sheet couldn't open: we copied the link so you can paste it in WhatsApp.",
+      "shareFailed": "The share sheet couldn't open. Copy the link and paste it in WhatsApp:",
       "retry": "Try again",
       "problems": {
         "OFFLINE": "No connection: connect to share.",
@@ -375,7 +375,11 @@
         "NOT_AVAILABLE": "There's nothing to share yet.",
         "NOT_FOUND": "We couldn't find what you want to share.",
         "UNKNOWN": "It couldn't be prepared. Please try again.",
-        "IMAGE": "The image couldn't be prepared. Please try again."
+        "IMAGE": "The image couldn't be prepared. Please try again.",
+        "TOO_MANY_REQUESTS": "Wait a moment and try again.",
+        "NOT_SUPPORTED": "This can't be shared.",
+        "NO_IMAGE": "This has no image to share.",
+        "CARD_NOT_SHAREABLE": "This scorecard can't be shared."
       }
     }
   }

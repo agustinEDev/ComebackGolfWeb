@@ -1576,3 +1576,21 @@ describe('QuickMatchScorecardTable · compartir (ADR-068)', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('QuickMatchScorecardTable · compartir solo lo subido (ADR-068)', () => {
+  it('un hoyo que solo está en el móvil no da «Compartir»', () => {
+    render(
+      <QuickMatchScorecardTable
+        holes={holes}
+        holeScores={[{ holeNumber: 1, participantId: 'p-1', score: 4 }]}
+        hoyosDelServidor={[]}
+        participants={participants}
+        currentParticipantId="p-1"
+        quickMatchId="q-1"
+      />,
+    );
+    expect(
+      screen.queryByRole('button', { name: /share.cardOf/ }),
+    ).not.toBeInTheDocument();
+  });
+});
