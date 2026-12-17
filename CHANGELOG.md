@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   image reaches the chat as the link's preview. Inside the store app, `CompartirDelMovil` gets no
   `imagen` (app 1.3 takes it as optional). «Enviar» no longer waits for the image, which is only
   the sheet's preview now; the base64 conversion and the 3 MB limit are gone.
+- **No preview is no longer an error** in the share sheet: with the image missing or not loading,
+  a neutral note in the theme's soft text (no alert, no red) says the link is sent anyway; «Reintentar»
+  only reloads the preview.
 
 ### Fixed
 

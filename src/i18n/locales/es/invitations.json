@@ -375,10 +375,10 @@
         "NOT_AVAILABLE": "Todavía no hay nada que compartir.",
         "NOT_FOUND": "No hemos encontrado lo que quieres compartir.",
         "UNKNOWN": "No se ha podido preparar. Inténtalo de nuevo.",
-        "IMAGE": "No se ha podido preparar la imagen. Inténtalo de nuevo.",
+        "IMAGE": "No se ha podido cargar la vista previa. El enlace se envía igual.",
         "TOO_MANY_REQUESTS": "Espera un momento y vuelve a probar.",
         "NOT_SUPPORTED": "Esto no se puede compartir.",
-        "NO_IMAGE": "Esto no tiene imagen que compartir.",
+        "NO_IMAGE": "Sin vista previa. El enlace se envía igual.",
         "CARD_NOT_SHAREABLE": "Esta tarjeta no se puede compartir."
       }
     }

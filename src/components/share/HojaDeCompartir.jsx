@@ -12,6 +12,7 @@ import customToast from '../../utils/toast';
 import { ProblemaDelCompartido } from '../../domain/value_objects/Compartido';
 import {
   PROBLEMA_DE_LA_IMAGEN,
+  SIN_IMAGEN,
   useHojaDeCompartir,
 } from './useHojaDeCompartir';
 
@@ -22,6 +23,10 @@ const CON_REINTENTO = new Set([
   ProblemaDelCompartido.TOO_MANY_REQUESTS,
   PROBLEMA_DE_LA_IMAGEN,
 ]);
+
+// Sin vista previa no es un error: «Enviar» manda solo el mensaje y el enlace
+// (ADR-021). Un aviso neutro, en el texto suave del tema
+const SIN_VISTA_PREVIA = new Set([PROBLEMA_DE_LA_IMAGEN, SIN_IMAGEN]);
 
 /**
  * El texto de un problema. Una tarjeta que la API no deja compartir (su jugador no
@@ -160,7 +165,14 @@ const HojaDeCompartir = ({ peticion, que, memoria, onClose }) => {
 
       {(problema || sinConexion) && (
         <div className="mt-4">
-          <p role="alert" className="text-sm font-semibold text-error">
+          <p
+            {...(SIN_VISTA_PREVIA.has(problema)
+              ? { role: 'status', className: 'text-sm text-tinta-suave' }
+              : {
+                  role: 'alert',
+                  className: 'text-sm font-semibold text-error',
+                })}
+          >
             {t(
               `share.sheet.problems.${claveDelProblema(problema ?? ProblemaDelCompartido.OFFLINE, que)}`,
             )}
