@@ -87,16 +87,16 @@ const QuickMatchScorecardTable = ({
     );
     if (!quickMatchId || !conHoyos) return null;
     return (
-      <div className="flex justify-end">
-        <BotonDeCompartir
-          kind="SCORECARD"
-          scope="QUICK_MATCH"
-          targetId={quickMatchId}
-          subjectId={conHoyos.participantId}
-          que="SCORECARD"
-          etiqueta={tc('share.cardOf', { name: card.title })}
-        />
-      </div>
+      <BotonDeCompartir
+        kind="SCORECARD"
+        scope="QUICK_MATCH"
+        targetId={quickMatchId}
+        subjectId={conHoyos.participantId}
+        que="SCORECARD"
+        etiqueta={tc('share.cardOf', { name: card.title })}
+        // Compacto: a 360 px no aprieta el nombre ni la línea de su barra
+        compacto
+      />
     );
   };
   const { t: ts } = useTranslation('scoring');
@@ -618,36 +618,43 @@ const QuickMatchScorecardTable = ({
   };
 
   // Quién es, desde qué barra juega y con qué hándicap: la comparten la
-  // tarjeta horizontal y la vertical del móvil
+  // tarjeta horizontal y la vertical del móvil. A su derecha, «Compartir»
+  // (Agustín, opción A del canvas): no al final de sus 18 hoyos
   const cabeceraDe = (card) => (
-    <>
-      <span className="text-sm font-semibold text-tinta">
-        {card.title}
-        {card.isMine && (
-          <span className="ml-1.5 text-xs font-normal text-tinta">
-            ({t('scoring.classification.you')})
-          </span>
-        )}
-      </span>
-      <p
-        className="text-xs text-tinta-suave leading-tight"
-        data-testid={`quick-match-player-handicap-${card.key}`}
-      >
-        {playMode === PlayModeType.SCRATCH
-          ? t('scoring.scorecard.scratchMatch')
-          : [
-              renderTeeLabel(card.teeParticipant),
-              card.playingHandicap != null
-                ? t('scoring.scorecard.playingHandicap', {
-                    value: formatoDeHandicapDeJuego(card.playingHandicap),
-                  })
-                : null,
-              describeStrokes(totalStrokesFor(card.strokesId)),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-      </p>
-    </>
+    <div
+      data-testid={`quick-match-card-cabecera-${card.key}`}
+      className="flex items-center justify-between gap-2"
+    >
+      <div className="min-w-0">
+        <span className="text-sm font-semibold text-tinta">
+          {card.title}
+          {card.isMine && (
+            <span className="ml-1.5 text-xs font-normal text-tinta">
+              ({t('scoring.classification.you')})
+            </span>
+          )}
+        </span>
+        <p
+          className="text-xs text-tinta-suave leading-tight"
+          data-testid={`quick-match-player-handicap-${card.key}`}
+        >
+          {playMode === PlayModeType.SCRATCH
+            ? t('scoring.scorecard.scratchMatch')
+            : [
+                renderTeeLabel(card.teeParticipant),
+                card.playingHandicap != null
+                  ? t('scoring.scorecard.playingHandicap', {
+                      value: formatoDeHandicapDeJuego(card.playingHandicap),
+                    })
+                  : null,
+                describeStrokes(totalStrokesFor(card.strokesId)),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+        </p>
+      </div>
+      {botonDeCompartir(card)}
+    </div>
   );
 
   const conVuelta = (card) => card.holes.some((h) => h.holeNumber > 9);
@@ -719,12 +726,7 @@ const QuickMatchScorecardTable = ({
               card.members[0]?.team === Team.B
                 ? card.members[0].team
                 : undefined,
-            contenido: (
-              <>
-                {tarjetaVertical(card)}
-                {botonDeCompartir(card)}
-              </>
-            ),
+            contenido: tarjetaVertical(card),
           }))}
         />
       </div>
@@ -760,7 +762,6 @@ const QuickMatchScorecardTable = ({
                 'vuelta',
                 true,
               )}
-            {botonDeCompartir(card)}
           </div>
         </div>
       ))}

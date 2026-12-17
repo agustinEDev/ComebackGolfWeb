@@ -401,6 +401,16 @@ describe('PlayerStatsPage · compartir (ADR-068)', () => {
     ).toBeInTheDocument();
   });
 
+  it('va en la cabecera, a la derecha del título, no debajo', async () => {
+    mockGetPlayerStats.mockResolvedValue(fullStats);
+    renderPage();
+    const boton = await screen.findByRole('button', { name: 'share.button' });
+    const cabecera = screen.getByTestId('cabecera-de-las-estadisticas');
+    expect(cabecera).toContainElement(boton);
+    expect(cabecera).toHaveTextContent('playerStats.title');
+    expect(boton.closest('span')).not.toHaveClass('mt-3');
+  });
+
   it('sin vueltas, no', async () => {
     mockGetPlayerStats.mockResolvedValue(
       PlayerStats.fromPersistence({ roundsPlayed: 0 }),

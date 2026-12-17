@@ -41,6 +41,7 @@ import BottomNav from './components/layout/BottomNav';
 import {
   esRutaPublica,
   esPuertaDeEntrada,
+  ofreceSusTiendas,
   esLaClasificacionCompartida,
 } from './utils/rutasPublicas';
 import {
@@ -413,7 +414,12 @@ function AppContent() {
         {/* En el dominio viejo NO: invitaría a instalar la app vieja, y allí
             el aviso de la mudanza explica cómo instalar la nueva (27 nov 2026) */}
         {!esPuertaDeEntrada(location.pathname) && !enElDominioAntiguo && (
-          <InstallBanner aboveBottomNav={showBottomNav} />
+          <InstallBanner
+            aboveBottomNav={showBottomNav}
+            // En `/c/` e `/i/` la página ya ofrece sus tiendas: el aviso decide
+            // si sobra (la App Store en iPhone; Play, si está publicada)
+            laPaginaOfreceSusTiendas={ofreceSusTiendas(location.pathname)}
+          />
         )}
         {enElDominioAntiguo && (
           <SiFallaNada>
