@@ -66,9 +66,10 @@ export const SENSITIVE_PATH_PREFIXES = [
 ];
 
 // Y su página, `/c/<ref>` (también `/%63/` y `/%43/`), solo con la forma de su
-// referencia (32 caracteres base64url): un `/c/` de otro sitio no se tapa
+// referencia: 32 elementos, cada uno un carácter base64url o un escape `%XX` (la
+// referencia codificada también se tapa). Un `/c/` de otro sitio no se tapa
 const PAGINA_DE_UN_COMPARTIDO =
-  /(\/(?:c|%63|%43)\/)[A-Za-z0-9_-]{32}(?=[/?#]|$)/gi;
+  /(\/(?:c|%63|%43)\/)(?:[A-Za-z0-9_-]|%[0-9A-Fa-f]{2}){32}(?=[/?#]|$)/gi;
 
 // Compiladas una vez: esto se pasa por todo el texto de cada evento.
 // El parametro puede ir tras `?`, `&` o `#`, o abrir el texto: `url.query`

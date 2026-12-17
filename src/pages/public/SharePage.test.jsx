@@ -275,6 +275,23 @@ describe('SharePage', () => {
     ).toBeInTheDocument();
   });
 
+  it('I3: la genérica de un compartido que existe mantiene «Ver en Comeback Golf»', async () => {
+    casos.ver.mockResolvedValue(
+      ficha({
+        imagenes: { light: 'https://api.test/x.png', dark: null },
+        rutaParaAbrir: '/competitions/c1',
+      }),
+    );
+    abrir();
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'share.generic.title',
+    });
+    expect(
+      screen.getByRole('link', { name: 'share.open.inApp' }),
+    ).toHaveAttribute('href', '/competitions/c1');
+  });
+
   it('A1: dentro de la app y sin ruta, «Ir a» y sin tiendas', async () => {
     tiendas.app = true;
     abrir();

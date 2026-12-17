@@ -54,3 +54,21 @@ describe('scrubUrl · /c/ de terceros', () => {
     expect(scrubUrl(url)).toBe(url);
   });
 });
+
+describe('scrubUrl · /c/ con la referencia codificada', () => {
+  // La misma referencia con «-» y «_» escritos como %2D y %5F: 32 elementos igual
+  const CODIFICADA = TOKEN.replace('-', '%2D').replace('_', '%5F');
+
+  it('C6: también se tapa', () => {
+    expect(scrubUrl(`https://www.comebackgolf.com/c/${CODIFICADA}?x=1`)).toBe(
+      'https://www.comebackgolf.com/c/[REDACTED]?x=1',
+    );
+  });
+
+  it.each([[`/c/${CODIFICADA}x`], ['/c/%2D%2D'], ['/c/abc']])(
+    'C6: %s no es una referencia y no cambia',
+    (url) => {
+      expect(scrubUrl(url)).toBe(url);
+    },
+  );
+});

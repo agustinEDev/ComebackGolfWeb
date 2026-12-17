@@ -201,7 +201,9 @@ const PaginaDelCompartido = ({ token }) => {
         <p className="mt-3 font-medium text-tinta-suave">
           {t(enLaApp ? 'share.generic.bodyInApp' : 'share.generic.body')}
         </p>
-        {botones(null)}
+        {/* Un compartido que existe sin imagen que enseñar sigue llevando a su
+            pantalla; uno que ya no existe no trae ninguna */}
+        {botones(ficha?.rutaParaAbrir ?? null)}
       </section>
     );
   } else {
