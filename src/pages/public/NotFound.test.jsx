@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import es from '../../i18n/locales/es/common.json';
 import en from '../../i18n/locales/en/common.json';
@@ -13,7 +13,16 @@ import en from '../../i18n/locales/en/common.json';
  *   N2   | sin sesión                         | «Ir al inicio» → /, «Entrar» → /login
  *   N2b  | todavía preguntando                | ninguno, y sin redirigir
  *   N3   | textos en es y en, con las mismas claves
+ *   N7   | con service worker: mientras pregunta por una versión nueva, «Buscando
+ *        | la versión más reciente»; sin versión nueva, el 404
+ *   N8   | con versión nueva (recargando)     | sigue el texto neutro, sin 404
+ *   N9   | si la pregunta tarda más del tope  | el 404
+ *   N10  | sin service worker                 | el 404 directo, sin preguntar
  */
+const version = vi.hoisted(() => ({ comprueba: vi.fn() }));
+vi.mock('../../utils/versionNuevaDelServiceWorker', () => ({
+  recargaSiHayVersionNueva: (...a) => version.comprueba(...a),
+}));
 const sesion = vi.hoisted(() => ({ valor: { user: null, loading: false } }));
 
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => sesion.valor }));
@@ -125,7 +134,14 @@ describe('NotFound', () => {
   });
 
   it('N3: los textos existen en los dos idiomas', () => {
-    const claves = ['title', 'message', 'goToDashboard', 'goHome', 'login'];
+    const claves = [
+      'title',
+      'message',
+      'goToDashboard',
+      'goHome',
+      'login',
+      'checking',
+    ];
     for (const idioma of [es, en]) {
       for (const clave of claves) {
         expect(typeof idioma.notFound?.[clave]).toBe('string');
@@ -135,5 +151,73 @@ describe('NotFound', () => {
       Object.keys(es.notFound).sort(),
     );
     expect(en.notFound.title).not.toBe(es.notFound.title);
+  });
+
+  describe('con una versión nueva en el service worker (17 dic 2026)', () => {
+    const conServiceWorker = (controlador) =>
+      vi.stubGlobal('navigator', {
+        ...globalThis.navigator,
+        serviceWorker: { controller: controlador },
+      });
+    const titulo = () =>
+      screen.queryByRole('heading', {
+        level: 1,
+        name: 'Esta página no existe',
+      });
+
+    beforeEach(() => {
+      version.comprueba.mockReset();
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+
+    it('N7: mientras pregunta, el texto neutro; sin versión nueva, el 404', async () => {
+      conServiceWorker({});
+      let responde;
+      version.comprueba.mockReturnValue(
+        new Promise((r) => {
+          responde = r;
+        }),
+      );
+      abrir();
+
+      expect(screen.getByText(es.notFound.checking)).toBeInTheDocument();
+      expect(titulo()).toBeNull();
+      await act(async () => responde(false));
+      expect(titulo()).toBeInTheDocument();
+      expect(version.comprueba).toHaveBeenCalledTimes(1);
+    });
+
+    it('N8: con versión nueva (recargando), sigue el texto neutro', async () => {
+      conServiceWorker({});
+      version.comprueba.mockResolvedValue(true);
+      abrir();
+      await act(async () => {});
+
+      expect(screen.getByText(es.notFound.checking)).toBeInTheDocument();
+      expect(titulo()).toBeNull();
+    });
+
+    it('N9: si la pregunta tarda más del tope, el 404', async () => {
+      vi.useFakeTimers();
+      conServiceWorker({});
+      version.comprueba.mockReturnValue(new Promise(() => {}));
+      abrir();
+
+      act(() => vi.advanceTimersByTime(3900));
+      expect(titulo()).toBeNull();
+      act(() => vi.advanceTimersByTime(200));
+      expect(titulo()).toBeInTheDocument();
+    });
+
+    it('N10: sin service worker, el 404 directo y sin preguntar', () => {
+      conServiceWorker(null);
+      abrir();
+
+      expect(titulo()).toBeInTheDocument();
+      expect(version.comprueba).not.toHaveBeenCalled();
+    });
   });
 });

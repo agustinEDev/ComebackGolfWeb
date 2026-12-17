@@ -155,7 +155,8 @@
     "message": "This address does not lead anywhere. The link may be mistyped or the page may no longer exist.",
     "goToDashboard": "Go to dashboard",
     "goHome": "Go to home",
-    "login": "Log in"
+    "login": "Log in",
+    "checking": "Looking for the latest version…"
   },
   "unauthorized": {
     "title": "Access denied",

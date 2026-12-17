@@ -41,6 +41,7 @@ import BottomNav from './components/layout/BottomNav';
 import {
   esRutaPublica,
   esPuertaDeEntrada,
+  ofreceSusTiendas,
   esLaClasificacionCompartida,
 } from './utils/rutasPublicas';
 import {
@@ -412,9 +413,12 @@ function AppContent() {
             la que se entra a la aplicacion ya instalada no tiene sentido. */}
         {/* En el dominio viejo NO: invitaría a instalar la app vieja, y allí
             el aviso de la mudanza explica cómo instalar la nueva (27 nov 2026) */}
-        {!esPuertaDeEntrada(location.pathname) && !enElDominioAntiguo && (
-          <InstallBanner aboveBottomNav={showBottomNav} />
-        )}
+        {/* Ni donde la página ya ofrece sus tiendas (`/c/`, `/i/`) */}
+        {!esPuertaDeEntrada(location.pathname) &&
+          !ofreceSusTiendas(location.pathname) &&
+          !enElDominioAntiguo && (
+            <InstallBanner aboveBottomNav={showBottomNav} />
+          )}
         {enElDominioAntiguo && (
           <SiFallaNada>
             <Suspense fallback={null}>
