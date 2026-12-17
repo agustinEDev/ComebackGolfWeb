@@ -362,6 +362,15 @@ describe('SharePage', () => {
     expect(screen.getByTestId('donde')).toHaveTextContent('/dashboard');
   });
 
+  // jsdom no calcula env(): vigila que no se quite el hueco; la prueba de verdad, en el iPhone
+  it('A4: deja sitio arriba a la barra de estado (el logo quedaba debajo de la hora)', async () => {
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(screen.getByRole('main').className).toContain(
+      'env(safe-area-inset-top)',
+    );
+  });
+
   it('A1: dentro de la app, sin «Descarga la app» ni tiendas', async () => {
     tiendas.app = true;
     abrir();

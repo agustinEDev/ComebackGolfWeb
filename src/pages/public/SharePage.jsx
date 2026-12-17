@@ -303,7 +303,9 @@ const PaginaDelCompartido = ({ token }) => {
           página está montada */}
       <meta name="robots" content="noindex" />
       <meta name="referrer" content="no-referrer" />
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-10 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+      {/* Arriba, el hueco de la barra de estado: dentro de la app (y en la web añadida
+          a la pantalla de inicio) la página empieza debajo de la hora */}
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
         <Logo />
         <div className="mt-8">{contenido}</div>
       </main>
