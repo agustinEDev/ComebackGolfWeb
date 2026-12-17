@@ -104,9 +104,14 @@ describe('S3: robots.txt', () => {
     expect(bloqueada(robots, ejemplo(patron))).toBe(true);
   });
 
-  it('solo se deja rastrear el enlace de invitación, fuera del sitemap', () => {
-    expect(RUTAS_QUE_SE_RASTREAN).toEqual(['/i/:token']);
+  it('solo se dejan rastrear el enlace de invitación y lo compartido, fuera del sitemap', () => {
+    expect(RUTAS_QUE_SE_RASTREAN).toEqual(['/i/:token', '/c/:token']);
     expect(PAGINAS_DEL_SITEMAP).not.toContain('/i/:token');
+    expect(PAGINAS_DEL_SITEMAP).not.toContain('/c/:token');
+    // Los robots de vista previa que leen robots.txt piden la tarjeta (el Worker)
+    expect(bloqueada(robots, '/c/AbCdEfGhIjKlMnOpQrStUvWxYz012-_9')).toBe(
+      false,
+    );
   });
 
   it.each([

@@ -5,7 +5,7 @@ import { canonicaDe } from '../../utils/buscadores';
  * dos dominios sirven la misma aplicación: así los buscadores juntan todo en
  * comebackgolf.com. React 19 lleva el `<link>` al `<head>`. En las pantallas de la
  * aplicación no hay: el robots.txt ya las deja fuera, salvo la del enlace de
- * invitación (`/i/`), que se deja rastrear para su tarjeta y lleva `noindex` (en la
+ * invitación (`/i/`) y la de lo compartido (`/c/`), que se dejan rastrear para su tarjeta y llevan `noindex` (en la
  * propia página y en la respuesta del Worker).
  */
 export default function Canonica({ ruta }) {

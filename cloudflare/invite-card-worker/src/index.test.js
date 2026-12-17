@@ -2,10 +2,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import worker, {
   FORMA_DEL_TOKEN as FORMA_DEL_TOKEN_DEL_WORKER,
+  FORMA_DEL_TOKEN_DE_COMPARTIDO as FORMA_DEL_COMPARTIDO_DEL_WORKER,
   esUnRobotDeVistaPrevia,
   origenDeLaApi,
 } from './index.js';
 import { FORMA_DEL_TOKEN } from '../../../src/domain/value_objects/InviteLinkToken.js';
+import { FORMA_DEL_TOKEN_DE_COMPARTIDO } from '../../../src/domain/value_objects/Compartido.js';
 
 /**
  * El Worker de la tarjeta de WhatsApp (W11, ADR-066 del backend), en `www…/i/*`.
@@ -40,8 +42,16 @@ import { FORMA_DEL_TOKEN } from '../../../src/domain/value_objects/InviteLinkTok
  *   W17 | si el Worker lanza                             | Cloudflare pasa la petición al origen
  *       |                                                | (`passThroughOnException`)
  *   W18 | el token que reconoce                          | la misma forma que el dominio de la web
+ *   W19 | robot, GET /c/<ref> (32 caracteres, ADR-068)   | la tarjeta de lo compartido de la API
+ *       |                                                | (/api/v1/shares/<ref>/card), igual que W1
+ *   W20 | una persona en /c/<ref>                        | la web, con noindex, sin tocar la API
+ *   W21 | /c/ con la forma de /i/, de 31 o 33, /c/<ref>/x | a la web, sin preguntar
+ *   W22 | /c/: la API falla o tarda                      | a la web (con noindex), nunca un error
+ *   W23 | /c/: la IP del robot                           | va como X-Real-IP
+ *   W24 | la referencia que reconoce                     | la misma forma que el dominio de la web
  */
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
+const REF = 'AbCdEfGhIjKlMnOpQrStUvWxYz012-_9';
 const ENV = { API_ORIGIN: 'https://api.ejemplo.test' };
 const WHATSAPP = 'WhatsApp/2.23.20.0 A';
 const IPHONE =
@@ -395,4 +405,77 @@ describe('el Worker de la tarjeta', () => {
       );
     },
   );
+});
+
+describe('el Worker en /c/ (lo compartido, ADR-068)', () => {
+  it('W19: a un robot, la tarjeta de lo compartido', async () => {
+    const r = await worker.fetch(peticion(`/c/${REF}`, WHATSAPP), ENV);
+    const [{ entrada, opciones }] = llamadasALaApi();
+    expect(entrada).toBe(`https://api.ejemplo.test/api/v1/shares/${REF}/card`);
+    expect(opciones.redirect).toBe('manual');
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(TARJETA);
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+    expect(r.headers.get('X-Robots-Tag')).toBe('noindex');
+    expect(r.headers.get('Referrer-Policy')).toBe('no-referrer');
+  });
+
+  it.each([[`/c/${REF}/`], [`/c/${REF}?utm=wa`]])(
+    'W19: también %s',
+    async (ruta) => {
+      await worker.fetch(peticion(ruta, WHATSAPP), ENV);
+      expect(llamadasALaApi()).toHaveLength(1);
+    },
+  );
+
+  it('W20: a una persona, la web con noindex, sin tocar la API', async () => {
+    const r = await worker.fetch(peticion(`/c/${REF}`, IPHONE), ENV);
+    esLaWeb(r);
+    expect(r.headers.get('X-Robots-Tag')).toBe('noindex');
+    expect(llamadasALaApi()).toHaveLength(0);
+  });
+
+  it.each([
+    [`/c/${TOKEN}`],
+    [`/c/${REF.slice(1)}`],
+    [`/c/${REF}a`],
+    [`/c/${REF}/x`],
+    ['/c/'],
+    [`/i/${REF}`],
+  ])('W21: un robot en %s va a la web sin preguntar', async (ruta) => {
+    const r = await worker.fetch(peticion(ruta, WHATSAPP), ENV);
+    esLaWeb(r);
+    expect(llamadasALaApi()).toHaveLength(0);
+  });
+
+  it.each([
+    ['un 500', () => Promise.resolve(new Response('x', { status: 500 }))],
+    [
+      'un corte por tiempo',
+      () => Promise.reject(new DOMException('tarde', 'TimeoutError')),
+    ],
+    ['un fallo de red', () => Promise.reject(new TypeError('red'))],
+  ])('W22: con %s, a la web con noindex', async (_, api) => {
+    respuestaDeLaApi = api;
+    const r = await worker.fetch(peticion(`/c/${REF}`, WHATSAPP), ENV);
+    esLaWeb(r);
+    expect(r.headers.get('X-Robots-Tag')).toBe('noindex');
+  });
+
+  it('W23: la IP del robot va como X-Real-IP', async () => {
+    await worker.fetch(
+      peticion(`/c/${REF}`, WHATSAPP, 'GET', {
+        'CF-Connecting-IP': '203.0.113.7',
+      }),
+      ENV,
+    );
+    const [{ opciones }] = llamadasALaApi();
+    expect(new Headers(opciones.headers).get('X-Real-IP')).toBe('203.0.113.7');
+  });
+
+  it('W24: la referencia tiene la misma forma que en la web', () => {
+    expect(FORMA_DEL_COMPARTIDO_DEL_WORKER.source).toBe(
+      FORMA_DEL_TOKEN_DE_COMPARTIDO.source,
+    );
+  });
 });

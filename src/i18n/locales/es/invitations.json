@@ -318,5 +318,29 @@
     "wizard": {
       "notSaved": "No se ha podido añadir a {{name}}: el enlace que le has mandado no vale. Vuelve a añadirlo."
     }
+  },
+  "share": {
+    "loading": "Cargando lo compartido...",
+    "retry": "Reintentar",
+    "open": {
+      "title": "Ábrela en Comeback Golf",
+      "hint": "Descarga la app para verla entera, seguir sus partidas y jugar con tu grupo.",
+      "inApp": "Ver en Comeback Golf"
+    },
+    "sharedWithYou": {
+      "STANDINGS": "{{name}} te ha compartido una clasificación.",
+      "SCORECARD": "{{name}} te ha compartido una tarjeta.",
+      "STATS": "{{name}} te ha compartido sus estadísticas.",
+      "MATCH": "{{name}} te ha compartido un partido.",
+      "anonymous": "Te han compartido algo de Comeback Golf."
+    },
+    "generic": {
+      "title": "Juega con tu grupo en Comeback Golf",
+      "body": "Lo que te han compartido ya no está disponible. Descarga la app para organizar torneos y partidas con tus amigos."
+    },
+    "offline": {
+      "title": "Sin conexión",
+      "body": "No se ha podido cargar lo compartido. Comprueba tu conexión y vuelve a intentarlo."
+    }
   }
 }

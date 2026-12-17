@@ -55,12 +55,22 @@ export const ADDRESS_BAR_PATH_PREFIXES = [
  */
 // `/I/`, `/%69/` y `/%49/` son la misma página para el router (las mayúsculas ya
 // las cubre la `i` de las expresiones)
-export const KEPT_IN_ADDRESS_BAR_PATH_PREFIXES = ['/i/', '/%69/', '/%49/'];
+// Y lo compartido por WhatsApp (ADR-068): `/c/<ref>` (también `/%63/` y `/%43/`) en
+// la barra y, en la API, `shares/<ref>` (su ficha y su imagen)
+export const KEPT_IN_ADDRESS_BAR_PATH_PREFIXES = [
+  '/i/',
+  '/%69/',
+  '/%49/',
+  '/c/',
+  '/%63/',
+  '/%43/',
+];
 
 export const SENSITIVE_PATH_PREFIXES = [
   ...ADDRESS_BAR_PATH_PREFIXES,
   ...KEPT_IN_ADDRESS_BAR_PATH_PREFIXES,
   '/invite-links/',
+  '/shares/',
 ];
 
 // Compiladas una vez: esto se pasa por todo el texto de cada evento.

@@ -34,6 +34,7 @@ export const RUTAS_DE_LA_APLICACION = Object.freeze([
   VUELTA_DE_APPLE_EN_LA_APP,
   '/competitions/:id/leaderboard',
   '/i/:token',
+  '/c/:token',
   '/auth/complete-profile',
   '/accept-terms',
   '/confirm-email-change',

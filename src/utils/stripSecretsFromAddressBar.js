@@ -17,7 +17,7 @@
  * Google y el ticket de Apple no se guardan: son de un solo uso.
  */
 import { ADDRESS_BAR_PATH_PREFIXES } from './scrubUrl';
-import { esLaPaginaDeUnEnlace } from './rutasPublicas';
+import { llevaSuTokenEnLaBarra } from './rutasPublicas';
 
 /** Los secretos que pueden venir en la barra; lat/lon no lo son. */
 const ADDRESS_BAR_PARAMS = ['token', 'code', 'state', 'ticket'];
@@ -65,8 +65,9 @@ const cleanAddressBar = () => {
   };
 };
 
-/** Un secreto que la página necesita y se queda en la barra (el enlace de invitación). */
-const secretoQueSeQueda = () => esLaPaginaDeUnEnlace(window.location.pathname);
+/** Un secreto que la página necesita y se queda en la barra (un enlace de invitación,
+ *  un compartido). */
+const secretoQueSeQueda = () => llevaSuTokenEnLaBarra(window.location.pathname);
 
 const addressBarHasSecrets = () => cleanAddressBar().cambia;
 
