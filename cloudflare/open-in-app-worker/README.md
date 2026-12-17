@@ -27,8 +27,9 @@ Con el resto de la web: `npx vitest run cloudflare`.
 ## Cuándo
 
 El botón que apunta aquí se enciende en la web con `ABRIR_EN_LA_APP` en
-`src/utils/appDeLasTiendas.js` (el iPhone, con la app 1.3 en la App Store). El orden (ADR-021): el AASA de www con `applinks` en PRO
-y este Worker desplegado → el CDN de Apple sirve los dos dominios
+`src/utils/appDeLasTiendas.js` (el iPhone, una vez la app 1.3 esté en la App Store). El
+orden (ADR-021): el AASA de www con `applinks` en PRO y este Worker desplegado → el CDN de
+Apple sirve los dos dominios
 (`https://app-site-association.cdn-apple.com/a/v1/<dominio>`) → la app 1.3 a revisión y
 aprobada en la App Store → encender el interruptor del iPhone en una release de la web.
 
