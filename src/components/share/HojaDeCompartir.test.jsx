@@ -44,6 +44,7 @@ vi.mock('../../utils/toast', () => ({ default: toast }));
 const hoja = vi.hoisted(() => ({ actual: null, pedido: null }));
 vi.mock('./useHojaDeCompartir', () => ({
   PROBLEMA_DE_LA_IMAGEN: 'IMAGE',
+  SIN_IMAGEN: 'NO_IMAGE',
   useHojaDeCompartir: (opciones) => {
     hoja.pedido = opciones;
     return hoja.actual;
@@ -188,7 +189,6 @@ describe('HojaDeCompartir', () => {
     ['NOT_AVAILABLE'],
     ['NOT_FOUND'],
     ['NOT_SUPPORTED'],
-    ['NO_IMAGE'],
   ])('S8: %s, su aviso sin reintentar', (problema) => {
     hoja.actual = estado({ problema, lista: false, vista: null, url: null });
     render(
@@ -225,7 +225,7 @@ describe('HojaDeCompartir', () => {
   });
 
   it.each([['UNKNOWN'], ['OFFLINE'], ['IMAGE'], ['TOO_MANY_REQUESTS']])(
-    'S9: %s, su aviso y «Reintentar»',
+    'S9: %s, «Reintentar»',
     (problema) => {
       hoja.actual = estado({ problema, lista: false, vista: null });
       abrir();
@@ -233,6 +233,35 @@ describe('HojaDeCompartir', () => {
         screen.getByRole('button', { name: 'share.sheet.retry' }),
       );
       expect(hoja.actual.reintenta).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([['UNKNOWN'], ['OFFLINE'], ['TOO_MANY_REQUESTS'], ['LIMIT_REACHED']])(
+    'S9b: %s es un error: alerta en el color de error',
+    (problema) => {
+      hoja.actual = estado({ problema, lista: false, vista: null });
+      abrir();
+      expect(screen.getByRole('alert')).toHaveClass('text-error');
+    },
+  );
+
+  it.each([
+    ['IMAGE', true],
+    ['NO_IMAGE', false],
+  ])(
+    'S9c: %s ya no es un error: aviso neutro sin alerta ni rojo; «Enviar» sigue',
+    (problema, conReintento) => {
+      hoja.actual = estado({ problema, lista: true, vista: null });
+      abrir();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      const aviso = screen.getByText(`share.sheet.problems.${problema}`);
+      expect(aviso).toHaveClass('text-tinta-suave');
+      expect(aviso).not.toHaveClass('text-error');
+      expect(aviso.className).not.toMatch(/error/);
+      expect(enviar()).toBeEnabled();
+      expect(
+        screen.queryByRole('button', { name: 'share.sheet.retry' }) !== null,
+      ).toBe(conReintento);
     },
   );
 

@@ -11,7 +11,7 @@ import { enAndroidAhora } from '../../utils/tiendaDeGooglePlay';
 
 /**
  * «Abrir en la app» en la página de lo compartido (`/c/`) o de una invitación
- * (`/i/`), en el navegador (ADR-020; `utils/abrirEnLaApp`).
+ * (`/i/`), en el navegador (ADR-021; `utils/abrirEnLaApp`).
  *
  * - Cada plataforma, solo con su interruptor encendido (`ABRIR_EN_LA_APP`;
  *   DECISIÓN: apagados hasta publicar la app 1.3).

@@ -1,7 +1,7 @@
 /* global Response, URL */
 /**
  * `app.comebackgolf.com`: el host al que apunta «Abrir en la app» en el iPhone
- * (ADR-020 de la web).
+ * (ADR-021 de la web).
  *
  * iOS no abre la app desde un enlace del MISMO dominio que la página en que se
  * está: un enlace de www a www se queda en Safari. Este host es otro dominio y
