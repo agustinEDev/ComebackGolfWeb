@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **«Enviar» shares only the message and the link**, everywhere (ADR-021, which replaces
+  ADR-020): picking a recent contact in the iOS share sheet, WhatsApp kept only the attached image
+  and dropped the link. The
+  image reaches the chat as the link's preview. Inside the store app, `CompartirDelMovil` gets no
+  `imagen` (app 1.3 takes it as optional). «Enviar» no longer waits for the image, which is only
+  the sheet's preview now; the base64 conversion and the 3 MB limit are gone.
+- **No preview is no longer an error** in the share sheet: with the image missing or not loading,
+  a neutral note in the theme's soft text (no alert, no red) says the link is sent anyway; «Reintentar»
+  only reloads the preview.
+
+### Fixed
+
+- **The logo of `/c/` no longer sits under the status bar** inside the store app and the
+  installed web (it was below the clock): the page leaves the top safe area, and the bottom one
+  only once, in its footer.
+
 ## [2.108.0] - 2026-12-17
 
 ADR-020. Publication order: the AASA can ship now (without app 1.3 it has no effect); «Abrir en la

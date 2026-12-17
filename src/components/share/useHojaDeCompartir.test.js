@@ -15,21 +15,20 @@ import { CompartidoError } from '../../domain/value_objects/Compartido';
  *   H2  | elegir el otro tema                         | crea (una vez) el de ese tema y su
  *       |                                             | imagen; mientras, la de antes (sin
  *       |                                             | parpadeo); volver no pide nada
- *   H3  | copiar y enviar tras cambiar de tema        | el enlace y la imagen del tema elegido
- *   H4  | en el ordenador                             | «Enviar» no espera a la imagen
+ *   H3  | copiar y enviar tras cambiar de tema        | el enlace del tema elegido
+ *   H4  | «Enviar» (también en el móvil y la app)     | no espera a la imagen: solo mensaje y
+ *       |                                             | enlace (la imagen se pierde en la fila
+ *       |                                             | de recientes de iOS; decidido 17 dic)
  *   H5  | la hoja falla de verdad                     | devuelve 'fallo' sin copiar nada (tras
  *       |                                             | esperar, Safari ya no deja)
  *   H6  | crear falla                                 | su problema; sin imagen
  *   H6b | reintentar                                  | vuelve a crear
- *   H7  | la imagen falla / no hay ruta               | IMAGE (se reintenta) / NO_IMAGE
+ *   H7  | la imagen falla / no hay ruta               | IMAGE (se reintenta) / NO_IMAGE; solo
+ *       |                                             | falta la vista previa: «Enviar» sigue
  *   H8  | al cerrar                                   | suelta las direcciones locales
  *   H9  | volver a abrir (misma memoria)              | reutiliza lo creado y la imagen
  *   H10 | StrictMode (el efecto dos veces)            | un solo POST
  *   H11 | otra petición con la misma memoria          | la suya: nunca lo de otra
- *   H12 | en la app, la imagen falla o no la hay      | «Enviar» sigue: texto y enlace por su
- *       | (IMAGE / NO_IMAGE)                          | hoja nativa, nunca bloqueado
- *   H12b| en el navegador, igual                      | espera, como antes (H7)
- *   H12c| en la app, otro problema (crear falla)      | sin enlace no hay nada que mandar
  */
 const casos = vi.hoisted(() => ({ crear: vi.fn(), imagen: vi.fn() }));
 vi.mock('../../composition/compartidos', () => ({
@@ -39,17 +38,10 @@ vi.mock('../../composition/compartidos', () => ({
 const compartir = vi.hoisted(() => ({
   imagen: vi.fn(),
   copiar: vi.fn(),
-  conHoja: true,
-  deLaApp: false,
 }));
 vi.mock('../../utils/compartirEnlace', () => ({
-  compartirImagen: (...a) => compartir.imagen(...a),
+  compartirLoCompartido: (...a) => compartir.imagen(...a),
   copiarEnlace: (...a) => compartir.copiar(...a),
-  // Con hoja (la de la app o la del móvil) se espera a la imagen
-  seComparteLaImagen: () => compartir.conHoja,
-}));
-vi.mock('../../utils/compartirDelMovil', () => ({
-  hayCompartirDeLaApp: () => compartir.deLaApp,
 }));
 
 const { useHojaDeCompartir } = await import('./useHojaDeCompartir');
@@ -74,8 +66,6 @@ const blobs = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  compartir.conHoja = true;
-  compartir.deLaApp = false;
   vi.stubGlobal('URL', {
     ...globalThis.URL,
     createObjectURL: vi.fn((b) => `blob:${b === blobs.light ? 'l' : 'd'}`),
@@ -152,8 +142,11 @@ describe('useHojaDeCompartir', () => {
     expect(result.current.vista).toBe('blob:d');
     act(() => result.current.elige('light'));
     expect(result.current.lista).toBe(true);
+    await act(async () => {});
     expect(casos.crear).toHaveBeenCalledTimes(2);
     expect(casos.imagen).toHaveBeenCalledTimes(2);
+    // Ni otra dirección local: la vista previa de ese tema ya estaba
+    expect(globalThis.URL.createObjectURL).toHaveBeenCalledTimes(2);
   });
 
   it('H3: copiar y enviar llevan el enlace y la imagen del tema elegido', async () => {
@@ -165,20 +158,17 @@ describe('useHojaDeCompartir', () => {
     expect(compartir.copiar).toHaveBeenCalledWith(creado('dark').url);
     await act(async () => result.current.envia());
     expect(compartir.imagen).toHaveBeenCalledWith({
-      imagen: blobs.dark,
       mensaje: 'Mira dark',
       url: creado('dark').url,
     });
   });
 
-  it('H4: en el ordenador, «Enviar» no espera a la imagen (WhatsApp Web)', async () => {
-    compartir.conHoja = false;
+  it('H4: «Enviar» no espera a la imagen: solo el mensaje y el enlace (decidido)', async () => {
     casos.imagen.mockReturnValue(new Promise(() => {}));
     const { result } = abre();
     await waitFor(() => expect(result.current.lista).toBe(true));
     await act(async () => result.current.envia());
     expect(compartir.imagen).toHaveBeenCalledWith({
-      imagen: null,
       mensaje: 'Mira light',
       url: creado('light').url,
     });
@@ -224,7 +214,8 @@ describe('useHojaDeCompartir', () => {
     casos.imagen.mockRejectedValueOnce(new CompartidoError('UNKNOWN'));
     const { result } = abre();
     await waitFor(() => expect(result.current.problema).toBe('IMAGE'));
-    expect(result.current.lista).toBe(false);
+    // Sin vista previa, pero «Enviar» sigue: no lleva la imagen
+    expect(result.current.lista).toBe(true);
     act(() => result.current.reintenta());
     await waitFor(() => expect(result.current.lista).toBe(true));
     expect(casos.crear).toHaveBeenCalledTimes(1);
@@ -281,45 +272,5 @@ describe('useHojaDeCompartir', () => {
     });
     await waitFor(() => expect(result.current.lista).toBe(true));
     expect(casos.crear).toHaveBeenCalledTimes(1);
-  });
-
-  it('H12: en la app, si la imagen falla, «Enviar» manda el texto y el enlace', async () => {
-    compartir.deLaApp = true;
-    casos.imagen.mockRejectedValue(new CompartidoError('UNKNOWN'));
-    const { result } = abre();
-    await waitFor(() => expect(result.current.problema).toBe('IMAGE'));
-    expect(result.current.lista).toBe(true);
-    await act(async () => result.current.envia());
-    expect(compartir.imagen).toHaveBeenCalledWith({
-      imagen: null,
-      mensaje: 'Mira light',
-      url: creado('light').url,
-    });
-  });
-
-  it('H12: en la app, sin ruta de la imagen, también', async () => {
-    compartir.deLaApp = true;
-    casos.crear.mockResolvedValue({
-      ...creado('light'),
-      rutasDeLaImagen: { light: null, dark: null },
-    });
-    const { result } = abre();
-    await waitFor(() => expect(result.current.problema).toBe('NO_IMAGE'));
-    expect(result.current.lista).toBe(true);
-  });
-
-  it('H12b: en el navegador, si la imagen falla, espera (como antes)', async () => {
-    casos.imagen.mockRejectedValue(new CompartidoError('UNKNOWN'));
-    const { result } = abre();
-    await waitFor(() => expect(result.current.problema).toBe('IMAGE'));
-    expect(result.current.lista).toBe(false);
-  });
-
-  it('H12c: en la app, si crear falla, no hay nada que mandar', async () => {
-    compartir.deLaApp = true;
-    casos.crear.mockRejectedValue(new CompartidoError('UNKNOWN'));
-    const { result } = abre();
-    await waitFor(() => expect(result.current.problema).toBe('UNKNOWN'));
-    expect(result.current.lista).toBe(false);
   });
 });

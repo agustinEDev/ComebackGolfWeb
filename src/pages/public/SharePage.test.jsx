@@ -362,6 +362,19 @@ describe('SharePage', () => {
     expect(screen.getByTestId('donde')).toHaveTextContent('/dashboard');
   });
 
+  // jsdom no calcula env(): vigila que no se quite el hueco; la prueba de verdad, en el iPhone
+  it('A4: deja sitio arriba a la barra de estado (el logo quedaba debajo de la hora)', async () => {
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    const principal = screen.getByRole('main').className.split(' ');
+    expect(principal).toContain('pt-[calc(2.5rem+env(safe-area-inset-top))]');
+    // El margen de abajo, una sola vez: el del pie
+    expect(principal.join(' ')).not.toContain('safe-area-inset-bottom');
+    expect(screen.getByRole('contentinfo').className).toContain(
+      'pb-[calc(1.75rem+env(safe-area-inset-bottom))]',
+    );
+  });
+
   it('A1: dentro de la app, sin «Descarga la app» ni tiendas', async () => {
     tiendas.app = true;
     abrir();

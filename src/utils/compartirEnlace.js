@@ -10,11 +10,7 @@
  * bloquearía. Se devuelve `'fallo'` y la pantalla ofrece el enlace a mano.
  */
 
-import {
-  compartirConLaApp,
-  hayCompartirDeLaApp,
-  pluginDeCompartir,
-} from './compartirDelMovil';
+import { compartirConLaApp, pluginDeCompartir } from './compartirDelMovil';
 
 /** La dirección de WhatsApp con el mensaje y el enlace. */
 export const direccionDeWhatsApp = (texto, url) =>
@@ -63,53 +59,38 @@ export const compartirEnlace = ({
   nav = globalThis.navigator,
   ventana = globalThis,
 }) => {
-  if (!usaLaHojaDeCompartir(nav, ventana))
-    return Promise.resolve(abreWhatsApp(texto, url, ventana));
-  return comoAcaba(nav.share({ text: texto, url }));
+  // Un navegador que lanza en síncrono (en `share` o en `matchMedia`) es un fallo
+  // como otro: la pantalla da el enlace a mano, y el toque no rompe nada
+  try {
+    if (!usaLaHojaDeCompartir(nav, ventana))
+      return Promise.resolve(abreWhatsApp(texto, url, ventana));
+    return comoAcaba(nav.share({ text: texto, url }));
+  } catch {
+    return Promise.resolve('fallo');
+  }
 };
 
 /**
- * Si se comparte la imagen (y por eso se espera a tenerla antes de «Enviar»):
- * con la hoja nativa de la app, o con la del navegador en el móvil.
- */
-export const seComparteLaImagen = (
-  nav = globalThis.navigator,
-  ventana = globalThis,
-) => hayCompartirDeLaApp() || usaLaHojaDeCompartir(nav, ventana);
-
-/**
- * Compartir lo compartido por WhatsApp con su imagen (ADR-068). Dentro de la app
- * de las tiendas con su plugin, su hoja nativa (`compartirDelMovil`). En el móvil, la
- * hoja del sistema con la PNG como fichero; si el navegador no comparte ficheros,
- * solo el texto y el enlace. En el ordenador, WhatsApp Web con el mensaje y el
- * enlace, como `compartirEnlace`. La imagen llega ya descargada: `share` se llama
- * en el mismo toque, sin esperar nada (Safari).
+ * Compartir lo compartido por WhatsApp (ADR-068, ADR-021): SOLO el mensaje y el
+ * enlace, sin adjuntar la imagen. En la fila de contactos recientes de iOS, WhatsApp
+ * se quedaba solo con la imagen y perdía el enlace; la imagen la pone WhatsApp con la
+ * vista previa del enlace (la tarjeta del Worker), decidido el 17 dic 2026. Dentro de
+ * la app de las tiendas con su plugin, su hoja nativa (`compartirDelMovil`); fuera,
+ * como `compartirEnlace`: la hoja del sistema en el móvil, en el mismo toque, o
+ * WhatsApp Web en el ordenador.
  *
- * @param {{imagen: Blob|null, mensaje: string, url: string, nav?: Navigator, ventana?: Window}} opciones
+ * @param {{mensaje: string, url: string, nav?: Navigator, ventana?: Window}} opciones
  * @returns {Promise<'compartido'|'cancelado'|'whatsapp'|'fallo'>}
  */
-export const compartirImagen = ({
-  imagen,
+export const compartirLoCompartido = ({
   mensaje,
   url,
   nav = globalThis.navigator,
   ventana = globalThis,
 }) => {
-  // En la app con su plugin, siempre su hoja: con la imagen o, sin ella, con el
-  // texto y el enlace
   const plugin = pluginDeCompartir();
-  if (plugin) return compartirConLaApp(plugin, { imagen, mensaje, url });
-  if (!usaLaHojaDeCompartir(nav, ventana))
-    return Promise.resolve(abreWhatsApp(mensaje, url, ventana));
-  const files = [
-    new globalThis.File([imagen], 'comebackgolf.png', { type: 'image/png' }),
-  ];
-  const conFichero = nav.canShare?.({ files }) === true;
-  return comoAcaba(
-    nav.share(
-      conFichero ? { files, text: mensaje, url } : { text: mensaje, url },
-    ),
-  );
+  if (plugin) return compartirConLaApp(plugin, { mensaje, url });
+  return compartirEnlace({ texto: mensaje, url, nav, ventana });
 };
 
 /**

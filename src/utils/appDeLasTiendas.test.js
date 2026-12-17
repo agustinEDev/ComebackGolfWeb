@@ -23,7 +23,7 @@ describe('la app de las tiendas', () => {
 
   it('DECISIÓN: «Abrir en la app» sale APAGADO en iPhone y en Android', () => {
     // Se enciende en una release de la web cuando la app 1.3 esté publicada (y,
-    // en el iPhone, el Worker de app.comebackgolf.com desplegado): ADR-020
+    // en el iPhone, el Worker de app.comebackgolf.com desplegado): ADR-021
     expect(ABRIR_EN_LA_APP).toEqual({ ios: false, android: false });
     expect(Object.isFrozen(ABRIR_EN_LA_APP)).toBe(true);
   });

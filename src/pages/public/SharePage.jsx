@@ -106,7 +106,7 @@ const ImagenCompartida = ({ imagenes, alt }) => {
  * tras ellas y los dos secundarios; sin tienda que ofrecer (Android, o dentro de
  * la app, sin «Descarga la app»), «Iniciar sesión» es el principal. Mientras no
  * se sabe si hay sesión, no salen (no parpadean), y si tarda, tras un tope sí.
- * Fuera de la app y si existe, «Abrir en la app» (ADR-020).
+ * Fuera de la app y si existe, «Abrir en la app» (ADR-021).
  * Sin la cabecera de la aplicación: el diseño lleva el logo grande, y la marca
  * pide uno solo por vista (DECISIÓN).
  *
@@ -303,7 +303,9 @@ const PaginaDelCompartido = ({ token }) => {
           página está montada */}
       <meta name="robots" content="noindex" />
       <meta name="referrer" content="no-referrer" />
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-10 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+      {/* Arriba, el hueco de la barra de estado: dentro de la app (y en la web añadida
+          a la pantalla de inicio) la página empieza debajo de la hora */}
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-8">
         <Logo />
         <div className="mt-8">{contenido}</div>
       </main>
