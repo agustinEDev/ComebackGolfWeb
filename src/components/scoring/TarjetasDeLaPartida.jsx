@@ -298,7 +298,10 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
             // marca de agua de la pantalla (Agustín, 26 nov 2026)
             className={`rounded-lg border bg-fondo/65 p-3 ${jugador === userId ? 'border-tinta' : 'border-linea'}`}
           >
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <div
+              data-testid={`cabecera-${jugador}`}
+              className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+            >
               {/* Con su hándicap de juego en la misma línea, como en match play:
                   si no cabe, se corta el nombre y el valor se queda (QA del 21 oct 2026) */}
               <NombreConHandicap
@@ -326,10 +329,9 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
                   </span>
                 </>
               )}
-            </div>
-            {/* Compartir su tarjeta por WhatsApp, con algún hoyo validado (ADR-068) */}
-            {tieneHoyosValidados(scoringView.scores, jugador) && (
-              <div className="mt-2 flex justify-end">
+              {/* Compartir su tarjeta por WhatsApp, con algún hoyo validado
+                  (ADR-068): en su cabecera, compacto (a 360 px, solo el icono) */}
+              {tieneHoyosValidados(scoringView.scores, jugador) && (
                 <BotonDeCompartir
                   kind="SCORECARD"
                   scope="STROKE_GROUP"
@@ -337,9 +339,10 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
                   subjectId={jugador}
                   que="SCORECARD"
                   etiqueta={tc('share.cardOf', { name })}
+                  compacto
                 />
-              </div>
-            )}
+              )}
+            </div>
 
             {/* La de un no presentado no enseña golpes: los que metiera su
                 marcador no son suyos (QA del 11 oct 2026) */}

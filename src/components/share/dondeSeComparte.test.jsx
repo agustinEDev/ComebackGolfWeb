@@ -15,6 +15,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
  *   D3  | las tarjetas de un partido de la Ryder   | SCORECARD de cada uno con hoyos validados
  *       |                                          | (en la pestaña de la tarjeta del partido)
  *   D4  | la clasificación de una rápida terminada | STANDINGS (o el partido en match play)
+ *   H1  | la clasificación de stroke play          | en su cabecera, junto a la regla
+ *   H2  | cada partido de la Ryder                 | en su cabecera, junto a «#N», compacto
+ *   H3  | las tarjetas del partido de la Ryder     | las lleva la tabla en la cabecera de
+ *       |                                          | cada tarjeta; ya no una fila al final
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -31,6 +35,7 @@ vi.mock('./BotonDeCompartir', () => ({
       <button
         type="button"
         data-testid={`compartir-${props.kind}-${props.scope}-${props.targetId ?? ''}-${props.subjectId ?? ''}`}
+        data-compacto={String(Boolean(props.compacto))}
         aria-label={props.etiqueta}
       >
         {props.texto ?? 'share.button'}
@@ -41,7 +46,13 @@ vi.mock('./BotonDeCompartir', () => ({
 vi.mock('../quick_match/QuickMatchClassificationTable', () => ({
   default: () => null,
 }));
-vi.mock('../scoring/ScorecardTable', () => ({ default: () => null }));
+const tabla = vi.hoisted(() => ({ props: null }));
+vi.mock('../scoring/ScorecardTable', () => ({
+  default: (props) => {
+    tabla.props = props;
+    return null;
+  },
+}));
 vi.mock('../scoring/TuVueltaDeLaTarjeta', () => ({ default: () => null }));
 
 const { default: Clasificacion } = await import('../scoring/Clasificacion');
@@ -325,11 +336,73 @@ describe('D3: en la pestaña de la tarjeta del partido', () => {
         <p>anotar</p>
       </PestanasDelPartido>,
     );
-    expect(
-      screen.getByTestId('compartir-SCORECARD-RYDER_MATCH-m1-a'),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId('compartir-SCORECARD-RYDER_MATCH-m1-b'),
-    ).not.toBeInTheDocument();
+    // Las lleva la tabla, en la cabecera de cada tarjeta (H3): ni una fila al final
+    expect(tabla.props.compartir).toEqual({
+      scope: 'RYDER_MATCH',
+      targetId: 'm1',
+      jugadores: [{ id: 'a', nombre: 'Ana' }],
+    });
+    expect(screen.queryByTestId('compartir-tarjetas')).not.toBeInTheDocument();
+    expect(botones()).toHaveLength(0);
+  });
+});
+
+describe('H: en la cabecera', () => {
+  it('H1: la de una clasificación, en su cabecera junto a la regla', async () => {
+    render(
+      <Clasificacion
+        pedir={vi.fn().mockResolvedValue({
+          rows: [
+            {
+              userId: 'u1',
+              name: 'Ana',
+              position: 1,
+              tied: false,
+              value: 30,
+              thru: 18,
+            },
+          ],
+          me: null,
+          rule: 'STABLEFORD',
+        })}
+        activa
+        conRegla
+        compartir={{ scope: 'OVERALL', targetId: 'c1' }}
+      />,
+    );
+    const boton = await screen.findByTestId('compartir-STANDINGS-OVERALL-c1-');
+    const cabecera = screen.getByTestId('cabecera-de-la-clasificacion');
+    expect(cabecera).toContainElement(boton);
+    expect(cabecera).toHaveTextContent('partida.rule.STABLEFORD');
+  });
+
+  it('H2: la de un partido de la Ryder, en su cabecera junto a «#N», compacto', () => {
+    render(
+      <LeaderboardView
+        conCompartir
+        leaderboard={{
+          competitionId: 'c1',
+          teamAName: 'A',
+          teamBName: 'B',
+          teamAPoints: 0,
+          teamBPoints: 0,
+          matches: [
+            {
+              matchId: 'm1',
+              matchNumber: 7,
+              status: 'IN_PROGRESS',
+              standing: '1UP',
+              teamAPlayers: [{ userId: 'a', userName: 'Ana' }],
+              teamBPlayers: [{ userId: 'b', userName: 'Luis' }],
+            },
+          ],
+        }}
+      />,
+    );
+    const cabecera = screen.getByTestId('cabecera-del-partido-m1');
+    const boton = screen.getByTestId('compartir-STANDINGS-RYDER_MATCH-m1-');
+    expect(cabecera).toContainElement(boton);
+    expect(cabecera).toHaveTextContent('#7');
+    expect(boton).toHaveAttribute('data-compacto', 'true');
   });
 });

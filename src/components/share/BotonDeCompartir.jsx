@@ -62,6 +62,8 @@ const queHacerCon = (error, contexto) => {
  * @param {string} [props.etiqueta] - El nombre accesible, si «Compartir» no basta
  *   (varias tarjetas en la misma pantalla)
  * @param {string} [props.texto] - Lo que se lee en el botón, si no es «Compartir»
+ * @param {boolean} [props.compacto] - En una cabecera estrecha (la fila del
+ *   nombre de una tarjeta): a 360 px solo el icono, con el texto para el lector
  * @param {string} [props.className]
  */
 const BotonDeCompartir = ({
@@ -72,6 +74,7 @@ const BotonDeCompartir = ({
   que,
   etiqueta,
   texto,
+  compacto = false,
   className = '',
 }) => {
   const { t } = useTranslation('common');
@@ -130,15 +133,18 @@ const BotonDeCompartir = ({
         }}
         aria-label={etiqueta}
         aria-haspopup="dialog"
-        className={BOTON_SECUNDARIO_DE_WHATSAPP}
+        // 44 px de alto y de ancho: con solo el icono, sigue siendo un blanco cómodo
+        className={`${BOTON_SECUNDARIO_DE_WHATSAPP} min-w-11 shrink-0`}
       >
         <Share2 aria-hidden="true" className="size-4" />
-        {texto ?? t('share.button')}
+        <span className={compacto ? 'sr-only sm:not-sr-only' : undefined}>
+          {texto ?? t('share.button')}
+        </span>
       </button>
       {estado === 'aviso' && (
         <span
           role="alert"
-          className="max-w-64 text-right text-sm font-semibold text-error"
+          className="max-w-48 text-right text-xs font-semibold text-error"
         >
           {t(sinConexion ? 'share.openOffline' : 'share.openFailed')}
         </span>

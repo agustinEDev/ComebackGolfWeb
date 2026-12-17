@@ -6,6 +6,8 @@ import StablefordCalculator from '../../domain/services/StablefordCalculator';
 import NombreConHandicap from './NombreConHandicap';
 import CarruselDeTarjetas from './CarruselDeTarjetas';
 import TarjetaVertical from './TarjetaVertical';
+import BotonDeCompartir from '../share/BotonDeCompartir';
+import CompartirTarjetas from '../share/CompartirTarjetas';
 import ColumnasDeLaVuelta, { CLASE_DE_LA_TABLA } from './ColumnasDeLaVuelta';
 import NombreQueCabe from './NombreQueCabe';
 import { useEsMovil } from '../../hooks/useEsMovil';
@@ -40,8 +42,16 @@ const ScorecardTable = ({
   teamBName,
   matchFormat,
   retirados = [],
+  compartir = null,
 }) => {
   const { t } = useTranslation('scoring');
+  const { t: tc } = useTranslation('common');
+  // «Compartir» la tarjeta de cada uno con algo que compartir (en foursomes, una
+  // por pareja, a nombre del primero): en la cabecera de su tarjeta (ADR-068;
+  // Agustín, opción A del canvas)
+  const aCompartir = compartir?.targetId ? (compartir.jugadores ?? []) : [];
+  const compartirDe = (row) =>
+    aCompartir.find((j) => row.playerIds.includes(j.id)) ?? null;
   const [showNet, setShowNet] = useState(false);
   const esMovil = useEsMovil();
 
@@ -312,16 +322,34 @@ const ScorecardTable = ({
         equipo={row.team}
         conResultado
         cabecera={
-          <>
-            {/* Una sola línea aunque sea la pareja de foursomes: se cortan los
-                nombres, no se parte la cabecera (la tarjeta crecía) */}
-            <p className="flex min-w-0 flex-nowrap items-baseline whitespace-nowrap text-sm font-bold text-tinta">
-              {nombresConHandicap(row, true)}
-            </p>
-            {nombreDelEquipo && (
-              <p className="text-[11px] text-tinta-suave">{nombreDelEquipo}</p>
+          <div
+            data-testid={`tarjeta-vertical-cabecera-${row.id}`}
+            className="flex items-center justify-between gap-2"
+          >
+            <div className="min-w-0">
+              {/* Una sola línea aunque sea la pareja de foursomes: se cortan los
+                  nombres, no se parte la cabecera (la tarjeta crecía) */}
+              <p className="flex min-w-0 flex-nowrap items-baseline whitespace-nowrap text-sm font-bold text-tinta">
+                {nombresConHandicap(row, true)}
+              </p>
+              {nombreDelEquipo && (
+                <p className="text-[11px] text-tinta-suave">
+                  {nombreDelEquipo}
+                </p>
+              )}
+            </div>
+            {compartirDe(row) && (
+              <BotonDeCompartir
+                kind="SCORECARD"
+                scope={compartir.scope}
+                targetId={compartir.targetId}
+                subjectId={compartirDe(row).id}
+                que="SCORECARD"
+                etiqueta={tc('share.cardOf', { name: compartirDe(row).nombre })}
+                compacto
+              />
             )}
-          </>
+          </div>
         }
         hoyos={holes.map((h) => ({
           holeNumber: h.holeNumber,
@@ -574,6 +602,12 @@ const ScorecardTable = ({
         />
       ) : (
         <>
+          {/* Una tabla para todos: «Compartir» de cada uno, en su cabecera */}
+          <CompartirTarjetas
+            scope={compartir?.scope}
+            targetId={compartir?.targetId}
+            jugadores={aCompartir}
+          />
           {renderSection(outHoles, t('scorecard.out'), inHoles.length === 0)}
           {inHoles.length > 0 &&
             renderSection(inHoles, t('scorecard.in'), true)}

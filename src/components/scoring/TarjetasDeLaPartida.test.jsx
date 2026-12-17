@@ -1390,4 +1390,17 @@ describe('TarjetasDeLaPartida · compartir (ADR-068)', () => {
       }),
     ).not.toBeInTheDocument();
   });
+
+  it('va en la cabecera de la tarjeta, en la fila del nombre, compacto; no al final', () => {
+    pintar();
+    const tarjeta = screen.getByTestId('tarjeta-ana');
+    const boton = within(tarjeta).getByRole('button', {
+      name: 'share.cardOf {"name":"ANA"}',
+    });
+    const cabecera = within(tarjeta).getByTestId('cabecera-ana');
+    expect(cabecera).toContainElement(boton);
+    expect(cabecera).toHaveTextContent('ANA');
+    // Compacto: a 360 px, solo el icono
+    expect(within(boton).getByText('share.button')).toHaveClass('sr-only');
+  });
 });

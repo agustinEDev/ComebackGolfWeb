@@ -275,20 +275,28 @@ const Clasificacion = ({
 
   return (
     <div ref={bloqueRef} className="space-y-3">
-      {compartir && conPuestos && (
-        <div className="flex justify-end">
-          <BotonDeCompartir
-            kind="STANDINGS"
-            scope={compartir.scope}
-            targetId={compartir.targetId}
-            que="STANDINGS"
-          />
+      {/* Su cabecera: la regla y, a su derecha, «Compartir» (opción A del canvas) */}
+      {(conRegla || (compartir && conPuestos)) && (
+        <div
+          data-testid="cabecera-de-la-clasificacion"
+          className="flex items-center justify-between gap-3"
+        >
+          {conRegla ? (
+            <p className="min-w-0 text-xs text-tinta-suave">
+              {t(`partida.rule.${clasificacion.rule}`)}
+            </p>
+          ) : (
+            <span />
+          )}
+          {compartir && conPuestos && (
+            <BotonDeCompartir
+              kind="STANDINGS"
+              scope={compartir.scope}
+              targetId={compartir.targetId}
+              que="STANDINGS"
+            />
+          )}
         </div>
-      )}
-      {conRegla && (
-        <p className="text-xs text-tinta-suave">
-          {t(`partida.rule.${clasificacion.rule}`)}
-        </p>
       )}
       {/* Solo donde hay categorías: las filas de la scratch traen la suya,
           pero la scratch no se filtra (revisor) */}
