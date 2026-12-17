@@ -1,0 +1,267 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import BlockLoader from '../../components/ui/BlockLoader';
+import { Wordmark } from '../../components/ui/BrandMark';
+import InsigniaDeLaAppStore from '../../components/ui/InsigniaDeLaAppStore';
+import BotonDeGooglePlay from '../../components/invite_link/BotonDeGooglePlay';
+import {
+  AL_PULSAR_BOTON,
+  AL_PULSAR_ENLACE,
+  PRINCIPAL,
+  SECUNDARIO,
+} from '../../components/ui/clasesDeBoton';
+import { useCargaCancelableEffect } from '../../hooks/useCargaCancelableEffect';
+import { useAuth } from '../../hooks/useAuth';
+import { useTema } from '../../hooks/useTema';
+import { verCompartidoUseCase } from '../../composition/compartidos';
+// Sin usar nada de ella: la composition root ya va en el arranque, y alcanzarla
+// entera desde aquí (como la página de un enlace) evita que el empaquetador saque
+// del arranque trozos sueltos (el cliente de la API, el usuario) solo porque esta
+// página usa algunos: cada trozo de más pesa en el presupuesto del arranque (#374)
+import '../../composition';
+import {
+  EstadoDelCompartido,
+  ProblemaDelCompartido,
+} from '../../domain/value_objects/Compartido';
+import { seOfreceLaAppStore } from '../../utils/tiendaDeApple';
+import { esLaAppDeLasTiendas, inicioSegun } from '../../utils/standalone';
+
+// Qué se ha compartido, para la frase de quien lo comparte: por su tipo, y una
+// clasificación de un partido (de la Ryder) es un partido. Un tipo que no se
+// conoce, una clasificación
+const queSeComparte = ({ tipo, alcance }) => {
+  if (tipo === 'SCORECARD' || tipo === 'STATS') return tipo;
+  return alcance === 'RYDER_MATCH' ? 'MATCH' : 'STANDINGS';
+};
+
+// La imagen de la web para compartir: la que se pinta si la de lo compartido no carga
+const IMAGEN_GENERICA = '/images/compartir/comebackgolf-1200x630.png';
+
+/** El logo grande de arriba (el nombre en una línea, en la tinta del tema). */
+const Logo = () => (
+  <Wordmark
+    forma="linea"
+    title="Comeback Golf"
+    className="mx-auto h-[76px] w-[300px] max-w-full"
+  />
+);
+
+/** Las tiendas: la App Store (no en Android) y Google Play. */
+const Tiendas = () => (
+  <div className="mt-6 grid justify-items-center gap-3">
+    {seOfreceLaAppStore(false) && <InsigniaDeLaAppStore alto={52} />}
+    <BotonDeGooglePlay />
+  </div>
+);
+
+/**
+ * La imagen compartida, solo la del tema que se ve (en claro todo claro), con
+ * prioridad: la del otro tema no se pide hasta que haga falta. Si no carga, la del
+ * otro tema; si tampoco, la genérica de la web; si tampoco, nada.
+ */
+const ImagenCompartida = ({ imagenes, alt }) => {
+  const { tema } = useTema();
+  const [fallidas, setFallidas] = useState(() => new Set());
+  const [primera, segunda] =
+    tema === 'oscuro'
+      ? [imagenes.dark, imagenes.light]
+      : [imagenes.light, imagenes.dark];
+  const src = [primera, segunda, IMAGEN_GENERICA].find(
+    (url) => !fallidas.has(url),
+  );
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={1200}
+      height={630}
+      fetchPriority="high"
+      referrerPolicy="no-referrer"
+      onError={() => setFallidas((antes) => new Set(antes).add(src))}
+      className="block h-auto w-full rounded-2xl"
+    />
+  );
+};
+
+/**
+ * La página de lo compartido por WhatsApp, `/c/:token` (ADR-068 del backend,
+ * casos C y E; artboard `movil-enlace`). Pública, como la de un enlace de
+ * invitación (`useAuth`, sin echar a /login): enseña la imagen, quién la comparte
+ * y las tiendas; si la API da una pantalla que la enseña (solo con sesión),
+ * «Ver en Comeback Golf». Si ya no existe (o el token no vale), la genérica con
+ * las tiendas; sin red o con otro fallo, su aviso y «Reintentar».
+ *
+ * Siempre hay salida: con sesión o dentro de la app de las tiendas, «Ir a Comeback
+ * Golf» cuando no hay pantalla que abrir; dentro de la app, sin tiendas ni
+ * «Descarga la app». Sin la cabecera de la aplicación: el diseño lleva el logo
+ * grande, y la marca pide uno solo por vista (DECISIÓN).
+ *
+ * El token se queda en la barra (sin él no hay página): Sentry lo tapa, Replay no
+ * graba aquí (`llevaSuTokenEnLaBarra`) y la página no manda Referer.
+ */
+const PaginaDelCompartido = ({ token }) => {
+  const { t } = useTranslation('invitations');
+  const { user } = useAuth();
+  const enLaApp = esLaAppDeLasTiendas();
+  const quienMira = user?.id ?? null;
+  const [lectura, setLectura] = useState({ ficha: null, problema: null });
+  const { cargando, recargar } = useCargaCancelableEffect(
+    () => verCompartidoUseCase.execute(token),
+    // Y otra vez cuando se sabe quién mira: con sesión, la API da su pantalla
+    [token, quienMira],
+    {
+      alCargar: (datos) => setLectura({ ficha: datos, problema: null }),
+      // Una recarga que falla deja la ficha que había (la de sin sesión)
+      alFallar: (error, { silenciosa }) => {
+        if (silenciosa) return;
+        setLectura((antes) =>
+          antes.ficha
+            ? antes
+            : {
+                ficha: null,
+                problema: error?.problem ?? ProblemaDelCompartido.UNKNOWN,
+              },
+        );
+      },
+    },
+  );
+  const { ficha, problema } = lectura;
+  const conImagen =
+    ficha?.estado === EstadoDelCompartido.OK &&
+    Boolean(ficha.imagenes?.light && ficha.imagenes?.dark);
+
+  // Reintentar quita el aviso y enseña la espera hasta que llegue
+  const reintenta = () => {
+    setLectura({ ficha: null, problema: null });
+    recargar();
+  };
+  const botonDeReintentar = (
+    <button
+      type="button"
+      disabled={cargando}
+      onClick={reintenta}
+      className={`mt-6 w-full px-5 py-3 ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
+    >
+      {t('share.retry')}
+    </button>
+  );
+  const aviso = (clave) => (
+    <section role="alert">
+      <h1 className="text-2xl font-black text-tinta">
+        {t(`share.${clave}.title`)}
+      </h1>
+      <p className="mt-3 text-tinta-suave">{t(`share.${clave}.body`)}</p>
+      {botonDeReintentar}
+    </section>
+  );
+  // La salida a la aplicación: a la pantalla de lo compartido si la API la da; si
+  // no, con sesión o dentro de la app, a su inicio
+  const salida = (rutaParaAbrir) => {
+    if (rutaParaAbrir)
+      return { ruta: rutaParaAbrir, texto: t('share.open.inApp') };
+    if (user || enLaApp)
+      return {
+        ruta: user ? '/dashboard' : inicioSegun(enLaApp),
+        texto: t('share.goToApp'),
+      };
+    return null;
+  };
+  const botones = (rutaParaAbrir) => {
+    const destino = salida(rutaParaAbrir);
+    return (
+      <>
+        {destino && (
+          <Link
+            to={destino.ruta}
+            className={`mt-6 block w-full px-5 py-3 text-center ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
+          >
+            {destino.texto}
+          </Link>
+        )}
+        {!enLaApp && <Tiendas />}
+      </>
+    );
+  };
+
+  let contenido;
+  if (cargando && !ficha && !problema) {
+    contenido = <BlockLoader texto={t('share.loading')} />;
+  } else if (problema === ProblemaDelCompartido.OFFLINE) {
+    contenido = aviso('offline');
+  } else if (problema === ProblemaDelCompartido.UNKNOWN) {
+    contenido = aviso('error');
+  } else if (!conImagen) {
+    contenido = (
+      <section>
+        <h1 className="text-[2rem] leading-tight font-black tracking-tight text-tinta">
+          {t('share.generic.title')}
+        </h1>
+        <p className="mt-3 font-medium text-tinta-suave">
+          {t(enLaApp ? 'share.generic.bodyInApp' : 'share.generic.body')}
+        </p>
+        {/* Un compartido que existe sin imagen que enseñar sigue llevando a su
+            pantalla; uno que ya no existe no trae ninguna */}
+        {botones(ficha?.rutaParaAbrir ?? null)}
+      </section>
+    );
+  } else {
+    const quien = ficha.quienComparte;
+    contenido = (
+      <section>
+        <ImagenCompartida
+          imagenes={ficha.imagenes}
+          alt={ficha.titulo || ficha.etiqueta || ''}
+        />
+        {(ficha.etiqueta || ficha.chip) && (
+          <p className="mt-6 text-[0.8125rem] font-extrabold tracking-[0.1em] text-tinta-suave uppercase">
+            {[ficha.etiqueta, ficha.chip].filter(Boolean).join(' · ')}
+          </p>
+        )}
+        <h1 className="mt-2 text-[2rem] leading-tight font-black tracking-tight text-tinta">
+          {t('share.open.title')}
+        </h1>
+        <p className="mt-3 font-medium text-tinta">
+          {quien
+            ? t(`share.sharedWithYou.${queSeComparte(ficha)}`, { name: quien })
+            : t('share.sharedWithYou.anonymous')}
+        </p>
+        {!enLaApp && (
+          <p className="mt-1 font-medium text-tinta-suave">
+            {t('share.open.hint')}
+          </p>
+        )}
+        {botones(ficha.rutaParaAbrir)}
+      </section>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-fondo text-tinta">
+      {/* Que no se indexe (el Worker también manda noindex a los robots) y que el
+          token no salga en el Referer. React 19 los lleva al <head> mientras la
+          página está montada */}
+      <meta name="robots" content="noindex" />
+      <meta name="referrer" content="no-referrer" />
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-10 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+        <Logo />
+        <div className="mt-8">{contenido}</div>
+      </main>
+      <footer className="pb-[calc(1.75rem+env(safe-area-inset-bottom))] text-center text-sm font-semibold text-tinta">
+        {t('share.footer')}
+      </footer>
+    </div>
+  );
+};
+
+/**
+ * Una instancia por compartido: de `/c/A` a `/c/B` en la misma pestaña no queda
+ * nada de A.
+ */
+const SharePage = () => {
+  const { token } = useParams();
+  return <PaginaDelCompartido key={token} token={token} />;
+};
+
+export default SharePage;

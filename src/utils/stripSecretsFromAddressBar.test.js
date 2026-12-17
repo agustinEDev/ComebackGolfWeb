@@ -223,3 +223,25 @@ describe('forgetStrippedSecret', () => {
     expect(readStrippedSecret('token')).toBeNull();
   });
 });
+
+describe('la página de un compartido (/c/, ADR-068)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('C5: la barra se queda (la página la necesita) y Replay espera a que se salga', () => {
+    vi.useFakeTimers();
+    const token = 'AbCdEfGhIjKlMnOpQrStUvWxYz012-_9';
+    ir(`/c/${token}`);
+    stripSecretsFromAddressBar();
+    expect(barra()).toBe(`/c/${token}`);
+    const grabar = vi.fn();
+    whenReplayCanRecord(grabar);
+    vi.advanceTimersByTime(5000);
+    expect(grabar).not.toHaveBeenCalled();
+    ir('/dashboard');
+    vi.advanceTimersByTime(1000);
+    expect(grabar).toHaveBeenCalledTimes(1);
+  });
+});

@@ -318,5 +318,36 @@
     "wizard": {
       "notSaved": "{{name}} could not be added: the link you sent does not work. Add them again."
     }
+  },
+  "share": {
+    "loading": "Loading what was shared...",
+    "retry": "Try again",
+    "open": {
+      "title": "Open it in Comeback Golf",
+      "hint": "Get the app to see it all, follow their rounds and play with your group.",
+      "inApp": "View in Comeback Golf"
+    },
+    "sharedWithYou": {
+      "STANDINGS": "{{name}} shared a leaderboard with you.",
+      "SCORECARD": "{{name}} shared a scorecard with you.",
+      "STATS": "{{name}} shared their stats with you.",
+      "MATCH": "{{name}} shared a match with you.",
+      "anonymous": "Someone shared something from Comeback Golf with you."
+    },
+    "generic": {
+      "title": "Play with your group on Comeback Golf",
+      "body": "What was shared with you is no longer available. Get the app to organise tournaments and rounds with your friends.",
+      "bodyInApp": "What was shared with you is no longer available."
+    },
+    "offline": {
+      "title": "No connection",
+      "body": "What was shared couldn't be loaded. Check your connection and try again."
+    },
+    "goToApp": "Go to Comeback Golf",
+    "footer": "comebackgolf.com",
+    "error": {
+      "title": "It couldn't be loaded",
+      "body": "Please try again."
+    }
   }
 }

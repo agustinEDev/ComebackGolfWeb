@@ -19,8 +19,9 @@ import { TERMINOS_NO_ACEPTADOS } from '../../domain/services/aceptacionDeTermino
 import { getApiBaseUrl } from './urlDeLaApi';
 import { esRutaDeLaApiSegura, rechazaLaRuta } from './rutaDeLaApi';
 
-// Para que los repositorios construyan sus rutas (FE-03): llegan a http solo por aquí
-export { segmento } from './rutaDeLaApi';
+// Para que los repositorios construyan sus rutas (FE-03) y la dirección de una imagen de
+// la API (lo compartido, ADR-068): llegan a http solo por aquí
+export { segmento, urlDeImagenDeLaApi } from './rutaDeLaApi';
 // El cierre de sesión, con su marca de pendiente: los repositorios llegan al
 // transporte solo por aquí (F-01)
 export {

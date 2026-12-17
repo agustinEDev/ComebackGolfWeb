@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Needs the API with shares (ADR-068, #179 and #181) and, for the WhatsApp preview, the
+`www.comebackgolf.com/c/*` route of the card Worker, added by hand in Cloudflare.
+
+### Added
+
+- **The page of what is shared by WhatsApp, `/c/:token`** (ADR-068 of the API). Public: the big logo,
+  the shared image in the theme of whoever opens it, who shared it and what («Agustín te ha
+  compartido una tarjeta»), and the App Store badge (Google Play once published). With a session
+  and a screen that shows it, «Ver en Comeback Golf»; with a session or inside the store app and
+  no such screen, «Ir a Comeback Golf». Inside the app, no stores. Gone or unknown: a generic page
+  with the stores; without network or on another failure, its notice and «Reintentar». An image
+  that does not load falls back to the other theme's, then to the site's generic one. `noindex`
+  and no Referer. Signing in from it (session expired) comes back to it, as from `/i/`.
+- The card Worker also serves `/c/*`: preview bots get `GET /api/v1/shares/{ref}/card` (a
+  32-character reference); people, the web with `noindex`; any failure or a slow API (over 3 s),
+  the web.
+
+### Security
+
+- The share reference is redacted towards Sentry in `/c/` (also `/C/`, `/%63/`, `/%43/`) and in
+  `/api/v1/shares/…`, and Replay does not record on `/c/*`, as on `/i/*`.
+
 ## [2.106.0] - 2026-12-16
 
 Needs API 2.90.0, deployed right before this one (the API drops `/claim` and `reserved_slots`).

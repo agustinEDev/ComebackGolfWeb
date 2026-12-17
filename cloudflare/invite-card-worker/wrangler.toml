@@ -1,4 +1,5 @@
-# La tarjeta de WhatsApp de los enlaces de invitación (ADR-066 del backend).
+# La tarjeta de WhatsApp de los enlaces de invitación (ADR-066 del backend) y de
+# lo compartido (ADR-068).
 # Sin secretos ni ids de cuenta: `wrangler login` elige la cuenta al desplegar,
 # y la ruta se añade a mano en el panel de Cloudflare (ver README.md).
 name = "comebackgolf-invite-card"
