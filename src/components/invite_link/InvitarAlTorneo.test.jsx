@@ -350,48 +350,17 @@ describe('InvitarAlTorneo', () => {
       ).toBeInTheDocument();
     });
 
-    it('T14: de la agenda, solo el nombre: el envío no lleva teléfono', async () => {
-      globalThis.navigator.contacts = {
-        select: vi
-          .fn()
-          .mockResolvedValue([
-            { name: ['Juan Pérez'], tel: ['+34 600 11 22 33'] },
-          ]),
-      };
-      const abre = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+    it('T14: no hay «Elegir de la agenda», ni con un navegador que la tenga', () => {
+      globalThis.navigator.contacts = { select: vi.fn() };
       try {
-        casos.personal.mockResolvedValue({
-          id: 'i9',
-          inviteeName: 'Juan Pérez',
-        });
         pinta();
-        fireEvent.click(
-          screen.getByRole('button', {
+        expect(
+          screen.queryByRole('button', {
             name: 'organiser.personal.pickContact',
           }),
-        );
-        await waitFor(() =>
-          expect(
-            screen.getByLabelText('organiser.personal.nameLabel'),
-          ).toHaveValue('Juan Pérez'),
-        );
-        expect(globalThis.navigator.contacts.select).toHaveBeenCalledWith(
-          ['name'],
-          { multiple: false },
-        );
-        crea();
-        fireEvent.click(
-          await screen.findByRole('button', {
-            name: 'organiser.slots.sendAria|Juan Pérez',
-          }),
-        );
-        expect(compartir.compartirEnlace.mock.calls[0][0]).toEqual({
-          texto: 'organiser.personal.messageCompetition|Juan Pérez',
-          url: expect.any(String),
-        });
-        expect(abre).not.toHaveBeenCalled();
+        ).not.toBeInTheDocument();
+        expect(globalThis.navigator.contacts.select).not.toHaveBeenCalled();
       } finally {
-        abre.mockRestore();
         delete globalThis.navigator.contacts;
       }
     });
@@ -476,35 +445,25 @@ describe('InvitarAlTorneo', () => {
       );
     });
 
-    it('T17: mientras se crea, ni el nombre ni la agenda cambian', async () => {
-      globalThis.navigator.contacts = { select: vi.fn() };
+    it('T17: mientras se crea, el nombre no cambia', async () => {
       let suelta;
       casos.personal.mockReturnValueOnce(
         new Promise((r) => {
           suelta = r;
         }),
       );
-      try {
-        pinta();
-        escribe('Juan');
-        crea();
-        expect(
-          screen.getByLabelText('organiser.personal.nameLabel'),
-        ).toBeDisabled();
-        expect(
-          screen.getByRole('button', {
-            name: 'organiser.personal.pickContact',
-          }),
-        ).toBeDisabled();
-        await act(async () => {
-          suelta({ id: 'i9', inviteeName: 'Juan' });
-        });
-        expect(
-          screen.getByLabelText('organiser.personal.nameLabel'),
-        ).toBeEnabled();
-      } finally {
-        delete globalThis.navigator.contacts;
-      }
+      pinta();
+      escribe('Juan');
+      crea();
+      expect(
+        screen.getByLabelText('organiser.personal.nameLabel'),
+      ).toBeDisabled();
+      await act(async () => {
+        suelta({ id: 'i9', inviteeName: 'Juan' });
+      });
+      expect(
+        screen.getByLabelText('organiser.personal.nameLabel'),
+      ).toBeEnabled();
     });
 
     it('T15: quien no es el creador no ve ninguna de las dos', () => {

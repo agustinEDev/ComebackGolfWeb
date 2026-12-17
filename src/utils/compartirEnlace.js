@@ -10,6 +10,12 @@
  * bloquearía. Se devuelve `'fallo'` y la pantalla ofrece el enlace a mano.
  */
 
+import {
+  compartirConLaApp,
+  hayCompartirDeLaApp,
+  pluginDeCompartir,
+} from './compartirDelMovil';
+
 /** La dirección de WhatsApp con el mensaje y el enlace. */
 export const direccionDeWhatsApp = (texto, url) =>
   `https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`;
@@ -63,13 +69,23 @@ export const compartirEnlace = ({
 };
 
 /**
- * Compartir lo compartido por WhatsApp con su imagen (ADR-068). En el móvil, la
+ * Si se comparte la imagen (y por eso se espera a tenerla antes de «Enviar»):
+ * con la hoja nativa de la app, o con la del navegador en el móvil.
+ */
+export const seComparteLaImagen = (
+  nav = globalThis.navigator,
+  ventana = globalThis,
+) => hayCompartirDeLaApp() || usaLaHojaDeCompartir(nav, ventana);
+
+/**
+ * Compartir lo compartido por WhatsApp con su imagen (ADR-068). Dentro de la app
+ * de las tiendas con su plugin, su hoja nativa (`compartirDelMovil`). En el móvil, la
  * hoja del sistema con la PNG como fichero; si el navegador no comparte ficheros,
  * solo el texto y el enlace. En el ordenador, WhatsApp Web con el mensaje y el
  * enlace, como `compartirEnlace`. La imagen llega ya descargada: `share` se llama
  * en el mismo toque, sin esperar nada (Safari).
  *
- * @param {{imagen: Blob, mensaje: string, url: string, nav?: Navigator, ventana?: Window}} opciones
+ * @param {{imagen: Blob|null, mensaje: string, url: string, nav?: Navigator, ventana?: Window}} opciones
  * @returns {Promise<'compartido'|'cancelado'|'whatsapp'|'fallo'>}
  */
 export const compartirImagen = ({
@@ -79,6 +95,10 @@ export const compartirImagen = ({
   nav = globalThis.navigator,
   ventana = globalThis,
 }) => {
+  // En la app con su plugin, siempre su hoja: con la imagen o, sin ella, con el
+  // texto y el enlace
+  const plugin = pluginDeCompartir();
+  if (plugin) return compartirConLaApp(plugin, { imagen, mensaje, url });
   if (!usaLaHojaDeCompartir(nav, ventana))
     return Promise.resolve(abreWhatsApp(mensaje, url, ventana));
   const files = [
@@ -105,40 +125,5 @@ export const copiarEnlace = async (url, nav = globalThis.navigator) => {
     return true;
   } catch {
     return false;
-  }
-};
-
-/**
- * La agenda del teléfono en el navegador (Contact Picker API): hoy solo en
- * Chrome de Android (R1-R5). Solo para rellenar el nombre de quien se invita
- * por WhatsApp: su teléfono ni se pide. Donde no existe, se escribe a mano.
- */
-
-/** Si el navegador deja elegir de la agenda. */
-export const hayAgenda = (nav = globalThis.navigator) =>
-  typeof nav?.contacts?.select === 'function';
-
-/**
- * El nombre entero de un contacto. `null` si se cancela, no hay contacto o el
- * navegador no deja.
- *
- * @returns {Promise<{firstName: string, lastName: string}|null>}
- */
-export const eligeDeLaAgenda = async (nav = globalThis.navigator) => {
-  try {
-    const [contacto] = await nav.contacts.select(['name'], {
-      multiple: false,
-    });
-    // Como mucho lo que cabe en el campo del nombre (100), como al escribirlo
-    const nombre = String(contacto?.name?.[0] ?? '')
-      .trim()
-      .slice(0, 100)
-      .trim();
-    if (!nombre) return null;
-    // Entero en el nombre, sin adivinar dónde empiezan los apellidos (un
-    // nombre compuesto se partía mal), como al repetir una partida
-    return { firstName: nombre, lastName: '' };
-  } catch {
-    return null;
   }
 };

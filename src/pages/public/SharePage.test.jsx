@@ -61,6 +61,10 @@ import { PRINCIPAL, SECUNDARIO } from '../../components/ui/clasesDeBoton';
  *   L7  | mientras se sabe si hay sesión              | ninguno; si tarda más del tope, los dos
  *   L8  | GONE, sin sesión                            | los dos
  *   L9  | con pantalla que abrir (aún sin `user`)     | solo «Ver en Comeback Golf»
+ *   B2  | iPhone, fuera de la app, OK                 | «Abrir en la app», a app.comebackgolf.com,
+ *       |                                             | lo último (al aparecer no empuja nada)
+ *   B1  | iPhone dentro de la app                     | sin «Abrir en la app»
+ *   B9  | GONE, sin red o fuera del iPhone            | sin «Abrir en la app»
  */
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz012-_9';
 const OTRO = 'ZyXwVuTsRqPoNmLkJiHgFeDcBa987-_1';
@@ -88,7 +92,12 @@ vi.mock('../../composition/compartidos', () => ({
   verCompartidoUseCase: { execute: (...a) => casos.ver(...a) },
 }));
 
-const tiendas = vi.hoisted(() => ({ app: false, android: false, play: false }));
+const tiendas = vi.hoisted(() => ({
+  app: false,
+  android: false,
+  play: false,
+  ios: false,
+}));
 vi.mock('../../utils/tiendaDeGooglePlay', async (importOriginal) => ({
   ...(await importOriginal()),
   seOfreceGooglePlay: () => tiendas.play,
@@ -96,6 +105,13 @@ vi.mock('../../utils/tiendaDeGooglePlay', async (importOriginal) => ({
 vi.mock('../../utils/standalone', async (importOriginal) => ({
   ...(await importOriginal()),
   esLaAppDeLasTiendas: () => tiendas.app,
+  detectStandalone: () => tiendas.app,
+  esDispositivoIOS: () => tiendas.ios,
+}));
+// «Abrir en la app», encendido aquí (DECISIÓN: sale apagado hasta la app 1.3)
+vi.mock('../../utils/appDeLasTiendas', async (importOriginal) => ({
+  ...(await importOriginal()),
+  ABRIR_EN_LA_APP: { ios: true, android: true },
 }));
 vi.mock('../../utils/tiendaDeApple', async (importOriginal) => {
   const original = await importOriginal();
@@ -163,6 +179,7 @@ beforeEach(() => {
   tiendas.app = false;
   tiendas.android = false;
   tiendas.play = false;
+  tiendas.ios = false;
   pantalla.tema = 'claro';
   casos.ver.mockResolvedValue(ficha());
 });
@@ -573,7 +590,7 @@ describe('SharePage', () => {
   const despues = (a, b) =>
     Boolean(
       a.compareDocumentPosition(b) &
-      globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      globalThis.globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
     );
 
   it('L1: con tiendas, «Iniciar sesión» y «Crear cuenta» tras ellas, secundarios', async () => {
@@ -688,5 +705,97 @@ describe('SharePage', () => {
     await screen.findByRole('link', { name: 'share.open.inApp' });
     expect(entrar()).not.toBeInTheDocument();
     expect(crearCuenta()).not.toBeInTheDocument();
+  });
+
+  describe('«Abrir en la app»', () => {
+    const abrirEnLaApp = () =>
+      screen.queryByRole('link', { name: 'inviteLink.openInApp' });
+
+    it('B2: en el iPhone, a la misma página en app.comebackgolf.com, lo último', async () => {
+      tiendas.ios = true;
+      casos.ver.mockResolvedValue(ficha({ rutaParaAbrir: '/competitions/c1' }));
+      abrir();
+      const ver = await screen.findByRole('link', { name: 'share.open.inApp' });
+      const enlace = abrirEnLaApp();
+      expect(enlace).toHaveAttribute(
+        'href',
+        `https://app.comebackgolf.com/c/${TOKEN}`,
+      );
+      // Tras todo lo demás: si aparece tarde (Android), no empuja nada
+      expect(
+        ver.compareDocumentPosition(enlace) &
+          globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('B2: sin sesión, tras la App Store, «Iniciar sesión» y «Crear cuenta»', async () => {
+      tiendas.ios = true;
+      abrir();
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'share.open.title',
+      });
+      const enlace = abrirEnLaApp();
+      for (const antes of [
+        screen.getByRole('link', { name: 'appStore.badgeAlt' }),
+        crearCuenta(),
+      ])
+        expect(
+          antes.compareDocumentPosition(enlace) &
+            globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+    });
+
+    it('B2: también sin sesión y con la App Store', async () => {
+      tiendas.ios = true;
+      abrir();
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'share.open.title',
+      });
+      expect(abrirEnLaApp()).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'appStore.badgeAlt' }),
+      ).toBeInTheDocument();
+    });
+
+    it('B1: dentro de la app del iPhone, no', async () => {
+      tiendas.ios = true;
+      tiendas.app = true;
+      abrir();
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'share.open.title',
+      });
+      expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
+
+    it('B9: si ya no existe, no (no hay nada que abrir)', async () => {
+      tiendas.ios = true;
+      casos.ver.mockResolvedValue({ estado: 'GONE', imagenes: null });
+      abrir();
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'share.generic.title',
+      });
+      expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
+
+    it('B9: sin red, no', async () => {
+      tiendas.ios = true;
+      casos.ver.mockRejectedValueOnce(new CompartidoError('OFFLINE'));
+      abrir();
+      await screen.findByRole('alert');
+      expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
+
+    it('B8: fuera del iPhone (ordenador), no', async () => {
+      abrir();
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'share.open.title',
+      });
+      expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
   });
 });

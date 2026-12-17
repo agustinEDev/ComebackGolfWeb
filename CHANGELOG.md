@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.108.0] - 2026-12-17
+
+ADR-020. Publication order: the AASA can ship now (without app 1.3 it has no effect); «Abrir en la
+app» stays switched off until app 1.3 is approved in the App Store and the new Worker is deployed,
+and is switched on in a later web release (Android, once 1.3 is on Google Play).
+
+### Added
+
+- **«Abrir en la app»** on `/c/` (when the share exists) and `/i/` (while the link can be used), in
+  the browser only and last of the buttons. **Off by default** (`ABRIR_EN_LA_APP`). On iPhone and
+  iPad, a link to the same page on `app.comebackgolf.com`, which opens the app, or the App Store
+  without it; on Android only when Chrome confirms the app is installed (`getInstalledRelatedApps`;
+  the manifest lists the app as related, not preferred), with the page as fallback.
+- **The App Store badge on `/i/`** on iPhone and iPad outside the store app (also an iPad that says
+  it is a Mac, which `app.comebackgolf.com` sends to www): Safari's banner may be dismissed or
+  missing.
+- **Universal Links** for `/c/*` and `/i/*` in the `apple-app-site-association` of www
+  (`webcredentials` unchanged).
+- **`cloudflare/open-in-app-worker`**: `app.comebackgolf.com`, its own AASA; 302 to the App Store
+  from iOS and to the page on www from anything else; CSP `default-src 'none'`, `noindex`, no
+  observability.
+- **Sharing inside the app** through its native sheet (`CompartirDelMovil`, app 1.3), also on
+  Android, where the WebView has no `navigator.share`: with the image, or with the text and the
+  link when there is none (never blocked); no answer within a minute is a failure.
+
+### Changed
+
+- The iOS check of the install notice is the shared `esDispositivoIOS`; the Android package and
+  the related apps live in `utils/appDeLasTiendas`.
+
+### Removed
+
+- **«Elegir de la agenda»** in «Añadir por WhatsApp» (quick match) and «Invitar a alguien por
+  WhatsApp» (tournament): the name is always typed and whom to send it to is chosen in WhatsApp.
+
 ## [2.107.1] - 2026-12-17
 
 Fixes seen on an iPhone after 2.107.0 (#189). Needs API 2.91.1 for the course par fix in the image.

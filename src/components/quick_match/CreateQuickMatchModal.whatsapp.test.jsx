@@ -17,8 +17,8 @@ import { MemoryRouter } from 'react-router';
  *   A1  | abrir el formulario de WhatsApp            | se guarda la partida sin empezar (su id,
  *       |                                            | sus ajustes), se prepara un sitio y se
  *       |                                            | pide su enlace; el botón espera
- *   A2  | «Añadir y enviar» (agenda: solo nombre)    | WhatsApp sin número en ese toque; se
- *       |                                            | confirma el sitio; queda «Por WhatsApp»
+ *   A2  | «Añadir y enviar» (nombre a mano; sin      | WhatsApp sin número en ese toque; se
+ *       | «Elegir de la agenda», ni en Chrome)       | confirma el sitio; queda «Por WhatsApp»
  *   A3  | nombre a mano                              | wa.me sin número (en el ordenador)
  *   A4  | volver a mano sin enviar                   | se quita su sitio
  *   A5  | con un invitado por WhatsApp               | ajustes del paso 1 bloqueados, dicho
@@ -245,23 +245,17 @@ describe('CreateQuickMatchModal · añadir por WhatsApp', () => {
     expect(screen.getByTestId('quick-match-add-guest')).toBeEnabled();
   });
 
-  it('A2: de la agenda solo el nombre; «Añadir y enviar» abre WhatsApp sin número en ese toque y confirma su sitio', async () => {
-    globalThis.navigator.contacts = {
-      select: vi
-        .fn()
-        .mockResolvedValue([
-          { name: ['Juan Pérez'], tel: ['+34 600 11 22 33'] },
-        ]),
-    };
+  it('A2: sin «Elegir de la agenda» (ni en Chrome); «Añadir y enviar» abre WhatsApp sin número en ese toque y confirma su sitio', async () => {
+    globalThis.navigator.contacts = { select: vi.fn() };
     abre();
     await alPaso2();
     await abreWhatsApp();
-    fireEvent.click(screen.getByTestId('quick-match-guest-contacts'));
-    await waitFor(() =>
-      expect(screen.getByTestId('quick-match-guest-first-name')).toHaveValue(
-        'Juan Pérez',
-      ),
-    );
+    expect(
+      screen.queryByTestId('quick-match-guest-contacts'),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('quick-match-guest-first-name'), {
+      target: { value: 'Juan Pérez' },
+    });
     expect(screen.getByTestId('quick-match-guest-last-name')).toHaveValue('');
     eligeBarra('quick-match-guest-tee');
     await listo();

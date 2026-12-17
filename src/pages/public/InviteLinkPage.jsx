@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import Header from '../../components/layout/Header';
@@ -37,7 +44,14 @@ import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 import customToast from '../../utils/toast';
 import { nombreDeLaBarra } from '../../utils/nombreDeLaBarra';
 import BotonDeGooglePlay from '../../components/invite_link/BotonDeGooglePlay';
+import BotonAbrirEnLaApp from '../../components/ui/BotonAbrirEnLaApp';
+import { esDispositivoIOS, esLaAppDeLasTiendas } from '../../utils/standalone';
 import { ENLACE_DE_LA_APP_STORE } from '../../utils/tiendaDeApple';
+
+// Aparte: la usa el arranque (el aviso de abajo), y así no cambia su reparto
+const InsigniaDeLaAppStore = lazy(
+  () => import('../../components/ui/InsigniaDeLaAppStore'),
+);
 
 const ESTADOS_CONOCIDOS = Object.values(InviteLinkState);
 // Los motivos de no entrar que la ficha releída ya dice por sí misma
@@ -63,7 +77,8 @@ const destinoDe = ({ targetKind, targetId }) => {
  * terminar (`utils/entradaPorEnlace`); con sesión, «Entrar», que se pulsa
  * también al volver (no entra sola). Uno personal lleva a su sitio sin elegir
  * nada, con la barra que le guardaron a la vista. Sin la app, el banner de la
- * App Store (y Google Play cuando esté publicada).
+ * App Store (y Google Play cuando esté publicada), y en iOS su insignia; con
+ * ella o en el iPhone, «Abrir en la app».
  */
 const PaginaDelEnlace = ({ token }) => {
   // `auth`: el aviso de verificar el correo, que vuelve tras entrar
@@ -364,6 +379,24 @@ const PaginaDelEnlace = ({ token }) => {
                     )}
                   </>
                 )
+              )}
+
+              {/* En el navegador: en el iPhone siempre, en Android si la tiene. Solo
+                  si se puede usar, con el token que da la API (como el banner), y
+                  tras los botones: en Android aparece tarde y así no empuja nada */}
+              {puedeEntrar && (
+                <BotonAbrirEnLaApp tipo="i" token={vista.token} />
+              )}
+              {/* La App Store en iOS fuera de la app, también en el iPad que se
+                  declara Mac: el banner de Safari puede no salir (cerrado, otro
+                  navegador) y app.comebackgolf.com manda a www a quien dice ser un
+                  Mac. Al final: no empuja nada */}
+              {esDispositivoIOS() && !esLaAppDeLasTiendas() && (
+                <div className="justify-self-center">
+                  <Suspense fallback={null}>
+                    <InsigniaDeLaAppStore alto={52} />
+                  </Suspense>
+                </div>
               )}
 
               {problemaAlEntrar && (

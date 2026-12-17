@@ -26,6 +26,10 @@ import { CompartidoError } from '../../domain/value_objects/Compartido';
  *   H9  | volver a abrir (misma memoria)              | reutiliza lo creado y la imagen
  *   H10 | StrictMode (el efecto dos veces)            | un solo POST
  *   H11 | otra petición con la misma memoria          | la suya: nunca lo de otra
+ *   H12 | en la app, la imagen falla o no la hay      | «Enviar» sigue: texto y enlace por su
+ *       | (IMAGE / NO_IMAGE)                          | hoja nativa, nunca bloqueado
+ *   H12b| en el navegador, igual                      | espera, como antes (H7)
+ *   H12c| en la app, otro problema (crear falla)      | sin enlace no hay nada que mandar
  */
 const casos = vi.hoisted(() => ({ crear: vi.fn(), imagen: vi.fn() }));
 vi.mock('../../composition/compartidos', () => ({
@@ -36,11 +40,16 @@ const compartir = vi.hoisted(() => ({
   imagen: vi.fn(),
   copiar: vi.fn(),
   conHoja: true,
+  deLaApp: false,
 }));
 vi.mock('../../utils/compartirEnlace', () => ({
   compartirImagen: (...a) => compartir.imagen(...a),
   copiarEnlace: (...a) => compartir.copiar(...a),
-  usaLaHojaDeCompartir: () => compartir.conHoja,
+  // Con hoja (la de la app o la del móvil) se espera a la imagen
+  seComparteLaImagen: () => compartir.conHoja,
+}));
+vi.mock('../../utils/compartirDelMovil', () => ({
+  hayCompartirDeLaApp: () => compartir.deLaApp,
 }));
 
 const { useHojaDeCompartir } = await import('./useHojaDeCompartir');
@@ -66,6 +75,7 @@ const blobs = {
 beforeEach(() => {
   vi.clearAllMocks();
   compartir.conHoja = true;
+  compartir.deLaApp = false;
   vi.stubGlobal('URL', {
     ...globalThis.URL,
     createObjectURL: vi.fn((b) => `blob:${b === blobs.light ? 'l' : 'd'}`),
@@ -271,5 +281,45 @@ describe('useHojaDeCompartir', () => {
     });
     await waitFor(() => expect(result.current.lista).toBe(true));
     expect(casos.crear).toHaveBeenCalledTimes(1);
+  });
+
+  it('H12: en la app, si la imagen falla, «Enviar» manda el texto y el enlace', async () => {
+    compartir.deLaApp = true;
+    casos.imagen.mockRejectedValue(new CompartidoError('UNKNOWN'));
+    const { result } = abre();
+    await waitFor(() => expect(result.current.problema).toBe('IMAGE'));
+    expect(result.current.lista).toBe(true);
+    await act(async () => result.current.envia());
+    expect(compartir.imagen).toHaveBeenCalledWith({
+      imagen: null,
+      mensaje: 'Mira light',
+      url: creado('light').url,
+    });
+  });
+
+  it('H12: en la app, sin ruta de la imagen, también', async () => {
+    compartir.deLaApp = true;
+    casos.crear.mockResolvedValue({
+      ...creado('light'),
+      rutasDeLaImagen: { light: null, dark: null },
+    });
+    const { result } = abre();
+    await waitFor(() => expect(result.current.problema).toBe('NO_IMAGE'));
+    expect(result.current.lista).toBe(true);
+  });
+
+  it('H12b: en el navegador, si la imagen falla, espera (como antes)', async () => {
+    casos.imagen.mockRejectedValue(new CompartidoError('UNKNOWN'));
+    const { result } = abre();
+    await waitFor(() => expect(result.current.problema).toBe('IMAGE'));
+    expect(result.current.lista).toBe(false);
+  });
+
+  it('H12c: en la app, si crear falla, no hay nada que mandar', async () => {
+    compartir.deLaApp = true;
+    casos.crear.mockRejectedValue(new CompartidoError('UNKNOWN'));
+    const { result } = abre();
+    await waitFor(() => expect(result.current.problema).toBe('UNKNOWN'));
+    expect(result.current.lista).toBe(false);
   });
 });

@@ -8,9 +8,7 @@ import {
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import TeeSelectField from './TeeSelectField';
-import InvitadoPorWhatsApp, {
-  BotonDeLaAgenda,
-} from '../invite_link/InvitadoPorWhatsApp';
+import InvitadoPorWhatsApp from '../invite_link/InvitadoPorWhatsApp';
 import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 import TeeSelectPanel from './TeeSelectPanel';
 import TeeColorBadge from '../golf_course/TeeColorBadge';
@@ -58,7 +56,6 @@ const ParticipantsStep = ({
   // Un hueco que ocupará con el enlace de WhatsApp: basta el nombre (ADR-066)
   onGuestReservedChange = () => {},
   sinBarrasParaWhatsApp = false,
-  onGuestFromContacts = () => {},
   estadoDeWhatsApp = null,
   demasiadasDeWhatsApp = false,
   // El tope de enlaces del día: su aviso, sin «Reintentar» (no lo arregla)
@@ -342,13 +339,6 @@ const ParticipantsStep = ({
                 >
                   {t('create.participants.whatsappNeedsTees')}
                 </p>
-              )}
-              {guestForm.reserved && (
-                <BotonDeLaAgenda
-                  etiqueta={t('create.participants.pickContact')}
-                  alElegir={onGuestFromContacts}
-                  testId="quick-match-guest-contacts"
-                />
               )}
               <div className="grid grid-cols-2 gap-2">
                 <input

@@ -1,0 +1,13 @@
+# «Abrir en la app» desde el iPhone: app.comebackgolf.com (ver README.md).
+# Sin secretos ni ids de cuenta: `wrangler login` elige la cuenta al desplegar.
+# Dominio propio del Worker: al desplegar, Cloudflare crea el registro DNS y el
+# certificado de app.comebackgolf.com (no hay origen detrás).
+name = "comebackgolf-open-in-app"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "app.comebackgolf.com", custom_domain = true }]
+
+# Sin registros de las peticiones en Cloudflare: el token va en la ruta
+[observability]
+enabled = false

@@ -1,1 +1,14 @@
-{ "webcredentials": { "apps": ["K3ZB78KK3A.com.comebackgolf.app"] } }
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["K3ZB78KK3A.com.comebackgolf.app"],
+        "components": [
+          { "/": "/c/*", "comment": "Shared standings, scorecards and stats (API ADR-068)" },
+          { "/": "/i/*", "comment": "Invite links (API ADR-066)" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": { "apps": ["K3ZB78KK3A.com.comebackgolf.app"] }
+}

@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useState } from 'react';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useJugadoresDelBorrador } from './useJugadoresDelBorrador';
-import { peticionDelBorrador } from '../../utils/peticionDelBorrador';
 
 /**
  * Los jugadores del borrador (paso 2):
@@ -324,53 +323,17 @@ describe('useJugadoresDelBorrador', () => {
     expect(whatsapp.cierra).toHaveBeenCalledTimes(2);
   });
 
-  it('J16: de la agenda, solo el nombre: ningún teléfono en el formulario, la fila ni la petición', () => {
-    const whatsapp = conWhatsApp();
-    const { result } = renderHook(() => useConJugadores({ whatsapp }));
-    act(() => result.current.handleCourseNext());
-    act(() => result.current.handleGuestReservedChange(true));
-    act(() =>
-      result.current.handleGuestFromContacts({
-        firstName: 'Juan',
-        lastName: 'Pérez',
-        telefono: '+34 600',
-      }),
-    );
-    expect(result.current.guestForm).toEqual(
-      expect.objectContaining({ firstName: 'Juan', lastName: 'Pérez' }),
-    );
-    expect(result.current.guestForm).not.toHaveProperty('telefono');
-    act(() => result.current.setGuestTeeKey('YELLOW|MALE'));
-    act(() => result.current.handleAddGuest(evento));
-    expect(whatsapp.envia.mock.calls[0][0]).not.toHaveProperty('telefono');
-    expect(result.current.participants[1]).not.toHaveProperty('telefono');
-    const peticion = peticionDelBorrador({
-      participants: result.current.participants,
-      currentUserId: 'u1',
-      creatorTeeKey: 'YELLOW|MALE',
-      selectedCourse: { id: 'c1' },
-      isFreePlay: true,
-      matchFormat: 'SINGLES',
-      scoringFormat: 'STROKE_PLAY',
-      matchName: '',
-      nombreSugerido: 'x',
-      allowancePercentage: 100,
-      playMode: 'x',
-      scorerIds: [],
-    });
-    expect(JSON.stringify(peticion)).not.toContain('600');
+  it('J16: no hay agenda: el nombre se escribe siempre a mano', () => {
+    const { result } = renderHook(() => useConJugadores());
+    expect(result.current).not.toHaveProperty('handleGuestFromContacts');
   });
 
   it('J17: pasar a «Añadir a mano» conserva el nombre, sin WhatsApp', () => {
     const { result } = renderHook(() => useConJugadores());
     act(() => result.current.handleCourseNext());
     act(() => result.current.handleGuestReservedChange(true));
-    act(() =>
-      result.current.handleGuestFromContacts({
-        firstName: 'Ana',
-        lastName: 'Gil',
-      }),
-    );
+    act(() => result.current.handleGuestFirstNameChange('Ana'));
+    act(() => result.current.handleGuestLastNameChange('Gil'));
     act(() => result.current.handleGuestReservedChange(false));
     expect(result.current.guestForm.firstName).toBe('Ana');
     act(() => result.current.setGuestTeeKey('YELLOW|MALE'));

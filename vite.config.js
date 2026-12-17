@@ -7,6 +7,7 @@ import { join, resolve, relative } from 'node:path';
 import { execSync } from 'node:child_process';
 import { SITIO } from './src/utils/sitio.js';
 import { robotsTxt, sitemapXml } from './src/utils/buscadores.js';
+import { APPS_RELACIONADAS } from './src/utils/appDeLasTiendas.js';
 
 /**
  * Sella cada build con lo que se está publicando de verdad: una marca `app-build`
@@ -268,6 +269,12 @@ export default defineConfig(() => ({
         // deteccion antigua sigue en `Landing` una release mas.
         start_url: '/start',
         scope: '/',
+        // La app de Android (ComebackGolfApp), para que Chrome conteste
+        // `getInstalledRelatedApps`: «Abrir en la app» solo sale si la tiene. La
+        // app lo confirma con sus `asset_statements`. Sin preferirla: la web se
+        // sigue pudiendo instalar igual
+        related_applications: [...APPS_RELACIONADAS],
+        prefer_related_applications: false,
         icons: [
           {
             src: '/icons/pwa-192x192.png',
