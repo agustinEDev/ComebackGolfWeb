@@ -5,7 +5,6 @@ import {
 import LeaderboardView from './LeaderboardView';
 import ScorecardTable from './ScorecardTable';
 import TuVueltaDeLaTarjeta from './TuVueltaDeLaTarjeta';
-import CompartirTarjetas from '../share/CompartirTarjetas';
 import { tarjetasDelPartido } from '../../domain/services/cuandoSeComparte';
 import {
   GrupoDePestanas,
@@ -69,17 +68,17 @@ const PestanasDelPartido = ({
         teamBName={scoringView?.teamBName}
         matchFormat={scoringView?.matchFormat}
         retirados={retirados}
-      />
-      {/* Compartir la tarjeta de cada uno con algún hoyo validado; en foursomes,
-          una por pareja (ADR-068) */}
-      <CompartirTarjetas
-        scope="RYDER_MATCH"
-        targetId={scoringView?.matchId}
-        jugadores={tarjetasDelPartido(
-          scoringView?.players,
-          scoringView?.scores,
-          scoringView?.matchFormat,
-        )}
+        // Compartir la tarjeta de cada uno con algún hoyo validado, en su
+        // cabecera; en foursomes, una por pareja (ADR-068)
+        compartir={{
+          scope: 'RYDER_MATCH',
+          targetId: scoringView?.matchId,
+          jugadores: tarjetasDelPartido(
+            scoringView?.players,
+            scoringView?.scores,
+            scoringView?.matchFormat,
+          ),
+        }}
       />
     </PanelDePestana>
 

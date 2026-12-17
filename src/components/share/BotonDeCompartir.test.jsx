@@ -9,6 +9,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
  *   B2b | mientras llega su trozo         | «Abriendo»
  *   B3  | al cerrarla y volver a abrirla  | se va; vuelve con la misma memoria
  *   B4  | con etiqueta                    | ese nombre accesible
+ *   B7  | en una cabecera                 | icono y texto, 44 px
+ *   B8  | compacto (cabecera estrecha)    | a 360 px, solo el icono
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (c) => c, i18n: { language: 'es' } }),
@@ -126,5 +128,28 @@ describe('BotonDeCompartir · con la memoria de la pantalla', () => {
       return memoria;
     };
     expect(await abrirEn()).not.toBe(await abrirEn());
+  });
+});
+
+describe('BotonDeCompartir · en una cabecera', () => {
+  it('B7: icono y texto, con 44 px de alto', () => {
+    render(<BotonDeCompartir kind="STATS" scope="PROFILE" que="STATS" />);
+    const boton = screen.getByRole('button', { name: 'share.button' });
+    expect(boton).toHaveClass('min-h-11', 'min-w-11');
+    expect(boton.querySelector('svg')).not.toBeNull();
+    expect(screen.getByText('share.button')).not.toHaveClass('sr-only');
+  });
+
+  it('B8: compacto, a 360 px solo el icono (el texto, para el lector) y desde sm, los dos', () => {
+    render(
+      <BotonDeCompartir kind="STATS" scope="PROFILE" que="STATS" compacto />,
+    );
+    expect(
+      screen.getByRole('button', { name: 'share.button' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('share.button')).toHaveClass(
+      'sr-only',
+      'sm:not-sr-only',
+    );
   });
 });

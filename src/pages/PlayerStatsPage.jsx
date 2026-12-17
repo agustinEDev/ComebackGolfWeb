@@ -218,15 +218,22 @@ const PlayerStatsPage = () => {
             variants={staggerContainer}
             className="layout-content-container flex max-w-[960px] flex-1 flex-col"
           >
-            <motion.div variants={slideUp} className="p-4">
-              <h1 className="hidden md:block text-3xl font-bold tracking-tight text-tinta">
-                {t('playerStats.title')}
-              </h1>
-              <p className="mt-1 text-sm text-tinta-suave">
-                {t('playerStats.subtitle')}
-              </p>
+            <motion.div
+              variants={slideUp}
+              data-testid="cabecera-de-las-estadisticas"
+              className="flex items-start justify-between gap-3 p-4"
+            >
+              <div className="min-w-0">
+                <h1 className="hidden md:block text-3xl font-bold tracking-tight text-tinta">
+                  {t('playerStats.title')}
+                </h1>
+                <p className="mt-1 text-sm text-tinta-suave">
+                  {t('playerStats.subtitle')}
+                </p>
+              </div>
               {/* Las suyas, con alguna vuelta: todas, aunque haya un campo
-                  elegido (la imagen es la de todas, ADR-068) */}
+                  elegido (la imagen es la de todas, ADR-068). A la derecha del
+                  título (opción A del canvas) */}
               {sePuedenCompartirLasEstadisticas(globalStats) && (
                 <BotonDeCompartir
                   // Por cuenta: otra sesión no ve la hoja de la anterior
@@ -234,7 +241,6 @@ const PlayerStatsPage = () => {
                   kind="STATS"
                   scope="PROFILE"
                   que="STATS"
-                  className="mt-3"
                 />
               )}
             </motion.div>

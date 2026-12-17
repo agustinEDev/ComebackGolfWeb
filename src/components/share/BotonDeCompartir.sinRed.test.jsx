@@ -20,7 +20,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
  *   L1  | abrir, cerrar, reabrir y otro botón         | una sola carga, sin «Abriendo»
  *   A1  | el aviso, al volver la red                  | se va
  *   A2  | el aviso, a los segundos                    | se va
- *   M1  | maqueta                                     | botón y aviso en su contenedor
+ *   M1  | maqueta                                     | botón y aviso en su contenedor;
+ *       |                                             | el aviso, fuera del flujo
  */
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (c) => c, i18n: { language: 'es' } }),
@@ -311,12 +312,9 @@ describe('BotonDeCompartir cuando la hoja no abre', () => {
 
     const contenedor = boton.parentElement;
     expect(contenedor).toBe(aviso.parentElement);
-    expect(contenedor).toHaveClass(
-      'inline-flex',
-      'flex-col',
-      'items-end',
-      'mt-3',
-    );
+    expect(contenedor).toHaveClass('relative', 'inline-flex', 'mt-3');
     expect(boton).not.toHaveClass('mt-3');
+    // Fuera del flujo, bajo el botón: no hace crecer ni saltar la cabecera
+    expect(aviso).toHaveClass('absolute', 'top-full', 'right-0');
   });
 });
