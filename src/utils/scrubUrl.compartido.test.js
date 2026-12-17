@@ -57,7 +57,7 @@ describe('scrubUrl · /c/ de terceros', () => {
 
 describe('scrubUrl · /c/ con la referencia codificada', () => {
   // La misma referencia con «-» y «_» escritos como %2D y %5F: 32 elementos igual
-  const CODIFICADA = TOKEN.replace('-', '%2D').replace('_', '%5F');
+  const CODIFICADA = TOKEN.replaceAll('-', '%2D').replaceAll('_', '%5F');
 
   it('C6: también se tapa', () => {
     expect(scrubUrl(`https://www.comebackgolf.com/c/${CODIFICADA}?x=1`)).toBe(
