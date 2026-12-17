@@ -1,5 +1,5 @@
 // El identificador de la app de Android (capacitor.config.json de ComebackGolfApp)
-const PAQUETE_DE_LA_APP = 'com.comebackgolf.app';
+export const PAQUETE_DE_LA_APP = 'com.comebackgolf.app';
 
 /**
  * El enlace que abre la app de Android con esta misma vuelta (ADR-014): un

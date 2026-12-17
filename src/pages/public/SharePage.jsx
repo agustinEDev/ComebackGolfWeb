@@ -5,6 +5,7 @@ import BlockLoader from '../../components/ui/BlockLoader';
 import { Wordmark } from '../../components/ui/BrandMark';
 import InsigniaDeLaAppStore from '../../components/ui/InsigniaDeLaAppStore';
 import BotonDeGooglePlay from '../../components/invite_link/BotonDeGooglePlay';
+import BotonAbrirEnLaApp from '../../components/invite_link/BotonAbrirEnLaApp';
 import {
   AL_PULSAR_BOTON,
   AL_PULSAR_ENLACE,
@@ -105,6 +106,7 @@ const ImagenCompartida = ({ imagenes, alt }) => {
  * tras ellas y los dos secundarios; sin tienda que ofrecer (Android, o dentro de
  * la app, sin «Descarga la app»), «Iniciar sesión» es el principal. Mientras no
  * se sabe si hay sesión, no salen (no parpadean), y si tarda, tras un tope sí.
+ * Fuera de la app y si existe, «Abrir en la app» (ADR-020).
  * Sin la cabecera de la aplicación: el diseño lleva el logo grande, y la marca
  * pide uno solo por vista (DECISIÓN).
  *
@@ -221,6 +223,11 @@ const PaginaDelCompartido = ({ token }) => {
     const destino = salida(rutaParaAbrir);
     return (
       <>
+        {/* Fuera de la app: en el iPhone siempre, en Android si la tiene. Solo si
+            existe: uno que ya no existe no tiene nada que abrir */}
+        {ficha?.estado === EstadoDelCompartido.OK && (
+          <BotonAbrirEnLaApp tipo="c" token={token} className="mt-6" />
+        )}
         {destino && (
           <Link
             to={destino.ruta}

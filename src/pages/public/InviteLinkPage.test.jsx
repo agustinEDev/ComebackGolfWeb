@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import {
   MemoryRouter,
@@ -89,6 +89,10 @@ import {
  *       |                                             | en el head, también cargando o con
  *       |                                             | error; al salir, se quita
  *   X1  | accesibilidad                               | axe sin nada en los estados principales
+ *   B2  | iPhone, fuera de la app, con su ficha       | «Abrir en la app», a app.comebackgolf.com
+ *       |                                             | con el token que da la API
+ *   B1  | iPhone dentro de la app                     | sin «Abrir en la app»
+ *   B9  | no existe o con error                       | sin «Abrir en la app»
  */
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
@@ -153,6 +157,14 @@ vi.mock('../../utils/tiendaDeApple', async (importOriginal) => {
     },
   };
 });
+
+// Dónde se abre: iPhone o no, dentro de la app o no («Abrir en la app»)
+const dispositivo = vi.hoisted(() => ({ ios: false, app: false }));
+vi.mock('../../utils/standalone', async (importOriginal) => ({
+  ...(await importOriginal()),
+  esDispositivoIOS: () => dispositivo.ios,
+  esLaAppDeLasTiendas: () => dispositivo.app,
+}));
 
 const { default: InviteLinkPage } = await import('./InviteLinkPage');
 
@@ -1387,6 +1399,57 @@ describe('InviteLinkPage', () => {
       const { container } = abrir();
       await screen.findByText('inviteLink.problems.NOT_FOUND');
       expect(await violacionesDeAccesibilidad(container)).toEqual([]);
+    });
+  });
+
+  describe('«Abrir en la app»', () => {
+    const abrirEnLaApp = () =>
+      screen.queryByRole('link', { name: 'inviteLink.openInApp' });
+    afterEach(() => {
+      dispositivo.ios = false;
+      dispositivo.app = false;
+    });
+
+    it('B2: en el iPhone, a la misma invitación en app.comebackgolf.com', async () => {
+      dispositivo.ios = true;
+      sinSesion();
+      casos.preview.mockResolvedValue(vista());
+      abrir();
+      const enlace = await screen.findByRole('link', {
+        name: 'inviteLink.openInApp',
+      });
+      // El token que da la API, como el banner de la App Store
+      expect(enlace).toHaveAttribute(
+        'href',
+        `https://app.comebackgolf.com/i/${CANONICO}`,
+      );
+    });
+
+    it('B1: dentro de la app del iPhone, no', async () => {
+      dispositivo.ios = true;
+      dispositivo.app = true;
+      sinSesion();
+      casos.preview.mockResolvedValue(vista());
+      abrir();
+      await screen.findByText('inviteLink.actions.signUp');
+      expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
+
+    it('B9: si no existe, no', async () => {
+      dispositivo.ios = true;
+      sinSesion();
+      casos.preview.mockRejectedValue(fallo('NOT_FOUND'));
+      abrir();
+      await screen.findByText('inviteLink.problems.NOT_FOUND');
+      expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
+
+    it('B8: fuera del iPhone, no', async () => {
+      sinSesion();
+      casos.preview.mockResolvedValue(vista());
+      abrir();
+      await screen.findByText('inviteLink.actions.signUp');
+      expect(abrirEnLaApp()).not.toBeInTheDocument();
     });
   });
 });

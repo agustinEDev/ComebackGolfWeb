@@ -37,6 +37,7 @@ import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 import customToast from '../../utils/toast';
 import { nombreDeLaBarra } from '../../utils/nombreDeLaBarra';
 import BotonDeGooglePlay from '../../components/invite_link/BotonDeGooglePlay';
+import BotonAbrirEnLaApp from '../../components/invite_link/BotonAbrirEnLaApp';
 import { ENLACE_DE_LA_APP_STORE } from '../../utils/tiendaDeApple';
 
 const ESTADOS_CONOCIDOS = Object.values(InviteLinkState);
@@ -63,7 +64,8 @@ const destinoDe = ({ targetKind, targetId }) => {
  * terminar (`utils/entradaPorEnlace`); con sesión, «Entrar», que se pulsa
  * también al volver (no entra sola). Uno personal lleva a su sitio sin elegir
  * nada, con la barra que le guardaron a la vista. Sin la app, el banner de la
- * App Store (y Google Play cuando esté publicada).
+ * App Store (y Google Play cuando esté publicada); con ella o en el iPhone,
+ * «Abrir en la app».
  */
 const PaginaDelEnlace = ({ token }) => {
   // `auth`: el aviso de verificar el correo, que vuelve tras entrar
@@ -274,6 +276,9 @@ const PaginaDelEnlace = ({ token }) => {
           ) : (
             <div className="grid gap-4">
               <BotonDeGooglePlay />
+              {/* Fuera de la app: en el iPhone siempre, en Android si la tiene. Con
+                  el token que da la API, como el banner de la App Store */}
+              <BotonAbrirEnLaApp tipo="i" token={vista.token} />
               <FichaDelEnlace vista={vista} />
 
               {!puedeEntrar && (

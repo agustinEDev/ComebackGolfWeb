@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Needs ComebackGolfApp 1.3 for everything in the app, and the new Worker deployed (ADR-020).
+
+### Added
+
+- **«Abrir en la app»** on `/c/` and `/i/` outside the store app: on iPhone and iPad always (a link
+  to the same page on `app.comebackgolf.com`, which opens the app, or the App Store without it); on
+  Android only when Chrome confirms the app is installed (`getInstalledRelatedApps`; the manifest
+  lists the app as related, not preferred).
+- **Universal Links** for `/c/*` and `/i/*` in the `apple-app-site-association` of www
+  (`webcredentials` unchanged).
+- **`cloudflare/open-in-app-worker`**: `app.comebackgolf.com`, its own AASA and redirects (App
+  Store; on Android, the page on www).
+- **Sharing with the image inside the app** through its native sheet (`CompartirDelMovil`, app
+  1.3), also on Android, where the WebView has no `navigator.share`. ADR-020.
+
+### Removed
+
+- **«Elegir de la agenda»** in «Añadir por WhatsApp» (quick match) and «Invitar a alguien por
+  WhatsApp» (tournament): the name is always typed and whom to send it to is chosen in WhatsApp.
+
 ## [2.107.1] - 2026-12-17
 
 Fixes seen on an iPhone after 2.107.0 (#189). Needs API 2.91.1 for the course par fix in the image.

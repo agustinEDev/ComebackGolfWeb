@@ -268,6 +268,14 @@ export default defineConfig(() => ({
         // deteccion antigua sigue en `Landing` una release mas.
         start_url: '/start',
         scope: '/',
+        // La app de Android (ComebackGolfApp), para que Chrome conteste
+        // `getInstalledRelatedApps`: «Abrir en la app» solo sale si la tiene. La
+        // app lo confirma con sus `asset_statements`. Sin preferirla: la web se
+        // sigue pudiendo instalar igual
+        related_applications: [
+          { platform: 'play', id: 'com.comebackgolf.app' },
+        ],
+        prefer_related_applications: false,
         icons: [
           {
             src: '/icons/pwa-192x192.png',
