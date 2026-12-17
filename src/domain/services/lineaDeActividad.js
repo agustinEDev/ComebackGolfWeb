@@ -63,9 +63,6 @@ const claveDeLaTarjeta = (evento) =>
 const MINUTO = 60 * 1000;
 const HORA = 60 * MINUTO;
 
-// El número del botón de Actividad vive en su módulo: lo pinta el arranque (#374)
-export { textoDeLaInsignia } from './textoDeLaInsignia';
-
 const valida = (fecha) =>
   fecha instanceof Date && !Number.isNaN(fecha.getTime());
 

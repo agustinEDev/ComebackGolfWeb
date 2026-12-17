@@ -24,8 +24,9 @@ export const PAGINAS_DEL_SITEMAP = Object.freeze([
 
 /**
  * Pantallas fuera del sitemap que NO se bloquean: el enlace de invitación y lo
- * compartido por WhatsApp (ADR-068, `/c/`). Twitterbot y LinkedInBot leen robots.txt antes de pedir la tarjeta
- * (el Worker se la da con `noindex`), y un buscador no la indexa (ADR-066).
+ * compartido por WhatsApp (ADR-068, `/c/`). Twitterbot y LinkedInBot leen robots.txt
+ * antes de pedir la tarjeta (el Worker se la da con `noindex`), y un buscador no la
+ * indexa (ADR-066).
  */
 export const RUTAS_QUE_SE_RASTREAN = Object.freeze(['/i/:token', '/c/:token']);
 

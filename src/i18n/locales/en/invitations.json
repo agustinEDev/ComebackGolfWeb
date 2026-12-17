@@ -336,11 +336,18 @@
     },
     "generic": {
       "title": "Play with your group on Comeback Golf",
-      "body": "What was shared with you is no longer available. Get the app to organise tournaments and rounds with your friends."
+      "body": "What was shared with you is no longer available. Get the app to organise tournaments and rounds with your friends.",
+      "bodyInApp": "What was shared with you is no longer available."
     },
     "offline": {
       "title": "No connection",
       "body": "What was shared couldn't be loaded. Check your connection and try again."
+    },
+    "goToApp": "Go to Comeback Golf",
+    "footer": "comebackgolf.com",
+    "error": {
+      "title": "It couldn't be loaded",
+      "body": "Please try again."
     }
   }
 }

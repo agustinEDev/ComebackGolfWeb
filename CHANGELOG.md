@@ -15,8 +15,11 @@ Needs the API with shares (ADR-068, #179 and #181) and, for the WhatsApp preview
 - **The page of what is shared by WhatsApp, `/c/:token`** (ADR-068 of the API). Public: the big logo,
   the shared image in the theme of whoever opens it, who shared it and what («Agustín te ha
   compartido una tarjeta»), and the App Store badge (Google Play once published). With a session
-  and a screen that shows it, «Ver en Comeback Golf». Gone or unknown: a generic page with the
-  stores; without network, its notice and «Reintentar». `noindex` and no Referer.
+  and a screen that shows it, «Ver en Comeback Golf»; with a session or inside the store app and
+  no such screen, «Ir a Comeback Golf». Inside the app, no stores. Gone or unknown: a generic page
+  with the stores; without network or on another failure, its notice and «Reintentar». An image
+  that does not load falls back to the other theme's, then to the site's generic one. `noindex`
+  and no Referer. Signing in from it (session expired) comes back to it, as from `/i/`.
 - The card Worker also serves `/c/*`: preview bots get `GET /api/v1/shares/{ref}/card` (a
   32-character reference); people, the web with `noindex`; any failure or a slow API (over 3 s),
   the web.

@@ -67,6 +67,9 @@ describe('CompartidoMapper', () => {
     ['https://evil.test', null],
     ['/\\evil.test', null],
     ['competitions/c1', null],
+    // Un carácter de control que el navegador borra deja `//evil.com` (B-1)
+    ['/\t/evil.com', null],
+    ['/\n/evil.com', null],
     [null, null],
     [42, null],
   ])('M3: open_path %p sale %p', (ruta, esperada) => {

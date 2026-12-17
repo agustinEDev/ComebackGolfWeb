@@ -156,8 +156,6 @@ const TRAMOS_FIJOS = new Set([
   'hole-reviews',
   'hole-samples',
   'holes',
-  // La imagen de lo compartido por WhatsApp (ADR-068)
-  'image',
   'invitations',
   // Los enlaces de invitación: el token sale como {id}, nunca a Sentry (ADR-066)
   'invite-links',

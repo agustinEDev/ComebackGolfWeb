@@ -336,11 +336,18 @@
     },
     "generic": {
       "title": "Juega con tu grupo en Comeback Golf",
-      "body": "Lo que te han compartido ya no está disponible. Descarga la app para organizar torneos y partidas con tus amigos."
+      "body": "Lo que te han compartido ya no está disponible. Descarga la app para organizar torneos y partidas con tus amigos.",
+      "bodyInApp": "Lo que te han compartido ya no está disponible."
     },
     "offline": {
       "title": "Sin conexión",
       "body": "No se ha podido cargar lo compartido. Comprueba tu conexión y vuelve a intentarlo."
+    },
+    "goToApp": "Ir a Comeback Golf",
+    "footer": "comebackgolf.com",
+    "error": {
+      "title": "No se ha podido cargar",
+      "body": "Inténtalo de nuevo."
     }
   }
 }

@@ -55,23 +55,20 @@ export const ADDRESS_BAR_PATH_PREFIXES = [
  */
 // `/I/`, `/%69/` y `/%49/` son la misma página para el router (las mayúsculas ya
 // las cubre la `i` de las expresiones)
-// Y lo compartido por WhatsApp (ADR-068): `/c/<ref>` (también `/%63/` y `/%43/`) en
-// la barra y, en la API, `shares/<ref>` (su ficha y su imagen)
-export const KEPT_IN_ADDRESS_BAR_PATH_PREFIXES = [
-  '/i/',
-  '/%69/',
-  '/%49/',
-  '/c/',
-  '/%63/',
-  '/%43/',
-];
+export const KEPT_IN_ADDRESS_BAR_PATH_PREFIXES = ['/i/', '/%69/', '/%49/'];
 
 export const SENSITIVE_PATH_PREFIXES = [
   ...ADDRESS_BAR_PATH_PREFIXES,
   ...KEPT_IN_ADDRESS_BAR_PATH_PREFIXES,
   '/invite-links/',
+  // Lo compartido por WhatsApp (ADR-068), en la API: su ficha y su imagen
   '/shares/',
 ];
+
+// Y su página, `/c/<ref>` (también `/%63/` y `/%43/`), solo con la forma de su
+// referencia (32 caracteres base64url): un `/c/` de otro sitio no se tapa
+const PAGINA_DE_UN_COMPARTIDO =
+  /(\/(?:c|%63|%43)\/)[A-Za-z0-9_-]{32}(?=[/?#]|$)/gi;
 
 // Compiladas una vez: esto se pasa por todo el texto de cada evento.
 // El parametro puede ir tras `?`, `&` o `#`, o abrir el texto: `url.query`
@@ -107,5 +104,5 @@ export const scrubUrl = (url) => {
   return PATH_PATTERNS.reduce(
     (scrubbed, pattern) => scrubbed.replace(pattern, '$1[REDACTED]'),
     sinQuery,
-  );
+  ).replace(PAGINA_DE_UN_COMPARTIDO, '$1[REDACTED]');
 };

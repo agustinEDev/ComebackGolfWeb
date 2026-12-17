@@ -6,8 +6,8 @@
  * Va en las rutas `www…/i/*` y `www…/c/*`. Los robots que pintan la vista previa
  * de un enlace (WhatsApp, Telegram, iMessage…) no ejecutan la web: a ellos se les
  * da la tarjeta HTML que sirve la API (`GET /api/v1/invite-links/{token}/card` o
- * `GET /api/v1/shares/{ref}/card`), con sus etiquetas Open Graph. A las personas se les pasa la petición tal cual al
- * origen (la web estática), sin tocarla.
+ * `GET /api/v1/shares/{ref}/card`), con sus etiquetas Open Graph. A las personas
+ * se les pasa la petición tal cual al origen (la web estática), sin tocarla.
  *
  * Si la API falla (no contesta a tiempo, no da un 200 en HTML, contesta algo
  * demasiado grande) o no está configurada, también se pasa al origen: un robot
@@ -162,10 +162,10 @@ const pideLaTarjeta = async (origen, ruta, request) => {
 };
 
 /**
- * La respuesta del origen (la web). En `/i/*` y `/c/*`, con `X-Robots-Tag: noindex`: la
- * página del enlace (o de lo compartido) no se indexa (robots.txt la deja rastrear para que los robots de vista
- * previa pidan la tarjeta). Copiada sin leerla: el cuerpo sigue en streaming y el
- * resto de cabeceras, igual.
+ * La respuesta del origen (la web). En `/i/*` y `/c/*`, con `X-Robots-Tag: noindex`:
+ * la página del enlace (o de lo compartido) no se indexa (robots.txt la deja
+ * rastrear para que los robots de vista previa pidan la tarjeta). Copiada sin
+ * leerla: el cuerpo sigue en streaming y el resto de cabeceras, igual.
  * @param {Request} request
  */
 const alOrigen = async (request) => {

@@ -4,8 +4,8 @@ const CADA_MS = 250;
 
 /**
  * Replay no graba en la página de un enlace de invitación (ADR-066) ni en la de un
- * compartido (ADR-068), que llevan su token en la barra: el evento meta de sus fotos guarda el `href` tal cual, sin
- * pasar por `beforeAddRecordingEvent`. Si al cargarse ya se estaba en ella, ni
+ * compartido (ADR-068), que llevan su token en la barra: el evento meta de sus
+ * fotos guarda el `href` tal cual, sin pasar por `beforeAddRecordingEvent`. Si al cargarse ya se estaba en ella, ni
  * empieza (`whenReplayCanRecord`); si se llega navegando dentro de la web (la vuelta
  * tras entrar, la app instalada), se para al entrar, sin mandar lo pendiente, y al
  * salir vuelve en el modo en que estaba («session» o «buffer»). Sin grabar, nada.

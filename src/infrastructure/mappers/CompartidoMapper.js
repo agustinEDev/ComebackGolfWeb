@@ -3,13 +3,14 @@ import {
   ProblemaDelCompartido,
 } from '../../domain/value_objects/Compartido';
 import { esNoEncontrada } from '../../utils/noEncontrada';
+import { rutaPropia as rutaDeEsteSitio } from '../../utils/auth';
 
 /**
  * La ficha pública de un compartido (`GET /api/v1/shares/{ref}`, ADR-068), a
  * camelCase, y sus errores a un problema con nombre.
  */
 
-// La ruta de su imagen en la API: `/api/v1/shares/<ref>/image/v<n>/<tema>.png`
+// La ruta de su imagen en la API: «/api/v1/shares/<ref>/image/v<n>/<tema>.png»
 const RUTA_DE_LA_IMAGEN =
   /^(\/api\/v1\/shares\/[A-Za-z0-9_-]{32}\/image\/v\d+\/)(light|dark)\.png$/;
 
@@ -24,9 +25,12 @@ const imagenesDe = (ruta) => {
   return { light: `${partes[1]}light.png`, dark: `${partes[1]}dark.png` };
 };
 
-/** Solo una pantalla de esta web: `/…`, nunca `//otro.sitio` ni `/\otro`. */
+/**
+ * Solo una pantalla de esta web, con la misma regla que la vuelta tras entrar: ni
+ * `//otro.sitio`, ni `/\otro`, ni caracteres de control (`/\t/otro` queda en `//otro`).
+ */
 const rutaPropia = (ruta) =>
-  typeof ruta === 'string' && /^\/(?![/\\])/.test(ruta) ? ruta : null;
+  typeof ruta === 'string' ? rutaDeEsteSitio(ruta) : null;
 
 /** La ficha. Un estado que no se conoce (o sin él), la genérica. */
 export const aFicha = (api) => {

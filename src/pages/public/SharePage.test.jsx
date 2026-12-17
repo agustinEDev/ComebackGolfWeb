@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 import { CompartidoError } from '../../domain/value_objects/Compartido';
@@ -9,21 +9,33 @@ import { CompartidoError } from '../../domain/value_objects/Compartido';
  *
  *   #   | situación                                   | qué se ve / qué pasa
  *   ----|---------------------------------------------|-----------------------------------------
- *   C1  | OK, sin sesión                              | logo grande, la imagen en los dos temas
- *       |                                             | (claro y oscuro), etiqueta · chip, «Ábrela
+ *   C1  | OK, sin sesión                              | logo grande, la imagen del tema que se ve
+ *       |                                             | (con prioridad), etiqueta · chip, «Ábrela
  *       |                                             | en Comeback Golf», quién y qué comparte,
- *       |                                             | App Store; sin «Ver en Comeback Golf»
- *   C2  | según el tipo                               | clasificación, tarjeta, estadísticas,
- *       |                                             | partido (alcance RYDER_MATCH)
+ *       |                                             | App Store; sin «Ver» ni «Ir a»
+ *   C1b | en el tema oscuro                           | la imagen oscura
+ *   C2  | según el tipo, primero el tipo              | clasificación, tarjeta (también de un
+ *       |                                             | partido), estadísticas, partido
  *   C3  | sin nombre de quien comparte                | «Te han compartido…»
- *   C4  | con sesión y ruta para abrir                | «Ver en Comeback Golf», a esa pantalla
- *   C5  | con sesión y sin ruta                       | sin el botón
+ *   C4  | con ruta para abrir (la API la da con       | «Ver en Comeback Golf», a esa pantalla
+ *       | sesión: decide la ruta, no el usuario)      |
+ *   C5  | con sesión y sin ruta                       | «Ir a Comeback Golf», al panel
  *   C6  | la sesión se resuelve tras la primera ficha | se vuelve a pedir (para su ruta)
+ *   C7  | y esa segunda carga falla                   | se queda la ficha que había
+ *   I1  | la imagen no carga                          | la del otro tema; si tampoco, la genérica
+ *       |                                             | de la web; si tampoco, ninguna
+ *   I2  | sin una de las dos imágenes                 | la genérica de la página
+ *   A1  | dentro de la app, sin ruta                  | «Ir a Comeback Golf» (/start sin sesión),
+ *       |                                             | sin tiendas ni «Descarga la app»
+ *   A2  | dentro de la app, con ruta                  | «Ver en Comeback Golf», sin tiendas
+ *   A3  | dentro de la app, GONE                      | su texto, «Ir a», sin tiendas
  *   E1  | GONE                                        | la genérica, con las tiendas, sin imagen
  *   E2  | no existe (o el token no tiene la forma)    | la genérica
  *   E3  | sin red                                     | aviso de sin conexión y «Reintentar»,
  *       |                                             | que vuelve a pedirla
- *   E4  | otro fallo                                  | la genérica y «Reintentar»
+ *   E4  | otro fallo (5xx, 429)                       | «No se ha podido cargar» y «Reintentar»
+ *   E7  | «Reintentar»                                | quita el aviso y enseña la espera
+ *   F1  | el pie                                      | por `t()`
  *   E5  | en Android, o dentro de la app              | sin la App Store
  *   E6  | Google Play sin publicar                    | sin su botón
  *   N1  | mientras la página está montada             | noindex y no-referrer en el head; al
@@ -47,6 +59,11 @@ vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: sesion.user, loading: false }),
 }));
 vi.mock('../../composition', () => ({}));
+
+const pantalla = vi.hoisted(() => ({ tema: 'claro' }));
+vi.mock('../../hooks/useTema', () => ({
+  useTema: () => ({ tema: pantalla.tema, alternar: () => {} }),
+}));
 
 const casos = vi.hoisted(() => ({ ver: vi.fn() }));
 vi.mock('../../composition/compartidos', () => ({
@@ -101,6 +118,7 @@ beforeEach(() => {
   sesion.user = null;
   tiendas.app = false;
   tiendas.android = false;
+  pantalla.tema = 'claro';
   casos.ver.mockResolvedValue(ficha());
 });
 
@@ -110,15 +128,13 @@ describe('SharePage', () => {
     await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
     expect(casos.ver).toHaveBeenCalledWith(TOKEN);
     expect(screen.getAllByAltText('Comeback Golf').length).toBeGreaterThan(0);
-    const imagenes = screen.getAllByAltText('Copa de Invierno');
-    expect(imagenes.map((i) => i.getAttribute('src'))).toEqual([
+    const imagen = screen.getByAltText('Copa de Invierno');
+    expect(imagen).toHaveAttribute(
+      'src',
       `https://api.test/api/v1/shares/${TOKEN}/image/v1/light.png`,
-      `https://api.test/api/v1/shares/${TOKEN}/image/v1/dark.png`,
-    ]);
-    expect(imagenes.map((i) => i.className)).toEqual([
-      expect.stringContaining('solo-claro'),
-      expect.stringContaining('solo-oscuro'),
-    ]);
+    );
+    expect(imagen).toHaveAttribute('fetchpriority', 'high');
+    expect(imagen).not.toHaveAttribute('loading');
     expect(
       screen.getByText('Clasificación general · Final'),
     ).toBeInTheDocument();
@@ -132,9 +148,22 @@ describe('SharePage', () => {
     expect(
       screen.queryByRole('link', { name: 'share.open.inApp' }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'share.goToApp' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('C1b: en el tema oscuro, la imagen oscura', async () => {
+    pantalla.tema = 'oscuro';
+    abrir();
+    expect(await screen.findByAltText('Copa de Invierno')).toHaveAttribute(
+      'src',
+      `https://api.test/api/v1/shares/${TOKEN}/image/v1/dark.png`,
+    );
   });
 
   it.each([
+    ['SCORECARD', 'RYDER_MATCH', 'SCORECARD'],
     ['SCORECARD', 'QUICK_MATCH', 'SCORECARD'],
     ['STATS', 'PROFILE', 'STATS'],
     ['STANDINGS', 'RYDER_MATCH', 'MATCH'],
@@ -156,8 +185,7 @@ describe('SharePage', () => {
     ).toBeInTheDocument();
   });
 
-  it('C4: con sesión, «Ver en Comeback Golf» lleva a su pantalla', async () => {
-    sesion.user = { id: 'u1' };
+  it('C4: con ruta, «Ver en Comeback Golf» lleva a su pantalla', async () => {
     casos.ver.mockResolvedValue(ficha({ rutaParaAbrir: '/competitions/c1' }));
     abrir();
     fireEvent.click(
@@ -166,22 +194,11 @@ describe('SharePage', () => {
     expect(screen.getByTestId('donde')).toHaveTextContent('/competitions/c1');
   });
 
-  it('C5: con sesión y sin ruta, sin el botón', async () => {
+  it('C5: con sesión y sin ruta, «Ir a Comeback Golf» al panel', async () => {
     sesion.user = { id: 'u1' };
     abrir();
-    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
-    expect(
-      screen.queryByRole('link', { name: 'share.open.inApp' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('C5b: una ruta sin sesión no da el botón', async () => {
-    casos.ver.mockResolvedValue(ficha({ rutaParaAbrir: '/competitions/c1' }));
-    abrir();
-    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
-    expect(
-      screen.queryByRole('link', { name: 'share.open.inApp' }),
-    ).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('link', { name: 'share.goToApp' }));
+    expect(screen.getByTestId('donde')).toHaveTextContent('/dashboard');
   });
 
   it('C6: se vuelve a pedir cuando se sabe quién mira', async () => {
@@ -201,6 +218,107 @@ describe('SharePage', () => {
       await screen.findByRole('link', { name: 'share.open.inApp' }),
     ).toBeInTheDocument();
     expect(casos.ver).toHaveBeenCalledTimes(2);
+  });
+
+  it('C7: si la carga con sesión falla, se queda la ficha que había', async () => {
+    const { rerender } = abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    sesion.user = { id: 'u1' };
+    casos.ver.mockRejectedValueOnce(new CompartidoError('UNKNOWN'));
+    rerender(
+      <MemoryRouter initialEntries={[`/c/${TOKEN}`]}>
+        <Routes>
+          <Route path="/c/:token" element={<SharePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await vi.waitFor(() => expect(casos.ver).toHaveBeenCalledTimes(2));
+    // Que el fallo de la segunda llegue y se aplique
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'share.open.title' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('share.error.title')).not.toBeInTheDocument();
+  });
+
+  it('I1: si la imagen no carga, la del otro tema, la genérica y ninguna', async () => {
+    abrir();
+    const imagen = await screen.findByAltText('Copa de Invierno');
+    fireEvent.error(imagen);
+    expect(screen.getByAltText('Copa de Invierno')).toHaveAttribute(
+      'src',
+      `https://api.test/api/v1/shares/${TOKEN}/image/v1/dark.png`,
+    );
+    fireEvent.error(screen.getByAltText('Copa de Invierno'));
+    expect(screen.getByAltText('Copa de Invierno')).toHaveAttribute(
+      'src',
+      '/images/compartir/comebackgolf-1200x630.png',
+    );
+    fireEvent.error(screen.getByAltText('Copa de Invierno'));
+    expect(screen.queryByAltText('Copa de Invierno')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'share.open.title' }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ light: 'https://api.test/x.png', dark: null }],
+    [{ light: null, dark: 'https://api.test/x.png' }],
+  ])('I2: sin una de las dos (%o), la genérica', async (imagenes) => {
+    casos.ver.mockResolvedValue(ficha({ imagenes }));
+    abrir();
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'share.generic.title',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('A1: dentro de la app y sin ruta, «Ir a» y sin tiendas', async () => {
+    tiendas.app = true;
+    abrir();
+    fireEvent.click(await screen.findByRole('link', { name: 'share.goToApp' }));
+    expect(screen.getByTestId('donde')).toHaveTextContent('/start');
+  });
+
+  it('A1: dentro de la app, sin «Descarga la app» ni tiendas', async () => {
+    tiendas.app = true;
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(screen.queryByText('share.open.hint')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('A2: dentro de la app con ruta, «Ver en Comeback Golf»', async () => {
+    tiendas.app = true;
+    casos.ver.mockResolvedValue(ficha({ rutaParaAbrir: '/competitions/c1' }));
+    abrir();
+    expect(
+      await screen.findByRole('link', { name: 'share.open.inApp' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'share.goToApp' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('A3: dentro de la app, GONE: su texto e «Ir a», sin tiendas', async () => {
+    tiendas.app = true;
+    sesion.user = { id: 'u1' };
+    casos.ver.mockResolvedValue({ estado: 'GONE', imagenes: null });
+    abrir();
+    expect(
+      await screen.findByText('share.generic.bodyInApp'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'share.goToApp' })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
+    expect(
+      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
+    ).not.toBeInTheDocument();
   });
 
   it('E1: GONE, la genérica con las tiendas y sin imagen', async () => {
@@ -249,13 +367,15 @@ describe('SharePage', () => {
     expect(casos.ver).toHaveBeenCalledTimes(2);
   });
 
-  it('E4: otro fallo, la genérica y «Reintentar»', async () => {
+  it('E4: otro fallo, «No se ha podido cargar» y «Reintentar»', async () => {
     casos.ver.mockRejectedValueOnce(new CompartidoError('UNKNOWN'));
     abrir();
     await screen.findByRole('heading', {
       level: 1,
-      name: 'share.generic.title',
+      name: 'share.error.title',
     });
+    expect(screen.getByText('share.error.body')).toBeInTheDocument();
+    expect(screen.queryByText('share.generic.body')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'share.retry' }));
     expect(
       await screen.findByRole('heading', {
@@ -263,6 +383,24 @@ describe('SharePage', () => {
         name: 'share.open.title',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('E7: «Reintentar» quita el aviso y enseña la espera', async () => {
+    casos.ver.mockRejectedValueOnce(new CompartidoError('OFFLINE'));
+    abrir();
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'share.offline.title',
+    });
+    casos.ver.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(screen.getByRole('button', { name: 'share.retry' }));
+    expect(screen.queryByText('share.offline.title')).not.toBeInTheDocument();
+    expect(screen.getByText('share.loading')).toBeInTheDocument();
+  });
+
+  it('F1: el pie, por t()', async () => {
+    abrir();
+    expect(await screen.findByText('share.footer')).toBeInTheDocument();
   });
 
   it.each([
@@ -320,7 +458,7 @@ describe('SharePage', () => {
         <Saltar />
       </MemoryRouter>,
     );
-    await screen.findAllByAltText('Copa de Invierno');
+    await screen.findByAltText('Copa de Invierno');
     rerender(
       <MemoryRouter initialEntries={[`/c/${OTRO}`]} key="otro">
         <Routes>
@@ -329,7 +467,7 @@ describe('SharePage', () => {
         <Saltar />
       </MemoryRouter>,
     );
-    await screen.findAllByAltText('Liga');
+    await screen.findByAltText('Liga');
     expect(screen.queryByAltText('Copa de Invierno')).not.toBeInTheDocument();
     expect(irA.pathname).toBe(`/c/${OTRO}`);
   });

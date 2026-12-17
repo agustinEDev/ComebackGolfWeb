@@ -12,6 +12,7 @@ import { scrubUrl } from './scrubUrl';
  *   C2  | /C/, /%63/, /%43/ (la misma página para el router) | tapada
  *   C3  | /api/v1/shares/<ref> y su imagen                  | …/shares/[REDACTED]/…
  *   C4  | POST /api/v1/shares (crear, sin referencia)       | igual
+ *   C5  | /c/ que no lleva una referencia (de terceros)     | igual
  */
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz012-_9';
 
@@ -42,4 +43,14 @@ describe('scrubUrl · compartidos', () => {
       expect(scrubUrl(url)).toBe(url);
     },
   );
+});
+
+describe('scrubUrl · /c/ de terceros', () => {
+  it.each([
+    ['https://otro.sitio/c/category/42'],
+    ['/c/abc'],
+    ['https://cdn.test/c/assets/app.js'],
+  ])('C5: %s no cambia', (url) => {
+    expect(scrubUrl(url)).toBe(url);
+  });
 });

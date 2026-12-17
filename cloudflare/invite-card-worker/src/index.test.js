@@ -43,7 +43,7 @@ import { FORMA_DEL_TOKEN_DE_COMPARTIDO } from '../../../src/domain/value_objects
  *       |                                                | (`passThroughOnException`)
  *   W18 | el token que reconoce                          | la misma forma que el dominio de la web
  *   W19 | robot, GET /c/<ref> (32 caracteres, ADR-068)   | la tarjeta de lo compartido de la API
- *       |                                                | (/api/v1/shares/<ref>/card), igual que W1
+ *       |                                                | (/api/v1/shares/<ref>/card), como W1
  *   W20 | una persona en /c/<ref>                        | la web, con noindex, sin tocar la API
  *   W21 | /c/ con la forma de /i/, de 31 o 33, /c/<ref>/x | a la web, sin preguntar
  *   W22 | /c/: la API falla o tarda                      | a la web (con noindex), nunca un error
