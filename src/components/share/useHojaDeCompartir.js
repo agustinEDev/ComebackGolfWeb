@@ -10,11 +10,9 @@ import {
   imagenDelCompartidoUseCase,
 } from '../../composition/compartidos';
 import {
-  compartirImagen,
+  compartirLoCompartido,
   copiarEnlace,
-  seComparteLaImagen,
 } from '../../utils/compartirEnlace';
-import { hayCompartirDeLaApp } from '../../utils/compartirDelMovil';
 import { ProblemaDelCompartido } from '../../domain/value_objects/Compartido';
 
 /** La imagen no se ha podido descargar: se reintenta solo ella. */
@@ -48,11 +46,12 @@ const unaVez = (memoria, clave, pide) => {
  * página `/c/` y la vista previa de WhatsApp enseñan el suyo), así que hay un
  * compartido POR TEMA, creado cuando hace falta: al abrir, el del tema de la app;
  * al elegir el otro, el suyo, una sola vez. Cada uno trae su imagen, que se
- * descarga para compartirla como fichero; mientras llega la del tema elegido, se
- * sigue viendo la de antes (sin parpadeo).
+ * descarga solo para la vista previa de la hoja; mientras llega la del tema
+ * elegido, se sigue viendo la de antes (sin parpadeo).
  *
- * «Enviar» comparte en el mismo toque (Safari): en el móvil necesita la imagen ya
- * descargada; en el ordenador abre WhatsApp Web con el enlace, sin esperarla. Si
+ * «Enviar» comparte en el mismo toque (Safari) SOLO el mensaje y el enlace, sin
+ * esperar a la imagen: la pone WhatsApp con la vista previa del enlace (en la fila
+ * de recientes de iOS se quedaba solo con la imagen; decidido el 17 dic 2026). Si
  * la hoja del sistema falla de verdad, lo dice ('fallo') y la hoja enseña el
  * enlace: copiarlo tras esperar a la hoja ya no lo deja Safari.
  *
@@ -156,29 +155,18 @@ export const useHojaDeCompartir = ({
 
   const delTema = estados[tema];
   const creado = delTema?.creado ?? null;
-  // En el móvil (y en la app, con su hoja) se comparte el fichero; en el
-  // ordenador basta el enlace. En la app, si la imagen falla o no la hay, su hoja
-  // manda el texto y el enlace: nunca se queda bloqueado
-  const sinImagenQueEsperar =
-    hayCompartirDeLaApp() &&
-    (delTema?.problema === PROBLEMA_DE_LA_IMAGEN ||
-      delTema?.problema === SIN_IMAGEN);
-  const lista = Boolean(
-    creado && (delTema.imagen || !seComparteLaImagen() || sinImagenQueEsperar),
-  );
+  // «Enviar» comparte solo el mensaje y el enlace: listo en cuanto existe el
+  // compartido. La imagen es solo la vista previa de la hoja
+  const lista = Boolean(creado);
 
   /**
    * Comparte el del tema elegido, en este mismo toque, sin esperar nada antes.
    * @returns {Promise<string|undefined>} cómo acabó ('fallo' si la hoja falló)
    */
   const envia = useCallback(() => {
-    if (!lista) return Promise.resolve(undefined);
-    return compartirImagen({
-      imagen: delTema.imagen ?? null,
-      mensaje: creado.mensaje,
-      url: creado.url,
-    });
-  }, [lista, delTema, creado]);
+    if (!creado) return Promise.resolve(undefined);
+    return compartirLoCompartido({ mensaje: creado.mensaje, url: creado.url });
+  }, [creado]);
 
   const copia = useCallback(
     () => (creado ? copiarEnlace(creado.url) : Promise.resolve(false)),
