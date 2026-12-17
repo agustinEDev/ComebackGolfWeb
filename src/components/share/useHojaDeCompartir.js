@@ -12,7 +12,7 @@ import {
 import {
   compartirImagen,
   copiarEnlace,
-  usaLaHojaDeCompartir,
+  seComparteLaImagen,
 } from '../../utils/compartirEnlace';
 import { ProblemaDelCompartido } from '../../domain/value_objects/Compartido';
 
@@ -155,8 +155,9 @@ export const useHojaDeCompartir = ({
 
   const delTema = estados[tema];
   const creado = delTema?.creado ?? null;
-  // En el móvil se comparte el fichero; en el ordenador basta el enlace
-  const lista = Boolean(creado && (delTema.imagen || !usaLaHojaDeCompartir()));
+  // En el móvil (y en la app, con su hoja) se comparte el fichero; en el
+  // ordenador basta el enlace
+  const lista = Boolean(creado && (delTema.imagen || !seComparteLaImagen()));
 
   /**
    * Comparte el del tema elegido, en este mismo toque, sin esperar nada antes.

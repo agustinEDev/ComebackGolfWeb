@@ -40,7 +40,8 @@ const compartir = vi.hoisted(() => ({
 vi.mock('../../utils/compartirEnlace', () => ({
   compartirImagen: (...a) => compartir.imagen(...a),
   copiarEnlace: (...a) => compartir.copiar(...a),
-  usaLaHojaDeCompartir: () => compartir.conHoja,
+  // Con hoja (la de la app o la del móvil) se espera a la imagen
+  seComparteLaImagen: () => compartir.conHoja,
 }));
 
 const { useHojaDeCompartir } = await import('./useHojaDeCompartir');
