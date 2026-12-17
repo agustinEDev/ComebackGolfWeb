@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **«Abrir en la app» on iPhone and iPad**, now that app 1.3 is in the App Store: its switch is on
+  for iOS (`ABRIR_EN_LA_APP`); Android stays off until the app is on Google Play (ADR-021).
+
 ## [2.109.0] - 2026-12-17
 
 ### Changed

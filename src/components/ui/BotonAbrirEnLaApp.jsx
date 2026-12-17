@@ -13,8 +13,8 @@ import { enAndroidAhora } from '../../utils/tiendaDeGooglePlay';
  * «Abrir en la app» en la página de lo compartido (`/c/`) o de una invitación
  * (`/i/`), en el navegador (ADR-021; `utils/abrirEnLaApp`).
  *
- * - Cada plataforma, solo con su interruptor encendido (`ABRIR_EN_LA_APP`;
- *   DECISIÓN: apagados hasta publicar la app 1.3).
+ * - Cada plataforma, solo con su interruptor encendido (`ABRIR_EN_LA_APP`: el
+ *   iPhone sí; Android, cuando la app esté en Google Play).
  * - En el iPhone, siempre: con la app, iOS la abre en esta página; sin ella, el
  *   host del enlace manda a la App Store.
  * - En Android, solo si Chrome confirma que la app está instalada.
