@@ -307,7 +307,6 @@
       "title": "Invitar a alguien por WhatsApp",
       "hint": "Escribe su nombre y mándale su enlace: es solo para esa persona.",
       "nameLabel": "Nombre",
-      "pickContact": "Elegir de la agenda",
       "create": "Crear su invitación",
       "creating": "Creando…",
       "errors": {

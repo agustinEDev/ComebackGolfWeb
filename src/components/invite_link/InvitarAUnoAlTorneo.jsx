@@ -8,7 +8,7 @@ import {
   avisoDelLimiteDeInvitaciones,
   mensajeDelTorneo,
 } from '../../utils/mensajeDeLaInvitacion';
-import InvitadoPorWhatsApp, { BotonDeLaAgenda } from './InvitadoPorWhatsApp';
+import InvitadoPorWhatsApp from './InvitadoPorWhatsApp';
 import AvisoVerificaParaLlegarAOtros from '../auth/AvisoVerificaParaLlegarAOtros';
 import { useAuth } from '../../hooks/useAuth';
 import { useCorreoVerificado } from '../../hooks/useCorreoVerificado';
@@ -19,8 +19,8 @@ const SIN_VERIFICAR = 'EMAIL_NOT_VERIFIED';
 
 /**
  * «Invitar a alguien por WhatsApp» en la ficha del torneo (R11, ADR-067): su
- * nombre (en Chrome de Android, también de la agenda; solo el nombre) crea
- * una invitación personal; después, «Enviar por WhatsApp» le manda su enlace
+ * nombre (escrito a mano: a quién se manda se elige en WhatsApp) crea una
+ * invitación personal; después, «Enviar por WhatsApp» le manda su enlace
  * personal. La invitación sale también en la lista del organizador, con su
  * nombre. Las de esta visita se quedan aquí para volver a enviarlas.
  *
@@ -111,15 +111,6 @@ const InvitarAUnoAlTorneo = ({ competition }) => {
             setFallo(null);
           }}
           className="bg-fondo px-3 py-2 border border-borde rounded-md text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-tinta"
-        />
-        <BotonDeLaAgenda
-          disabled={enviando}
-          etiqueta={t('organiser.personal.pickContact')}
-          alElegir={(contacto) =>
-            setNombre(
-              [contacto.firstName, contacto.lastName].filter(Boolean).join(' '),
-            )
-          }
         />
         {fallo === SIN_VERIFICAR && (
           <AvisoVerificaParaLlegarAOtros correo={user?.email} />
