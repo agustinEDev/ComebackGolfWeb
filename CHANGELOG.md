@@ -18,6 +18,9 @@ and is switched on in a later web release (Android, once 1.3 is on Google Play).
   iPad, a link to the same page on `app.comebackgolf.com`, which opens the app, or the App Store
   without it; on Android only when Chrome confirms the app is installed (`getInstalledRelatedApps`;
   the manifest lists the app as related, not preferred), with the page as fallback.
+- **The App Store badge on `/i/`** on iPhone and iPad outside the store app (also an iPad that says
+  it is a Mac, which `app.comebackgolf.com` sends to www): Safari's banner may be dismissed or
+  missing.
 - **Universal Links** for `/c/*` and `/i/*` in the `apple-app-site-association` of www
   (`webcredentials` unchanged).
 - **`cloudflare/open-in-app-worker`**: `app.comebackgolf.com`, its own AASA; 302 to the App Store

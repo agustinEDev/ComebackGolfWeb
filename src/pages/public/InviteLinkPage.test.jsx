@@ -96,6 +96,9 @@ import {
  *   B10 | la invitación ya no se puede usar (USED,     | sin «Abrir en la app»: solo con OPEN
  *       | CLOSED, FULL, REVOKED, ALREADY_PLAYING, otro)|
  *   B11 | dónde                                       | tras «Crear cuenta»/«Entrar»: no empuja
+ *   B12 | iOS fuera de la app (también el iPad que se  | la insignia de la App Store (el Worker
+ *       | declara Mac), con o sin la invitación usable | manda a www a quien dice ser un Mac)
+ *   B13 | dentro de la app, o fuera de iOS             | sin la insignia
  */
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
@@ -1488,6 +1491,51 @@ describe('InviteLinkPage', () => {
         crear.compareDocumentPosition(enlace) &
           globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+    });
+
+    const insignia = () =>
+      screen.queryByRole('link', { name: 'appStore.badgeAlt' });
+
+    it.each(['OPEN', 'USED'])(
+      'B12: en iOS fuera de la app, la insignia de la App Store (%s)',
+      async (state) => {
+        dispositivo.ios = true;
+        sinSesion();
+        casos.preview.mockResolvedValue(vista({ state }));
+        abrir();
+        const enlace = await screen.findByRole('link', {
+          name: 'appStore.badgeAlt',
+        });
+        expect(enlace).toHaveAttribute(
+          'href',
+          'https://apps.apple.com/app/comeback-golf/id6842559469',
+        );
+      },
+    );
+
+    it('B13: dentro de la app, o fuera de iOS, sin la insignia', async () => {
+      dispositivo.ios = true;
+      dispositivo.app = true;
+      sinSesion();
+      casos.preview.mockResolvedValue(vista());
+      const { unmount } = abrir();
+      await screen.findByText('inviteLink.actions.signUp');
+      expect(insignia()).not.toBeInTheDocument();
+      unmount();
+      dispositivo.ios = false;
+      dispositivo.app = false;
+      abrir();
+      await screen.findByText('inviteLink.actions.signUp');
+      expect(insignia()).not.toBeInTheDocument();
+    });
+
+    it('B13: si no existe, sin la insignia (la página de error no cambia)', async () => {
+      dispositivo.ios = true;
+      sinSesion();
+      casos.preview.mockRejectedValue(fallo('NOT_FOUND'));
+      abrir();
+      await screen.findByText('inviteLink.problems.NOT_FOUND');
+      expect(insignia()).not.toBeInTheDocument();
     });
   });
 });

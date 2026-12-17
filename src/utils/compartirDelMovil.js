@@ -54,16 +54,22 @@ const enBase64 = async (imagen) => {
  */
 export const compartirConLaApp = async (plugin, { imagen, mensaje, url }) => {
   let reloj;
+  // Pasado el tope ya se ha dicho 'fallo': si la imagen acaba de prepararse
+  // después, la hoja no se abre (una llamada ya empezada no se puede cancelar)
+  let vencido = false;
   const aTiempo = new Promise((resolve) => {
-    reloj = setTimeout(() => resolve('fallo'), ESPERA_MAXIMA_MS);
+    reloj = setTimeout(() => {
+      vencido = true;
+      resolve('fallo');
+    }, ESPERA_MAXIMA_MS);
   });
   const comparte = async () => {
     const conImagen = imagen && imagen.size <= TOPE_DE_LA_IMAGEN;
-    const respuesta = await plugin.comparte(
-      conImagen
-        ? { imagen: await enBase64(imagen), mensaje, url }
-        : { mensaje, url },
-    );
+    const datos = conImagen
+      ? { imagen: await enBase64(imagen), mensaje, url }
+      : { mensaje, url };
+    if (vencido) return 'fallo';
+    const respuesta = await plugin.comparte(datos);
     return RESULTADOS.has(respuesta?.resultado) ? respuesta.resultado : 'fallo';
   };
   try {

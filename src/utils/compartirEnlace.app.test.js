@@ -20,6 +20,7 @@ import {
  *   S11 | contesta otra cosa, nada, o rechaza           | 'fallo'
  *   S5  | imagen de más de 3 MB                         | el plugin, solo con texto y enlace
  *   S15 | el plugin no contesta en ESPERA_MAXIMA_MS     | 'fallo' (la pantalla da el enlace)
+ *   S15b| la imagen se prepara después del tope         | 'fallo' y la hoja no se abre
  *   S12 | app vieja (sin plugin), o el plugin fuera de  | lo de hoy
  *       | la app (un `Capacitor` en otra web)           |
  *   S13 | sin imagen (no llegó o no hay)                | el plugin, solo con texto y enlace:
@@ -158,6 +159,35 @@ describe('compartir con imagen dentro de la app', () => {
       expect(como).toBeNull();
       await vi.advanceTimersByTimeAsync(1);
       expect(como).toBe('fallo');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('S15: si la imagen tarda en prepararse más que el tope, no se abre la hoja', async () => {
+    vi.useFakeTimers();
+    try {
+      const comparte = vi.fn().mockResolvedValue({ resultado: 'compartido' });
+      conLaApp(comparte);
+      let suelta;
+      const lenta = {
+        size: 10,
+        arrayBuffer: () =>
+          new Promise((ok) => {
+            suelta = () => ok(new Uint8Array([1]).buffer);
+          }),
+      };
+      const promesa = compartirImagen({
+        imagen: lenta,
+        mensaje: MENSAJE,
+        url: URL,
+      });
+      await vi.advanceTimersByTimeAsync(ESPERA_MAXIMA_MS);
+      await expect(promesa).resolves.toBe('fallo');
+      // La imagen llega tarde: la hoja ya no se abre
+      suelta();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(comparte).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
