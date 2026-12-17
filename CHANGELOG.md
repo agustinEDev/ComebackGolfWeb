@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.108.0] - 2026-12-17
+
 ADR-020. Publication order: the AASA can ship now (without app 1.3 it has no effect); «Abrir en la
 app» stays switched off until app 1.3 is approved in the App Store and the new Worker is deployed,
 and is switched on in a later web release (Android, once 1.3 is on Google Play).
