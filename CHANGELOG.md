@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.109.0] - 2026-12-17
+
 ### Changed
 
 - **«Enviar» shares only the message and the link**, everywhere (ADR-021, which replaces
