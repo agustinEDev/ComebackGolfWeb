@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import BlockLoader from '../../components/ui/BlockLoader';
 import { Wordmark } from '../../components/ui/BrandMark';
@@ -20,7 +20,17 @@ import {
   ProblemaDelCompartido,
 } from '../../domain/value_objects/Compartido';
 import { seOfreceLaAppStore } from '../../utils/tiendaDeApple';
-import { esLaAppDeLasTiendas, inicioSegun } from '../../utils/standalone';
+import { seOfreceGooglePlay } from '../../utils/tiendaDeGooglePlay';
+import { esLaAppDeLasTiendas } from '../../utils/standalone';
+import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
+import {
+  guardaLaEntradaPorEnlace,
+  tomaLaEntradaPorEnlace,
+} from '../../utils/entradaPorEnlace';
+
+// Si no se sabe aún si hay sesión, cuánto se espera antes de ofrecer entrar: que
+// nunca se quede sin salida, y que quien tiene sesión no vea parpadear los botones
+const TOPE_DE_LA_SESION_MS = 3000;
 
 // Qué se ha compartido, para la frase de quien lo comparte: por su tipo, y una
 // clasificación de un partido (de la Ryder) es un partido. Un tipo que no se
@@ -88,19 +98,42 @@ const ImagenCompartida = ({ imagenes, alt }) => {
  * «Ver en Comeback Golf». Si ya no existe (o el token no vale), la genérica con
  * las tiendas; sin red o con otro fallo, su aviso y «Reintentar».
  *
- * Siempre hay salida: con sesión o dentro de la app de las tiendas, «Ir a Comeback
- * Golf» cuando no hay pantalla que abrir; dentro de la app, sin tiendas ni
- * «Descarga la app». Sin la cabecera de la aplicación: el diseño lleva el logo
- * grande, y la marca pide uno solo por vista (DECISIÓN).
+ * Siempre hay salida: con sesión, «Ir a Comeback Golf» cuando no hay pantalla
+ * que abrir. Sin sesión, «Iniciar sesión» y «Crear cuenta» (D4 del Kind: en el
+ * ordenador y en Android no había por dónde entrar), que vuelven aquí al terminar,
+ * registro y Google incluidos (la vuelta se apunta como la de `/i/`). Con tiendas,
+ * tras ellas y los dos secundarios; sin tienda que ofrecer (Android, o dentro de
+ * la app, sin «Descarga la app»), «Iniciar sesión» es el principal. Mientras no
+ * se sabe si hay sesión, no salen (no parpadean), y si tarda, tras un tope sí.
+ * Sin la cabecera de la aplicación: el diseño lleva el logo grande, y la marca
+ * pide uno solo por vista (DECISIÓN).
  *
  * El token se queda en la barra (sin él no hay página): Sentry lo tapa, Replay no
  * graba aquí (`llevaSuTokenEnLaBarra`) y la página no manda Referer.
  */
 const PaginaDelCompartido = ({ token }) => {
   const { t } = useTranslation('invitations');
-  const { user } = useAuth();
+  const { user, loading: sinSaberLaSesion } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const enLaApp = esLaAppDeLasTiendas();
+  const hayTienda =
+    !enLaApp && (seOfreceLaAppStore(false) || seOfreceGooglePlay());
   const quienMira = user?.id ?? null;
+  const [tardaLaSesion, setTardaLaSesion] = useState(false);
+  useEffect(() => {
+    if (!sinSaberLaSesion) return undefined;
+    const espera = setTimeout(
+      () => setTardaLaSesion(true),
+      TOPE_DE_LA_SESION_MS,
+    );
+    return () => clearTimeout(espera);
+  }, [sinSaberLaSesion]);
+  // Ya con sesión, la vuelta apuntada a esta página se gasta
+  useEffect(() => {
+    if (!sinSaberLaSesion && user)
+      tomaLaEntradaPorEnlace(token, Date.now(), 'c');
+  }, [sinSaberLaSesion, user, token]);
   const [lectura, setLectura] = useState({ ficha: null, problema: null });
   const { cargando, recargar } = useCargaCancelableEffect(
     () => verCompartidoUseCase.execute(token),
@@ -152,17 +185,38 @@ const PaginaDelCompartido = ({ token }) => {
     </section>
   );
   // La salida a la aplicación: a la pantalla de lo compartido si la API la da; si
-  // no, con sesión o dentro de la app, a su inicio
+  // no, con sesión, a su panel
   const salida = (rutaParaAbrir) => {
     if (rutaParaAbrir)
       return { ruta: rutaParaAbrir, texto: t('share.open.inApp') };
-    if (user || enLaApp)
-      return {
-        ruta: user ? '/dashboard' : inicioSegun(enLaApp),
-        texto: t('share.goToApp'),
-      };
+    if (user) return { ruta: '/dashboard', texto: t('share.goToApp') };
     return null;
   };
+  // Al login o al registro, volviendo aquí al terminar: la vuelta apuntada (el
+  // registro y Google no traen `from`) y, al login, también su `state`
+  const vaA = (ruta) => {
+    guardaLaEntradaPorEnlace({ token, tipo: 'c' });
+    navigate(ruta, { state: estadoParaElLogin(location) });
+  };
+  const paraEntrar = (
+    <>
+      <button
+        type="button"
+        onClick={() => vaA('/login')}
+        className={`${hayTienda ? `mt-4 ${SECUNDARIO}` : `mt-6 ${PRINCIPAL}`} w-full px-5 py-3 ${AL_PULSAR_BOTON}`}
+      >
+        {t('inviteLink.actions.signIn')}
+      </button>
+      <button
+        type="button"
+        onClick={() => vaA('/register')}
+        className={`mt-3 w-full px-5 py-3 ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
+      >
+        {t('inviteLink.actions.signUp')}
+      </button>
+    </>
+  );
+  const seSabeLaSesion = !sinSaberLaSesion || tardaLaSesion;
   const botones = (rutaParaAbrir) => {
     const destino = salida(rutaParaAbrir);
     return (
@@ -176,6 +230,8 @@ const PaginaDelCompartido = ({ token }) => {
           </Link>
         )}
         {!enLaApp && <Tiendas />}
+        {/* Sin destino es que no hay sesión: entonces, entrar (sabiéndolo ya) */}
+        {!destino && seSabeLaSesion && paraEntrar}
       </>
     );
   };

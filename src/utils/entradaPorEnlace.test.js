@@ -23,6 +23,9 @@ import {
  *   G7  | sin sessionStorage (lanza)                   | ni guarda ni rompe: null
  *   G8  | contenido roto o manipulado en el almacén    | null y se borra
  *   G9  | la ruta a la que volver                      | /i/<token>, o null
+ *   C1  | lo compartido (`tipo: 'c'`)                  | /c/<ref>, igual de caduco
+ *   C2  | una referencia sin forma de una              | no se guarda
+ *   C3  | tomarla: la de /c/ no es la de /i/           | solo con su tipo
  */
 const A = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
 const B = 'ZyXwVuTsRqPoNmLkJiHgFe.ZyXwVuTsRqPoNmLkJiHgFe';
@@ -114,6 +117,36 @@ describe('la entrada por enlace pendiente', () => {
   it('olvidarla la borra', () => {
     guardaLaEntradaPorEnlace({ token: A }, T0);
     olvidaLaEntradaPorEnlace();
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
+  });
+
+  const REF = 'AbCdEfGhIjKlMnOpQrStUvWxYz012-_9';
+
+  it('C1: lo compartido vuelve a /c/<ref>, con la misma caducidad', () => {
+    guardaLaEntradaPorEnlace({ token: REF, tipo: 'c' }, T0);
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBe(`/c/${REF}`);
+    expect(rutaDeLaEntradaPorEnlace(T0 + TREINTA_MINUTOS - 1)).toBe(
+      `/c/${REF}`,
+    );
+    expect(rutaDeLaEntradaPorEnlace(T0 + TREINTA_MINUTOS)).toBeNull();
+  });
+
+  it('C2: una referencia sin forma (o un token de /i/ como /c/) no se guarda', () => {
+    guardaLaEntradaPorEnlace({ token: 'corta', tipo: 'c' }, T0);
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
+    guardaLaEntradaPorEnlace({ token: A, tipo: 'c' }, T0);
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
+    guardaLaEntradaPorEnlace({ token: REF, tipo: 'x' }, T0);
+    expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
+  });
+
+  it('C3: se toma solo con su tipo', () => {
+    guardaLaEntradaPorEnlace({ token: REF, tipo: 'c' }, T0);
+    expect(tomaLaEntradaPorEnlace(REF, T0, 'i')).toBeNull();
+    expect(tomaLaEntradaPorEnlace(REF, T0, 'c')).toEqual({
+      token: REF,
+      tipo: 'c',
+    });
     expect(rutaDeLaEntradaPorEnlace(T0)).toBeNull();
   });
 });

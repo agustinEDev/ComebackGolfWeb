@@ -3,6 +3,12 @@ import { act, render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 import { CompartidoError } from '../../domain/value_objects/Compartido';
+import { vueltaTrasEntrar } from '../../utils/vueltaTrasEntrar';
+import {
+  guardaLaEntradaPorEnlace,
+  rutaDeLaEntradaPorEnlace,
+} from '../../utils/entradaPorEnlace';
+import { PRINCIPAL, SECUNDARIO } from '../../components/ui/clasesDeBoton';
 
 /**
  * La página de lo compartido por WhatsApp, `/c/:token` (ADR-068, casos C y E).
@@ -25,8 +31,8 @@ import { CompartidoError } from '../../domain/value_objects/Compartido';
  *   I1  | la imagen no carga                          | la del otro tema; si tampoco, la genérica
  *       |                                             | de la web; si tampoco, ninguna
  *   I2  | sin una de las dos imágenes                 | la genérica de la página
- *   A1  | dentro de la app, sin ruta                  | «Ir a Comeback Golf» (/start sin sesión),
- *       |                                             | sin tiendas ni «Descarga la app»
+ *   A1  | dentro de la app, sin ruta                  | sin sesión, «Iniciar sesión» (L4); sin
+ *       |                                             | tiendas ni «Descarga la app»
  *   A2  | dentro de la app, con ruta                  | «Ver en Comeback Golf», sin tiendas
  *   A3  | dentro de la app, GONE                      | su texto, «Ir a», sin tiendas
  *   E1  | GONE                                        | la genérica, con las tiendas, sin imagen
@@ -42,6 +48,19 @@ import { CompartidoError } from '../../domain/value_objects/Compartido';
  *       |                                             | salir, se quitan
  *   S1  | de /c/A a /c/B en la misma pestaña          | nada de A
  *   X1  | accesibilidad                               | axe sin nada en OK, genérica y sin red
+ *   L1  | sin sesión, con tiendas (iPhone, ordenador) | tras ellas, «Iniciar sesión» y «Crear
+ *       |                                             | cuenta», los dos secundarios
+ *   L2  | entrar: al login, y vuelve a /c/<ref>       | también con otra cuenta
+ *   L3  | crear cuenta: al registro, y vuelve         | también tras Google (sin `from`): la
+ *       |                                             | vuelta queda apuntada como la de /i/
+ *   L4  | sin tienda que ofrecer (Android)            | «Iniciar sesión» principal y «Crear
+ *       |                                             | cuenta» secundario; con Google Play
+ *       |                                             | publicado, los dos secundarios
+ *   L5  | dentro de la app, sin sesión                | los dos, en vez de «Ir a»
+ *   L6  | con sesión                                  | ninguno; la vuelta apuntada se gasta
+ *   L7  | mientras se sabe si hay sesión              | ninguno; si tarda más del tope, los dos
+ *   L8  | GONE, sin sesión                            | los dos
+ *   L9  | con pantalla que abrir (aún sin `user`)     | solo «Ver en Comeback Golf»
  */
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz012-_9';
 const OTRO = 'ZyXwVuTsRqPoNmLkJiHgFeDcBa987-_1';
@@ -54,9 +73,9 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-const sesion = vi.hoisted(() => ({ user: null }));
+const sesion = vi.hoisted(() => ({ user: null, loading: false }));
 vi.mock('../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: sesion.user, loading: false }),
+  useAuth: () => ({ user: sesion.user, loading: sesion.loading }),
 }));
 
 const pantalla = vi.hoisted(() => ({ tema: 'claro' }));
@@ -69,7 +88,11 @@ vi.mock('../../composition/compartidos', () => ({
   verCompartidoUseCase: { execute: (...a) => casos.ver(...a) },
 }));
 
-const tiendas = vi.hoisted(() => ({ app: false, android: false }));
+const tiendas = vi.hoisted(() => ({ app: false, android: false, play: false }));
+vi.mock('../../utils/tiendaDeGooglePlay', async (importOriginal) => ({
+  ...(await importOriginal()),
+  seOfreceGooglePlay: () => tiendas.play,
+}));
 vi.mock('../../utils/standalone', async (importOriginal) => ({
   ...(await importOriginal()),
   esLaAppDeLasTiendas: () => tiendas.app,
@@ -102,11 +125,31 @@ const ficha = (extra = {}) => ({
 
 const Donde = () => <span data-testid="donde">{useLocation().pathname}</span>;
 
+// El login: a dónde volvería tras entrar con otra cuenta, con el estado que le llega
+const ElLogin = () => {
+  const { state } = useLocation();
+  return (
+    <span data-testid="login">
+      {vueltaTrasEntrar(state?.from, { cuenta: 'u-que-entra' })}
+      <span data-testid="desde">{state?.from?.pathname ?? ''}</span>
+    </span>
+  );
+};
+
+// El registro: a dónde volvería al terminar (sin `from`, como la vuelta de Google)
+const ElRegistro = () => (
+  <span data-testid="registro">
+    {vueltaTrasEntrar(undefined, { cuenta: 'u-nueva' })}
+  </span>
+);
+
 const abrir = (ruta = `/c/${TOKEN}`) =>
   render(
     <MemoryRouter initialEntries={[ruta]}>
       <Routes>
         <Route path="/c/:token" element={<SharePage />} />
+        <Route path="/login" element={<ElLogin />} />
+        <Route path="/register" element={<ElRegistro />} />
         <Route path="*" element={<Donde />} />
       </Routes>
     </MemoryRouter>,
@@ -115,8 +158,11 @@ const abrir = (ruta = `/c/${TOKEN}`) =>
 beforeEach(() => {
   vi.clearAllMocks();
   sesion.user = null;
+  sesion.loading = false;
+  sessionStorage.clear();
   tiendas.app = false;
   tiendas.android = false;
+  tiendas.play = false;
   pantalla.tema = 'claro';
   casos.ver.mockResolvedValue(ficha());
 });
@@ -291,11 +337,12 @@ describe('SharePage', () => {
     ).toHaveAttribute('href', '/competitions/c1');
   });
 
-  it('A1: dentro de la app y sin ruta, «Ir a» y sin tiendas', async () => {
+  it('A1: dentro de la app, con sesión y sin ruta, «Ir a» al panel', async () => {
     tiendas.app = true;
+    sesion.user = { id: 'u1' };
     abrir();
     fireEvent.click(await screen.findByRole('link', { name: 'share.goToApp' }));
-    expect(screen.getByTestId('donde')).toHaveTextContent('/start');
+    expect(screen.getByTestId('donde')).toHaveTextContent('/dashboard');
   });
 
   it('A1: dentro de la app, sin «Descarga la app» ni tiendas', async () => {
@@ -517,5 +564,129 @@ describe('SharePage', () => {
       });
       expect(await violacionesDeAccesibilidad(container)).toEqual([]);
     });
+  });
+
+  const entrar = () =>
+    screen.queryByRole('button', { name: 'inviteLink.actions.signIn' });
+  const crearCuenta = () =>
+    screen.queryByRole('button', { name: 'inviteLink.actions.signUp' });
+  const despues = (a, b) =>
+    Boolean(
+      a.compareDocumentPosition(b) &
+      globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+  it('L1: con tiendas, «Iniciar sesión» y «Crear cuenta» tras ellas, secundarios', async () => {
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    const tienda = screen.getByRole('link', { name: 'appStore.badgeAlt' });
+    expect(despues(tienda, entrar())).toBe(true);
+    expect(despues(entrar(), crearCuenta())).toBe(true);
+    for (const boton of [entrar(), crearCuenta()]) {
+      expect(boton.className).toContain(SECUNDARIO);
+    }
+  });
+
+  it('L2: «Iniciar sesión» va al login y vuelve a lo compartido', async () => {
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+
+    fireEvent.click(entrar());
+
+    // En el login, la vuelta es a /c/<ref>, también si entra otra cuenta; y llega
+    // con su `from`, que va antes que la anotación en curso
+    expect(screen.getByTestId('login')).toHaveTextContent(`/c/${TOKEN}`);
+    expect(screen.getByTestId('desde')).toHaveTextContent(`/c/${TOKEN}`);
+  });
+
+  it('L3: «Crear cuenta» va al registro y, al terminar, vuelve a lo compartido', async () => {
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+
+    fireEvent.click(crearCuenta());
+
+    // El registro (y la vuelta de Google) no traen `from`: la apuntada
+    expect(screen.getByTestId('registro')).toHaveTextContent(`/c/${TOKEN}`);
+  });
+
+  it('L4: sin tienda que ofrecer, «Iniciar sesión» principal', async () => {
+    tiendas.android = true;
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(
+      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
+    ).not.toBeInTheDocument();
+    expect(entrar().className).toContain(PRINCIPAL);
+    expect(crearCuenta().className).toContain(SECUNDARIO);
+  });
+
+  it('L4b: en Android con Google Play publicado, los dos secundarios', async () => {
+    tiendas.android = true;
+    tiendas.play = true;
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(entrar().className).toContain(SECUNDARIO);
+  });
+
+  it('L5: dentro de la app y sin sesión, los dos en vez de «Ir a»', async () => {
+    tiendas.app = true;
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(
+      screen.queryByRole('link', { name: 'share.goToApp' }),
+    ).not.toBeInTheDocument();
+    expect(entrar().className).toContain(PRINCIPAL);
+    expect(crearCuenta()).toBeInTheDocument();
+    fireEvent.click(entrar());
+    expect(screen.getByTestId('login')).toHaveTextContent(`/c/${TOKEN}`);
+  });
+
+  it('L6: con sesión, ninguno, y la vuelta apuntada se gasta', async () => {
+    guardaLaEntradaPorEnlace({ token: TOKEN, tipo: 'c' });
+    sesion.user = { id: 'u1' };
+    abrir();
+    await screen.findByRole('link', { name: 'share.goToApp' });
+    expect(entrar()).not.toBeInTheDocument();
+    expect(crearCuenta()).not.toBeInTheDocument();
+    expect(rutaDeLaEntradaPorEnlace()).toBeNull();
+  });
+
+  it('L7: mientras se sabe si hay sesión, ninguno; tras el tope, los dos', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      sesion.loading = true;
+      abrir();
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'share.open.title',
+      });
+      expect(entrar()).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(2900));
+      expect(entrar()).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(200));
+      expect(entrar()).toBeInTheDocument();
+      expect(crearCuenta()).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('L8: GONE y sin sesión, los dos', async () => {
+    casos.ver.mockResolvedValue({ estado: 'GONE', imagenes: null });
+    abrir();
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'share.generic.title',
+    });
+    expect(entrar()).toBeInTheDocument();
+    expect(crearCuenta()).toBeInTheDocument();
+  });
+
+  it('L9: con pantalla que abrir, solo «Ver en Comeback Golf»', async () => {
+    casos.ver.mockResolvedValue(ficha({ rutaParaAbrir: '/competitions/c1' }));
+    abrir();
+    await screen.findByRole('link', { name: 'share.open.inApp' });
+    expect(entrar()).not.toBeInTheDocument();
+    expect(crearCuenta()).not.toBeInTheDocument();
   });
 });

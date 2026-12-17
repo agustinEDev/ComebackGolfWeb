@@ -1,13 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { AL_PULSAR_ENLACE, SECUNDARIO } from '../ui/clasesDeBoton';
-import { esAndroid } from '../../utils/tiendaDeApple';
+import {
+  URL_DE_GOOGLE_PLAY,
+  enAndroidAhora,
+  seOfreceGooglePlay,
+} from '../../utils/tiendaDeGooglePlay';
 
-/**
- * La ficha de la app en Google Play. Vacía hasta que la app esté publicada
- * (15 dic 2026: aún no): con ella vacía, el botón no sale. Al publicarla, su
- * dirección aquí y nada más.
- */
-export const URL_DE_GOOGLE_PLAY = null;
+// La de siempre, desde donde vive ahora (la usan sus tests)
+export { URL_DE_GOOGLE_PLAY };
 
 /**
  * «Google Play» arriba de la página de un enlace de invitación, en Android y
@@ -18,13 +18,10 @@ export const URL_DE_GOOGLE_PLAY = null;
  */
 const BotonDeGooglePlay = ({
   url = URL_DE_GOOGLE_PLAY,
-  enAndroid = esAndroid(
-    globalThis.navigator?.userAgent,
-    globalThis.navigator?.userAgentData?.platform,
-  ),
+  enAndroid = enAndroidAhora(),
 }) => {
   const { t } = useTranslation('invitations');
-  if (!url || !enAndroid) return null;
+  if (!seOfreceGooglePlay(url, enAndroid)) return null;
   return (
     <a
       href={url}

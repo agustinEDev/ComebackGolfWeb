@@ -3,20 +3,11 @@
  * imagen, que se abre en `/c/<token>`.
  */
 
-/**
- * La forma de su referencia: `secrets.token_urlsafe(24)`, 32 caracteres
- * base64url. La misma que en el Worker de la tarjeta (lo vigila un test).
- */
-export const FORMA_DEL_TOKEN_DE_COMPARTIDO = /^[A-Za-z0-9_-]{32}$/;
-
-/**
- * Si un texto tiene la forma de la referencia de un compartido: lo que no la
- * tiene no se le pregunta a la API.
- * @param {unknown} token
- * @returns {boolean}
- */
-export const esUnTokenDeCompartido = (token) =>
-  typeof token === 'string' && FORMA_DEL_TOKEN_DE_COMPARTIDO.test(token);
+// La forma de su referencia, aparte: la usa también el arranque
+export {
+  FORMA_DEL_TOKEN_DE_COMPARTIDO,
+  esUnTokenDeCompartido,
+} from './CompartidoToken';
 
 /**
  * El estado de un compartido: `OK` enseña su imagen; `GONE` (su destino ya no
