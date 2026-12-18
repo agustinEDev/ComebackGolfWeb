@@ -18,6 +18,15 @@ export const PESTANAS_DE_LA_PARTIDA_DE_QUIEN_MIRA = ['cards', 'standings'];
 /** Partida rápida (`QuickMatchScoringPage`). */
 export const PESTANAS_DE_LA_RAPIDA = ['input', 'classification', 'scorecard'];
 
+/**
+ * La vista de solo lectura de una partida rápida (`QuickMatchSharedPage`): la
+ * clasificación y la tarjeta, las que abre «Ver en Comeback Golf» (`/c/`).
+ */
+export const PESTANAS_DE_LA_VISTA_DE_LA_RAPIDA = [
+  'classification',
+  'scorecard',
+];
+
 /** Todas, para validar lo guardado. */
 export const TODAS_LAS_PESTANAS_DE_ANOTACION = new Set([
   ...PESTANAS_DEL_PARTIDO,

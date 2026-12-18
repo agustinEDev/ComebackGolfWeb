@@ -63,10 +63,11 @@ const usePantalla = ({
   totalHoyos = 18,
   disponible = true,
   hoyoFijo = false,
-  pestanaFija = false,
+  pestanaQuieta = false,
+  pedida = null,
   mapaNoAbre = false,
 } = {}) => {
-  const [pestana, setPestana] = useState('input');
+  const [pestana, setPestana] = useState(pedida ?? 'input');
   const [hoyo, setHoyo] = useState(1);
   const [abierto, setAbierto] = useState(false);
   const navigate = useNavigate();
@@ -80,7 +81,8 @@ const usePantalla = ({
     terminada,
     pestana,
     pestanas: PESTANAS,
-    alCambiarDePestana: pestanaFija ? () => {} : setPestana,
+    pestanaPedida: pedida,
+    alCambiarDePestana: pestanaQuieta ? () => {} : setPestana,
     hoyo,
     totalHoyos,
     // `hoyoFijo`: una pantalla cuyo hoyo aún no ha cambiado (el estado llega en otro render)
@@ -161,7 +163,7 @@ describe('useAnotacionEnCurso', () => {
   it('H2e: con el hoyo ya repuesto pero la pestaña aún no, no guarda la pestaña inicial', () => {
     guarda({ hoyo: 12, pestana: 'classification' });
 
-    monta({ pestanaFija: true });
+    monta({ pestanaQuieta: true });
 
     expect(guardado()).toMatchObject({ hoyo: 12, pestana: 'classification' });
   });
@@ -187,11 +189,41 @@ describe('useAnotacionEnCurso', () => {
 
   it('H2g: si vuelve al hoyo del que partía antes de reponerse todo, se guarda lo suyo', () => {
     guarda({ hoyo: 7, pestana: 'classification' });
-    const { result } = monta({ pestanaFija: true });
+    const { result } = monta({ pestanaQuieta: true });
 
     act(() => result.current.setHoyo(1));
 
     expect(guardado()).toMatchObject({ hoyo: 1, pestana: 'input' });
+  });
+
+  it('H9a: con una pestaña pedida (un compartido) abre en ella y repone el hoyo', () => {
+    guarda({ hoyo: 12, pestana: 'input' });
+    const { result } = monta({ pedida: 'classification' });
+
+    expect(result.current.pestana).toBe('classification');
+    expect(result.current.hoyo).toBe(12);
+  });
+
+  it('H9b: mientras siga en la pedida, lo guardado conserva su pestaña', () => {
+    guarda({ hoyo: 12, pestana: 'input' });
+    const { result } = monta({ pedida: 'classification' });
+
+    act(() => result.current.setHoyo(13));
+    expect(guardado()).toMatchObject({ hoyo: 13, pestana: 'input' });
+
+    // El jugador cambia de pestaña: desde ahí, la suya
+    act(() => result.current.setPestana('scorecard'));
+    expect(guardado()).toMatchObject({ pestana: 'scorecard' });
+    act(() => result.current.setPestana('classification'));
+    expect(guardado()).toMatchObject({ pestana: 'classification' });
+  });
+
+  it('H9c: con una pestaña pedida no se abre el mapa guardado', () => {
+    guarda({ hoyo: 5, pestana: 'input', mapa: true });
+    const { result } = monta({ pedida: 'classification' });
+
+    expect(result.current.hoyo).toBe(5);
+    expect(result.current.abierto).toBe(false);
   });
 
   it('H2h: al pasar a otra anotación sin desmontar, repone la de la otra', () => {

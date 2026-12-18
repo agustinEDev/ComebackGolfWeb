@@ -122,9 +122,20 @@ const compartida = (overrides = {}) => ({
 });
 
 const Donde = () => {
-  const { pathname } = useLocation();
-  return <p data-testid="donde">{pathname}</p>;
+  const { pathname, state } = useLocation();
+  return (
+    <p data-testid="donde">
+      {pathname}
+      <span data-testid="pestana-pedida">{state?.pestana ?? ''}</span>
+    </p>
+  );
 };
+
+const EstadoAqui = () => (
+  <span data-testid="estado-aqui">
+    {JSON.stringify(useLocation().state ?? null)}
+  </span>
+);
 
 const pinta = (state) =>
   render(
@@ -137,6 +148,7 @@ const pinta = (state) =>
           element={
             <>
               <span data-testid="donde-sigue" />
+              <EstadoAqui />
               <QuickMatchSharedPage />
             </>
           }
@@ -277,6 +289,61 @@ describe("QuickMatchSharedPage — a friend's finished quick match, read-only (K
     expect(await screen.findByTestId('donde')).toHaveTextContent(
       '/quick-matches/qm-1/scoring',
     );
+  });
+
+  it('P3: who played it keeps the tab a share asked for on the way to scoring', async () => {
+    getShared.mockResolvedValue(compartida({ viewerIsParticipant: true }));
+    pinta({ pestana: 'scorecard' });
+
+    expect(await screen.findByTestId('donde')).toHaveTextContent(
+      '/quick-matches/qm-1/scoring',
+    );
+    expect(screen.getByTestId('pestana-pedida')).toHaveTextContent('scorecard');
+  });
+
+  it('P3: a tab the page does not have is not passed on', async () => {
+    getShared.mockResolvedValue(compartida({ viewerIsParticipant: true }));
+    pinta({ pestana: 'leaderboard' });
+
+    await screen.findByTestId('donde');
+    expect(screen.getByTestId('pestana-pedida')).toHaveTextContent('');
+  });
+
+  it('P2: a share of the scorecard opens on the scorecard tab', async () => {
+    getShared.mockResolvedValue(compartida());
+    pinta({ pestana: 'scorecard' });
+
+    expect(
+      await screen.findByTestId('quick-match-tab-scorecard'),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('P2b: the tab asked for counts once: it leaves the history entry', async () => {
+    getShared.mockResolvedValue(compartida());
+    pinta({ pestana: 'scorecard', perfilDe: 'u2' });
+
+    await screen.findByTestId('quick-match-tab-scorecard');
+    expect(JSON.parse(screen.getByTestId('estado-aqui').textContent)).toEqual({
+      perfilDe: 'u2',
+    });
+  });
+
+  it('P5: with no state at all, the classification', async () => {
+    getShared.mockResolvedValue(compartida());
+    pinta();
+
+    expect(
+      await screen.findByTestId('quick-match-tab-classification'),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('P5: with no tab asked for, or one it does not have, the classification', async () => {
+    getShared.mockResolvedValue(compartida());
+    pinta({ pestana: 'input' });
+
+    expect(
+      await screen.findByTestId('quick-match-tab-classification'),
+    ).toHaveAttribute('aria-selected', 'true');
   });
 
   it('a 403 coming from a friend card goes to that friend profile with a soft notice', async () => {
