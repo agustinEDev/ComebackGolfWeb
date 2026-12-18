@@ -23,6 +23,7 @@ import {
 import { seOfreceLaAppStore } from '../../utils/tiendaDeApple';
 import { seOfreceGooglePlay } from '../../utils/tiendaDeGooglePlay';
 import { esLaAppDeLasTiendas } from '../../utils/standalone';
+import { estadoParaAbrirLoCompartido } from '../../utils/pestanaDeLoCompartido';
 import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 import {
   guardaLaEntradaPorEnlace,
@@ -188,9 +189,17 @@ const PaginaDelCompartido = ({ token }) => {
   );
   // La salida a la aplicación: a la pantalla de lo compartido si la API la da; si
   // no, con sesión, a su panel
+  // Con el `state` de lo compartido: la pestaña de una partida rápida (abría en la
+  // anotación) o, en la clasificación de un torneo, volver a su ficha (la de una Ryder
+  // volvía a la agenda; Agustín, 18 dic 2026)
   const salida = (rutaParaAbrir) => {
-    if (rutaParaAbrir)
-      return { ruta: rutaParaAbrir, texto: t('share.open.inApp') };
+    if (rutaParaAbrir) {
+      return {
+        ruta: rutaParaAbrir,
+        texto: t('share.open.inApp'),
+        state: estadoParaAbrirLoCompartido(ficha),
+      };
+    }
     if (user) return { ruta: '/dashboard', texto: t('share.goToApp') };
     return null;
   };
@@ -226,6 +235,7 @@ const PaginaDelCompartido = ({ token }) => {
         {destino && (
           <Link
             to={destino.ruta}
+            state={destino.state}
             className={`mt-6 block w-full px-5 py-3 text-center ${PRINCIPAL} ${AL_PULSAR_ENLACE}`}
           >
             {destino.texto}

@@ -9,8 +9,10 @@ vi.mock('react-i18next', () => ({
 /**
  *   #   | situación                                     | resultado
  *   ----|-----------------------------------------------|-------------------------------
- *   B0  | interruptor apagado (DECISIÓN: lo está hasta  | no sale en ninguno, ni se
- *       | publicar la 1.3)                              | pregunta a Chrome
+ *   B0a | interruptor apagado por parámetro             | no sale en ninguno, ni se
+ *       |                                               | pregunta a Chrome
+ *   B0b | sin decirlo: iPhone e iPad (también el que se | sale en iOS; en Android ni
+ *       | presenta como Mac) encendidos, Android apagado| se pregunta a Chrome
  *   B1  | dentro de la app, o la web instalada          | no sale
  *   B2  | iPhone en el navegador                        | sale, a app.comebackgolf.com
  *   B6  | Android con la app (Chrome lo confirma)       | sale, intent:// a nuestro paquete
@@ -80,7 +82,7 @@ describe('BotonAbrirEnLaApp', () => {
     );
   });
 
-  it('B0: con el interruptor del iPhone apagado, no sale en el iPhone', () => {
+  it('B0a: con el interruptor del iPhone apagado, no sale en el iPhone', () => {
     render(
       <BotonAbrirEnLaApp
         {...enIPhone({ interruptor: { ios: false, android: true } })}
@@ -89,26 +91,65 @@ describe('BotonAbrirEnLaApp', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('B0: con el de Android apagado, ni sale ni se pregunta a Chrome', async () => {
+  it('B0a: con el de Android apagado, ni sale ni se pregunta a Chrome', () => {
     const nav = conApps(NUESTRA);
     render(
       <BotonAbrirEnLaApp
         {...enAndroid(nav, { interruptor: { ios: true, android: false } })}
       />,
     );
-    await Promise.resolve();
     expect(screen.queryByRole('link')).toBeNull();
     expect(nav.getInstalledRelatedApps).not.toHaveBeenCalled();
   });
 
-  it('B0: sin decirlo, apagado (DECISIÓN hasta publicar la 1.3)', () => {
+  it.each([
+    ['el iPhone', IPHONE, 'iPhone', 5],
+    [
+      'el iPad',
+      'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) Safari/604.1',
+      'iPad',
+      5,
+    ],
+    [
+      'el iPad que se presenta como Mac',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.1 Safari/605.1.15',
+      'MacIntel',
+      5,
+    ],
+  ])(
+    'B0b: sin decirlo, encendido en %s',
+    (_, userAgent, platform, maxTouchPoints) => {
+      vi.stubGlobal('navigator', { userAgent, platform, maxTouchPoints });
+      render(<BotonAbrirEnLaApp tipo="c" token={REF} />);
+      expect(screen.getByRole('link', { name: NOMBRE })).toHaveAttribute(
+        'href',
+        `https://app.comebackgolf.com/c/${REF}`,
+      );
+    },
+  );
+
+  it('B0b: sin decirlo, un Mac de verdad (sin toques) no lo ve', () => {
     vi.stubGlobal('navigator', {
-      userAgent: IPHONE,
-      platform: 'iPhone',
-      maxTouchPoints: 5,
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.1 Safari/605.1.15',
+      platform: 'MacIntel',
+      maxTouchPoints: 0,
     });
     render(<BotonAbrirEnLaApp tipo="c" token={REF} />);
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('B0b: sin decirlo, apagado en Android (aún no está en Google Play)', () => {
+    const getInstalledRelatedApps = vi.fn(() => Promise.resolve(NUESTRA));
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/131.0',
+      platform: 'Linux',
+      maxTouchPoints: 5,
+      getInstalledRelatedApps,
+    });
+    render(<BotonAbrirEnLaApp tipo="c" token={REF} />);
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(getInstalledRelatedApps).not.toHaveBeenCalled();
   });
 
   it('B1: dentro de la app o en la web instalada, nada (ni en iPhone ni en Android)', () => {
