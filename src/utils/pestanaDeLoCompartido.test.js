@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { pestanaDeLoCompartido, pestanaPedida } from './pestanaDeLoCompartido';
+import {
+  estadoParaAbrirLoCompartido,
+  pestanaDeLoCompartido,
+  pestanaPedida,
+} from './pestanaDeLoCompartido';
 import {
   PESTANAS_DE_LA_RAPIDA,
   PESTANAS_DE_LA_VISTA_DE_LA_RAPIDA,
@@ -76,5 +80,49 @@ describe('pestanaPedida', () => {
       expect(PESTANAS_DE_LA_VISTA_DE_LA_RAPIDA).toContain(pestana);
       expect(PESTANAS_DE_LA_RAPIDA).toContain(pestana);
     }
+  });
+});
+
+describe('estadoParaAbrirLoCompartido', () => {
+  const ID = '0b5a6c1e-2d3f-4a5b-8c7d-9e0f1a2b3c4d';
+
+  it('la clasificación de un torneo: volver lleva a su ficha', () => {
+    expect(
+      estadoParaAbrirLoCompartido({
+        tipo: 'STANDINGS',
+        alcance: 'OVERALL',
+        rutaParaAbrir: `/competitions/${ID}/leaderboard`,
+      }),
+    ).toEqual({ from: 'detail' });
+  });
+
+  it('una partida rápida: su pestaña', () => {
+    expect(
+      estadoParaAbrirLoCompartido({
+        tipo: 'SCORECARD',
+        alcance: 'QUICK_MATCH',
+        rutaParaAbrir: `/quick-matches/${ID}/shared`,
+      }),
+    ).toEqual({ pestana: 'scorecard' });
+  });
+
+  it('cualquier otra pantalla: nada', () => {
+    for (const rutaParaAbrir of [
+      `/competitions/${ID}`,
+      `/competitions/${ID}/leaderboard/x`,
+      `/competitions/${ID}/schedule`,
+      `/x/competitions/${ID}/leaderboard`,
+      `/competitions//leaderboard`,
+      null,
+    ]) {
+      expect(
+        estadoParaAbrirLoCompartido({
+          tipo: 'STANDINGS',
+          alcance: 'ROUND',
+          rutaParaAbrir,
+        }),
+      ).toBeUndefined();
+    }
+    expect(estadoParaAbrirLoCompartido(null)).toBeUndefined();
   });
 });

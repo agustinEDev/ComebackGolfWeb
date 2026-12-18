@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **«Volver» from a tournament's standings opened from `/c/` goes to the tournament page**: a
+  Ryder's went to its schedule. «Ver en Comeback Golf» opens the standings of a tournament as
+  if coming from its page.
 - **«Ver en Comeback Golf» on `/c/` opens what was shared**: the standings or the scorecard of a
   quick match open on their «Clasificación» or «Tarjeta» tab, also for whoever played it, who
   used to land on «Anotar». The tab is asked for once: it leaves the history entry, so a reload

@@ -145,6 +145,7 @@ const Donde = () => {
     <span data-testid="donde">
       {pathname}
       <span data-testid="pestana-pedida">{state?.pestana ?? ''}</span>
+      <span data-testid="desde">{state?.from ?? ''}</span>
     </span>
   );
 };
@@ -869,5 +870,21 @@ describe('SharePage', () => {
       );
       expect(screen.getByTestId('pestana-pedida')).toHaveTextContent('');
     });
+  });
+
+  it('Q1: la general de un torneo abre su clasificación tal cual, y volver lleva a su ficha', async () => {
+    const ruta =
+      '/competitions/0b5a6c1e-2d3f-4a5b-8c7d-9e0f1a2b3c4d/leaderboard';
+    casos.ver.mockResolvedValue(
+      ficha({ tipo: 'STANDINGS', alcance: 'OVERALL', rutaParaAbrir: ruta }),
+    );
+    abrir();
+    const enlace = await screen.findByRole('link', {
+      name: 'share.open.inApp',
+    });
+    expect(enlace).toHaveAttribute('href', ruta);
+    fireEvent.click(enlace);
+    expect(await screen.findByTestId('donde')).toHaveTextContent(ruta);
+    expect(screen.getAllByTestId('desde').at(-1)).toHaveTextContent('detail');
   });
 });

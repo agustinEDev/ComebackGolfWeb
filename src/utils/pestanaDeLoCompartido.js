@@ -37,3 +37,22 @@ export const pestanaPedida = (state, pestanas) => {
   const pestana = state.pestana;
   return pestanas.includes(pestana) ? pestana : null;
 };
+
+// La clasificación de un torneo: `/competitions/<id>/leaderboard`, nada más
+const CLASIFICACION_DE_UN_TORNEO = /^\/competitions\/[^/]+\/leaderboard$/;
+
+/**
+ * El `state` con que «Ver en Comeback Golf» abre lo compartido: en una partida rápida,
+ * su pestaña; en la clasificación de un torneo, `from: 'detail'`, para que volver lleve
+ * a su ficha (sin él, la de una Ryder volvía a la agenda). En lo demás, ninguno.
+ *
+ * @param {{tipo?: string, alcance?: string, rutaParaAbrir?: string|null}|null|undefined} ficha
+ * @returns {{pestana: string}|{from: 'detail'}|undefined}
+ */
+export const estadoParaAbrirLoCompartido = (ficha) => {
+  const pestana = pestanaDeLoCompartido(ficha);
+  if (pestana) return { pestana };
+  if (CLASIFICACION_DE_UN_TORNEO.test(ficha?.rutaParaAbrir ?? ''))
+    return { from: 'detail' };
+  return undefined;
+};

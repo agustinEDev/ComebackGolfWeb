@@ -23,7 +23,7 @@ import {
 import { seOfreceLaAppStore } from '../../utils/tiendaDeApple';
 import { seOfreceGooglePlay } from '../../utils/tiendaDeGooglePlay';
 import { esLaAppDeLasTiendas } from '../../utils/standalone';
-import { pestanaDeLoCompartido } from '../../utils/pestanaDeLoCompartido';
+import { estadoParaAbrirLoCompartido } from '../../utils/pestanaDeLoCompartido';
 import { estadoParaElLogin } from '../../utils/vueltaTrasEntrar';
 import {
   guardaLaEntradaPorEnlace,
@@ -189,15 +189,15 @@ const PaginaDelCompartido = ({ token }) => {
   );
   // La salida a la aplicación: a la pantalla de lo compartido si la API la da; si
   // no, con sesión, a su panel
-  // Con la pestaña de lo compartido: la pantalla de una partida rápida abría en la
-  // anotación (Agustín, TestFlight, 18 dic 2026)
+  // Con el `state` de lo compartido: la pestaña de una partida rápida (abría en la
+  // anotación) o, en la clasificación de un torneo, volver a su ficha (la de una Ryder
+  // volvía a la agenda; Agustín, 18 dic 2026)
   const salida = (rutaParaAbrir) => {
     if (rutaParaAbrir) {
-      const pestana = pestanaDeLoCompartido(ficha);
       return {
         ruta: rutaParaAbrir,
         texto: t('share.open.inApp'),
-        state: pestana ? { pestana } : undefined,
+        state: estadoParaAbrirLoCompartido(ficha),
       };
     }
     if (user) return { ruta: '/dashboard', texto: t('share.goToApp') };
