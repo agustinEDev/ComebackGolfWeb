@@ -131,6 +131,12 @@ const Donde = () => {
   );
 };
 
+const EstadoAqui = () => (
+  <span data-testid="estado-aqui">
+    {JSON.stringify(useLocation().state ?? null)}
+  </span>
+);
+
 const pinta = (state) =>
   render(
     <MemoryRouter
@@ -142,6 +148,7 @@ const pinta = (state) =>
           element={
             <>
               <span data-testid="donde-sigue" />
+              <EstadoAqui />
               <QuickMatchSharedPage />
             </>
           }
@@ -308,6 +315,25 @@ describe("QuickMatchSharedPage — a friend's finished quick match, read-only (K
 
     expect(
       await screen.findByTestId('quick-match-tab-scorecard'),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('P2b: the tab asked for counts once: it leaves the history entry', async () => {
+    getShared.mockResolvedValue(compartida());
+    pinta({ pestana: 'scorecard', perfilDe: 'u2' });
+
+    await screen.findByTestId('quick-match-tab-scorecard');
+    expect(JSON.parse(screen.getByTestId('estado-aqui').textContent)).toEqual({
+      perfilDe: 'u2',
+    });
+  });
+
+  it('P5: with no state at all, the classification', async () => {
+    getShared.mockResolvedValue(compartida());
+    pinta();
+
+    expect(
+      await screen.findByTestId('quick-match-tab-classification'),
     ).toHaveAttribute('aria-selected', 'true');
   });
 

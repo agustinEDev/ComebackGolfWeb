@@ -15,9 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - **«Ver en Comeback Golf» on `/c/` opens what was shared**: the standings or the scorecard of a
-  quick match open on their own tab, also for whoever played it (it used to land on «Anotar»),
-  ahead of the tab saved by the scoring in progress, only on that visit.
-
+  quick match open on their «Clasificación» or «Tarjeta» tab, also for whoever played it, who
+  used to land on «Anotar». The tab is asked for once: it leaves the history entry, so a reload
+  or going back opens as before. In the scoring it does not replace the saved tab (kept for the
+  return after iOS closes the app until the player picks another one) nor reopen the full-screen
+  map; the saved hole is restored as before.
 
 ## [2.109.0] - 2026-12-17
 

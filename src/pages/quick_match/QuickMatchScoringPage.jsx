@@ -4,8 +4,8 @@ import {
 } from '../../components/ui/clasesDeComportamiento';
 import { useState } from 'react';
 import { permiteLaRaya } from '../../domain/services/permiteLaRaya';
-import { pestanaPedida } from '../../utils/pestanaDeLoCompartido';
-import { useLocation, useParams, useNavigate } from 'react-router';
+import { useParams, useNavigate } from 'react-router';
+import { usePestanaPedida } from '../../hooks/usePestanaPedida';
 import { useTranslation } from 'react-i18next';
 import HeaderAuth from '../../components/layout/HeaderAuth';
 import { useAuth } from '../../hooks/useAuth';
@@ -57,10 +57,9 @@ const QuickMatchScoringPage = () => {
   const { t, i18n } = useTranslation('quickMatch');
   const { user, loading: isLoadingUser } = useAuth();
 
-  // La pestaña que pide un compartido («Ver en Comeback Golf»), si es de las suyas: gana
-  // a la de la anotación en curso solo en esta entrada
-  const { state } = useLocation();
-  const pestanaDelCompartido = pestanaPedida(state, TABS);
+  // La pestaña que pide un compartido («Ver en Comeback Golf»), si es de las suyas y una
+  // sola vez: gana a la de la anotación en curso solo en esta entrada
+  const pestanaDelCompartido = usePestanaPedida(TABS);
   const [activeTab, setActiveTab] = useState(pestanaDelCompartido ?? 'input');
   // «Liberar» o «Sacar otro» abiertos (el enlace de WhatsApp): la
   // discrepancia espera a que se cierren
@@ -205,7 +204,7 @@ const QuickMatchScoringPage = () => {
     terminada: Boolean(quickMatch?.isCompleted || quickMatch?.isCancelled),
     pestana: activeTab,
     pestanas: TABS,
-    pestanaFija: pestanaDelCompartido,
+    pestanaPedida: pestanaDelCompartido,
     alCambiarDePestana: setActiveTab,
     hoyo: currentHole,
     totalHoyos: totalHoles,

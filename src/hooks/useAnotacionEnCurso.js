@@ -27,7 +27,7 @@ import {
  *
  * @param {{
  *   cargada: boolean, terminada: boolean,
- *   pestana: string, pestanas: string[], pestanaFija?: string|null, alCambiarDePestana: (p: string) => void,
+ *   pestana: string, pestanas: string[], pestanaPedida?: string|null, alCambiarDePestana: (p: string) => void,
  *   hoyo: number, totalHoyos: number, alCambiarDeHoyo: (h: number) => void,
  *   mapa: {abierto: boolean, disponible: boolean, abrir: () => void},
  * }} anotacion
@@ -37,7 +37,7 @@ export function useAnotacionEnCurso({
   terminada,
   pestana,
   pestanas,
-  pestanaFija = null,
+  pestanaPedida = null,
   alCambiarDePestana,
   hoyo,
   totalHoyos,
@@ -58,6 +58,9 @@ export function useAnotacionEnCurso({
   // pueden llegar en el siguiente sondeo): mientras, lo guardado sigue con el mapa
   const mapaPorAbrir = useRef(null);
   const ultimo = useRef(null);
+  // Con una pestaña pedida al entrar: la guardada, que se sigue guardando mientras el
+  // jugador no cambie de pestaña (si iOS mata la app, la vuelta abre en la suya)
+  const conservada = useRef(null);
   const aqui = useRef({ pathname, search });
   const {
     abierto: mapaAbierto,
@@ -71,16 +74,20 @@ export function useAnotacionEnCurso({
     if (!cargada || repuestaPara.current === ruta) return;
     repuestaPara.current = ruta;
     pendiente.current = null;
+    conservada.current = null;
     const guardado =
       cuenta && !terminada
         ? estadoDeEstaAnotacion({ cuenta, pathname, search })
         : null;
     if (!guardado) return;
-    // Con una pestaña pedida al entrar (un compartido), esa: lo demás se repone igual
-    const pestanaRepuesta =
-      !pestanaFija && pestanas.includes(guardado.pestana)
-        ? guardado.pestana
-        : null;
+    const pestanaValida = pestanas.includes(guardado.pestana)
+      ? guardado.pestana
+      : null;
+    // Con una pestaña pedida al entrar (un compartido), esa, y sin el mapa a pantalla
+    // completa: el hoyo se repone igual, y la guardada se conserva
+    if (pestanaPedida && pestanaValida)
+      conservada.current = { pestana: pestanaValida, mientras: pestanaPedida };
+    const pestanaRepuesta = pestanaPedida ? null : pestanaValida;
     if (pestanaRepuesta) alCambiarDePestana(pestanaRepuesta);
     const enElHoyo = Math.min(
       guardado.hoyo,
@@ -91,7 +98,7 @@ export function useAnotacionEnCurso({
       hoyo: enElHoyo,
       hoyoDeAntes: hoyo,
       pestana: pestanaRepuesta,
-      mapa: guardado.mapa,
+      mapa: pestanaPedida ? false : guardado.mapa,
     };
   }, [
     cargada,
@@ -101,7 +108,7 @@ export function useAnotacionEnCurso({
     pathname,
     search,
     pestanas,
-    pestanaFija,
+    pestanaPedida,
     alCambiarDePestana,
     totalHoyos,
     alCambiarDeHoyo,
@@ -154,8 +161,19 @@ export function useAnotacionEnCurso({
       pendiente.current === null &&
       cuenta !== null;
     const conMapa = Boolean(mapaAbierto) || mapaPorAbrir.current === hoyo;
+    // En la pestaña pedida, la guardada; al cambiar el jugador de pestaña, la suya
+    const c = conservada.current;
+    if (c && pestana !== c.mientras) conservada.current = null;
+    const pestanaAGuardar = conservada.current ? c.pestana : pestana;
     ultimo.current = listo
-      ? { cuenta, pathname, search, pestana, hoyo, mapa: conMapa }
+      ? {
+          cuenta,
+          pathname,
+          search,
+          pestana: pestanaAGuardar,
+          hoyo,
+          mapa: conMapa,
+        }
       : null;
     if (ultimo.current) guardaLaAnotacionEnCurso(ultimo.current);
   }, [

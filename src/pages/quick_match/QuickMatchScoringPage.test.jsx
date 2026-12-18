@@ -7,7 +7,7 @@ import {
   act,
   within,
 } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import QuickMatchScoringPage from './QuickMatchScoringPage';
 import PersonalRoundCalculator from '../../domain/services/PersonalRoundCalculator';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
@@ -2857,13 +2857,23 @@ describe('QuickMatchScoringPage: la anotación en curso', () => {
       ...extra,
     });
   };
+  const EstadoAqui = () => (
+    <span data-testid="estado-aqui">
+      {JSON.stringify(useLocation().state ?? null)}
+    </span>
+  );
   const monta = (state) =>
     render(
       <MemoryRouter initialEntries={[{ pathname: RUTA, state }]}>
         <Routes>
           <Route
             path="/quick-matches/:quickMatchId/scoring"
-            element={<QuickMatchScoringPage />}
+            element={
+              <>
+                <EstadoAqui />
+                <QuickMatchScoringPage />
+              </>
+            }
           />
         </Routes>
       </MemoryRouter>,
@@ -2901,6 +2911,26 @@ describe('QuickMatchScoringPage: la anotación en curso', () => {
       'aria-selected',
       'true',
     );
+  });
+
+  it('P4b: la pedida cuenta una vez: se quita del historial y no pisa lo guardado', async () => {
+    await guarda({ pestana: 'input' });
+    mockUseQuickMatchScoring.mockReturnValue(
+      estado({ ...baseQuickMatch, status: 'IN_PROGRESS', isCompleted: false }),
+    );
+
+    monta({ pestana: 'classification', otra: 'sigue' });
+
+    // Recargar o volver atrás ya no la pide: abre en lo guardado
+    expect(JSON.parse(screen.getByTestId('estado-aqui').textContent)).toEqual({
+      otra: 'sigue',
+    });
+    const { estadoDeEstaAnotacion } =
+      await import('../../utils/anotacionEnCurso');
+    expect(
+      estadoDeEstaAnotacion({ cuenta: 'user-1', pathname: RUTA, search: '' }),
+    ).toMatchObject({ pestana: 'input' });
+    // Lo que se guarda al cambiar de pestaña lo cubre useAnotacionEnCurso (H9b)
   });
 
   it('P5: una pestaña que la pantalla no tiene no se pide: la guardada', async () => {

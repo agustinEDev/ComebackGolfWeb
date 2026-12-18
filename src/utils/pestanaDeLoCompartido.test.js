@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { pestanaDeLoCompartido } from './pestanaDeLoCompartido';
+import { pestanaDeLoCompartido, pestanaPedida } from './pestanaDeLoCompartido';
+import {
+  PESTANAS_DE_LA_RAPIDA,
+  PESTANAS_DE_LA_VISTA_DE_LA_RAPIDA,
+} from './pestanasDeLaAnotacion';
 
 /**
  * La pestaña con que «Ver en Comeback Golf» abre la pantalla de lo compartido (P1-P6).
@@ -33,6 +37,44 @@ describe('pestanaDeLoCompartido', () => {
       undefined,
     ]) {
       expect(pestanaDeLoCompartido(ficha)).toBeNull();
+    }
+  });
+});
+
+describe('pestanaPedida', () => {
+  const PESTANAS = ['classification', 'scorecard'];
+
+  it('la del state, si es de la pantalla', () => {
+    expect(pestanaPedida({ pestana: 'scorecard' }, PESTANAS)).toBe('scorecard');
+  });
+
+  it('nada con un state vacío, que no es objeto o una pestaña rara', () => {
+    for (const state of [
+      null,
+      undefined,
+      'scorecard',
+      7,
+      {},
+      { pestana: 7 },
+      { pestana: ['scorecard'] },
+      { pestana: { toString: () => 'scorecard' } },
+      { pestana: '__proto__' },
+      { pestana: 'constructor' },
+      { pestana: 'input' },
+      { pestana: '' },
+    ]) {
+      expect(pestanaPedida(state, PESTANAS)).toBeNull();
+    }
+  });
+
+  it('las de lo compartido son pestañas de la vista y de la anotación', () => {
+    for (const ficha of [
+      { tipo: 'STANDINGS', alcance: 'QUICK_MATCH' },
+      { tipo: 'SCORECARD', alcance: 'QUICK_MATCH' },
+    ]) {
+      const pestana = pestanaDeLoCompartido(ficha);
+      expect(PESTANAS_DE_LA_VISTA_DE_LA_RAPIDA).toContain(pestana);
+      expect(PESTANAS_DE_LA_RAPIDA).toContain(pestana);
     }
   });
 });

@@ -6,9 +6,13 @@
  * abre como siempre.
  */
 
+import { PESTANAS_DE_LA_VISTA_DE_LA_RAPIDA } from './pestanasDeLaAnotacion';
+
+// Las pestañas de la vista de la rápida, en su orden: la clasificación y la tarjeta
+const [CLASIFICACION, TARJETA] = PESTANAS_DE_LA_VISTA_DE_LA_RAPIDA;
 const DE_LA_RAPIDA = Object.freeze({
-  STANDINGS: 'classification',
-  SCORECARD: 'scorecard',
+  STANDINGS: CLASIFICACION,
+  SCORECARD: TARJETA,
 });
 
 /**
@@ -28,8 +32,8 @@ export const pestanaDeLoCompartido = (ficha) =>
  * @returns {string|null}
  */
 export const pestanaPedida = (state, pestanas) => {
-  const pestana = state?.pestana;
-  return typeof pestana === 'string' && pestanas.includes(pestana)
-    ? pestana
-    : null;
+  if (typeof state !== 'object' || state === null) return null;
+  // `includes` no convierte: solo una de las pestañas (textos) de la pantalla
+  const pestana = state.pestana;
+  return pestanas.includes(pestana) ? pestana : null;
 };
