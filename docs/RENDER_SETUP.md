@@ -81,7 +81,7 @@ last fallback may not reach relay addresses. A new sending domain or address has
 - `assetlinks.json` — Android verifies the App Link of Google's return
   (`/auth/google/app-callback`) against it. Its extension gives it the right type.
 - `apple-app-site-association` — iOS needs it (`webcredentials`) for the Google sign-in session to
-  return to the app. It has **no extension**, so each Static Site that serves `www.comebackgolf.com`
+  return to the app, and (`applinks`, app 1.3) to open `/c/*` and `/i/*` in the app (ADR-021). It has **no extension**, so each Static Site that serves `www.comebackgolf.com`
   needs a header rule: **Settings → Headers → Add rule**, path
   `/.well-known/apple-app-site-association`, name `Content-Type`, value `application/json`. The Kind
   gets the same from `nginx.conf`.

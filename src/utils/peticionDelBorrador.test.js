@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { peticionDelBorrador } from './peticionDelBorrador';
+import { ajustesDelBorrador, peticionDelBorrador } from './peticionDelBorrador';
 
 /**
  * Lo que manda el asistente de partida rápida al confirmar:
@@ -123,7 +123,8 @@ describe('peticionDelBorrador', () => {
     ]);
   });
 
-  it('P7: un hueco reservado viaja marcado y sin apellidos', () => {
+  // ADR-067: el invitado por WhatsApp ya está en la partida guardada
+  it('P7: un invitado por WhatsApp no viaja: ya está en la partida guardada', () => {
     const hueco = {
       ...invitado,
       firstName: 'Juan',
@@ -133,20 +134,27 @@ describe('peticionDelBorrador', () => {
     };
     const peticion = peticionDelBorrador({
       ...base,
-      participants: [yo, hueco],
+      participants: [yo, invitado, hueco],
     });
-    expect(peticion.participants).toEqual([
-      {
-        kind: 'GUEST',
-        firstName: 'Juan',
-        lastName: null,
-        handicap: null,
-        team: null,
-        teeColor: 'white',
-        teeGender: null,
-        reservedForLink: true,
-      },
-    ]);
+    expect(peticion.participants).toHaveLength(1);
+    expect(peticion.participants[0].firstName).not.toBe('Juan');
+  });
+
+  it('P8: los ajustes solos, para guardar la partida', () => {
+    const { participants, currentUserId, scorerIds, ...ajustes } = base;
+    expect(Object.keys(ajustesDelBorrador(ajustes)).sort()).toEqual(
+      [
+        'allowancePercentage',
+        'creatorTeeColor',
+        'creatorTeeGender',
+        'golfCourseId',
+        'matchFormat',
+        'name',
+        'playMode',
+        'scoringFormat',
+      ].sort(),
+    );
+    expect(participants && currentUserId && scorerIds).toBeTruthy();
   });
 
   it('P5: un nombre en blanco viaja como el sugerido, y sin él como null', () => {

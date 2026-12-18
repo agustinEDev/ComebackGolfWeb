@@ -41,6 +41,7 @@ import BottomNav from './components/layout/BottomNav';
 import {
   esRutaPublica,
   esPuertaDeEntrada,
+  ofreceSusTiendas,
   esLaClasificacionCompartida,
 } from './utils/rutasPublicas';
 import {
@@ -168,6 +169,8 @@ const LeaderboardPage = lazyWithRetry(
 const InviteLinkPage = lazyWithRetry(
   () => import('./pages/public/InviteLinkPage'),
 );
+// Lo compartido por WhatsApp (ADR-069 del backend): público, con sesión opcional
+const SharePage = lazyWithRetry(() => import('./pages/public/SharePage'));
 const DraftRoomPage = lazyWithRetry(() => import('./pages/DraftRoomPage'));
 const EnvelopePage = lazyWithRetry(() => import('./pages/EnvelopePage'));
 const Pricing = lazyWithRetry(() => import('./pages/public/Pricing'));
@@ -411,7 +414,12 @@ function AppContent() {
         {/* En el dominio viejo NO: invitaría a instalar la app vieja, y allí
             el aviso de la mudanza explica cómo instalar la nueva (27 nov 2026) */}
         {!esPuertaDeEntrada(location.pathname) && !enElDominioAntiguo && (
-          <InstallBanner aboveBottomNav={showBottomNav} />
+          <InstallBanner
+            aboveBottomNav={showBottomNav}
+            // En `/c/` e `/i/` la página ya ofrece sus tiendas: el aviso decide
+            // si sobra (la App Store en iPhone; Play, si está publicada)
+            laPaginaOfreceSusTiendas={ofreceSusTiendas(location.pathname)}
+          />
         )}
         {enElDominioAntiguo && (
           <SiFallaNada>
@@ -511,6 +519,8 @@ export const rutasDeLaApp = createRoutesFromElements(
       />
       {/* El enlace de invitación por WhatsApp: público, con sesión opcional */}
       <Route path="/i/:token" element={<InviteLinkPage />} />
+      {/* Lo compartido por WhatsApp: su imagen y las tiendas; con sesión, su pantalla */}
+      <Route path="/c/:token" element={<SharePage />} />
 
       {/* Protected routes */}
       <Route

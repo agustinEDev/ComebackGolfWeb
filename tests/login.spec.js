@@ -55,7 +55,10 @@ test.describe('Login Flow', () => {
     await page.getByRole('button', { name: 'Sign In' }).click();
 
     // 3. Assert: Verify an error message is displayed and no redirection occurs
-    await expect(page.getByText('Incorrect email or password')).toBeVisible();
+    // El de `t('login.error')` (en inglés en el navegador de las pruebas)
+    await expect(
+      page.getByText('Invalid credentials. Please try again.'),
+    ).toBeVisible();
     await expect(page).toHaveURL('/login'); // Should remain on the login page
   });
 });

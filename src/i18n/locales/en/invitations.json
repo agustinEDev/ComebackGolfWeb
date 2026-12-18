@@ -151,16 +151,6 @@
     "freePlaces_other": "{{count}} places left",
     "requiresApproval": "The organiser will review your entry.",
     "loading": "Loading the invitation...",
-    "slots": {
-      "legend": "Are you one of them?",
-      "hint": "If one of them is yours, pick it to join with what has already been scored.",
-      "slot": "I am {{name}}",
-      "newPlayer": "No, I am someone else",
-      "chooseFirst": "Pick an option to continue.",
-      "hintNamed": "Spots saved by {{name}}. If one of them is yours, pick it to join with what has already been scored.",
-      "savedFor": "There is a spot saved for {{slots}}.",
-      "savedForNamed": "{{name}} has saved a spot for {{slots}}."
-    },
     "actions": {
       "join": "Join",
       "requestJoin": "Ask to join",
@@ -186,14 +176,15 @@
       "FULL": "There are no places left.",
       "REVOKED": "This link has been cancelled.",
       "OWN_LINK": "This is your own link: share it with whoever you want to invite.",
-      "SLOT_TAKEN": "Someone else has already taken that place.",
-      "ALREADY_PLAYING": "You are already playing this match.",
+      "ALREADY_PLAYING": "You are already in: no need to join again.",
       "TOO_MANY_REQUESTS": "Too many attempts. Please try again later.",
       "UNKNOWN": "It could not be completed. Please try again.",
       "SESSION_EXPIRED": "Your session has expired. Please sign in again.",
       "RELOAD": "Reload the page and try again.",
       "TERMS_PENDING": "To join, first accept the updated Terms.",
-      "OFFLINE": "No connection. Try again when you have coverage."
+      "OFFLINE": "No connection. Try again when you have coverage.",
+      "USED": "This invitation has already been used.",
+      "ALREADY_USED": "This invitation has already been used."
     },
     "missing": {
       "genderTitle": "To join, tell us your gender",
@@ -210,13 +201,27 @@
       "save": "Save and join",
       "invalid": "Check the value: it could not be saved.",
       "notSaved": "It could not be saved. Check your connection and try again."
-    }
+    },
+    "personal": {
+      "tee": "Your tee: {{tee}}",
+      "by": {
+        "QUICK_MATCH": "{{name}} has invited you to the match at {{course}}",
+        "COMPETITION": "{{name}} has invited you to {{competition}}",
+        "generic": "{{name}} has invited you"
+      },
+      "anonymous": {
+        "QUICK_MATCH": "You have been invited to the match at {{course}}",
+        "COMPETITION": "You have been invited to {{competition}}",
+        "generic": "You have been invited"
+      }
+    },
+    "openInApp": "Open in the app",
+    "googlePlay": "Get it on Google Play"
   },
   "organiser": {
     "title": "Invite via WhatsApp",
     "hint": "Anyone who taps the link is in straight away, even if it was forwarded to them.",
     "hintApproval": "Anyone who taps the link leaves a request, and you decide whether they are in.",
-    "hintMatch": "Each one picks their spot when joining and scores from there, keeping what has already been scored.",
     "loading": "Getting the link ready…",
     "share": "Invite via WhatsApp",
     "copy": "Copy link",
@@ -226,9 +231,7 @@
     "linkLabel": "Your link",
     "retry": "Try again",
     "message": {
-      "COMPETITION": "Join me in {{name}} on Comeback Golf. Use this link:",
-      "QUICK_MATCH": "Join my round at {{course}} on Comeback Golf. Use this link:",
-      "QUICK_MATCH_NoCourse": "Join my round of golf on Comeback Golf. Use this link:"
+      "COMPETITION": "Join me in {{name}} on Comeback Golf. Use this link:"
     },
     "confirm": {
       "rotateTitle": "Get a new link?",
@@ -256,16 +259,19 @@
       "offline": "No connection. Try again when you have coverage."
     },
     "slots": {
-      "free_one": "Free spot: {{names}}",
-      "free_other": "Free spots: {{names}}",
-      "claimedTitle": "They took their spot",
-      "claimedRow": "{{name}} took the spot for {{slot}}",
+      "claimedTitle": "Already in",
+      "releasedTitle": "Free again",
+      "claimedRow": "{{name}} joined as {{slot}}",
       "release": "Release",
-      "releaseAria": "Release the spot for {{slot}}",
-      "confirmTitle": "Release the spot for {{slot}}?",
-      "confirmBody": "{{name}} leaves the match and the spot is free again, keeping what has been scored.",
+      "releaseAria": "Release {{slot}}'s spot",
+      "confirmTitle": "Release {{slot}}'s spot?",
+      "confirmBody": "{{name}} leaves the match. What has been scored stays in {{slot}}'s spot, which is free again.",
+      "confirmBodyOwnSpot": "{{name}} leaves the match. What has been scored stays in their spot, which is free again.",
       "confirm": "Release",
       "released": "Spot released",
+      "releasedRow": "{{slot}}'s spot is free",
+      "sendNew": "Send a new link",
+      "sendNewAria": "Send a new link for {{slot}}'s spot",
       "noTeamTitle": "No team",
       "noTeamHint": "They joined with the link: give them a team so the match can start.",
       "teamA": "Team A",
@@ -276,14 +282,105 @@
         "offline": "No connection. Try again when you have coverage.",
         "generic": "It could not be completed. Please try again."
       },
-      "inviteAction": "Invite",
-      "claimedSummary_one": "{{count}} spot taken",
-      "claimedSummary_other": "{{count}} spots taken",
+      "claimedSummary_one": "{{count}} already in",
+      "claimedSummary_other": "{{count}} already in",
       "noTeamSummary_one": "{{count}} without a team",
-      "noTeamSummary_other": "{{count}} without a team"
+      "noTeamSummary_other": "{{count}} without a team",
+      "releasedSummary_one": "{{count}} spot free again",
+      "releasedSummary_other": "{{count}} spots free again",
+      "byWhatsApp": "By WhatsApp",
+      "send": "Send by WhatsApp",
+      "resend": "Send again",
+      "sendAria": "Send {{name}} the invitation by WhatsApp",
+      "resendAria": "Send {{name}} the invitation by WhatsApp again",
+      "title": "By WhatsApp",
+      "alreadyIn": "{{name}} has already joined."
     },
     "renewed": "That link had been cancelled: here is the new one.",
     "shareFailed": "The share sheet could not be opened.",
-    "openWhatsApp": "Open WhatsApp"
+    "openWhatsApp": "Open WhatsApp",
+    "personal": {
+      "message": "{{name}}, join me for a round of golf{{where}}{{when}} on Comeback Golf:",
+      "where": " at {{course}}",
+      "today": " today",
+      "onDay": " on {{day}}",
+      "title": "Invite someone by WhatsApp",
+      "hint": "Type their name and send them their link: it is for that person only.",
+      "nameLabel": "Name",
+      "create": "Create their invitation",
+      "creating": "Creating…",
+      "errors": {
+        "name": "Type the name of the person you are inviting."
+      },
+      "messageCompetition": "{{name}}, join me at {{competition}} on Comeback Golf:"
+    },
+    "groupTitle": "Link for a group",
+    "wizard": {
+      "notSaved": "{{name}} could not be added: the link you sent does not work. Add them again."
+    }
+  },
+  "share": {
+    "loading": "Loading what was shared...",
+    "retry": "Try again",
+    "open": {
+      "title": "Open it in Comeback Golf",
+      "hint": "Get the app to see it all, follow their rounds and play with your group.",
+      "inApp": "View in Comeback Golf"
+    },
+    "sharedWithYou": {
+      "STANDINGS": "{{name}} shared a leaderboard with you.",
+      "SCORECARD": "{{name}} shared a scorecard with you.",
+      "STATS": "{{name}} shared their stats with you.",
+      "MATCH": "{{name}} shared a match with you.",
+      "anonymous": "Someone shared something from Comeback Golf with you."
+    },
+    "generic": {
+      "title": "Play with your group on Comeback Golf",
+      "body": "What was shared with you is no longer available. Get the app to organise tournaments and rounds with your friends.",
+      "bodyInApp": "What was shared with you is no longer available."
+    },
+    "offline": {
+      "title": "No connection",
+      "body": "What was shared couldn't be loaded. Check your connection and try again."
+    },
+    "goToApp": "Go to Comeback Golf",
+    "footer": "comebackgolf.com",
+    "error": {
+      "title": "It couldn't be loaded",
+      "body": "Please try again."
+    },
+    "sheet": {
+      "title": {
+        "STANDINGS": "Share leaderboard",
+        "SCORECARD": "Share scorecard",
+        "MATCH": "Share match",
+        "STATS": "Share stats"
+      },
+      "close": "Close",
+      "preparing": "Preparing the image...",
+      "previewAlt": "Link preview",
+      "themeLabel": "Image theme",
+      "light": "Light",
+      "dark": "Dark",
+      "themeHint": "By default, the theme you use in the app.",
+      "send": "Send by WhatsApp",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "copyFailed": "The link couldn't be copied",
+      "shareFailed": "The share sheet couldn't open. Copy the link and paste it in WhatsApp:",
+      "retry": "Try again",
+      "problems": {
+        "OFFLINE": "No connection: connect to share.",
+        "LIMIT_REACHED": "You've shared a lot today. Try again tomorrow.",
+        "NOT_AVAILABLE": "There's nothing to share yet.",
+        "NOT_FOUND": "We couldn't find what you want to share.",
+        "UNKNOWN": "It couldn't be prepared. Please try again.",
+        "IMAGE": "The preview couldn't load. The link is sent anyway.",
+        "TOO_MANY_REQUESTS": "Wait a moment and try again.",
+        "NOT_SUPPORTED": "This can't be shared.",
+        "NO_IMAGE": "No preview. The link is sent anyway.",
+        "CARD_NOT_SHAREABLE": "This scorecard can't be shared."
+      }
+    }
   }
 }

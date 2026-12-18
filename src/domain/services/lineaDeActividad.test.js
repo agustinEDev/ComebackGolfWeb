@@ -4,8 +4,8 @@ import {
   haceCuanto,
   primerasTarjetasPorDia,
   queDiaEs,
-  textoDeLaInsignia,
 } from './lineaDeActividad';
+import { textoDeLaInsignia } from './textoDeLaInsignia';
 
 // Jueves 22 de octubre de 2026, 18:00 en hora local: la semana empieza el
 // lunes 19, ayer es el miércoles 21
@@ -31,23 +31,6 @@ const solicitud = (overrides = {}) => ({
 });
 
 const tarjetasDe = (linea) => linea.dias.flatMap((dia) => dia.tarjetas);
-
-describe('textoDeLaInsignia (case 1)', () => {
-  it.each([
-    [0, ''],
-    [-1, ''],
-    [null, ''],
-    [undefined, ''],
-    [Number.NaN, ''],
-    [1, '1'],
-    [5, '5'],
-    [9, '9'],
-    [10, '9+'],
-    [42, '9+'],
-  ])('%s -> %j', (n, texto) => {
-    expect(textoDeLaInsignia(n)).toBe(texto);
-  });
-});
 
 describe('armaLaLineaDeActividad', () => {
   it('orders the cards newest first by publication, not by when it was played (case 5)', () => {

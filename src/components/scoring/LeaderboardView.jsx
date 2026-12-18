@@ -4,6 +4,11 @@ import TeamStandingsHeader from './TeamStandingsHeader';
 import MatchStatus from '../../domain/value_objects/MatchStatus';
 import { Winner } from '../../domain/value_objects/Winner';
 import { Team } from '../../domain/value_objects/Team';
+import {
+  sePuedeCompartirElPartido,
+  sePuedeCompartirLaGeneralDeLaRyder,
+} from '../../domain/services/cuandoSeComparte';
+import BotonDeCompartir from '../share/BotonDeCompartir';
 
 // Converts "5UP" at hole 14 → "5&4" (5 up with 4 to play).
 // If match ended on hole 18, keeps "2UP" format.
@@ -34,7 +39,17 @@ const juegaEn = (match, jugador) =>
     (p) => p.userId === jugador,
   );
 
-const LeaderboardView = ({ leaderboard, jugador = null }) => {
+/**
+ * La clasificación de una Ryder: el marcador por equipos y los partidos en juego y
+ * acabados. Con `conCompartir` (hay sesión), «Compartir» la general en cuanto algún
+ * partido tiene marcador o resultado, y cada partido en juego con marcador o acabado
+ * con resultado (ADR-069).
+ */
+const LeaderboardView = ({
+  leaderboard,
+  jugador = null,
+  conCompartir = false,
+}) => {
   const { t, i18n } = useTranslation(['scoring', 'schedule']);
   // Con ?jugador= (la posición final de un amigo en Actividad), sus partidos
   // destacados y el primero en pantalla (release social 2, /code-review)
@@ -79,7 +94,10 @@ const LeaderboardView = ({ leaderboard, jugador = null }) => {
         data-destacado={suyo ? 'true' : undefined}
         className={`bg-fondo rounded-lg border p-4 ${suyo ? 'border-tinta ring-2 ring-tinta/30' : 'border-linea'}`}
       >
-        <div className="flex items-center justify-between mb-3">
+        <div
+          data-testid={`cabecera-del-partido-${match.matchId}`}
+          className="flex items-center justify-between gap-2 mb-3"
+        >
           <span className="min-w-0 text-xs font-medium text-tinta-suave">
             {/* Con varias sesiones el número se repite: dos «#2» seguidos no
                 decían cuál era cuál (FE #738) */}
@@ -94,11 +112,26 @@ const LeaderboardView = ({ leaderboard, jugador = null }) => {
             {match.matchFormat &&
               ` - ${t(`formats.${match.matchFormat}`, { ns: 'schedule', defaultValue: match.matchFormat })}`}
           </span>
-          {match.status === MatchStatus.IN_PROGRESS && match.currentHole && (
-            <span className="text-xs text-tinta-suave">
-              {t('leaderboard.hole')} {match.currentHole}
-            </span>
-          )}
+          <span className="flex shrink-0 items-center gap-2">
+            {match.status === MatchStatus.IN_PROGRESS && match.currentHole && (
+              <span className="text-xs text-tinta-suave">
+                {t('leaderboard.hole')} {match.currentHole}
+              </span>
+            )}
+            {/* En su cabecera, compacto (opción A del canvas) */}
+            {conCompartir && sePuedeCompartirElPartido(match) && (
+              <BotonDeCompartir
+                kind="STANDINGS"
+                scope="RYDER_MATCH"
+                targetId={match.matchId}
+                que="MATCH"
+                etiqueta={t('leaderboard.shareMatch', {
+                  numero: match.matchNumber,
+                })}
+                compacto
+              />
+            )}
+          </span>
         </div>
         <div className="text-center space-y-1">
           <p
@@ -164,6 +197,16 @@ const LeaderboardView = ({ leaderboard, jugador = null }) => {
 
   return (
     <div data-testid="leaderboard-view" className="space-y-6">
+      {conCompartir && sePuedeCompartirLaGeneralDeLaRyder(partidos) && (
+        <div className="flex justify-end">
+          <BotonDeCompartir
+            kind="STANDINGS"
+            scope="OVERALL"
+            targetId={leaderboard.competitionId}
+            que="STANDINGS"
+          />
+        </div>
+      )}
       <TeamStandingsHeader
         teamAName={leaderboard.teamAName}
         teamBName={leaderboard.teamBName}

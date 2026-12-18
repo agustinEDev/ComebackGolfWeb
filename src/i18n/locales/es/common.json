@@ -155,7 +155,8 @@
     "message": "La dirección no lleva a ninguna pantalla. Puede que el enlace esté mal escrito o que la página ya no exista.",
     "goToDashboard": "Ir al panel",
     "goHome": "Ir al inicio",
-    "login": "Entrar"
+    "login": "Entrar",
+    "checking": "Buscando la versión más reciente…"
   },
   "unauthorized": {
     "title": "Acceso denegado",
@@ -220,5 +221,13 @@
   },
   "appStore": {
     "badgeAlt": "Consíguelo en el App Store"
+  },
+  "share": {
+    "button": "Compartir",
+    "cardOf": "Compartir la tarjeta de {{name}}",
+    "opening": "Abriendo...",
+    "updating": "Actualizando...",
+    "openOffline": "Sin conexión: no se ha podido abrir. Vuelve a probar cuando tengas cobertura.",
+    "openFailed": "No se ha podido abrir. Vuelve a probar."
   }
 }

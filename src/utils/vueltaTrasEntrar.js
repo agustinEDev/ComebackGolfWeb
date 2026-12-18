@@ -29,7 +29,7 @@
  *    la pestaña: si entra otra, a su panel; sin cuenta apuntada, para cualquiera (FE #1064).
  */
 import { esLaPaginaDeConfirmar, rutaDeVuelta, rutaPropia } from './auth';
-import { esLaPaginaDeUnEnlace, esRutaPublica } from './rutasPublicas';
+import { esRutaPublica, llevaSuTokenEnLaBarra } from './rutasPublicas';
 import { rutaDeLaEntradaPorEnlace } from './entradaPorEnlace';
 import { seCierraLaSesionAPeticion } from './avisoDeCierreForzado';
 import { readStrippedSecret } from './stripSecretsFromAddressBar';
@@ -126,9 +126,9 @@ export const estadoParaElLogin = (location) => ({
     pathname: location.pathname,
     search: location.search ?? '',
     hash: location.hash ?? '',
-    // La de un enlace de invitación no se ata a la cuenta: allí no se entra solo,
-    // así que volver a él con otra cuenta es seguro (y lo que se busca)
-    cuenta: esLaPaginaDeUnEnlace(location.pathname)
+    // La de un enlace de invitación (o de lo compartido) no se ata a la cuenta: allí
+    // no se entra solo, así que volver con otra cuenta es seguro (y lo que se busca)
+    cuenta: llevaSuTokenEnLaBarra(location.pathname)
       ? null
       : ultimaCuentaDeEstaPestana(),
   },
@@ -148,14 +148,16 @@ export const guardaLaVueltaTrasEntrar = ({ cuenta = null } = {}) => {
   // sin su token (regla 7, también en `rutaDeVuelta`), ni una página pública: la
   // portada, verificar o restablecer, que además llevan su token
   if (!ruta || rutaDeVuelta({ pathname: ruta }) === '/dashboard') return;
-  // Salvo la de un enlace de invitación: quien lo abre con la sesión caducada vuelve a
-  // él tras entrar, no al panel con el enlace perdido (W7, ADR-066)
+  // Salvo la de un enlace de invitación o de lo compartido: quien la abre con la sesión
+  // caducada vuelve a ella tras entrar, no al panel con el enlace perdido (W7, ADR-066,
+  // ADR-069)
   const pagina = globalThis.location?.pathname ?? '';
-  if (esRutaPublica(pagina) && !esLaPaginaDeUnEnlace(pagina)) return;
+  if (esRutaPublica(pagina) && !llevaSuTokenEnLaBarra(pagina)) return;
   try {
     // La cuenta primero: si escribir la página falla, no queda una página sin su cuenta.
-    // La de un enlace de invitación, sin cuenta: vale para quien entre (no entra solo)
-    const id = esLaPaginaDeUnEnlace(pagina) ? null : aIdDeCuenta(cuenta);
+    // La de un enlace de invitación o de lo compartido, sin cuenta: vale para quien
+    // entre (no entra solo)
+    const id = llevaSuTokenEnLaBarra(pagina) ? null : aIdDeCuenta(cuenta);
     if (id !== null) globalThis.sessionStorage.setItem(CLAVE_DE_LA_CUENTA, id);
     globalThis.sessionStorage.setItem(CLAVE, ruta);
   } catch {

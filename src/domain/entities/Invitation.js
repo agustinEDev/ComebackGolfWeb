@@ -14,6 +14,7 @@ class Invitation {
   #inviterId;
   #inviteeEmail;
   #inviteeUserId;
+  #inviteeName;
   #status;
   #personalMessage;
   #expiresAt;
@@ -27,6 +28,8 @@ class Invitation {
     inviterId,
     inviteeEmail,
     inviteeUserId = null,
+    // El de una personal (ADR-067), sin correo ni cuenta
+    inviteeName = null,
     status,
     personalMessage = null,
     expiresAt,
@@ -53,8 +56,8 @@ class Invitation {
     ) {
       throw new TypeError('inviteeEmail must be a non-empty string or null');
     }
-    if (!inviteeEmail && !inviteeUserId) {
-      throw new TypeError('inviteeEmail or inviteeUserId is required');
+    if (!inviteeEmail && !inviteeUserId && !inviteeName) {
+      throw new TypeError('invitee is required');
     }
     if (!(status instanceof InvitationStatus)) {
       throw new TypeError('status must be an InvitationStatus instance');
@@ -65,6 +68,7 @@ class Invitation {
     this.#inviterId = inviterId;
     this.#inviteeEmail = inviteeEmail || null;
     this.#inviteeUserId = inviteeUserId;
+    this.#inviteeName = inviteeName || null;
     this.#status = status;
     this.#personalMessage = personalMessage;
     this.#expiresAt = expiresAt ? new Date(expiresAt) : null;
@@ -120,6 +124,10 @@ class Invitation {
 
   get inviteeUserId() {
     return this.#inviteeUserId;
+  }
+
+  get inviteeName() {
+    return this.#inviteeName;
   }
 
   get status() {

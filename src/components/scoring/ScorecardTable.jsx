@@ -6,6 +6,8 @@ import StablefordCalculator from '../../domain/services/StablefordCalculator';
 import NombreConHandicap from './NombreConHandicap';
 import CarruselDeTarjetas from './CarruselDeTarjetas';
 import TarjetaVertical from './TarjetaVertical';
+import BotonDeCompartir from '../share/BotonDeCompartir';
+import CompartirTarjetas from '../share/CompartirTarjetas';
 import ColumnasDeLaVuelta, { CLASE_DE_LA_TABLA } from './ColumnasDeLaVuelta';
 import NombreQueCabe from './NombreQueCabe';
 import { useEsMovil } from '../../hooks/useEsMovil';
@@ -40,8 +42,15 @@ const ScorecardTable = ({
   teamBName,
   matchFormat,
   retirados = [],
+  compartir = null,
 }) => {
   const { t } = useTranslation('scoring');
+  const { t: tc } = useTranslation('common');
+  // «Compartir» la tarjeta de cada uno con algo que compartir (en foursomes, una
+  // por pareja, a nombre del primero; ADR-069): en el móvil, en la cabecera de
+  // su tarjeta (Agustín, opción A del canvas); en el ordenador, una tabla para
+  // todos sin cabecera por jugador, en una fila encima de ella
+  const aCompartir = compartir?.targetId ? (compartir.jugadores ?? []) : [];
   const [showNet, setShowNet] = useState(false);
   const esMovil = useEsMovil();
 
@@ -174,6 +183,15 @@ const ScorecardTable = ({
     equipoDe: (row) => row.team,
   });
 
+  // Lo que se comparte de una fila, con su nombre como lo dice su cabecera: sus
+  // miembros ya van en orden de lectura (en la pareja, quien mira primero)
+  const compartirDe = (row) => {
+    const suya = aCompartir.find((j) => row.playerIds.includes(j.id));
+    if (!suya) return null;
+    const nombre = row.miembros.map((p) => p.userName).join(' / ');
+    return { id: suya.id, nombre };
+  };
+
   const getPlayerScore = (holeNumber, userId) => {
     const holeData = scores.find((s) => s.holeNumber === holeNumber);
     if (!holeData) return null;
@@ -303,6 +321,7 @@ const ScorecardTable = ({
   // FE #739 · en el móvil, una tarjeta por participante con los hoyos de arriba
   // abajo: la horizontal no cabía a 360 px y se desplazaba de lado
   const tarjetaVertical = (row) => {
+    const suya = compartirDe(row);
     const nombreDelEquipo =
       row.team === Team.A ? teamAName : row.team === Team.B ? teamBName : null;
     return (
@@ -312,16 +331,34 @@ const ScorecardTable = ({
         equipo={row.team}
         conResultado
         cabecera={
-          <>
-            {/* Una sola línea aunque sea la pareja de foursomes: se cortan los
-                nombres, no se parte la cabecera (la tarjeta crecía) */}
-            <p className="flex min-w-0 flex-nowrap items-baseline whitespace-nowrap text-sm font-bold text-tinta">
-              {nombresConHandicap(row, true)}
-            </p>
-            {nombreDelEquipo && (
-              <p className="text-[11px] text-tinta-suave">{nombreDelEquipo}</p>
+          <div
+            data-testid={`tarjeta-vertical-cabecera-${row.id}`}
+            className="flex items-center justify-between gap-2"
+          >
+            <div className="min-w-0">
+              {/* Una sola línea aunque sea la pareja de foursomes: se cortan los
+                  nombres, no se parte la cabecera (la tarjeta crecía) */}
+              <p className="flex min-w-0 flex-nowrap items-baseline whitespace-nowrap text-sm font-bold text-tinta">
+                {nombresConHandicap(row, true)}
+              </p>
+              {nombreDelEquipo && (
+                <p className="text-[11px] text-tinta-suave">
+                  {nombreDelEquipo}
+                </p>
+              )}
+            </div>
+            {suya && (
+              <BotonDeCompartir
+                kind="SCORECARD"
+                scope={compartir.scope}
+                targetId={compartir.targetId}
+                subjectId={suya.id}
+                que="SCORECARD"
+                etiqueta={tc('share.cardOf', { name: suya.nombre })}
+                compacto
+              />
             )}
-          </>
+          </div>
         }
         hoyos={holes.map((h) => ({
           holeNumber: h.holeNumber,
@@ -574,6 +611,13 @@ const ScorecardTable = ({
         />
       ) : (
         <>
+          {/* Una tabla para todos, sin cabecera por jugador: «Compartir» de cada
+              uno en una fila encima de ella, en el orden de sus filas */}
+          <CompartirTarjetas
+            scope={compartir?.scope}
+            targetId={compartir?.targetId}
+            jugadores={filasOrdenadas.map(compartirDe).filter(Boolean)}
+          />
           {renderSection(outHoles, t('scorecard.out'), inHoles.length === 0)}
           {inHoles.length > 0 &&
             renderSection(inHoles, t('scorecard.in'), true)}

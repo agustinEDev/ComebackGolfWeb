@@ -1,11 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import {
-  render,
-  screen,
-  fireEvent,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import {
   MemoryRouter,
   Routes,
@@ -50,7 +44,8 @@ import {
  *       |                                             | ni salir de la página
  *   C4  | partida rápida                              | a su anotación
  *   C5  | 409 con cada motivo                         | su aviso; se queda
- *   C6  | 409 SLOT_TAKEN                              | su aviso y se vuelve a pedir la vista
+ *   C6  | 409 ALREADY_USED / ALREADY_PLAYING          | su aviso, y la vista otra vez, sin espera
+ *   C6b | otro 409 (CLOSED)                           | su aviso, sin volver a pedir la vista
  *   C7  | 400 GENDER_REQUIRED                         | pide el género aquí; guardar lo manda y
  *       |                                             | vuelve a entrar
  *   C8  | 400 HANDICAP_REQUIRED                       | pide el hándicap; guardar lo manda y
@@ -68,11 +63,14 @@ import {
  *   C15 | 403 al entrar                               | «Recarga la página»
  *   A4  | 401 al verlo                                | su aviso e «Iniciar sesión»
  *   B8  | un estado que no se conoce, o sin él        | el genérico, sin botones
- *   D1  | huecos, sin sesión                          | sin «¿Eres…?» (se elige al volver);
- *       |                                             | los botones, activos
- *   D2  | huecos, con sesión, elige el suyo           | ocupa ese hueco
- *   D3  | huecos y el enlace ya no deja entrar nuevos | solo los huecos
- *   D4  | elige «otra persona»                        | entra sin hueco
+ *   P1  | personal (ADR-067)                          | «Ana te ha invitado a la partida en Abama»
+ *   P2  | personal con barra                          | su barra, fija (la vista no trae las del campo)
+ *   P3  | personal, con sesión                        | entra directo a su sitio, solo con el token
+ *   P4  | USED / ALREADY_PLAYING / CLOSED / FULL /    | su texto, sin entrar
+ *       | REVOKED                                     |
+ *   P6  | ALREADY_PLAYING al entrar                   | su texto
+ *   P7  | sin la app                                  | banner de la App Store con este enlace
+ *   P8  | Google Play sin publicar                    | sin botón
  *   E1  | vuelve con sesión y su entrada apuntada     | NO entra sola (Agustín, 11 dic): pulsa
  *       |                                             | «Entrar»; la entrada se gasta
  *   E2  | la apuntada es de otro enlace               | no entra sola y no se gasta
@@ -91,6 +89,16 @@ import {
  *       |                                             | en el head, también cargando o con
  *       |                                             | error; al salir, se quita
  *   X1  | accesibilidad                               | axe sin nada en los estados principales
+ *   B2  | iPhone, fuera de la app, con su ficha       | «Abrir en la app», a app.comebackgolf.com
+ *       |                                             | con el token que da la API
+ *   B1  | iPhone dentro de la app                     | sin «Abrir en la app»
+ *   B9  | no existe o con error                       | sin «Abrir en la app»
+ *   B10 | la invitación ya no se puede usar (USED,     | sin «Abrir en la app»: solo con OPEN
+ *       | CLOSED, FULL, REVOKED, ALREADY_PLAYING, otro)|
+ *   B11 | dónde                                       | tras «Crear cuenta»/«Entrar»: no empuja
+ *   B12 | iOS fuera de la app (también el iPad que se  | la insignia de la App Store (el Worker
+ *       | declara Mac), con o sin la invitación usable | manda a www a quien dice ser un Mac)
+ *   B13 | dentro de la app, o fuera de iOS             | sin la insignia
  */
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_';
@@ -99,12 +107,9 @@ const CANONICO = 'ZyXwVuTsRqPoNmLkJiHgFe.ZyXwVuTsRqPoNmLkJiHgFe';
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (clave, opciones) => {
-      // Los huecos (`slots`) van detrás, separados por «|»
-      const partes = [
-        opciones?.name ?? opciones?.course ?? opciones?.count,
-        opciones?.slots,
-      ].filter((v) => v !== undefined);
-      return partes.length > 0 ? `${clave}:${partes.join('|')}` : clave;
+      const valor =
+        opciones?.name ?? opciones?.course ?? opciones?.count ?? opciones?.tee;
+      return valor !== undefined ? `${clave}:${valor}` : clave;
     },
     i18n: { language: 'es' },
   }),
@@ -146,6 +151,33 @@ vi.mock('../../composition/enlacesDeInvitacion', () => ({
   joinByInviteLinkUseCase: { execute: (...a) => casos.join(...a) },
 }));
 
+// La dirección de la App Store, cambiable por test (P7b)
+const tienda = vi.hoisted(() => ({ enlace: null }));
+vi.mock('../../utils/tiendaDeApple', async (importOriginal) => {
+  const original = await importOriginal();
+  tienda.enlace = original.ENLACE_DE_LA_APP_STORE;
+  return {
+    ...original,
+    get ENLACE_DE_LA_APP_STORE() {
+      return tienda.enlace;
+    },
+  };
+});
+
+// Dónde se abre: iPhone o no, dentro de la app o no («Abrir en la app»)
+const dispositivo = vi.hoisted(() => ({ ios: false, app: false }));
+vi.mock('../../utils/standalone', async (importOriginal) => ({
+  ...(await importOriginal()),
+  esDispositivoIOS: () => dispositivo.ios,
+  esLaAppDeLasTiendas: () => dispositivo.app,
+  detectStandalone: () => dispositivo.app,
+}));
+// «Abrir en la app», encendido aquí (DECISIÓN: sale apagado hasta la app 1.3)
+vi.mock('../../utils/appDeLasTiendas', async (importOriginal) => ({
+  ...(await importOriginal()),
+  ABRIR_EN_LA_APP: { ios: true, android: true },
+}));
+
 const { default: InviteLinkPage } = await import('./InviteLinkPage');
 
 const USUARIO = { id: 'u-1', first_name: 'Eva' };
@@ -167,7 +199,6 @@ const vista = (extra = {}) => ({
   state: 'OPEN',
   token: CANONICO,
   requiresApproval: false,
-  reservedSlots: [],
   ...extra,
 });
 
@@ -421,9 +452,7 @@ describe('InviteLinkPage', () => {
         }),
       );
       expect(await screen.findByText('torneo')).toBeInTheDocument();
-      expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-        participantId: null,
-      });
+      expect(casos.join).toHaveBeenCalledWith(CANONICO);
       expect(toast.success).toHaveBeenCalledWith('inviteLink.done.joined');
     });
 
@@ -520,25 +549,130 @@ describe('InviteLinkPage', () => {
       },
     );
 
-    it('C6: SLOT_TAKEN vuelve a pedir la vista', async () => {
-      casos.preview.mockResolvedValue(
-        vista({
-          targetKind: 'QUICK_MATCH',
-          reservedSlots: [{ participantId: 'p1', name: 'Juan P.' }],
-        }),
-      );
-      casos.join.mockRejectedValue(fallo('SLOT_TAKEN'));
-      abrir();
+    it.each(['ALREADY_USED', 'ALREADY_PLAYING'])(
+      'C6: %s al entrar: su aviso, y la ficha se pone al día sin espera',
+      async (motivo) => {
+        casos.join.mockRejectedValue(fallo(motivo));
+        abrir();
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'inviteLink.actions.join',
+          }),
+        );
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          `inviteLink.problems.${motivo}`,
+        );
+        await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+        expect(screen.queryByText('inviteLink.loading')).toBeNull();
+      },
+    );
+
+    it.each([
+      ['ALREADY_USED', 'USED'],
+      ['ALREADY_PLAYING', 'ALREADY_PLAYING'],
+    ])(
+      'C6e: %s y la ficha releída ya no deja entrar: el motivo una sola vez',
+      async (motivo, estado) => {
+        casos.join.mockRejectedValue(fallo(motivo));
+        abrir();
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'inviteLink.actions.join',
+          }),
+        );
+        casos.preview.mockResolvedValue(vista({ state: estado }));
+        await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+        await waitFor(() =>
+          expect(
+            screen.queryByRole('button', { name: 'inviteLink.actions.join' }),
+          ).toBeNull(),
+        );
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(screen.getAllByText(/inviteLink\.problems\./)).toHaveLength(1);
+      },
+    );
+
+    it('C6f: limpiado al releer, el aviso no vuelve si la ficha reabre', async () => {
+      casos.join.mockRejectedValue(fallo('ALREADY_USED'));
+      const { rerender } = abrir();
       fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Juan P.',
-        }),
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
       );
-      fireEvent.click(boton('inviteLink.actions.join'));
+      casos.preview.mockResolvedValue(vista({ state: 'USED' }));
+      await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      // Otra lectura (otra sesión) la trae abierta: el aviso no reaparece
+      casos.preview.mockResolvedValue(vista());
+      sesion.actual = { ...sesion.actual, user: { ...USUARIO, id: 'otro' } };
+      rerender(
+        <MemoryRouter initialEntries={[`/i/${TOKEN}`]}>
+          <Routes>
+            <Route path="/i/:token" element={<InviteLinkPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(3));
+      expect(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('C6g: otro motivo (cerrado) se sigue diciendo con la ficha releída', async () => {
+      casos.join.mockRejectedValue(fallo('CLOSED'));
+      const { rerender } = abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
       expect(await screen.findByRole('alert')).toHaveTextContent(
-        'inviteLink.problems.SLOT_TAKEN',
+        'inviteLink.problems.CLOSED',
+      );
+      casos.preview.mockResolvedValue(vista({ state: 'CLOSED' }));
+      sesion.actual = { ...sesion.actual, user: { ...USUARIO, id: 'otro' } };
+      rerender(
+        <MemoryRouter initialEntries={[`/i/${TOKEN}`]}>
+          <Routes>
+            <Route path="/i/:token" element={<InviteLinkPage />} />
+          </Routes>
+        </MemoryRouter>,
       );
       await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: 'inviteLink.actions.join' }),
+        ).toBeNull(),
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'inviteLink.problems.CLOSED',
+      );
+    });
+
+    it('C6c: si esa recarga falla, se queda la ficha que había', async () => {
+      casos.join.mockRejectedValue(fallo('ALREADY_USED'));
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      casos.preview.mockRejectedValue(fallo('NOT_FOUND'));
+      await waitFor(() => expect(casos.preview).toHaveBeenCalledTimes(2));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'inviteLink.problems.ALREADY_USED',
+      );
+      expect(screen.queryByText('inviteLink.problems.NOT_FOUND')).toBeNull();
+    });
+
+    it('C6b: otro fallo al entrar no vuelve a pedir la ficha', async () => {
+      casos.join.mockRejectedValue(fallo('CLOSED'));
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'inviteLink.problems.CLOSED',
+      );
+      await new Promise((r) => setTimeout(r, 0));
+      expect(casos.preview).toHaveBeenCalledTimes(1);
     });
 
     it('C7: falta el género: se pide aquí y se vuelve a entrar', async () => {
@@ -774,15 +908,9 @@ describe('InviteLinkPage', () => {
       expect(casos.join).toHaveBeenCalledTimes(2);
     });
 
-    it('C18: con el hueco elegido ahora', async () => {
+    it('C18: personal: tras completar el perfil entra con el token, sin más', async () => {
       casos.preview.mockResolvedValue(
-        vista({
-          targetKind: 'QUICK_MATCH',
-          reservedSlots: [
-            { participantId: 'p1', name: 'Juan P.' },
-            { participantId: 'p2', name: 'Luis G.' },
-          ],
-        }),
+        vista({ targetKind: 'QUICK_MATCH', personal: true, freePlaces: null }),
       );
       casos.join
         .mockRejectedValueOnce(fallo('HANDICAP_REQUIRED'))
@@ -794,23 +922,15 @@ describe('InviteLinkPage', () => {
         });
       abrir();
       fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Juan P.',
-        }),
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
       );
-      fireEvent.click(boton('inviteLink.actions.join'));
       const campo = await screen.findByLabelText(
         'inviteLink.missing.handicapLabel',
-      );
-      fireEvent.click(
-        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Luis G.' }),
       );
       fireEvent.change(campo, { target: { value: '10' } });
       fireEvent.click(boton('inviteLink.missing.save'));
       expect(await screen.findByText('anotación')).toBeInTheDocument();
-      expect(casos.join).toHaveBeenLastCalledWith(CANONICO, {
-        participantId: 'p2',
-      });
+      expect(casos.join).toHaveBeenLastCalledWith(CANONICO);
     });
 
     it('C19: cambiar de enlace mientras se entraba: ni aviso ni navegar', async () => {
@@ -859,408 +979,211 @@ describe('InviteLinkPage', () => {
     'B8: estado %p: el genérico, sin botones',
     async (state) => {
       conSesion();
-      casos.preview.mockResolvedValue(
-        vista({
-          state,
-          reservedSlots: [{ participantId: 'p1', name: 'Juan P.' }],
-        }),
-      );
+      casos.preview.mockResolvedValue(vista({ state, personal: true }));
       abrir();
       expect(
         await screen.findByText('inviteLink.problems.UNKNOWN'),
       ).toBeInTheDocument();
       sinBoton('inviteLink.actions.join');
-      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
       expect(
         screen.queryByText(/inviteLink.freePlaces/),
       ).not.toBeInTheDocument();
     },
   );
 
-  describe('D: los huecos reservados', () => {
-    const conHuecos = (extra = {}) =>
+  // El enlace personal (ADR-067; R6, R7, R16): de una persona, a su sitio
+  describe('P: el enlace personal', () => {
+    const personal = (extra = {}) =>
       casos.preview.mockResolvedValue(
         vista({
           targetKind: 'QUICK_MATCH',
           targetName: null,
-          reservedSlots: [
-            { participantId: 'p1', name: 'Juan P.' },
-            { participantId: 'p2', name: 'Luis G.' },
-          ],
+          courseName: 'Abama',
+          freePlaces: null,
+          personal: true,
+          teeColor: 'YELLOW',
+          teeGender: 'MALE',
           ...extra,
         }),
       );
-
-    it('D1: sin sesión, sin elegir aún; los botones activos', async () => {
-      conHuecos();
-      abrir();
-      expect(
-        await screen.findByRole('button', {
-          name: 'inviteLink.actions.signIn',
-        }),
-      ).toBeEnabled();
-      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
-      expect(boton('inviteLink.actions.signUp')).toBeEnabled();
-      fireEvent.click(boton('inviteLink.actions.signIn'));
-      expect(await screen.findByText('login')).toBeInTheDocument();
-      expect(rutaDeLaEntradaPorEnlace()).toBe(`/i/${TOKEN}`);
-    });
-
-    it('D2: con sesión, ocupa el suyo', async () => {
-      conSesion();
-      conHuecos();
+    const entraBien = () =>
       casos.join.mockResolvedValue({
         targetKind: 'QUICK_MATCH',
         targetId: 'q1',
         alreadyIn: false,
         pendingApproval: false,
       });
-      abrir();
-      expect(await screen.findByRole('radiogroup')).toBeInTheDocument();
-      expect(boton('inviteLink.actions.join')).toBeDisabled();
-      fireEvent.click(
-        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Luis G.' }),
-      );
-      fireEvent.click(boton('inviteLink.actions.join'));
-      expect(await screen.findByText('anotación')).toBeInTheDocument();
-      expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-        participantId: 'p2',
-      });
-    });
 
-    it('D3: la partida ya no admite nuevos: solo los huecos', async () => {
-      conSesion();
-      conHuecos({ state: 'CLOSED' });
-      abrir();
-      const grupo = await screen.findByRole('radiogroup');
-      expect(within(grupo).getAllByRole('radio')).toHaveLength(2);
-      expect(
-        screen.queryByRole('radio', { name: 'inviteLink.slots.newPlayer' }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByText('inviteLink.problems.CLOSED'),
-      ).not.toBeInTheDocument();
-    });
-
-    it('D4: «otra persona» entra sin hueco', async () => {
-      conSesion();
-      conHuecos();
-      abrir();
-      fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.newPlayer',
-        }),
-      );
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() =>
-        expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-          participantId: null,
-        }),
-      );
-    });
-  });
-
-  // 2.ª pasada en el Kind (decidido por Agustín): quien llega sin cuenta ve que
-  // le han guardado un sitio, con un solo hueco viene marcado, al entrar sale
-  // un solo aviso y se nombra a quien invita, no a «el organizador»
-  describe('G: el embudo de quien llega por el enlace', () => {
-    const conHuecos = (extra = {}) =>
-      casos.preview.mockResolvedValue(
-        vista({
-          targetKind: 'QUICK_MATCH',
-          targetName: null,
-          reservedSlots: [
-            { participantId: 'p1', name: 'Juan P.' },
-            { participantId: 'p2', name: 'Luis G.' },
-          ],
-          ...extra,
-        }),
-      );
-    const unHueco = (extra = {}) =>
-      conHuecos({
-        reservedSlots: [{ participantId: 'p1', name: 'Dani R.' }],
-        ...extra,
-      });
-
-    it('G1: sin sesión y con huecos, «Ana te ha guardado un sitio» antes de crear la cuenta', async () => {
-      conHuecos();
-      abrir();
-      // Para quién, no «te»: el enlace puede llegarle a cualquiera
-      const aviso = await screen.findByText(
-        'inviteLink.slots.savedForNamed:Ana|Juan P. y Luis G.',
-      );
-      // Antes de los botones, que es lo que se lee primero
-      expect(
-        aviso.compareDocumentPosition(boton('inviteLink.actions.signUp')) &
-          globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    });
-
-    it('G2: sin el nombre de quien invita, el genérico', async () => {
-      conHuecos({ inviterName: null });
+    it('P1: «Ana te ha invitado a la partida en Abama», con la fecha', async () => {
+      personal();
       abrir();
       expect(
-        await screen.findByText('inviteLink.slots.savedFor:Juan P. y Luis G.'),
+        await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana'),
       ).toBeInTheDocument();
-      expect(
-        screen.queryByText(/inviteLink\.slots\.savedForNamed/),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/inviteLink\.invitedBy/)).toBeNull();
+      expect(screen.getByText('inviteLink.date')).toBeInTheDocument();
     });
 
-    it('G2b: con un solo hueco, para ese', async () => {
-      unHueco();
-      abrir();
-      expect(
-        await screen.findByText('inviteLink.slots.savedForNamed:Ana|Dani R.'),
-      ).toBeInTheDocument();
-    });
-
-    it('G2c: un nombre con caracteres especiales sale tal cual, como texto', async () => {
-      conHuecos({ inviterName: "Zoë O'Brien <b>x</b> & Cía" });
-      const { container } = abrir();
-      expect(
-        await screen.findByText(
-          "inviteLink.slots.savedForNamed:Zoë O'Brien <b>x</b> & Cía|Juan P. y Luis G.",
-        ),
-      ).toBeInTheDocument();
-      expect(container.querySelector('main b')).toBeNull();
-    });
-
-    it('G2d: un hueco sin nombre no entra en la lista; sin ninguno, no hay aviso', async () => {
-      conHuecos({
-        reservedSlots: [
-          { participantId: 'p1', name: 'Juan P.' },
-          { participantId: 'p2', name: null },
-        ],
-      });
+    it('P1b: sin el nombre de quien invita, sin campo, o de un torneo', async () => {
+      personal({ inviterName: null });
       const { unmount } = abrir();
       expect(
-        await screen.findByText('inviteLink.slots.savedForNamed:Ana|Juan P.'),
+        await screen.findByText(
+          'inviteLink.personal.anonymous.QUICK_MATCH:Abama',
+        ),
       ).toBeInTheDocument();
       unmount();
-
-      conHuecos({ reservedSlots: [{ participantId: 'p2', name: '' }] });
+      personal({ courseName: null });
+      const otra = abrir();
+      expect(
+        await screen.findByText('inviteLink.personal.by.generic:Ana'),
+      ).toBeInTheDocument();
+      otra.unmount();
+      personal({
+        targetKind: 'COMPETITION',
+        targetName: 'Copa',
+        teeColor: null,
+      });
       abrir();
-      await screen.findByRole('button', { name: 'inviteLink.actions.signUp' });
-      expect(screen.queryByText(/inviteLink\.slots\.savedFor/)).toBeNull();
+      expect(
+        await screen.findByText('inviteLink.personal.by.COMPETITION:Ana'),
+      ).toBeInTheDocument();
     });
 
-    it('G2e: sin Intl.ListFormat, la lista sale igual', async () => {
-      vi.spyOn(Intl, 'ListFormat', 'get').mockReturnValue(undefined);
-      try {
-        conHuecos();
+    it('P2: su barra se enseña fija, sin elegir otra', async () => {
+      personal();
+      abrir();
+      expect(
+        await screen.findByText(
+          'inviteLink.personal.tee:form.teeColors.YELLOW (M)',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('combobox')).toBeNull();
+      expect(screen.queryByRole('radio')).toBeNull();
+    });
+
+    it('P2b: sin barra (un hueco de antes, o un torneo), no se habla de barra', async () => {
+      personal({ teeColor: null, teeGender: null });
+      abrir();
+      await screen.findByRole('button', { name: 'inviteLink.actions.signUp' });
+      expect(screen.queryByText(/inviteLink\.personal\.tee/)).toBeNull();
+    });
+
+    it('P3: con sesión entra directo a su sitio: solo el token', async () => {
+      conSesion();
+      personal();
+      entraBien();
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      expect(await screen.findByText('anotación')).toBeInTheDocument();
+      expect(casos.join).toHaveBeenCalledWith(CANONICO);
+    });
+
+    it.each([
+      ['USED', 'inviteLink.problems.USED'],
+      ['ALREADY_PLAYING', 'inviteLink.problems.ALREADY_PLAYING'],
+      ['CLOSED', 'inviteLink.problems.CLOSED'],
+      ['FULL', 'inviteLink.problems.FULL'],
+      ['REVOKED', 'inviteLink.problems.REVOKED'],
+    ])('P4: %s: su texto, sin entrar ni crear cuenta', async (state, texto) => {
+      conSesion();
+      personal({ state });
+      abrir();
+      expect(await screen.findByText(texto)).toBeInTheDocument();
+      sinBoton('inviteLink.actions.join');
+      sinBoton('inviteLink.actions.requestJoin');
+      expect(screen.queryByText(/inviteLink\.personal\.tee/)).toBeNull();
+    });
+
+    it('P5: usada: nada de la partida ni de quien invita', async () => {
+      casos.preview.mockResolvedValue({
+        ...vista({ state: 'USED', personal: false }),
+        inviterName: null,
+        courseName: null,
+        date: null,
+        targetName: null,
+      });
+      abrir();
+      expect(
+        await screen.findByText('inviteLink.problems.USED'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: 'inviteLink.genericTitle',
+        }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/inviteLink\.invitedAnonymous/)).toBeNull();
+    });
+
+    it.each(['ALREADY_PLAYING'])(
+      'P6: %s al entrar: su texto',
+      async (problema) => {
+        conSesion();
+        personal();
+        casos.join.mockRejectedValue(fallo(problema));
         abrir();
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: 'inviteLink.actions.join',
+          }),
+        );
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          `inviteLink.problems.${problema}`,
+        );
+      },
+    );
+
+    it('P7: el banner de la App Store, con este enlace; al salir se quita', async () => {
+      personal();
+      const { unmount } = abrir();
+      await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana');
+      const meta = document.head.querySelector('meta[name="apple-itunes-app"]');
+      expect(meta.getAttribute('content')).toBe(
+        `app-id=6842559469, app-argument=${globalThis.location.origin}/i/${CANONICO}`,
+      );
+      unmount();
+      expect(
+        document.head.querySelector('meta[name="apple-itunes-app"]'),
+      ).toBeNull();
+    });
+
+    it('P7b: sin el id de la app, sin banner (nunca «app-id=undefined»)', async () => {
+      const antes = tienda.enlace;
+      tienda.enlace = 'https://apps.apple.com/app/comeback-golf';
+      try {
+        personal();
+        abrir();
+        await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana');
         expect(
-          await screen.findByText(
-            'inviteLink.slots.savedForNamed:Ana|Juan P. y Luis G.',
-          ),
-        ).toBeInTheDocument();
+          document.head.querySelector('meta[name="apple-itunes-app"]'),
+        ).toBeNull();
       } finally {
-        vi.restoreAllMocks();
+        tienda.enlace = antes;
       }
     });
 
-    it('G3: sin huecos, nada de sitio guardado', async () => {
+    it('P8: sin Google Play publicada, ningún botón de Google Play', async () => {
+      personal();
       abrir();
-      await screen.findByRole('button', { name: 'inviteLink.actions.signUp' });
-      expect(screen.queryByText(/inviteLink\.slots\.savedFor/)).toBeNull();
-      expect(
-        screen.getByText('inviteLink.actions.signInHint'),
-      ).toBeInTheDocument();
+      await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana');
+      expect(screen.queryByText('inviteLink.googlePlay')).toBeNull();
     });
 
-    it('G4: con sesión, la pista nombra a quien invita; sin nombre, la genérica', async () => {
+    // Al entrar, un solo aviso (2.ª pasada y PR #169)
+    it('P9: al entrar se quitan solo los avisos del registro y la entrada', async () => {
       conSesion();
-      conHuecos();
-      const { unmount } = abrir();
-      expect(
-        await screen.findByText('inviteLink.slots.hintNamed:Ana'),
-      ).toBeInTheDocument();
-      unmount();
-
-      conHuecos({ inviterName: null });
-      abrir();
-      expect(
-        await screen.findByText('inviteLink.slots.hint'),
-      ).toBeInTheDocument();
-    });
-
-    // Agustín (12 dic): ni con un solo hueco viene marcado; siempre «¿Eres…?»
-    it('G5: con un solo hueco, no viene marcado: hay que elegirlo', async () => {
-      conSesion();
-      unHueco();
-      casos.join.mockResolvedValue({
-        targetKind: 'QUICK_MATCH',
-        targetId: 'q1',
-        alreadyIn: false,
-        pendingApproval: false,
-      });
-      abrir();
-      const suyo = await screen.findByRole('radio', {
-        name: 'inviteLink.slots.slot:Dani R.',
-      });
-      expect(suyo).not.toBeChecked();
-      expect(boton('inviteLink.actions.join')).toBeDisabled();
-      fireEvent.click(suyo);
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() =>
-        expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-          participantId: 'p1',
-        }),
-      );
-    });
-
-    it('G5c: con aprobación, el hueco elegido entra («Entrar») y «otra persona» pide', async () => {
-      conSesion();
-      unHueco({ requiresApproval: true });
-      abrir();
-      const suyo = await screen.findByRole('radio', {
-        name: 'inviteLink.slots.slot:Dani R.',
-      });
-      // Sin elegir, el de pedir y deshabilitado
-      expect(boton('inviteLink.actions.requestJoin')).toBeDisabled();
-      fireEvent.click(suyo);
-      expect(boton('inviteLink.actions.join')).toBeEnabled();
-      fireEvent.click(
-        screen.getByRole('radio', { name: 'inviteLink.slots.newPlayer' }),
-      );
-      expect(boton('inviteLink.actions.requestJoin')).toBeEnabled();
-    });
-
-    it('G5b: con un solo hueco puede elegir «otra persona»', async () => {
-      conSesion();
-      unHueco();
+      personal();
+      entraBien();
       abrir();
       fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.newPlayer',
-        }),
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
       );
-      expect(
-        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Dani R.' }),
-      ).not.toBeChecked();
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() =>
-        expect(casos.join).toHaveBeenCalledWith(CANONICO, {
-          participantId: null,
-        }),
-      );
-    });
-
-    it('G6: con dos huecos, ninguno marcado', async () => {
-      conSesion();
-      conHuecos();
-      abrir();
-      const grupo = await screen.findByRole('radiogroup');
-      for (const radio of within(grupo).getAllByRole('radio'))
-        expect(radio).not.toBeChecked();
-    });
-
-    it('G7: si otro ocupó un hueco, el que queda no se marca solo', async () => {
-      conSesion();
-      conHuecos();
-      casos.join.mockRejectedValue(fallo('SLOT_TAKEN'));
-      abrir();
-      fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Juan P.',
-        }),
-      );
-      unHueco({
-        reservedSlots: [{ participantId: 'p2', name: 'Luis G.' }],
-      });
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() =>
-        expect(
-          screen.queryByRole('radio', {
-            name: 'inviteLink.slots.slot:Juan P.',
-          }),
-        ).not.toBeInTheDocument(),
-      );
-      expect(
-        screen.getByRole('radio', { name: 'inviteLink.slots.slot:Luis G.' }),
-      ).not.toBeChecked();
-      expect(boton('inviteLink.actions.join')).toBeDisabled();
-    });
-
-    it('G8b: con el correo sin verificar, su aviso vuelve a salir tras «Ya estás dentro»', async () => {
-      sesion.actual = {
-        user: { ...USUARIO, email_verified: false },
-        loading: false,
-        refetch: vi.fn(),
-      };
-      unHueco();
-      casos.join.mockResolvedValue({
-        targetKind: 'QUICK_MATCH',
-        targetId: 'q1',
-        alreadyIn: false,
-        pendingApproval: false,
-      });
-      abrir();
-      fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Dani R.',
-        }),
-      );
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() =>
-        expect(toast.info).toHaveBeenCalledWith(
-          'auth:login.verifyEmailMessage',
-          expect.objectContaining({ id: 'aviso-verifica-el-correo' }),
-        ),
-      );
-      expect(toast.dismiss.mock.invocationCallOrder[0]).toBeLessThan(
-        toast.info.mock.invocationCallOrder[0],
-      );
-      expect(toast.success.mock.invocationCallOrder[0]).toBeLessThan(
-        toast.info.mock.invocationCallOrder[0],
-      );
-    });
-
-    it('G8c: con el correo verificado (o sin saberlo), no', async () => {
-      sesion.actual = {
-        user: { ...USUARIO, email_verified: true },
-        loading: false,
-        refetch: vi.fn(),
-      };
-      unHueco();
-      casos.join.mockResolvedValue({
-        targetKind: 'QUICK_MATCH',
-        targetId: 'q1',
-        alreadyIn: false,
-        pendingApproval: false,
-      });
-      abrir();
-      fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Dani R.',
-        }),
-      );
-      fireEvent.click(boton('inviteLink.actions.join'));
-      await waitFor(() => expect(toast.success).toHaveBeenCalled());
-      expect(toast.info).not.toHaveBeenCalled();
-    });
-
-    it('G8: al entrar, un solo aviso: se quitan antes los que había', async () => {
-      conSesion();
-      unHueco();
-      casos.join.mockResolvedValue({
-        targetKind: 'QUICK_MATCH',
-        targetId: 'q1',
-        alreadyIn: false,
-        pendingApproval: false,
-      });
-      abrir();
-      fireEvent.click(
-        await screen.findByRole('radio', {
-          name: 'inviteLink.slots.slot:Dani R.',
-        }),
-      );
-      fireEvent.click(boton('inviteLink.actions.join'));
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith('inviteLink.done.joined'),
       );
-      // Solo los del registro y la entrada, por su id: ningún otro aviso
       expect(toast.dismiss.mock.calls).toEqual([
         ['aviso-cuenta-creada'],
         ['aviso-bienvenida'],
@@ -1271,7 +1194,46 @@ describe('InviteLinkPage', () => {
       expect(toast.success).toHaveBeenCalledTimes(1);
     });
 
-    it('G9: con sesión y el torneo cerrado para él (le quitaron), ni «Entrar» ni «Pedir entrar»', async () => {
+    it('P10: con el correo sin verificar, su aviso vuelve tras «Ya estás dentro»', async () => {
+      sesion.actual = {
+        user: { ...USUARIO, email_verified: false },
+        loading: false,
+        refetch: vi.fn(),
+      };
+      personal();
+      entraBien();
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      await waitFor(() =>
+        expect(toast.info).toHaveBeenCalledWith(
+          'auth:login.verifyEmailMessage',
+          expect.objectContaining({ id: 'aviso-verifica-el-correo' }),
+        ),
+      );
+      expect(toast.success.mock.invocationCallOrder[0]).toBeLessThan(
+        toast.info.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('P11: con el correo verificado, no', async () => {
+      sesion.actual = {
+        user: { ...USUARIO, email_verified: true },
+        loading: false,
+        refetch: vi.fn(),
+      };
+      personal();
+      entraBien();
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'inviteLink.actions.join' }),
+      );
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      expect(toast.info).not.toHaveBeenCalled();
+    });
+
+    it('P12: con sesión y el torneo cerrado para él (le quitaron), ni «Entrar» ni «Pedir entrar»', async () => {
       conSesion();
       casos.preview.mockResolvedValue(
         vista({ state: 'CLOSED', requiresApproval: true }),
@@ -1417,11 +1379,13 @@ describe('InviteLinkPage', () => {
   });
 
   describe('X1: accesibilidad', () => {
-    it('sin sesión, con huecos', async () => {
+    it('sin sesión, uno personal con su barra', async () => {
       casos.preview.mockResolvedValue(
         vista({
           targetKind: 'QUICK_MATCH',
-          reservedSlots: [{ participantId: 'p1', name: 'Juan P.' }],
+          personal: true,
+          teeColor: 'YELLOW',
+          teeGender: 'MALE',
         }),
       );
       const { container } = abrir();
@@ -1447,6 +1411,131 @@ describe('InviteLinkPage', () => {
       const { container } = abrir();
       await screen.findByText('inviteLink.problems.NOT_FOUND');
       expect(await violacionesDeAccesibilidad(container)).toEqual([]);
+    });
+  });
+
+  describe('«Abrir en la app»', () => {
+    const abrirEnLaApp = () =>
+      screen.queryByRole('link', { name: 'inviteLink.openInApp' });
+    afterEach(() => {
+      dispositivo.ios = false;
+      dispositivo.app = false;
+    });
+
+    it('B2: en el iPhone, a la misma invitación en app.comebackgolf.com', async () => {
+      dispositivo.ios = true;
+      sinSesion();
+      casos.preview.mockResolvedValue(vista());
+      abrir();
+      const enlace = await screen.findByRole('link', {
+        name: 'inviteLink.openInApp',
+      });
+      // El token que da la API, como el banner de la App Store
+      expect(enlace).toHaveAttribute(
+        'href',
+        `https://app.comebackgolf.com/i/${CANONICO}`,
+      );
+    });
+
+    it('B1: dentro de la app del iPhone, no', async () => {
+      dispositivo.ios = true;
+      dispositivo.app = true;
+      sinSesion();
+      casos.preview.mockResolvedValue(vista());
+      abrir();
+      await screen.findByText('inviteLink.actions.signUp');
+      expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
+
+    it('B9: si no existe, no', async () => {
+      dispositivo.ios = true;
+      sinSesion();
+      casos.preview.mockRejectedValue(fallo('NOT_FOUND'));
+      abrir();
+      await screen.findByText('inviteLink.problems.NOT_FOUND');
+      expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
+
+    it('B8: fuera del iPhone, no', async () => {
+      sinSesion();
+      casos.preview.mockResolvedValue(vista());
+      abrir();
+      await screen.findByText('inviteLink.actions.signUp');
+      expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
+
+    it.each(['USED', 'CLOSED', 'FULL', 'REVOKED', 'ALREADY_PLAYING', 'RARO'])(
+      'B10: con la invitación %s, no',
+      async (state) => {
+        dispositivo.ios = true;
+        sinSesion();
+        casos.preview.mockResolvedValue(vista({ state }));
+        abrir();
+        // Lo que dice la ficha de por qué no se puede usar (uno raro: el genérico)
+        const clave = state === 'RARO' ? 'UNKNOWN' : state;
+        await screen.findByText(`inviteLink.problems.${clave}`);
+        expect(abrirEnLaApp()).not.toBeInTheDocument();
+      },
+    );
+
+    it('B11: va tras los botones de entrar, para no empujar nada', async () => {
+      dispositivo.ios = true;
+      sinSesion();
+      casos.preview.mockResolvedValue(vista());
+      abrir();
+      const crear = await screen.findByText('inviteLink.actions.signUp');
+      const enlace = await screen.findByRole('link', {
+        name: 'inviteLink.openInApp',
+      });
+      expect(
+        crear.compareDocumentPosition(enlace) &
+          globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    const insignia = () =>
+      screen.queryByRole('link', { name: 'appStore.badgeAlt' });
+
+    it.each(['OPEN', 'USED'])(
+      'B12: en iOS fuera de la app, la insignia de la App Store (%s)',
+      async (state) => {
+        dispositivo.ios = true;
+        sinSesion();
+        casos.preview.mockResolvedValue(vista({ state }));
+        abrir();
+        const enlace = await screen.findByRole('link', {
+          name: 'appStore.badgeAlt',
+        });
+        expect(enlace).toHaveAttribute(
+          'href',
+          'https://apps.apple.com/app/comeback-golf/id6842559469',
+        );
+      },
+    );
+
+    it('B13: dentro de la app, o fuera de iOS, sin la insignia', async () => {
+      dispositivo.ios = true;
+      dispositivo.app = true;
+      sinSesion();
+      casos.preview.mockResolvedValue(vista());
+      const { unmount } = abrir();
+      await screen.findByText('inviteLink.actions.signUp');
+      expect(insignia()).not.toBeInTheDocument();
+      unmount();
+      dispositivo.ios = false;
+      dispositivo.app = false;
+      abrir();
+      await screen.findByText('inviteLink.actions.signUp');
+      expect(insignia()).not.toBeInTheDocument();
+    });
+
+    it('B13: si no existe, sin la insignia (la página de error no cambia)', async () => {
+      dispositivo.ios = true;
+      sinSesion();
+      casos.preview.mockRejectedValue(fallo('NOT_FOUND'));
+      abrir();
+      await screen.findByText('inviteLink.problems.NOT_FOUND');
+      expect(insignia()).not.toBeInTheDocument();
     });
   });
 });

@@ -19,8 +19,9 @@ import { TERMINOS_NO_ACEPTADOS } from '../../domain/services/aceptacionDeTermino
 import { getApiBaseUrl } from './urlDeLaApi';
 import { esRutaDeLaApiSegura, rechazaLaRuta } from './rutaDeLaApi';
 
-// Para que los repositorios construyan sus rutas (FE-03): llegan a http solo por aquí
-export { segmento } from './rutaDeLaApi';
+// Para que los repositorios construyan sus rutas (FE-03) y la dirección de una imagen de
+// la API (lo compartido, ADR-069): llegan a http solo por aquí
+export { segmento, urlDeImagenDeLaApi } from './rutaDeLaApi';
 // El cierre de sesión, con su marca de pendiente: los repositorios llegan al
 // transporte solo por aquí (F-01)
 export {
@@ -137,13 +138,14 @@ const API_URL = getApiBaseUrl();
 /**
  * Make authenticated API request with httpOnly cookies and automatic token refresh
  * @param {string} endpoint - API endpoint (e.g., '/api/v1/competitions')
- * @param {Omit<RequestInit, 'headers'> & {headers?: Record<string, string>, topeMs?: number}} [options] -
+ * @param {Omit<RequestInit, 'headers'> & {headers?: Record<string, string>, topeMs?: number, comoBlob?: boolean}} [options] -
  *   Fetch options; the headers are spread into a plain object, so only a string record. Con `topeMs`, la petición se corta
  *   a ese tiempo y se trata como falta de cobertura (FE #624). Cubre la petición
  *   ENTERA: un refresco del token y su reintento, y el cuerpo, que puede
  *   colgarse después de las cabeceras. No se le pasa a `fetch`, y no se combina
  *   con una `signal` propia: si llegan las dos, manda la del tope. Hoy nadie
- *   pasa `signal` a `apiRequest`; quien la necesite tendrá que combinarlas
+ *   pasa `signal` a `apiRequest`; quien la necesite tendrá que combinarlas.
+ *   Con `comoBlob`, el cuerpo como `Blob` en vez de JSON (la imagen de lo compartido)
  * @returns {Promise<any>} - Response data
  *
  * SECURITY:
@@ -158,7 +160,10 @@ const API_URL = getApiBaseUrl();
  * - Only redirects to login if refresh token also expired
  * - Shares one refresh promise so multiple 401s do not each ask for a refresh
  */
-export const apiRequest = async (endpoint, { topeMs, ...options } = {}) => {
+export const apiRequest = async (
+  endpoint,
+  { topeMs, comoBlob, ...options } = {},
+) => {
   // Solo rutas propias de la API, sin «..» ni otro servidor (FE-03): ni las cookies ni el
   // token CSRF salen hacia una ruta que el navegador resolvería en otra
   if (!esRutaDeLaApiSegura(endpoint))
@@ -361,7 +366,8 @@ export const apiRequest = async (endpoint, { topeMs, ...options } = {}) => {
     // cortó a medias: falta de cobertura, como el de `fetch`. Un `SyntaxError`
     // (un 200 que no es JSON, el portal de una wifi) sí tuvo respuesta y sube tal cual
     try {
-      return await aTiempo(response.json());
+      // La imagen de lo compartido (ADR-069), como fichero para la hoja de compartir
+      return await aTiempo(comoBlob ? response.blob() : response.json());
     } catch (error) {
       if (error instanceof TypeError) throw sinConexion(error);
       throw error;

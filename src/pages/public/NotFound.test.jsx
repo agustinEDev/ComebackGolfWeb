@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { StrictMode } from 'react';
 import es from '../../i18n/locales/es/common.json';
 import en from '../../i18n/locales/en/common.json';
 
@@ -13,7 +14,21 @@ import en from '../../i18n/locales/en/common.json';
  *   N2   | sin sesión                         | «Ir al inicio» → /, «Entrar» → /login
  *   N2b  | todavía preguntando                | ninguno, y sin redirigir
  *   N3   | textos en es y en, con las mismas claves
+ *   N7   | con service worker: mientras pregunta por una versión nueva, «Buscando
+ *        | la versión más reciente» (en el <h1>); sin versión nueva, el 404
+ *   N8   | con versión nueva                  | sigue buscando: la recarga la hace el
+ *        |                                    | `controllerchange` del registro; aquí
+ *        |                                    | no se recarga (sin doble recarga)
+ *   N9   | si no llega en el tope (15 s)      | el 404
+ *   N10  | sin service worker                 | el 404 directo, sin preguntar
+ *   N11  | la nueva se descarta (redundant)   | el 404
+ *   N12  | al desmontar                       | quita su oyente del worker
+ *   N13  | en StrictMode                      | una sola pregunta
  */
+const version = vi.hoisted(() => ({ comprueba: vi.fn() }));
+vi.mock('../../utils/versionNuevaDelServiceWorker', () => ({
+  buscaVersionNueva: (...a) => version.comprueba(...a),
+}));
 const sesion = vi.hoisted(() => ({ valor: { user: null, loading: false } }));
 
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => sesion.valor }));
@@ -125,7 +140,14 @@ describe('NotFound', () => {
   });
 
   it('N3: los textos existen en los dos idiomas', () => {
-    const claves = ['title', 'message', 'goToDashboard', 'goHome', 'login'];
+    const claves = [
+      'title',
+      'message',
+      'goToDashboard',
+      'goHome',
+      'login',
+      'checking',
+    ];
     for (const idioma of [es, en]) {
       for (const clave of claves) {
         expect(typeof idioma.notFound?.[clave]).toBe('string');
@@ -135,5 +157,144 @@ describe('NotFound', () => {
       Object.keys(es.notFound).sort(),
     );
     expect(en.notFound.title).not.toBe(es.notFound.title);
+  });
+
+  describe('con una versión nueva en el service worker (17 dic 2026)', () => {
+    const conServiceWorker = (controlador) =>
+      vi.stubGlobal('navigator', {
+        ...globalThis.navigator,
+        serviceWorker: { controller: controlador },
+      });
+    const titulo404 = () =>
+      screen.queryByRole('heading', {
+        level: 1,
+        name: 'Esta página no existe',
+      });
+    const buscando = () =>
+      screen.queryByRole('heading', { level: 1, name: es.notFound.checking });
+    const trabajador = () => {
+      const oyentes = new Set();
+      return {
+        state: 'installing',
+        addEventListener: vi.fn((_, fn) => oyentes.add(fn)),
+        removeEventListener: vi.fn((_, fn) => oyentes.delete(fn)),
+        pasaA(estado) {
+          this.state = estado;
+          oyentes.forEach((fn) => fn());
+        },
+        oyentes,
+      };
+    };
+    const ubicacion = globalThis.location;
+    let recarga;
+
+    beforeEach(() => {
+      version.comprueba.mockReset();
+      recarga = vi.fn();
+      Object.defineProperty(globalThis, 'location', {
+        configurable: true,
+        value: { ...ubicacion, reload: recarga },
+      });
+    });
+    afterEach(() => {
+      Object.defineProperty(globalThis, 'location', {
+        configurable: true,
+        value: ubicacion,
+      });
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+
+    it('N7: mientras pregunta, «Buscando…» en el h1; sin versión nueva, el 404', async () => {
+      conServiceWorker({});
+      let responde;
+      version.comprueba.mockReturnValue(
+        new Promise((r) => {
+          responde = r;
+        }),
+      );
+      abrir();
+
+      expect(buscando()).toBeInTheDocument();
+      expect(titulo404()).toBeNull();
+      await act(async () => responde(null));
+      expect(titulo404()).toBeInTheDocument();
+      expect(buscando()).toBeNull();
+    });
+
+    it('N8: con versión nueva, sigue buscando y no recarga desde aquí', async () => {
+      conServiceWorker({});
+      const nuevo = trabajador();
+      version.comprueba.mockResolvedValue(nuevo);
+      abrir();
+      await act(async () => {});
+
+      expect(buscando()).toBeInTheDocument();
+      expect(titulo404()).toBeNull();
+      act(() => nuevo.pasaA('activated'));
+      // La recarga la hace el `controllerchange` del registro: no hay otra aquí
+      expect(recarga).not.toHaveBeenCalled();
+      expect(buscando()).toBeInTheDocument();
+    });
+
+    it('N9: si la recarga no llega en 15 s, el 404', async () => {
+      vi.useFakeTimers();
+      conServiceWorker({});
+      version.comprueba.mockResolvedValue(trabajador());
+      abrir();
+      await act(async () => {});
+
+      act(() => vi.advanceTimersByTime(14900));
+      expect(titulo404()).toBeNull();
+      act(() => vi.advanceTimersByTime(200));
+      expect(titulo404()).toBeInTheDocument();
+    });
+
+    it('N10: sin service worker, el 404 directo y sin preguntar', () => {
+      conServiceWorker(null);
+      abrir();
+
+      expect(titulo404()).toBeInTheDocument();
+      expect(version.comprueba).not.toHaveBeenCalled();
+    });
+
+    it('N11: si la nueva se descarta, el 404', async () => {
+      conServiceWorker({});
+      const nuevo = trabajador();
+      version.comprueba.mockResolvedValue(nuevo);
+      abrir();
+      await act(async () => {});
+
+      act(() => nuevo.pasaA('redundant'));
+      expect(titulo404()).toBeInTheDocument();
+    });
+
+    it('N12: al desmontar, quita su oyente del worker', async () => {
+      conServiceWorker({});
+      const nuevo = trabajador();
+      version.comprueba.mockResolvedValue(nuevo);
+      const { unmount } = abrir();
+      await act(async () => {});
+      expect(nuevo.oyentes.size).toBe(1);
+
+      unmount();
+      expect(nuevo.oyentes.size).toBe(0);
+    });
+
+    it('N13: en StrictMode, una sola pregunta', async () => {
+      conServiceWorker({});
+      version.comprueba.mockResolvedValue(null);
+      render(
+        <StrictMode>
+          <MemoryRouter initialEntries={['/esto-no-existe']}>
+            <NotFound />
+          </MemoryRouter>
+        </StrictMode>,
+      );
+      await act(async () => {});
+
+      expect(version.comprueba).toHaveBeenCalledTimes(1);
+      expect(titulo404()).toBeInTheDocument();
+    });
   });
 });

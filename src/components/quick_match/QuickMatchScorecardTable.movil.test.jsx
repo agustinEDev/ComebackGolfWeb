@@ -379,3 +379,30 @@ describe('QuickMatchScorecardTable · en el móvil, subtotales de puntos y de ne
     );
   });
 });
+
+describe('QuickMatchScorecardTable · compartir en el móvil (ADR-069)', () => {
+  beforeEach(() => {
+    pantalla.movil = true;
+  });
+
+  it('Q-C: «Compartir» dentro de la tarjeta deslizable con hoyos', () => {
+    render(
+      <QuickMatchScorecardTable
+        holes={holes}
+        holeScores={[{ holeNumber: 1, participantId: 'p-2', score: 4 }]}
+        participants={participants}
+        currentParticipantId="p-1"
+        quickMatchId="q-1"
+      />,
+    );
+    const [, deBob] = screen.getAllByRole('tabpanel');
+    expect(
+      within(deBob).getByRole('button', {
+        name: 'share.cardOf {"name":"Bob"}',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'share.cardOf {"name":"Alice"}' }),
+    ).not.toBeInTheDocument();
+  });
+});

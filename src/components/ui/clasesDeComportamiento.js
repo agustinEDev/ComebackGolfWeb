@@ -66,3 +66,13 @@ export const claseDePestana = (abierta) =>
       ? `font-bold ${ELEGIDO}`
       : `border border-transparent font-medium text-tinta-suave ${AL_PASAR}`
   }`;
+
+/**
+ * Los botones de lo de WhatsApp (invitar, enviar, reintentar), con
+ * un solo estilo: `BOTON_DE_WHATSAPP` el principal (enviar, crear) y
+ * `BOTON_SECUNDARIO_DE_WHATSAPP` el otro.
+ */
+export const BOTON_SECUNDARIO_DE_WHATSAPP = `inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-tinta border-[1.5px] border-tinta bg-fondo rounded-boton disabled:opacity-50 ${AL_PASAR}`;
+
+export const BOTON_DE_WHATSAPP =
+  'inline-flex min-h-11 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-sobre-contraste bg-contraste rounded-boton disabled:opacity-50 hover:opacity-90';

@@ -7,6 +7,7 @@ import { useCentrarEnMiFila } from '../../hooks/useCentrarEnMiFila';
 import { conGenero } from '../../utils/genero';
 import { esDeUnaPrivada } from '../../utils/competicionPrivada';
 import { TournamentType } from '../../domain/value_objects/TournamentType';
+import BotonDeCompartir from '../share/BotonDeCompartir';
 
 const HOYOS = 18;
 
@@ -29,6 +30,8 @@ const HOYOS = 18;
  * @param {string} [props.vacia] - Qué decir sin nadie todavía
  * @param {boolean} [props.filtrable] - Con filtro de categoría (la scratch no lo tiene)
  * @param {'una'|'alAbrir'} [props.centraEnMi] - Si participo, llevarme a mi fila
+ * @param {{scope: string, targetId: string}} [props.compartir] - «Compartir» por
+ *   WhatsApp (ADR-069), cuando alguien ya tiene puesto y no hay categoría filtrada
  */
 const Clasificacion = ({
   pedir,
@@ -40,6 +43,7 @@ const Clasificacion = ({
   vacia = 'partida.standingsEmpty',
   filtrable = true,
   centraEnMi = null,
+  compartir = null,
 }) => {
   const { t } = useTranslation('scoring');
   const [clasificacion, setClasificacion] = useState(null);
@@ -262,12 +266,37 @@ const Clasificacion = ({
     </table>
   );
 
+  // Con alguien con puesto y sin categoría filtrada: la API guarda la general entera
+  // (ADR-069; DECISIÓN)
+  const conPuestos =
+    !ajena &&
+    categoria === null &&
+    (clasificacion.rows ?? []).some((fila) => fila.position != null);
+
   return (
     <div ref={bloqueRef} className="space-y-3">
-      {conRegla && (
-        <p className="text-xs text-tinta-suave">
-          {t(`partida.rule.${clasificacion.rule}`)}
-        </p>
+      {/* Su cabecera: la regla y, a su derecha, «Compartir» (opción A del canvas) */}
+      {(conRegla || (compartir && conPuestos)) && (
+        <div
+          data-testid="cabecera-de-la-clasificacion"
+          className="flex items-center justify-between gap-3"
+        >
+          {conRegla ? (
+            <p className="min-w-0 text-xs text-tinta-suave">
+              {t(`partida.rule.${clasificacion.rule}`)}
+            </p>
+          ) : (
+            <span />
+          )}
+          {compartir && conPuestos && (
+            <BotonDeCompartir
+              kind="STANDINGS"
+              scope={compartir.scope}
+              targetId={compartir.targetId}
+              que="STANDINGS"
+            />
+          )}
+        </div>
       )}
       {/* Solo donde hay categorías: las filas de la scratch traen la suya,
           pero la scratch no se filtra (revisor) */}

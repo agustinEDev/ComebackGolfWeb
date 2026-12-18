@@ -28,7 +28,21 @@ describe('casos de uso del creador del enlace', () => {
     await expect(
       con(GetMyInviteLinkUseCase, r).execute('COMPETITION', 'c1'),
     ).resolves.toEqual({ id: 'l1' });
-    expect(r.getMine).toHaveBeenCalledWith('COMPETITION', 'c1');
+    expect(r.getMine).toHaveBeenCalledWith('COMPETITION', 'c1', null);
+  });
+
+  it('O1b: el personal de un hueco o una invitación (ADR-067)', async () => {
+    const r = repo();
+    await con(GetMyInviteLinkUseCase, r).execute('QUICK_MATCH', 'q1', 'p9');
+    expect(r.getMine).toHaveBeenCalledWith('QUICK_MATCH', 'q1', 'p9');
+  });
+
+  it('O1c: un personalFor que no es texto no se pide', async () => {
+    const r = repo();
+    await expect(
+      con(GetMyInviteLinkUseCase, r).execute('QUICK_MATCH', 'q1', 7),
+    ).rejects.toThrow();
+    expect(r.getMine).not.toHaveBeenCalled();
   });
 
   it('O2: un destino que no existe no se pide', async () => {

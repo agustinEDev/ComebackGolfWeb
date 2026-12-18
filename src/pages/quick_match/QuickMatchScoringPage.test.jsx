@@ -7,7 +7,7 @@ import {
   act,
   within,
 } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import QuickMatchScoringPage from './QuickMatchScoringPage';
 import PersonalRoundCalculator from '../../domain/services/PersonalRoundCalculator';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
@@ -66,9 +66,9 @@ vi.mock('../../components/scoring/mapa/VentanaDelMapa', () => ({
 }));
 // Lo del enlace de WhatsApp tiene sus tests; aquí, solo si la página lo pinta
 vi.mock('../../components/invite_link/HuecosDeLaPartida', () => ({
-  default: ({ quickMatch, courseName, alCambiarLaConfirmacion }) => (
+  default: ({ quickMatch, alCambiarLaConfirmacion }) => (
     <div data-testid="huecos-de-la-partida">
-      {quickMatch.id}|{courseName}
+      {quickMatch.id}
       <button type="button" onClick={() => alCambiarLaConfirmacion(true)}>
         abre-confirmacion-de-huecos
       </button>
@@ -266,7 +266,7 @@ describe('QuickMatchScoringPage', () => {
     });
     renderPage();
     const huecos = screen.queryByTestId('huecos-de-la-partida');
-    if (se) expect(huecos).toHaveTextContent('qm-1|Real Club de Golf');
+    if (se) expect(huecos).toHaveTextContent('qm-1');
     else expect(huecos).not.toBeInTheDocument();
   });
 
@@ -2857,13 +2857,23 @@ describe('QuickMatchScoringPage: la anotación en curso', () => {
       ...extra,
     });
   };
-  const monta = () =>
+  const EstadoAqui = () => (
+    <span data-testid="estado-aqui">
+      {JSON.stringify(useLocation().state ?? null)}
+    </span>
+  );
+  const monta = (state) =>
     render(
-      <MemoryRouter initialEntries={[RUTA]}>
+      <MemoryRouter initialEntries={[{ pathname: RUTA, state }]}>
         <Routes>
           <Route
             path="/quick-matches/:quickMatchId/scoring"
-            element={<QuickMatchScoringPage />}
+            element={
+              <>
+                <EstadoAqui />
+                <QuickMatchScoringPage />
+              </>
+            }
           />
         </Routes>
       </MemoryRouter>,
@@ -2884,6 +2894,69 @@ describe('QuickMatchScoringPage: la anotación en curso', () => {
     vi.stubGlobal('localStorage', memoria());
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it('P4: la pestaña que pide un compartido gana a la guardada; el hoyo, igual', async () => {
+    await guarda({ pestana: 'input' });
+    const enJuego = estado({
+      ...baseQuickMatch,
+      status: 'IN_PROGRESS',
+      isCompleted: false,
+    });
+    mockUseQuickMatchScoring.mockReturnValue(enJuego);
+
+    monta({ pestana: 'scorecard' });
+
+    expect(enJuego.setCurrentHole).toHaveBeenCalledWith(7);
+    expect(screen.getByTestId('quick-match-tab-scorecard')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('P4b: la pedida cuenta una vez: se quita del historial y no pisa lo guardado', async () => {
+    await guarda({ pestana: 'input' });
+    mockUseQuickMatchScoring.mockReturnValue(
+      estado({ ...baseQuickMatch, status: 'IN_PROGRESS', isCompleted: false }),
+    );
+
+    monta({ pestana: 'classification', otra: 'sigue' });
+
+    // Recargar o volver atrás ya no la pide: abre en lo guardado
+    expect(JSON.parse(screen.getByTestId('estado-aqui').textContent)).toEqual({
+      otra: 'sigue',
+    });
+    const { estadoDeEstaAnotacion } =
+      await import('../../utils/anotacionEnCurso');
+    expect(
+      estadoDeEstaAnotacion({ cuenta: 'user-1', pathname: RUTA, search: '' }),
+    ).toMatchObject({ pestana: 'input' });
+    // Lo que se guarda al cambiar de pestaña lo cubre useAnotacionEnCurso (H9b)
+  });
+
+  it('P5: una pestaña que la pantalla no tiene no se pide: la guardada', async () => {
+    await guarda({ pestana: 'classification' });
+    mockUseQuickMatchScoring.mockReturnValue(
+      estado({ ...baseQuickMatch, status: 'IN_PROGRESS', isCompleted: false }),
+    );
+
+    monta({ pestana: 'leaderboard' });
+
+    expect(
+      screen.getByTestId('quick-match-tab-classification'),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('P1: sin nada guardado, abre en la pestaña pedida', () => {
+    mockUseQuickMatchScoring.mockReturnValue(
+      estado({ ...baseQuickMatch, status: 'IN_PROGRESS', isCompleted: false }),
+    );
+
+    monta({ pestana: 'classification' });
+
+    expect(
+      screen.getByTestId('quick-match-tab-classification'),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
 
   it('E1: con su anotación guardada, abre en ese hoyo y esa pestaña', async () => {
     await guarda();

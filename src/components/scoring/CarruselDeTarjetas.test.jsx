@@ -216,3 +216,28 @@ describe('CarruselDeTarjetas', () => {
     });
   });
 });
+
+describe('CarruselDeTarjetas · con un diálogo dentro', () => {
+  it('K9: las flechas dentro de un diálogo abierto en una tarjeta no pasan de tarjeta', () => {
+    const conDialogo = [
+      {
+        ...TARJETAS[0],
+        contenido: (
+          <div role="dialog" aria-label="hoja">
+            <button type="button">dentro</button>
+          </div>
+        ),
+      },
+      ...TARJETAS.slice(1),
+    ];
+    render(<CarruselDeTarjetas tarjetas={conDialogo} />);
+    const carril = conAncho(320);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'dentro' }), {
+      key: 'ArrowRight',
+    });
+    expect(marcado()).toBe(0);
+    // Con el foco en el carrusel, siguen
+    fireEvent.keyDown(carril, { key: 'ArrowRight' });
+    expect(marcado()).toBe(1);
+  });
+});

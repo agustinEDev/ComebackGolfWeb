@@ -29,8 +29,9 @@ export const jugadorRegistrado = ({
 });
 
 /**
- * Sin cuenta: un id solo del borrador, que no viaja. Un hueco reservado para
- * el enlace de WhatsApp (ADR-066) basta con el nombre.
+ * Sin cuenta: un id solo del borrador, que no viaja. Uno por WhatsApp
+ * (`reservedForLink`, ADR-067) lleva el id de su sitio en la partida guardada,
+ * que pone el asistente al enviarlo.
  */
 export const jugadorInvitado = ({
   firstName,

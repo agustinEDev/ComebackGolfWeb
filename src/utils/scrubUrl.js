@@ -61,7 +61,15 @@ export const SENSITIVE_PATH_PREFIXES = [
   ...ADDRESS_BAR_PATH_PREFIXES,
   ...KEPT_IN_ADDRESS_BAR_PATH_PREFIXES,
   '/invite-links/',
+  // Lo compartido por WhatsApp (ADR-069), en la API: su ficha y su imagen
+  '/shares/',
 ];
+
+// Y su página, `/c/<ref>` (también `/%63/` y `/%43/`), solo con la forma de su
+// referencia: 32 elementos, cada uno un carácter base64url o un escape `%XX` (la
+// referencia codificada también se tapa). Un `/c/` de otro sitio no se tapa
+const PAGINA_DE_UN_COMPARTIDO =
+  /(\/(?:c|%63|%43)\/)(?:[A-Za-z0-9_-]|%[0-9A-Fa-f]{2}){32}(?=[/?#]|$)/gi;
 
 // Compiladas una vez: esto se pasa por todo el texto de cada evento.
 // El parametro puede ir tras `?`, `&` o `#`, o abrir el texto: `url.query`
@@ -97,5 +105,5 @@ export const scrubUrl = (url) => {
   return PATH_PATTERNS.reduce(
     (scrubbed, pattern) => scrubbed.replace(pattern, '$1[REDACTED]'),
     sinQuery,
-  );
+  ).replace(PAGINA_DE_UN_COMPARTIDO, '$1[REDACTED]');
 };

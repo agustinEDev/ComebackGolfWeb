@@ -3,7 +3,10 @@ import StablefordCalculator from '../../domain/services/StablefordCalculator';
 import MatchPlayStrokeAllocator from '../../domain/services/MatchPlayStrokeAllocator';
 import PersonalRoundCalculator from '../../domain/services/PersonalRoundCalculator';
 import LineaDeTuVuelta from '../scoring/LineaDeTuVuelta';
-import { cuentaElMatchPlay } from '../../domain/services/matchPlayQueCuenta';
+import {
+  bandosDelMatchPlay,
+  cuentaElMatchPlay,
+} from '../../domain/services/matchPlayQueCuenta';
 import {
   ScoringFormat,
   isFreePlay as esJuegoLibre,
@@ -11,18 +14,6 @@ import {
 
 import { Team } from '../../domain/value_objects/Team';
 import { PlayModeType } from '../../domain/value_objects/HandicapSettings';
-
-// Mirrors the backend's ScoringService._compute_standing SINGLES fallback:
-// team is only set for FOURBALL/FOURSOMES, so a 2-participant match without
-// team assignments is resolved positionally (first participant is "team A").
-const resolveMatchTeams = (participants) => {
-  const teamA = participants.filter((p) => (p.team ?? Team.A) === Team.A);
-  const teamB = participants.filter((p) => p.team === Team.B);
-  if (teamB.length === 0 && participants.length === 2) {
-    return { teamA: [participants[0]], teamB: [participants[1]] };
-  }
-  return { teamA, teamB };
-};
 
 /**
  * Match-play standing (SINGLES/FOURBALL/FOURSOMES): there's no individual
@@ -67,7 +58,7 @@ const MatchStandingSummary = ({
     );
   }
 
-  const { teamA, teamB } = resolveMatchTeams(participants);
+  const { teamA, teamB } = bandosDelMatchPlay(participants);
   const lead = standing.leadingTeam ? parseInt(standing.status, 10) : 0;
   const leaders = standing.leadingTeam === Team.A ? teamA : teamB;
   const leaderNames = leaders.map((p) => p.name).join(' & ');

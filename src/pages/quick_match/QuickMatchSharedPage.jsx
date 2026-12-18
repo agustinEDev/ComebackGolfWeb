@@ -26,8 +26,14 @@ import {
 } from '../../composition';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../../utils/barraInferior';
 import { isFreePlay } from '../../domain/value_objects/ScoringFormat';
+import { pestanaPedida } from '../../utils/pestanaDeLoCompartido';
+import { usePestanaPedida } from '../../hooks/usePestanaPedida';
+import {
+  PESTANAS_DE_LA_RAPIDA,
+  PESTANAS_DE_LA_VISTA_DE_LA_RAPIDA,
+} from '../../utils/pestanasDeLaAnotacion';
 
-const TABS = ['classification', 'scorecard'];
+const TABS = PESTANAS_DE_LA_VISTA_DE_LA_RAPIDA;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 
@@ -74,7 +80,9 @@ const QuickMatchSharedPage = () => {
   // falle la partida. La partida se pinta igual y lo que necesita los hoyos
   // lo dice con un error genérico y su reintento
   const [falloDelCampo, setFalloDelCampo] = useState(false);
-  const [pestana, setPestana] = useState('classification');
+  // La que pide un compartido («Ver en Comeback Golf»), si es de las suyas
+  const pedida = usePestanaPedida(TABS);
+  const [pestana, setPestana] = useState(pedida ?? 'classification');
 
   // De quién era la tarjeta que trajo aquí: a su perfil si no se puede ver
   const perfilDe = state?.perfilDe ?? null;
@@ -152,7 +160,19 @@ const QuickMatchSharedPage = () => {
   );
 
   if (partida?.viewerIsParticipant) {
-    return <Navigate to={`/quick-matches/${quickMatchId}/scoring`} replace />;
+    // Con la pestaña que pidió el compartido, si la anotación la tiene: si no, abría
+    // en «Anotar»
+    const paraLaAnotacion = pestanaPedida(
+      { pestana: pedida },
+      PESTANAS_DE_LA_RAPIDA,
+    );
+    return (
+      <Navigate
+        to={`/quick-matches/${quickMatchId}/scoring`}
+        replace
+        state={paraLaAnotacion ? { pestana: paraLaAnotacion } : undefined}
+      />
+    );
   }
 
   if (!cargada || (cargando && !partida)) {

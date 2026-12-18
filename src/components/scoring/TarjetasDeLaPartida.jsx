@@ -17,6 +17,8 @@ import { conGenero } from '../../utils/genero';
 import NombreConHandicap from './NombreConHandicap';
 import { TournamentType } from '../../domain/value_objects/TournamentType';
 import { ValidationStatus } from '../../domain/value_objects/ValidationStatus';
+import { tieneHoyosValidados } from '../../domain/services/cuandoSeComparte';
+import BotonDeCompartir from '../share/BotonDeCompartir';
 
 const RECOGIDA = 'RECOGIDA';
 const SIN_GOLPE = '';
@@ -51,6 +53,7 @@ const SOLO_AVISO = ['SCORECARD_ALREADY_OPEN'];
  */
 const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
   const { t } = useTranslation('scoring');
+  const { t: tc } = useTranslation('common');
   const [corrigiendo, setCorrigiendo] = useState(null);
   const [confirmando, setConfirmando] = useState(null);
   // Adónde va el foco al acabar una acción: cuando el botón deja de estar
@@ -295,7 +298,10 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
             // marca de agua de la pantalla (Agustín, 26 nov 2026)
             className={`rounded-lg border bg-fondo/65 p-3 ${jugador === userId ? 'border-tinta' : 'border-linea'}`}
           >
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <div
+              data-testid={`cabecera-${jugador}`}
+              className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+            >
               {/* Con su hándicap de juego en la misma línea, como en match play:
                   si no cabe, se corta el nombre y el valor se queda (QA del 21 oct 2026) */}
               <NombreConHandicap
@@ -308,21 +314,39 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
               <span className="rounded-full bg-tarjeta px-2 py-0.5 text-xs text-tinta">
                 {t(`partida.cardStatus.${cardStatus}`, conGenero(teeGender))}
               </span>
-              {cardStatus === 'NO_PRESENTADO' ? (
-                // Sin «PAR · tras 0 hoyos»: no jugó (#854)
-                <span className="ml-auto text-sm font-bold text-tinta-suave">
-                  {t('partida.noShowTotal')}
-                </span>
-              ) : (
-                <>
-                  <span className="ml-auto text-sm font-bold text-tinta">
-                    {total(tarjeta)}
+              {/* A la derecha, en un grupo que no se parte: el total y «Compartir»
+                  (con algún hoyo validado, ADR-069), compacto (a 360 px, el icono) */}
+              <span
+                data-testid={`cabecera-${jugador}-derecha`}
+                className="ml-auto flex shrink-0 flex-nowrap items-center gap-2"
+              >
+                {cardStatus === 'NO_PRESENTADO' ? (
+                  // Sin «PAR · tras 0 hoyos»: no jugó (#854)
+                  <span className="text-sm font-bold text-tinta-suave">
+                    {t('partida.noShowTotal')}
                   </span>
-                  <span className="text-xs text-tinta-suave">
-                    {t('partida.thru', { count: tarjeta.totals.thru })}
-                  </span>
-                </>
-              )}
+                ) : (
+                  <>
+                    <span className="text-sm font-bold text-tinta">
+                      {total(tarjeta)}
+                    </span>
+                    <span className="text-xs text-tinta-suave">
+                      {t('partida.thru', { count: tarjeta.totals.thru })}
+                    </span>
+                  </>
+                )}
+                {tieneHoyosValidados(scoringView.scores, jugador) && (
+                  <BotonDeCompartir
+                    kind="SCORECARD"
+                    scope="STROKE_GROUP"
+                    targetId={scoringView.matchId}
+                    subjectId={jugador}
+                    que="SCORECARD"
+                    etiqueta={tc('share.cardOf', { name })}
+                    compacto
+                  />
+                )}
+              </span>
             </div>
 
             {/* La de un no presentado no enseña golpes: los que metiera su

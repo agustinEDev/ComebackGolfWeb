@@ -25,6 +25,19 @@ export function esLaAppDeAndroid() {
 }
 
 /**
+ * Si es un iPhone, un iPad o un iPod (cualquier navegador: en iOS todos son
+ * WebKit). iPadOS 13+ se declara MacIntel, de ahi lo del touch.
+ */
+export function esDispositivoIOS() {
+  const ua = navigator.userAgent;
+  return (
+    /iphone|ipad|ipod/i.test(ua) ||
+    ((/macintosh/i.test(ua) || navigator.platform === 'MacIntel') &&
+      navigator.maxTouchPoints > 1)
+  );
+}
+
+/**
  * Detecta si la aplicacion corre instalada (standalone) en lugar de en una
  * pestana del navegador: la de las tiendas, por su marca en el userAgent, o la
  * instalada desde la web.
@@ -47,11 +60,7 @@ export function detectStandalone() {
   // solo separa el dispositivo y le pone nombre en la lista de dispositivos y en
   // los avisos por correo. Cualquiera podia mandarla ya a mano
   if (MARCA_DE_LA_APP_NATIVA.test(ua)) return true;
-  // iPadOS 13+ se declara MacIntel, de ahi lo del touch
-  const esIOS =
-    /iphone|ipad|ipod/i.test(ua) ||
-    ((/macintosh/i.test(ua) || navigator.platform === 'MacIntel') &&
-      navigator.maxTouchPoints > 1);
+  const esIOS = esDispositivoIOS();
 
   // En iOS SOLO vale `navigator.standalone`: los navegadores basados en WebView
   // —Chrome en iOS— dicen que si a `display-mode: standalone` estando en una

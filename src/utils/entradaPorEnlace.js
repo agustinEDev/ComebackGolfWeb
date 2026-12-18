@@ -11,11 +11,20 @@
  *   compartido, quien entre después no acaba en un enlace ajeno.
  * - Solo un token con la forma de uno: la ruta de vuelta es siempre `/i/<token>`,
  *   propia, sin redirecciones abiertas.
+ *
+ * Lo mismo para lo compartido por WhatsApp (`tipo: 'c'`, ADR-069 del backend): quien
+ * pulsa «Iniciar sesión» o «Crear cuenta» en `/c/<ref>` vuelve allí, con su forma
+ * de referencia y la misma caducidad. Sin tipo, un enlace de invitación (`'i'`).
  */
 import { esUnTokenDeEnlace } from '../domain/value_objects/InviteLinkToken';
+import { esUnTokenDeCompartido } from '../domain/value_objects/CompartidoToken';
 
 const CLAVE = 'entrada_por_enlace';
 const CADUCIDAD_DE_LA_ENTRADA_MS = 30 * 60 * 1000;
+// La forma de cada tipo: `i`, un enlace de invitación; `c`, lo compartido
+const FORMA_SEGUN_EL_TIPO = { i: esUnTokenDeEnlace, c: esUnTokenDeCompartido };
+const vale = (token, tipo) =>
+  Object.hasOwn(FORMA_SEGUN_EL_TIPO, tipo) && FORMA_SEGUN_EL_TIPO[tipo](token);
 
 /** La olvida. */
 export const olvidaLaEntradaPorEnlace = () => {
@@ -28,16 +37,21 @@ export const olvidaLaEntradaPorEnlace = () => {
 
 /**
  * La apunta, sustituyendo a la que hubiera; con un token sin forma, solo borra.
- * @param {{token: string}} entrada
+ * @param {{token: string, tipo?: 'i'|'c'}} entrada
  * @param {number} [ahora]
  */
-export const guardaLaEntradaPorEnlace = ({ token }, ahora = Date.now()) => {
+export const guardaLaEntradaPorEnlace = (
+  { token, tipo = 'i' },
+  ahora = Date.now(),
+) => {
   olvidaLaEntradaPorEnlace();
-  if (!esUnTokenDeEnlace(token)) return;
+  if (!vale(token, tipo)) return;
+  // La de un enlace, como siempre (solo el token); la de lo compartido, con su tipo
+  const hasta = ahora + CADUCIDAD_DE_LA_ENTRADA_MS;
   try {
     globalThis.sessionStorage.setItem(
       CLAVE,
-      JSON.stringify({ token, hasta: ahora + CADUCIDAD_DE_LA_ENTRADA_MS }),
+      JSON.stringify(tipo === 'i' ? { token, hasta } : { token, tipo, hasta }),
     );
   } catch {
     // Sin almacenamiento, se vuelve al panel como siempre
@@ -47,7 +61,7 @@ export const guardaLaEntradaPorEnlace = ({ token }, ahora = Date.now()) => {
 /**
  * La apuntada, sin gastarla, o null (y se borra) si caducó o no vale.
  * @param {number} [ahora]
- * @returns {{token: string}|null}
+ * @returns {{token: string, tipo?: 'c'}|null}
  */
 const miraLaEntradaPorEnlace = (ahora = Date.now()) => {
   let crudo;
@@ -63,28 +77,37 @@ const miraLaEntradaPorEnlace = (ahora = Date.now()) => {
   } catch {
     // Rota: se borra abajo
   }
-  const vale =
+  const tipo = entrada?.tipo ?? 'i';
+  const sirve =
     entrada !== null &&
     typeof entrada === 'object' &&
-    esUnTokenDeEnlace(entrada.token) &&
+    vale(entrada.token, tipo) &&
     typeof entrada.hasta === 'number' &&
     ahora < entrada.hasta;
-  if (!vale) {
+  if (!sirve) {
     olvidaLaEntradaPorEnlace();
     return null;
   }
-  return { token: entrada.token };
+  return tipo === 'i'
+    ? { token: entrada.token }
+    : { token: entrada.token, tipo };
 };
 
 /**
- * La de este token, gastándola; la de otro token se queda donde está.
+ * La de este token y tipo, gastándola; otra se queda donde está.
  * @param {string} token
  * @param {number} [ahora]
- * @returns {{token: string}|null}
+ * @param {'i'|'c'} [tipo]
+ * @returns {{token: string, tipo?: 'c'}|null}
  */
-export const tomaLaEntradaPorEnlace = (token, ahora = Date.now()) => {
+export const tomaLaEntradaPorEnlace = (
+  token,
+  ahora = Date.now(),
+  tipo = 'i',
+) => {
   const entrada = miraLaEntradaPorEnlace(ahora);
   if (entrada === null || entrada.token !== token) return null;
+  if ((entrada.tipo ?? 'i') !== tipo) return null;
   olvidaLaEntradaPorEnlace();
   return entrada;
 };
@@ -96,5 +119,5 @@ export const tomaLaEntradaPorEnlace = (token, ahora = Date.now()) => {
  */
 export const rutaDeLaEntradaPorEnlace = (ahora = Date.now()) => {
   const entrada = miraLaEntradaPorEnlace(ahora);
-  return entrada ? `/i/${entrada.token}` : null;
+  return entrada ? `/${entrada.tipo ?? 'i'}/${entrada.token}` : null;
 };

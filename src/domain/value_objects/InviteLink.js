@@ -23,6 +23,9 @@ export const InviteLinkState = Object.freeze({
   CLOSED: 'CLOSED',
   FULL: 'FULL',
   REVOKED: 'REVOKED',
+  // De un enlace personal (ADR-067): ya lo gastó alguien, o quien mira ya juega
+  USED: 'USED',
+  ALREADY_PLAYING: 'ALREADY_PLAYING',
 });
 
 /**
@@ -37,7 +40,8 @@ export const InviteLinkProblem = Object.freeze({
   FULL: 'FULL',
   REVOKED: 'REVOKED',
   OWN_LINK: 'OWN_LINK',
-  SLOT_TAKEN: 'SLOT_TAKEN',
+  // El personal ya lo usó otra persona (ADR-067)
+  ALREADY_USED: 'ALREADY_USED',
   ALREADY_PLAYING: 'ALREADY_PLAYING',
   GENDER_REQUIRED: 'GENDER_REQUIRED',
   HANDICAP_REQUIRED: 'HANDICAP_REQUIRED',

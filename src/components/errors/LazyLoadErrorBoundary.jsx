@@ -5,6 +5,7 @@ import { retiraLaCortina } from '../../utils/cortinaDeArranque';
 import { esElEcoDeLaRecarga } from '../../utils/recargaPorTrozoViejo';
 import {
   apuntarLaRecarga,
+  esFalloDeCargaDeTrozo,
   olvidarLaRecarga,
   puedeRecargar,
   recargarTraeLaPagina,
@@ -44,11 +45,7 @@ class LazyLoadErrorBoundary extends Component {
     // error (it's a render-phase, side-effect-free method by contract), so it
     // must only compute state here — sessionStorage writes and reload() live
     // in componentDidCatch below, which React guarantees runs exactly once.
-    const isChunkLoadError =
-      error?.name === 'ChunkLoadError' ||
-      error?.message?.includes('Loading chunk') ||
-      error?.message?.includes('Importing a module script failed') ||
-      error?.message?.includes('Failed to fetch dynamically imported module');
+    const isChunkLoadError = esFalloDeCargaDeTrozo(error);
 
     // Una vez por versión y página; sin almacenamiento (`null`), o sin red ni
     // service worker, ninguna: el aviso

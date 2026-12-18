@@ -118,7 +118,6 @@ const TRAMOS_FIJOS = new Set([
   'cancel',
   'captain',
   'captains',
-  'claim',
   'close-enrollments',
   // POST /auth/reauthenticate/code (ADR-061)
   'code',
@@ -173,6 +172,8 @@ const TRAMOS_FIJOS = new Set([
   'order',
   'participants',
   'pending',
+  // La invitación personal a un torneo (ADR-067)
+  'personal',
   'pending-envelopes',
   'picks',
   'places',
@@ -219,6 +220,10 @@ const TRAMOS_FIJOS = new Set([
   'seen',
   'sessions-without-matches',
   'shared',
+  // Lo compartido por WhatsApp (ADR-069): la ficha de `/c/`
+  'shares',
+  // El sitio de un invitado por WhatsApp del asistente (ADR-067)
+  'slot',
   'social',
   'start',
   'stats',

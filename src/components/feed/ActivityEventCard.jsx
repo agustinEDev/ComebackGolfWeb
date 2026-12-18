@@ -183,14 +183,19 @@ const contenidoDelEnlace = (tarjeta, payload, t) => {
     };
   }
   if (tarjeta.tipo === ActivityEventType.INVITE_LINK_SLOT_CLAIMED) {
+    // «Juan ha aceptado tu invitación por WhatsApp» (ADR-067): a la partida o,
+    // con su invitación personal, al torneo
+    let claveDelHueco = course
+      ? 'feed:cards.INVITE_LINK_SLOT_CLAIMED'
+      : 'feed:cards.INVITE_LINK_SLOT_CLAIMED_NoCourse';
+    if (payload.competition_id)
+      claveDelHueco = 'feed:cards.INVITE_LINK_SLOT_CLAIMED_Competition';
     return {
-      frase: fraseCon(
-        t,
-        course
-          ? 'feed:cards.INVITE_LINK_SLOT_CLAIMED'
-          : 'feed:cards.INVITE_LINK_SLOT_CLAIMED_NoCourse',
-        { player, course },
-      ),
+      frase: fraseCon(t, claveDelHueco, {
+        player,
+        course,
+        competition: nombreDelTorneo(payload, t),
+      }),
       detalles: payload.slot_name
         ? [
             t('feed:cards.INVITE_LINK_SLOT_CLAIMED_detail', {

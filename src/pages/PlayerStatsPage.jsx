@@ -13,6 +13,8 @@ import { useTranslation } from 'react-i18next';
 import HeaderAuth from '../components/layout/HeaderAuth';
 import RecentMatches from '../components/dashboard/RecentMatches';
 import ScoringBreakdown from '../components/stats/ScoringBreakdown';
+import BotonDeCompartir from '../components/share/BotonDeCompartir';
+import { sePuedenCompartirLasEstadisticas } from '../domain/services/cuandoSeComparte';
 import { useAuth } from '../hooks/useAuth';
 import { useEntryMotion } from '../hooks/useEntryMotion';
 import { useCargaCancelableEffect } from '../hooks/useCargaCancelableEffect';
@@ -28,6 +30,7 @@ import BlockLoader from '../components/ui/BlockLoader';
 import { formatoDeIndice } from '../utils/formatoDeHandicap';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../utils/barraInferior';
 import { registraElFallo } from '../utils/registraElFallo';
+import ProveedorDeLoCompartido from '../components/share/ProveedorDeLoCompartido';
 
 /**
  * Las estadísticas completas del jugador (FE #306, fase 2).
@@ -215,13 +218,31 @@ const PlayerStatsPage = () => {
             variants={staggerContainer}
             className="layout-content-container flex max-w-[960px] flex-1 flex-col"
           >
-            <motion.div variants={slideUp} className="p-4">
-              <h1 className="hidden md:block text-3xl font-bold tracking-tight text-tinta">
-                {t('playerStats.title')}
-              </h1>
-              <p className="mt-1 text-sm text-tinta-suave">
-                {t('playerStats.subtitle')}
-              </p>
+            <motion.div
+              variants={slideUp}
+              data-testid="cabecera-de-las-estadisticas"
+              className="flex items-start justify-between gap-3 p-4"
+            >
+              <div className="min-w-0">
+                <h1 className="hidden md:block text-3xl font-bold tracking-tight text-tinta">
+                  {t('playerStats.title')}
+                </h1>
+                <p className="mt-1 text-sm text-tinta-suave">
+                  {t('playerStats.subtitle')}
+                </p>
+              </div>
+              {/* Las suyas, con alguna vuelta: todas, aunque haya un campo
+                  elegido (la imagen es la de todas, ADR-069). A la derecha del
+                  título (opción A del canvas) */}
+              {sePuedenCompartirLasEstadisticas(globalStats) && (
+                <BotonDeCompartir
+                  // Por cuenta: otra sesión no ve la hoja de la anterior
+                  key={user?.id}
+                  kind="STATS"
+                  scope="PROFILE"
+                  que="STATS"
+                />
+              )}
             </motion.div>
 
             {/* Selector de campo */}
@@ -408,4 +429,17 @@ const PlayerStatsPage = () => {
   );
 };
 
-export default PlayerStatsPage;
+/**
+ * Con la memoria de lo compartido de la pantalla (ADR-069), una por cuenta: si
+ * cambia la sesión, lo creado para la anterior se olvida.
+ */
+const PlayerStatsPageConLoCompartido = () => {
+  const { user } = useAuth();
+  return (
+    <ProveedorDeLoCompartido key={user?.id ?? ''}>
+      <PlayerStatsPage />
+    </ProveedorDeLoCompartido>
+  );
+};
+
+export default PlayerStatsPageConLoCompartido;

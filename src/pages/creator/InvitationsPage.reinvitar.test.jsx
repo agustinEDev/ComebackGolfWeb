@@ -109,6 +109,13 @@ vi.mock('../../composition', () => ({
 vi.mock('../../utils/toast', () => ({
   default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
 }));
+// El enlace personal de cada invitación personal (ADR-067; R11)
+const mockEnlace = vi.fn();
+vi.mock('../../composition/enlacesDeInvitacion', () => ({
+  getMyInviteLinkUseCase: { execute: (...a) => mockEnlace(...a) },
+  rotateInviteLinkUseCase: { execute: vi.fn() },
+  setInviteLinkApprovalUseCase: { execute: vi.fn() },
+}));
 
 const InvitationsPage = (await import('./InvitationsPage')).default;
 const customToast = (await import('../../utils/toast')).default;
@@ -131,6 +138,7 @@ const invitacion = (status, extra = {}) => ({
 
 const competicion = (extra = {}) => ({
   id: 'comp-1',
+  creatorId: 'user-1',
   name: 'Summer Cup',
   status: 'ACTIVE',
   maxPlayers: 12,
@@ -210,6 +218,139 @@ describe('InvitationsPage · volver a invitar (release social 2)', () => {
       );
     },
   );
+
+  // Una personal (ADR-067; R11) no tiene correo: sin «Volver a invitar» por
+  // correo. Atada a quien entró, sí por su cuenta
+  it('R11: personal sin cuenta: ni se ofrece volver a invitar', async () => {
+    conLista([
+      invitacion('CANCELLED', {
+        inviteeEmail: null,
+        inviteeUserId: null,
+        inviteeName: 'Juan',
+      }),
+    ]);
+    pinta();
+    expect(await screen.findByText(/Juan/)).toBeInTheDocument();
+    await trasSaberLaSituacion();
+    expect(volverAInvitar()).toBeNull();
+  });
+
+  it('R11c: personal pendiente: «Enviar por WhatsApp» con su enlace, ya pedido', async () => {
+    mockEnlace.mockResolvedValue({ id: 'l9', url: 'https://x/i/juan' });
+    const abre = vi.spyOn(globalThis, 'open').mockReturnValue(null);
+    try {
+      conLista([
+        invitacion('PENDING', {
+          id: 'inv-9',
+          inviteeEmail: null,
+          inviteeUserId: null,
+          inviteeName: 'Juan',
+        }),
+      ]);
+      pinta();
+      const enviar = await screen.findByRole('button', {
+        name: /organiser\.slots\.sendAria/,
+      });
+      expect(mockEnlace).toHaveBeenCalledWith('COMPETITION', 'comp-1', 'inv-9');
+      fireEvent.click(enviar);
+      expect(abre).toHaveBeenCalledWith(
+        expect.stringMatching(/^https:\/\/wa\.me\/\?text=.*juan/),
+        '_blank',
+      );
+    } finally {
+      abre.mockRestore();
+    }
+  });
+
+  it.each([
+    ['por correo', { inviteeEmail: 'a@b.es', inviteeUserId: null }],
+    ['por cuenta', { inviteeEmail: null, inviteeUserId: 'u-2' }],
+  ])(
+    'R11d: una invitación %s no tiene «Enviar por WhatsApp»',
+    async (_c, extra) => {
+      conLista([invitacion('PENDING', extra)]);
+      pinta();
+      expect(await screen.findByText(/Player One/)).toBeInTheDocument();
+      await act(async () => {});
+      expect(
+        screen.queryByRole('button', { name: /organiser\.slots\.sendAria/ }),
+      ).toBeNull();
+      expect(mockEnlace).not.toHaveBeenCalled();
+    },
+  );
+
+  it('R11g: quien gestiona sin haberlo creado no la manda por WhatsApp', async () => {
+    mockEnlace.mockResolvedValue({ id: 'l9', url: 'https://x/i/juan' });
+    mockDetalle.mockResolvedValue(competicion({ creatorId: 'otro' }));
+    conLista([
+      invitacion('PENDING', {
+        id: 'inv-9',
+        inviteeEmail: null,
+        inviteeUserId: null,
+        inviteeName: 'Juan',
+      }),
+    ]);
+    pinta();
+    expect(await screen.findByText(/Juan/)).toBeInTheDocument();
+    await act(async () => {});
+    expect(
+      screen.queryByRole('button', { name: /organiser\.slots\.sendAria/ }),
+    ).toBeNull();
+    expect(mockEnlace).not.toHaveBeenCalled();
+  });
+
+  it('R11e: una personal ya aceptada (atada a su cuenta) tampoco', async () => {
+    conLista([
+      invitacion('ACCEPTED', {
+        inviteeEmail: null,
+        inviteeUserId: 'u-7',
+        inviteeName: 'Juan',
+      }),
+    ]);
+    pinta();
+    expect(await screen.findByText(/Juan/)).toBeInTheDocument();
+    await act(async () => {});
+    expect(mockEnlace).not.toHaveBeenCalled();
+  });
+
+  it('R11f: personal pendiente cuyo enlace ya se usó: «Ya ha entrado», sin enviar', async () => {
+    mockEnlace.mockResolvedValue({
+      id: 'l9',
+      url: 'https://x/i/juan',
+      usedAt: '2026-12-15T10:00:00Z',
+    });
+    conLista([
+      invitacion('PENDING', {
+        id: 'inv-10',
+        inviteeEmail: null,
+        inviteeUserId: null,
+        inviteeName: 'Juan',
+      }),
+    ]);
+    pinta();
+    expect(
+      await screen.findByText(/organiser\.slots\.alreadyIn/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /organiser\.slots\.sendAria/ }),
+    ).toBeNull();
+  });
+
+  it('R11b: personal ya atada a una cuenta: por su id, nunca por correo', async () => {
+    conLista([
+      invitacion('DECLINED', {
+        inviteeEmail: null,
+        inviteeUserId: 'u-7',
+        inviteeName: 'Juan',
+      }),
+    ]);
+    pinta();
+    fireEvent.click(await screen.findByTestId('reinvite-button'));
+    await waitFor(() =>
+      expect(mockEnviar).toHaveBeenCalledWith('comp-1', 'u-7', null),
+    );
+    expect(mockEnviarPorCorreo).not.toHaveBeenCalled();
+  });
 
   it('R1: invitada solo por correo, por correo', async () => {
     conLista([invitacion('DECLINED', { inviteeUserId: null })]);

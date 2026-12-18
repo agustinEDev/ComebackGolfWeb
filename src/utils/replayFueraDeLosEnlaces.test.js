@@ -155,3 +155,17 @@ describe('paraReplayEnLosEnlaces', () => {
     expect(replay.stop).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('paraReplayEnLosEnlaces · compartidos (/c/, ADR-069)', () => {
+  it('RP8: para al entrar en /c/<token> y vuelve al salir', async () => {
+    const { replay, orden, terminaDeParar } = unReplay('session');
+    const router = unRouter();
+    paraReplayEnLosEnlaces(replay, router);
+    router.ve('/c/AbCdEfGhIjKlMnOpQrStUvWxYz012-_9');
+    expect(replay.stop).toHaveBeenCalledWith({ flush: false });
+    terminaDeParar();
+    router.ve('/dashboard');
+    await tick();
+    expect(orden.at(-1)).toEqual(['start']);
+  });
+});

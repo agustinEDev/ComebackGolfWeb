@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import PlayerStatsPage from './PlayerStatsPage';
@@ -32,6 +32,15 @@ vi.mock('../hooks/useAuth', () => ({
 }));
 
 vi.mock('../components/layout/HeaderAuth', () => ({ default: () => <div /> }));
+
+// La hoja de compartir, con un espía de la memoria que recibe
+const hojaEspia = vi.hoisted(() => ({ memoria: null }));
+vi.mock('../components/share/HojaDeCompartir', () => ({
+  default: ({ memoria }) => {
+    hojaEspia.memoria = memoria;
+    return <div data-testid="hoja-espia" />;
+  },
+}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -374,5 +383,75 @@ describe('PlayerStatsPage', () => {
       expect(await screen.findByTestId('breakdown-error')).toBeInTheDocument();
       expect(screen.queryByTestId('breakdown-empty')).toBeNull();
     });
+  });
+});
+
+describe('PlayerStatsPage · compartir (ADR-069)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetRecentMatches.mockResolvedValue(matches);
+    mockGetScoringBreakdown.mockResolvedValue(null);
+  });
+
+  it('con alguna vuelta, «Compartir» las suyas', async () => {
+    mockGetPlayerStats.mockResolvedValue(fullStats);
+    renderPage();
+    expect(
+      await screen.findByRole('button', { name: 'share.button' }),
+    ).toBeInTheDocument();
+  });
+
+  it('va en la cabecera, a la derecha del título, no debajo', async () => {
+    mockGetPlayerStats.mockResolvedValue(fullStats);
+    renderPage();
+    const boton = await screen.findByRole('button', { name: 'share.button' });
+    const cabecera = screen.getByTestId('cabecera-de-las-estadisticas');
+    expect(cabecera).toContainElement(boton);
+    expect(cabecera).toHaveTextContent('playerStats.title');
+    expect(boton.closest('span')).not.toHaveClass('mt-3');
+  });
+
+  it('sin vueltas, no', async () => {
+    mockGetPlayerStats.mockResolvedValue(
+      PlayerStats.fromPersistence({ roundsPlayed: 0 }),
+    );
+    renderPage();
+    await vi.waitFor(() => expect(mockGetPlayerStats).toHaveBeenCalled());
+    await screen.findByText('playerStats.title');
+    expect(
+      screen.queryByRole('button', { name: 'share.button' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('PlayerStatsPage · lo compartido es de la cuenta (ADR-069)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetPlayerStats.mockResolvedValue(fullStats);
+    mockGetRecentMatches.mockResolvedValue(matches);
+    mockGetScoringBreakdown.mockResolvedValue(null);
+  });
+  afterEach(() => {
+    authUser.id = 'user-1';
+  });
+
+  it('si cambia la sesión, la hoja no reutiliza lo de la cuenta anterior', async () => {
+    const { rerender } = renderPage();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'share.button' }),
+    );
+    await screen.findByTestId('hoja-espia');
+    const primera = hojaEspia.memoria;
+    authUser.id = 'user-2';
+    rerender(
+      <MemoryRouter>
+        <PlayerStatsPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'share.button' }),
+    );
+    await screen.findByTestId('hoja-espia');
+    expect(hojaEspia.memoria).not.toBe(primera);
   });
 });

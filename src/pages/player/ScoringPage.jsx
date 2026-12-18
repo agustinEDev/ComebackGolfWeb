@@ -36,6 +36,7 @@ import {
 import MatchStatus from '../../domain/value_objects/MatchStatus';
 import { MatchFormat } from '../../domain/value_objects/MatchFormat';
 import { marcaDeAguaDeLaPestana } from '../../utils/marcaDeAgua';
+import ProveedorDeLoCompartido from '../../components/share/ProveedorDeLoCompartido';
 
 const TABS = PESTANAS_DEL_PARTIDO;
 
@@ -537,4 +538,14 @@ const ScoringPage = () => {
   );
 };
 
-export default ScoringPage;
+/**
+ * Con la memoria de lo compartido de la pantalla (ADR-069): lo creado para
+ * compartir sobrevive a cambiar de pestaña mientras la pantalla está abierta.
+ */
+const ScoringPageConLoCompartido = () => (
+  <ProveedorDeLoCompartido>
+    <ScoringPage />
+  </ProveedorDeLoCompartido>
+);
+
+export default ScoringPageConLoCompartido;

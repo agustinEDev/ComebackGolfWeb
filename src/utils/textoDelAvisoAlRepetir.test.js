@@ -69,3 +69,11 @@ describe('textoDelAviso', () => {
     expect(textoDelAviso(t, tCampos, aviso)).toBe(texto);
   });
 });
+
+describe('textoDelAviso: invitado por WhatsApp (ADR-067)', () => {
+  it('pide volver a invitarle, por su nombre', () => {
+    expect(
+      textoDelAviso(t, tCampos, { tipo: 'porWhatsApp', nombre: 'Juan' }),
+    ).toBe('create.repetir.avisoPorWhatsApp {"nombre":"Juan"}');
+  });
+});

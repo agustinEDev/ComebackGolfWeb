@@ -31,6 +31,8 @@ export const textoDelAviso = (t, tCampos, aviso) => {
     return t('create.repetir.avisoNoEsAmigo', { nombre: aviso.nombre });
   if (aviso.tipo === 'invitado')
     return t('create.repetir.avisoInvitado', { nombre: aviso.nombre });
+  if (aviso.tipo === 'porWhatsApp')
+    return t('create.repetir.avisoPorWhatsApp', { nombre: aviso.nombre });
   if (aviso.tipo === 'faltan') return t('create.repetir.avisoFaltan');
   if (aviso.tipo === 'sinBarra') {
     return aviso.propia

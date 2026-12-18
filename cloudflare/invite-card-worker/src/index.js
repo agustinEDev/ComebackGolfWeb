@@ -1,12 +1,13 @@
 /* global Response, URL, AbortSignal, TextDecoder */
 /**
- * La tarjeta de WhatsApp de los enlaces de invitación (W11, ADR-066 del backend).
+ * La tarjeta de WhatsApp de los enlaces de invitación (W11, ADR-066 del backend)
+ * y de lo compartido por WhatsApp (ADR-069).
  *
- * Va en la ruta `www…/i/*`. Los robots que pintan la vista previa de un enlace
- * (WhatsApp, Telegram, iMessage…) no ejecutan la web: a ellos se les da la
- * tarjeta HTML que sirve la API (`GET /api/v1/invite-links/{token}/card`), con
- * sus etiquetas Open Graph. A las personas se les pasa la petición tal cual al
- * origen (la web estática), sin tocarla.
+ * Va en las rutas `www…/i/*` y `www…/c/*`. Los robots que pintan la vista previa
+ * de un enlace (WhatsApp, Telegram, iMessage…) no ejecutan la web: a ellos se les
+ * da la tarjeta HTML que sirve la API (`GET /api/v1/invite-links/{token}/card` o
+ * `GET /api/v1/shares/{ref}/card`), con sus etiquetas Open Graph. A las personas
+ * se les pasa la petición tal cual al origen (la web estática), sin tocarla.
  *
  * Si la API falla (no contesta a tiempo, no da un 200 en HTML, contesta algo
  * demasiado grande) o no está configurada, también se pasa al origen: un robot
@@ -31,6 +32,29 @@ export const FORMA_DEL_TOKEN = /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22}$/;
 const TOKEN = FORMA_DEL_TOKEN.source.slice(1, -1);
 // `/i/` y un token (con o sin barra final)
 const PAGINA_DEL_ENLACE = new RegExp(`^/i/(${TOKEN})/?$`);
+
+// La referencia de lo compartido: `token_urlsafe(24)`, 32 caracteres base64url. La
+// misma forma que en la web (`src/domain/value_objects/Compartido.js`; lo vigila un test)
+export const FORMA_DEL_TOKEN_DE_COMPARTIDO = /^[A-Za-z0-9_-]{32}$/;
+const REFERENCIA = FORMA_DEL_TOKEN_DE_COMPARTIDO.source.slice(1, -1);
+// `/c/` y una referencia (con o sin barra final). Con la forma de `/i/`, no
+const PAGINA_DEL_COMPARTIDO = new RegExp(`^/c/(${REFERENCIA})/?$`);
+
+// Las páginas con tarjeta: noindex en la web
+const CON_TARJETA = ['/i/', '/c/'];
+
+/**
+ * La ruta de la tarjeta en la API para esta página, o null si no tiene: la de un
+ * enlace de invitación o la de un compartido.
+ * @param {string} pathname
+ * @returns {string|null}
+ */
+const rutaDeLaTarjeta = (pathname) => {
+  const enlace = pathname.match(PAGINA_DEL_ENLACE)?.[1];
+  if (enlace) return `/api/v1/invite-links/${enlace}/card`;
+  const compartido = pathname.match(PAGINA_DEL_COMPARTIDO)?.[1];
+  return compartido ? `/api/v1/shares/${compartido}/card` : null;
+};
 
 /**
  * @param {string|null|undefined} userAgent
@@ -108,10 +132,10 @@ const ipDeQuienPide = (request) => {
 };
 
 /** La tarjeta de la API, o null si no vale. */
-const pideLaTarjeta = async (origen, token, request) => {
+const pideLaTarjeta = async (origen, ruta, request) => {
   let respuesta;
   try {
-    respuesta = await fetch(`${origen}/api/v1/invite-links/${token}/card`, {
+    respuesta = await fetch(`${origen}${ruta}`, {
       headers: { Accept: 'text/html', ...ipDeQuienPide(request) },
       redirect: 'manual',
       signal: AbortSignal.timeout(TOPE_MS),
@@ -138,15 +162,16 @@ const pideLaTarjeta = async (origen, token, request) => {
 };
 
 /**
- * La respuesta del origen (la web). En `/i/*`, con `X-Robots-Tag: noindex`: la página
- * del enlace no se indexa (robots.txt la deja rastrear para que los robots de vista
- * previa pidan la tarjeta). Copiada sin leerla: el cuerpo sigue en streaming y el
- * resto de cabeceras, igual.
+ * La respuesta del origen (la web). En `/i/*` y `/c/*`, con `X-Robots-Tag: noindex`:
+ * la página del enlace (o de lo compartido) no se indexa (robots.txt la deja
+ * rastrear para que los robots de vista previa pidan la tarjeta). Copiada sin
+ * leerla: el cuerpo sigue en streaming y el resto de cabeceras, igual.
  * @param {Request} request
  */
 const alOrigen = async (request) => {
   const respuesta = await fetch(request);
-  if (!new URL(request.url).pathname.startsWith('/i/')) return respuesta;
+  const { pathname } = new URL(request.url);
+  if (!CON_TARJETA.some((p) => pathname.startsWith(p))) return respuesta;
   const conNoindex = new Response(respuesta.body, respuesta);
   conNoindex.headers.set('X-Robots-Tag', 'noindex');
   return conNoindex;
@@ -165,9 +190,10 @@ export default {
     if (request.method !== 'GET') return web();
     if (!esUnRobotDeVistaPrevia(request.headers.get('User-Agent')))
       return web();
-    const token = new URL(request.url).pathname.match(PAGINA_DEL_ENLACE)?.[1];
+    // La ruta de la tarjeta, con el token o la referencia: nunca a un log
+    const ruta = rutaDeLaTarjeta(new URL(request.url).pathname);
     const origen = origenDeLaApi(env);
-    if (!token || !origen) return web();
-    return (await pideLaTarjeta(origen, token, request)) ?? web();
+    if (!ruta || !origen) return web();
+    return (await pideLaTarjeta(origen, ruta, request)) ?? web();
   },
 };

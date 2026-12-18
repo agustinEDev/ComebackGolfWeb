@@ -155,7 +155,8 @@
     "message": "This address does not lead anywhere. The link may be mistyped or the page may no longer exist.",
     "goToDashboard": "Go to dashboard",
     "goHome": "Go to home",
-    "login": "Log in"
+    "login": "Log in",
+    "checking": "Looking for the latest version…"
   },
   "unauthorized": {
     "title": "Access denied",
@@ -220,5 +221,13 @@
   },
   "appStore": {
     "badgeAlt": "Download on the App Store"
+  },
+  "share": {
+    "button": "Share",
+    "cardOf": "Share {{name}}'s scorecard",
+    "opening": "Opening...",
+    "updating": "Updating...",
+    "openOffline": "No connection: it couldn't open. Try again when you have coverage.",
+    "openFailed": "It couldn't open. Try again."
   }
 }

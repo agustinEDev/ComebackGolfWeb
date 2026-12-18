@@ -1,4 +1,10 @@
-import { useState, useEffect } from 'react';
+import {
+  useState,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import HandicapInputPanel from './HandicapInputPanel';
@@ -13,8 +19,14 @@ import { useBarrasDelCampo } from './useBarrasDelCampo';
 import { useJugadoresDelBorrador } from './useJugadoresDelBorrador';
 import { useAnotadoresDelBorrador } from './useAnotadoresDelBorrador';
 import { useEnvioDelBorrador } from './useEnvioDelBorrador';
+import { QuickMatchStartError } from '../../domain/value_objects/QuickMatchStartError';
 import { useAjustesDelBorrador } from './useAjustesDelBorrador';
-import { peticionDelBorrador } from '../../utils/peticionDelBorrador';
+import {
+  ajustesDelBorrador,
+  peticionDelBorrador,
+} from '../../utils/peticionDelBorrador';
+import { useWhatsAppDelAsistente } from './useWhatsAppDelAsistente';
+import ConfirmModal from '../modals/ConfirmModal';
 import { alTocarElFondo } from '../ui/alTocarElFondo';
 
 // Vive con la carga de tus partidas (`useBarrasDelCampo`); se sigue
@@ -91,6 +103,27 @@ const CreateQuickMatchModal = ({
     setError,
   });
 
+  // Lo que se guarda al invitar por WhatsApp: los ajustes del paso 1
+  const ajustesDeLaPartida = () =>
+    ajustesDelBorrador({
+      creatorTeeKey,
+      selectedCourse,
+      isFreePlay,
+      matchFormat,
+      scoringFormat,
+      matchName: ajustes.matchName,
+      nombreSugerido: ajustes.nombreSugerido,
+      allowancePercentage: ajustes.allowancePercentage,
+      playMode: ajustes.playMode,
+    });
+  const whatsapp = useWhatsAppDelAsistente({
+    ajustesDeLaPartida,
+    campo: selectedCourse?.name ?? null,
+  });
+  // «Cancelar» con invitados por WhatsApp: se confirma (sus enlaces dejan de valer)
+  const [confirmandoCancelar, setConfirmandoCancelar] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
+
   const jugadores = useJugadoresDelBorrador({
     copia,
     currentUser,
@@ -105,8 +138,12 @@ const CreateQuickMatchModal = ({
     teesLoading,
     creatorTeeKey,
     setError,
+    whatsapp,
   });
   const { participants, registeredParticipants, guestForm } = jugadores;
+  // Con un invitado por WhatsApp, la partida está guardada con los ajustes
+  // del paso 1: no se pueden cambiar (iniciar daría PENDING_SETTINGS_CHANGED)
+  const conInvitadosPorWhatsApp = participants.some((p) => p.reservedForLink);
   const anotadores = useAnotadoresDelBorrador({
     copia,
     currentUser,
@@ -119,6 +156,19 @@ const CreateQuickMatchModal = ({
     setError,
   });
   const { isProcessing, handleStart } = useEnvioDelBorrador({
+    idFijo: whatsapp.idParaEmpezar(conInvitadosPorWhatsApp),
+    // Con invitados por WhatsApp: sus confirmaciones en vuelo y lo que quedó
+    // por quitar, antes; y un SLOT_NOT_CONFIRMED de un sitio que ya no está en
+    // la lista se arregla quitándolo y reintentando una vez
+    antesDeEmpezar: conInvitadosPorWhatsApp ? whatsapp.antesDeEmpezar : null,
+    reintentaSi: async (err) =>
+      conInvitadosPorWhatsApp &&
+      err?.errorCode === QuickMatchStartError.SLOT_NOT_CONFIRMED &&
+      whatsapp.antesDeEmpezar({
+        enLaLista: participants
+          .filter((p) => p.reservedForLink)
+          .map((p) => p.participantId),
+      }),
     armaLaPeticion: () =>
       peticionDelBorrador({
         participants,
@@ -134,23 +184,88 @@ const CreateQuickMatchModal = ({
         playMode: ajustes.playMode,
         scorerIds: anotadores.scorerIds,
       }),
-    onStarted,
+    // Sin respuesta, la guardada quizá empezó: ni se borra ni se cambia
+    quizaEmpezo: whatsapp.quizaEmpezo,
+    empieza: whatsapp.empieza,
+    noEmpezo: whatsapp.noEmpezo,
+    // Valió un intento anterior (`deOtroIntento`): la guardada no empezó, y al
+    // salir se borra
+    onStarted: (id, { deOtroIntento = false } = {}) => {
+      if (!deOtroIntento) whatsapp.empezo();
+      onStarted(id);
+    },
     t,
     ponElAviso,
   });
 
-  // No hay nada en el servidor hasta confirmar: cerrar es solo cerrar
-  const handleClose = onClose;
+  // Sin nada guardado, cerrar es solo cerrar. Con la partida guardada para
+  // WhatsApp, cancelar la borra (con sus sitios y sus enlaces): si ya hay
+  // invitados, después de confirmarlo
+  // Mandada a empezar y sin saber si empezó: cancelar no la puede borrar, y el
+  // asistente sigue abierto con su aviso (comprobar las partidas)
+  const avisaSiQuizaEmpezo = () => {
+    if (!whatsapp.bloqueada()) return false;
+    ponElAviso({ clave: 'create.errors.maybeStarted' });
+    return true;
+  };
+  // Quien abrió la confirmación de cancelar: el foco vuelve a él al cerrarla
+  const quienAbrioCancelar = useRef(null);
+  const avisoDeCancelar = useRef(null);
+  const handleClose = () => {
+    if (avisaSiQuizaEmpezo()) return;
+    if (conInvitadosPorWhatsApp) {
+      setConfirmandoCancelar(true);
+      return;
+    }
+    if (whatsapp.hayGuardada) whatsapp.borra().catch(() => {});
+    onClose();
+  };
+  // Antes de pintar (con el asistente ya `inert` el navegador aún no ha movido
+  // el foco): se apunta quién la abrió y el foco va al «Cancelar» del aviso,
+  // no a lo que no tiene vuelta
+  useLayoutEffect(() => {
+    if (confirmandoCancelar) {
+      quienAbrioCancelar.current = document.activeElement;
+      avisoDeCancelar.current?.querySelector('button')?.focus();
+      return;
+    }
+    const quien = quienAbrioCancelar.current;
+    quienAbrioCancelar.current = null;
+    if (quien?.isConnected) quien.focus();
+  }, [confirmandoCancelar]);
+  const cancelaDeVerdad = () => {
+    if (avisaSiQuizaEmpezo()) {
+      setConfirmandoCancelar(false);
+      return;
+    }
+    setCancelando(true);
+    whatsapp.borra().then(
+      () => onClose(),
+      () => {
+        setCancelando(false);
+        setConfirmandoCancelar(false);
+        ponElAviso({ clave: 'create.errors.cancelFailed' });
+      },
+    );
+  };
+  // Empezar sin invitados por WhatsApp crea otra: la guardada sobra
+  const handleStartConLaGuardada = () => {
+    if (whatsapp.hayGuardada && !conInvitadosPorWhatsApp)
+      whatsapp.borra().catch(() => {});
+    return handleStart();
+  };
 
+  // Con lo de ahora (la confirmación de cancelar tiene su propio Escape)
+  const alPulsarEscape = useEffectEvent(() => {
+    if (!isProcessing && !confirmandoCancelar) handleClose();
+  });
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !isProcessing) {
-        handleClose();
-      }
+      if (e.key === 'Escape') alPulsarEscape();
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isProcessing, handleClose]);
+  }, []);
 
   const handleRequestNewCourse = () => {
     handleClose();
@@ -161,13 +276,15 @@ const CreateQuickMatchModal = ({
     // Tocar fuera cierra cuando cerraría Escape: no mientras se crea
     <div
       className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-      {...alTocarElFondo(!isProcessing && handleClose)}
+      {...alTocarElFondo(!isProcessing && !confirmandoCancelar && handleClose)}
     >
       <div
         className="bg-fondo rounded-tarjeta border border-contorno w-full max-w-lg max-h-[90vh] overflow-y-auto"
         role="dialog"
         aria-modal="true"
         aria-labelledby="quick-match-modal-title"
+        // Con la confirmación de cancelar encima, el asistente no responde
+        inert={confirmandoCancelar}
       >
         <CabeceraDelAsistente
           titulo={borrador ? t('create.repetir.titulo') : t('create.title')}
@@ -226,6 +343,7 @@ const CreateQuickMatchModal = ({
             teesLoading={teesLoading}
             onClose={handleClose}
             onNext={jugadores.handleCourseNext}
+            bloqueado={conInvitadosPorWhatsApp}
           />
         )}
 
@@ -239,12 +357,17 @@ const CreateQuickMatchModal = ({
             isTeamFormat={isTeamFormat}
             isFreePlay={isFreePlay}
             selectedTeam={jugadores.selectedTeam}
+            equiposLlenos={jugadores.equiposLlenos}
+            equipoDelSitio={jugadores.equipoDelSitio}
             onSelectedTeamChange={(team) => {
               jugadores.setSelectedTeam(team);
               setError(null);
             }}
             participantTab={jugadores.participantTab}
-            onParticipantTabChange={jugadores.setParticipantTab}
+            onParticipantTabChange={(pestana) => {
+              if (pestana !== 'guest') jugadores.cierraElDeWhatsApp();
+              jugadores.setParticipantTab(pestana);
+            }}
             availableFriends={jugadores.availableFriends}
             courseTees={courseTees}
             barraDeAmigo={barraDeAmigo}
@@ -253,6 +376,13 @@ const CreateQuickMatchModal = ({
             onGuestFirstNameChange={jugadores.handleGuestFirstNameChange}
             onGuestLastNameChange={jugadores.handleGuestLastNameChange}
             onGuestReservedChange={jugadores.handleGuestReservedChange}
+            sinBarrasParaWhatsApp={jugadores.sinBarrasParaWhatsApp}
+            estadoDeWhatsApp={whatsapp.sitio?.estado ?? null}
+            demasiadasDeWhatsApp={Boolean(whatsapp.sitio?.demasiadas)}
+            topeDelDiaDeWhatsApp={Boolean(whatsapp.sitio?.topeDelDia)}
+            idDeLaPartidaGuardada={whatsapp.idGuardada}
+            mensajeDeWhatsApp={whatsapp.mensajeDe}
+            onRetryWhatsApp={jugadores.reintentaElDeWhatsApp}
             onAddGuest={jugadores.handleAddGuest}
             onOpenGuestHandicapPanel={() =>
               jugadores.setShowGuestHandicapPanel(true)
@@ -266,7 +396,10 @@ const CreateQuickMatchModal = ({
             isProcessing={isProcessing}
             onBack={jugadores.handleBackToCourse}
             onClose={handleClose}
-            onNext={anotadores.goToScorers}
+            onNext={() => {
+              jugadores.cierraElDeWhatsApp();
+              anotadores.goToScorers();
+            }}
           />
         )}
 
@@ -307,9 +440,22 @@ const CreateQuickMatchModal = ({
             scorerIds={anotadores.scorerIds}
             onBack={anotadores.handleBackToScorers}
             onClose={handleClose}
-            onStart={handleStart}
+            onStart={handleStartConLaGuardada}
           />
         )}
+      </div>
+
+      <div ref={avisoDeCancelar}>
+        <ConfirmModal
+          isOpen={confirmandoCancelar}
+          title={t('create.cancelWithWhatsApp.title')}
+          message={t('create.cancelWithWhatsApp.body')}
+          confirmText={t('create.cancelWithWhatsApp.confirm')}
+          isDestructive
+          isLoading={cancelando}
+          onConfirm={cancelaDeVerdad}
+          onCancel={() => setConfirmandoCancelar(false)}
+        />
       </div>
 
       {jugadores.showGuestHandicapPanel && (

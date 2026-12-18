@@ -1375,3 +1375,35 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
     });
   });
 });
+
+describe('TarjetasDeLaPartida · compartir (ADR-069)', () => {
+  it('«Compartir» en la tarjeta con algún hoyo validado, no en la otra', () => {
+    pintar();
+    expect(
+      within(screen.getByTestId('tarjeta-ana')).getByRole('button', {
+        name: 'share.cardOf {"name":"ANA"}',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('tarjeta-bea')).queryByRole('button', {
+        name: /share.cardOf/,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('va en la cabecera de la tarjeta, en la fila del nombre, compacto; no al final', () => {
+    pintar();
+    const tarjeta = screen.getByTestId('tarjeta-ana');
+    const boton = within(tarjeta).getByRole('button', {
+      name: 'share.cardOf {"name":"ANA"}',
+    });
+    const cabecera = within(tarjeta).getByTestId('cabecera-ana');
+    expect(cabecera).toContainElement(boton);
+    expect(cabecera).toHaveTextContent('ANA');
+    // Compacto: a 360 px, solo el icono
+    expect(within(boton).getByText('share.button')).toHaveClass('sr-only');
+    // A la derecha, con el total, en un grupo que no se parte de línea
+    const derecha = boton.closest('[data-testid="cabecera-ana-derecha"]');
+    expect(derecha).toHaveClass('ml-auto', 'shrink-0', 'flex-nowrap');
+  });
+});

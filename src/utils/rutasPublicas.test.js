@@ -5,6 +5,7 @@ import {
   esRutaPublica,
   sinSesionEnRutaPublica,
   esPuertaDeEntrada,
+  ofreceSusTiendas,
 } from './rutasPublicas';
 
 /**
@@ -123,5 +124,22 @@ describe('rutas publicas', () => {
     expect(esRutaPublica('/competitions/1/leaderboard')).toBe(true);
     expect(esRutaPublica('/admin/leaderboard')).toBe(false);
     expect(esRutaPublica('/competitions/1/leaderboard/print')).toBe(false);
+  });
+});
+
+describe('ofreceSusTiendas', () => {
+  it.each([
+    ['/c/AbCdEfGhIjKlMnOpQrStUvWxYz012-_9', true],
+    ['/i/AbCdEfGhIjKlMnOpQrSt-_.AbCdEfGhIjKlMnOpQrSt-_', true],
+    ['/c/x/', true],
+    ['/i/x//', true],
+    ['/c/', false],
+    ['/c/a/b', false],
+    ['/dashboard', false],
+    ['/', false],
+  ])('%s: %s', (ruta, esperado) => {
+    // Lo compartido y el enlace de invitación ya ofrecen sus tiendas: el aviso
+    // de abajo de la App Store sobraría (iPhone de Agustín, 17 dic 2026)
+    expect(ofreceSusTiendas(ruta)).toBe(esperado);
   });
 });

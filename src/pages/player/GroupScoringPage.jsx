@@ -49,6 +49,7 @@ import {
 import { hoyosNoGuardadosDe } from '../../utils/lecturaDelHoyo';
 import { marcaDeAguaDeLaPestana } from '../../utils/marcaDeAgua';
 import { puedeGestionarLaCompeticion } from '../../utils/puedeGestionarLaCompeticion';
+import ProveedorDeLoCompartido from '../../components/share/ProveedorDeLoCompartido';
 
 // Quien juega anota; quien no, mira las tarjetas y la clasificación (caso 13)
 const PESTANAS_DEL_JUGADOR = PESTANAS_DE_LA_PARTIDA_DEL_JUGADOR;
@@ -357,4 +358,14 @@ const GroupScoringPage = () => {
   );
 };
 
-export default GroupScoringPage;
+/**
+ * Con la memoria de lo compartido de la pantalla (ADR-069): lo creado para
+ * compartir sobrevive a cambiar de pestaña mientras la pantalla está abierta.
+ */
+const GroupScoringPageConLoCompartido = () => (
+  <ProveedorDeLoCompartido>
+    <GroupScoringPage />
+  </ProveedorDeLoCompartido>
+);
+
+export default GroupScoringPageConLoCompartido;

@@ -25,6 +25,10 @@ import {
 import BlockLoader from '../../components/ui/BlockLoader';
 import { PANTALLA_MENOS_BARRA_INFERIOR } from '../../utils/barraInferior';
 import { quienEsElInvitado } from '../../utils/quienEsElInvitado';
+import {
+  avisoDelLimiteDeInvitaciones,
+  mensajeDelTorneo,
+} from '../../utils/mensajeDeLaInvitacion';
 import { CompetitionStatusEnum } from '../../domain/value_objects/CompetitionStatus';
 import EnrollmentStatus from '../../domain/value_objects/EnrollmentStatus';
 import InvitationStatus from '../../domain/value_objects/InvitationStatus';
@@ -32,6 +36,8 @@ import { mensajeDelError } from '../../utils/mensajeDelError';
 import { registraElFallo } from '../../utils/registraElFallo';
 import { puedeGestionarLaCompeticion } from '../../utils/puedeGestionarLaCompeticion';
 import { ESTADOS_DEL_FILTRO } from '../../components/invitation/estadosDelFiltro';
+import InvitadoPorWhatsApp from '../../components/invite_link/InvitadoPorWhatsApp';
+import { InviteTargetKind } from '../../domain/value_objects/InviteLink';
 
 // Ni `/friends/me` ni el listado de invitaciones dan más de 100 filas por
 // página. Pedir una sola dejaba fuera al amigo 101 y a la invitación pendiente
@@ -197,6 +203,12 @@ const InvitationsPage = () => {
 
   // La regla común de quién gestiona (FE #87). El creador, solo de la competición
   // de la ruta: al pasar de una a otra, la cargada aún es la anterior
+  // Su enlace personal solo lo pide quien creó el torneo (la API no se lo da
+  // a otro): un admin que gestiona no ve «Enviar por WhatsApp»
+  const esSuCreador =
+    competition?.id === id &&
+    Boolean(user?.id) &&
+    competition.creatorId === user.id;
   const canManage = puedeGestionarLaCompeticion({
     creatorId: competition?.id === id ? competition.creatorId : undefined,
     userId: user?.id,
@@ -348,6 +360,8 @@ const InvitationsPage = () => {
   // abajo lo tapaba a 360 px (batería del Kind antes de la v2.97.0). Lo que la cierra
   // sigue como aviso: ya no hay nada que tapar
   const avisarDelEnvioFallido = (error) => {
+    // El freno de invitaciones, mirado una sola vez
+    const limite = avisoDelLimiteDeInvitaciones(error);
     if (error?.errorCode === 'EMAIL_NOT_VERIFIED') {
       setFaltaVerificar(true);
       setShowSendModal(false);
@@ -383,27 +397,11 @@ const InvitationsPage = () => {
       // Ya tiene una en lista de espera: su texto, no «ya estaba invitado»
     } else if (error?.errorCode === 'INVITATION_ON_HOLD_EXISTS') {
       return { texto: t('errors.onHoldExists') };
-      // El freno por hora de la competición: con cuántas admite, y no el «espera
-      // un minuto» del 429 general, que es de otro límite (probado en el Kind)
-    } else if (
-      error?.errorCode === 'INVITATION_RATE_LIMIT' ||
-      error?.errorCode === 'INVITATION_USER_RATE_LIMIT' ||
-      error?.errorCode === 'INVITATION_EMAIL_DAILY_LIMIT'
-    ) {
-      // Sin el número no hay frase que decir: el aviso genérico (CodeRabbit). El de
-      // la competición o el del organizador, que suma todas las suyas (C7, B-03), y
-      // el de los correos de hoy, que frena invitar a quien no tiene cuenta (V-01)
-      const limite = error.data?.limit;
-      const frases = {
-        INVITATION_USER_RATE_LIMIT: 'errors.userRateLimited',
-        INVITATION_EMAIL_DAILY_LIMIT: 'errors.emailDailyLimited',
-      };
-      const frase = frases[error.errorCode] ?? 'errors.rateLimited';
-      return {
-        texto: Number.isFinite(limite)
-          ? t(frase, { count: limite })
-          : t('errors.failedToSend'),
-      };
+      // El freno por hora de la competición, el del organizador o el de los
+      // correos de hoy: con cuántas admite, y no el «espera un minuto» del 429
+      // general, que es de otro límite (probado en el Kind)
+    } else if (limite) {
+      return { texto: t(limite.clave, limite.opciones) };
       // Por el estado: el texto del servidor no lleva «409» (revisión local)
     } else if (error?.status === 409) {
       return { texto: t('errors.duplicateInvitation') };
@@ -561,6 +559,8 @@ const InvitationsPage = () => {
   // dentro ni con otra pendiente
   const puedeReinvitar = (invitation) =>
     REINVITABLES.has(invitation.status) &&
+    // Una personal sin cuenta (ADR-067) no tiene correo al que volver a mandarla
+    Boolean(invitation.inviteeUserId || invitation.inviteeEmail) &&
     situacion.sabida &&
     situacion.de === id &&
     sePuedeInvitar &&
@@ -744,6 +744,27 @@ const InvitationsPage = () => {
                 onWithdraw={setRetirando}
                 onReinvite={
                   puedeReinvitar(invitation) ? handleReinvitar : undefined
+                }
+                extra={
+                  // Una personal (ADR-067) que nadie ha usado: su enlace se
+                  // manda por WhatsApp desde aquí
+                  esSuCreador &&
+                  invitation.isPending &&
+                  !invitation.inviteeEmail &&
+                  !invitation.inviteeUserId ? (
+                    <InvitadoPorWhatsApp
+                      como="div"
+                      conNombre={false}
+                      targetKind={InviteTargetKind.COMPETITION}
+                      targetId={id}
+                      personalFor={invitation.id}
+                      nombre={quienEsElInvitado(invitation, t)}
+                      mensaje={mensajeDelTorneo(t, {
+                        nombre: quienEsElInvitado(invitation, t),
+                        torneo: competition?.name,
+                      })}
+                    />
+                  ) : null
                 }
                 isProcessing={retirandoEnCurso || isProcessing}
                 t={t}

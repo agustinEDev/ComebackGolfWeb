@@ -41,6 +41,10 @@ const CLASIFICACION_COMPARTIDA = /^\/competitions\/[^/]+\/leaderboard$/;
  *  sin sesión, y con ella entra directo. Un solo tramo tras `/i/`. */
 const PAGINA_DE_UN_ENLACE = [{ path: '/i/:token' }];
 
+/** La página de un compartido por WhatsApp (ADR-069 del backend): pública, y con
+ *  sesión da además «Ver en Comeback Golf». Un solo tramo tras `/c/`. */
+const PAGINA_DE_UN_COMPARTIDO = [{ path: '/c/:token' }];
+
 /** Las publicas que llevan algo variable dentro. Anclados a proposito: con una
  *  subcadena, `/admin/leaderboard` o `/competitions/1/leaderboard/print` habrian
  *  pasado por publicas siendo privadas. */
@@ -101,13 +105,24 @@ export function tokenDeLaPaginaDeUnEnlace(ruta) {
   );
 }
 
+/** Si es la página de un compartido; con el emparejador del router, como la de un enlace. */
+export const esLaPaginaDeUnCompartido = (ruta) =>
+  Boolean(matchRoutes(PAGINA_DE_UN_COMPARTIDO, ruta ?? '')?.[0]?.params.token);
+
+/**
+ * Si la página lleva su token en la barra y lo necesita ahí (no se quita): la de un
+ * enlace de invitación y la de un compartido. Replay no graba en ellas.
+ */
+export const llevaSuTokenEnLaBarra = (ruta) =>
+  esLaPaginaDeUnEnlace(ruta) || esLaPaginaDeUnCompartido(ruta);
+
 /** Si una ruta concreta es publica. */
 export const esRutaPublica = (ruta) => {
   const limpia = normalizar(ruta);
   return (
     RUTAS_PUBLICAS.includes(limpia) ||
     PATRONES_PUBLICOS.some((p) => p.test(limpia)) ||
-    esLaPaginaDeUnEnlace(ruta)
+    llevaSuTokenEnLaBarra(ruta)
   );
 };
 
@@ -156,6 +171,17 @@ export const sinSesionEnRutaPublica = (ruta, hayUsuarioGuardado) => {
   // hay que refrescar, o la pantalla se pinta como si estuviera desconectado.
   return !hayUsuarioGuardado;
 };
+
+/**
+ * Las páginas que ya ofrecen sus tiendas: lo compartido por WhatsApp (`/c/`, sus
+ * botones) y el enlace de invitación (`/i/`, el banner de Safari y Google Play).
+ * Allí el aviso de abajo de la App Store sobraría (iPhone de Agustín, 17 dic 2026).
+ */
+export const ofreceSusTiendas = (ruta) =>
+  Boolean(
+    matchRoutes(PAGINA_DE_UN_COMPARTIDO, ruta) ||
+    matchRoutes(PAGINA_DE_UN_ENLACE, ruta),
+  );
 
 /**
  * Por donde se ENTRA a la aplicacion. Ofrecer «instala la aplicacion» aqui no

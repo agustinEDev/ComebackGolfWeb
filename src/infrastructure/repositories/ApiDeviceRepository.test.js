@@ -293,8 +293,9 @@ describe('ApiDeviceRepository', () => {
       });
       apiRequestMock.mockRejectedValue(httpError);
 
+      // Con su estado y el original como causa: un 4xx no va a Sentry
       await expect(repository.revokeDevice('device-123')).rejects.toMatchObject(
-        { message: esperado, code: esperado },
+        { message: esperado, code: esperado, status: 403, cause: httpError },
       );
     });
 
@@ -324,6 +325,8 @@ describe('ApiDeviceRepository', () => {
       await expect(repository.revokeDevice(deviceId)).rejects.toMatchObject({
         message: 'DEVICE_NOT_FOUND',
         code: 'DEVICE_NOT_FOUND',
+        status: 404,
+        cause: httpError,
       });
     });
 
@@ -338,6 +341,8 @@ describe('ApiDeviceRepository', () => {
       await expect(repository.revokeDevice(deviceId)).rejects.toMatchObject({
         message: 'DEVICE_ALREADY_REVOKED',
         code: 'DEVICE_ALREADY_REVOKED',
+        status: 409,
+        cause: httpError,
       });
     });
 
@@ -366,11 +371,25 @@ describe('ApiDeviceRepository', () => {
 
       apiRequestMock.mockRejectedValue(httpError);
 
+      // Un 5xx conserva su estado: sí va a Sentry
       await expect(repository.revokeDevice(deviceId)).rejects.toMatchObject({
         message: 'Internal Server Error',
         code: 'FAILED_TO_REVOKE_DEVICE',
         originalMessage: 'Internal Server Error',
+        status: 500,
+        cause: httpError,
       });
+    });
+
+    it('sin red, el genérico dice que fue sin conexión (no va a Sentry)', async () => {
+      const sinRed = Object.assign(new TypeError('Failed to fetch'), {
+        sinConexion: true,
+      });
+      apiRequestMock.mockRejectedValue(sinRed);
+
+      await expect(repository.revokeDevice('device-net')).rejects.toMatchObject(
+        { code: 'FAILED_TO_REVOKE_DEVICE', sinConexion: true, cause: sinRed },
+      );
     });
 
     it('should use fallback error code if backend provides no message', async () => {
@@ -397,6 +416,8 @@ describe('ApiDeviceRepository', () => {
       await expect(repository.revokeDevice(deviceId)).rejects.toMatchObject({
         message: 'DEVICE_NOT_FOUND',
         code: 'DEVICE_NOT_FOUND',
+        status: 404,
+        cause: httpError,
       });
     });
 

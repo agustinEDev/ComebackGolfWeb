@@ -1,5 +1,4 @@
 import QuickMatchStatus from '../value_objects/QuickMatchStatus';
-import { isTeamMatchFormat } from '../value_objects/MatchFormat';
 
 /**
  * Los huecos reservados de una partida rápida (ADR-066 del backend): un
@@ -40,30 +39,16 @@ export const ventanaDeLosHuecosAbierta = (partida, ahora) => {
   return !Number.isNaN(hasta) && ahora.getTime() <= hasta;
 };
 
-// Juego libre: como MAX_FREE_PLAY_PLAYERS del servidor
-const EN_JUEGO_LIBRE = 4;
-
-/**
- * Si cabe alguien más en la partida, como `free_places()` del servidor: por
- * parejas caben 4; individual, 2; en juego libre, 4.
- *
- * @param {{matchFormat?: string|null, participants?: Array}} partida
- * @returns {boolean}
- */
-export const cabeAlguienMas = (partida) => {
-  const formato = partida?.matchFormat;
-  let caben = EN_JUEGO_LIBRE;
-  if (formato) caben = isTeamMatchFormat(formato) ? 4 : 2;
-  return (partida?.participants?.length ?? 0) < caben;
-};
-
-/** Los huecos que nadie ha ocupado todavía. */
-export const huecosLibres = (jugadores) =>
-  (jugadores ?? []).filter((p) => p.reservedForLink);
-
 /** Los jugadores que ocuparon su hueco con su cuenta (se pueden liberar). */
 export const huecosOcupados = (jugadores) =>
   (jugadores ?? []).filter((p) => p.claimed);
+
+/**
+ * Los sitios que alguien ocupó con su enlace y volvieron a quedar libres
+ * (ADR-067; solo para el creador): a esos se les manda otro enlace.
+ */
+export const huecosLiberados = (jugadores) =>
+  (jugadores ?? []).filter((p) => p.released === true);
 
 /** Los que entraron por el enlace en una por parejas y aún no tienen equipo. */
 export const sinEquipo = (jugadores) =>

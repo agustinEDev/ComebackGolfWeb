@@ -30,6 +30,8 @@ import {
 
 import { Team } from '../../domain/value_objects/Team';
 import { PlayModeType } from '../../domain/value_objects/HandicapSettings';
+import { tieneHoyosAnotados } from '../../domain/services/cuandoSeComparte';
+import BotonDeCompartir from '../share/BotonDeCompartir';
 
 const MAX_STROKE_DOTS = 2;
 
@@ -55,6 +57,10 @@ const LETRA_DE_LA_CIFRA = 'text-[10px] font-semibold text-tinta';
  * La cabecera dice desde qué barra juega cada uno. No es adorno: una barra del
  * género equivocado cambia el Playing Handicap varios golpes y hasta ahora no
  * había forma de verlo desde la tarjeta.
+ *
+ * Con `quickMatchId`, cada tarjeta con algún hoyo ya en el servidor
+ * (`hoyosDelServidor`: los de la cola del móvil aún no) ofrece «Compartir» por
+ * WhatsApp (ADR-069): la de un invitado también; en foursomes, la de la pareja.
  */
 const QuickMatchScorecardTable = ({
   holes = [],
@@ -67,8 +73,32 @@ const QuickMatchScorecardTable = ({
   matchFormat = null,
   playMode = PlayModeType.HANDICAP,
   participantStrokes = [],
+  quickMatchId = null,
+  hoyosDelServidor = holeScores,
 }) => {
   const { t } = useTranslation('quickMatch');
+  const { t: tc } = useTranslation('common');
+  // «Compartir» su tarjeta, con algún hoyo ya subido (en foursomes, de cualquiera de
+  // la pareja): lo que solo está en el móvil, la API no lo conoce
+  const botonDeCompartir = (card) => {
+    // De la pareja en foursomes: el miembro con hoyos ya subidos es el de la bola
+    const conHoyos = card.members.find((m) =>
+      tieneHoyosAnotados(hoyosDelServidor, m.participantId),
+    );
+    if (!quickMatchId || !conHoyos) return null;
+    return (
+      <BotonDeCompartir
+        kind="SCORECARD"
+        scope="QUICK_MATCH"
+        targetId={quickMatchId}
+        subjectId={conHoyos.participantId}
+        que="SCORECARD"
+        etiqueta={tc('share.cardOf', { name: card.title })}
+        // Compacto: a 360 px no aprieta el nombre ni la línea de su barra
+        compacto
+      />
+    );
+  };
   const { t: ts } = useTranslation('scoring');
   const { t: tCourses } = useTranslation('golfCourses');
   const esMovil = useEsMovil();
@@ -588,36 +618,43 @@ const QuickMatchScorecardTable = ({
   };
 
   // Quién es, desde qué barra juega y con qué hándicap: la comparten la
-  // tarjeta horizontal y la vertical del móvil
+  // tarjeta horizontal y la vertical del móvil. A su derecha, «Compartir»
+  // (Agustín, opción A del canvas): no al final de sus 18 hoyos
   const cabeceraDe = (card) => (
-    <>
-      <span className="text-sm font-semibold text-tinta">
-        {card.title}
-        {card.isMine && (
-          <span className="ml-1.5 text-xs font-normal text-tinta">
-            ({t('scoring.classification.you')})
-          </span>
-        )}
-      </span>
-      <p
-        className="text-xs text-tinta-suave leading-tight"
-        data-testid={`quick-match-player-handicap-${card.key}`}
-      >
-        {playMode === PlayModeType.SCRATCH
-          ? t('scoring.scorecard.scratchMatch')
-          : [
-              renderTeeLabel(card.teeParticipant),
-              card.playingHandicap != null
-                ? t('scoring.scorecard.playingHandicap', {
-                    value: formatoDeHandicapDeJuego(card.playingHandicap),
-                  })
-                : null,
-              describeStrokes(totalStrokesFor(card.strokesId)),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-      </p>
-    </>
+    <div
+      data-testid={`quick-match-card-cabecera-${card.key}`}
+      className="flex items-center justify-between gap-2"
+    >
+      <div className="min-w-0">
+        <span className="text-sm font-semibold text-tinta">
+          {card.title}
+          {card.isMine && (
+            <span className="ml-1.5 text-xs font-normal text-tinta">
+              ({t('scoring.classification.you')})
+            </span>
+          )}
+        </span>
+        <p
+          className="text-xs text-tinta-suave leading-tight"
+          data-testid={`quick-match-player-handicap-${card.key}`}
+        >
+          {playMode === PlayModeType.SCRATCH
+            ? t('scoring.scorecard.scratchMatch')
+            : [
+                renderTeeLabel(card.teeParticipant),
+                card.playingHandicap != null
+                  ? t('scoring.scorecard.playingHandicap', {
+                      value: formatoDeHandicapDeJuego(card.playingHandicap),
+                    })
+                  : null,
+                describeStrokes(totalStrokesFor(card.strokesId)),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+        </p>
+      </div>
+      {botonDeCompartir(card)}
+    </div>
   );
 
   const conVuelta = (card) => card.holes.some((h) => h.holeNumber > 9);
