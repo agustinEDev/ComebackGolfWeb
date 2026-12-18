@@ -36,7 +36,7 @@ const AASA = JSON.stringify({
         components: [
           {
             '/': '/c/*',
-            comment: 'Shared standings, scorecards and stats (API ADR-068)',
+            comment: 'Shared standings, scorecards and stats (API ADR-069)',
           },
           { '/': '/i/*', comment: 'Invite links (API ADR-066)' },
         ],

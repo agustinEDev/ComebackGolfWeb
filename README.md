@@ -21,14 +21,14 @@ and hole-by-hole scoring that keeps working without coverage.
 
 <br>
 
-[![Version](https://img.shields.io/badge/version-2.96.2-DDF478?style=flat-square&labelColor=222D24)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.110.0-DDF478?style=flat-square&labelColor=222D24)](CHANGELOG.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/agustinEDev/ComebackGolfWeb/ci-cd.yml?branch=develop&style=flat-square&label=CI&labelColor=222D24&logo=githubactions&logoColor=DDF478)](https://github.com/agustinEDev/ComebackGolfWeb/actions/workflows/ci-cd.yml)
-[![Tests](https://img.shields.io/badge/tests-15%2C257%20passing-DDF478?style=flat-square&labelColor=222D24&logo=vitest&logoColor=DDF478)](#%EF%B8%8F-quality-and-security)
+[![Tests](https://img.shields.io/badge/tests-18%2C081%20passing-DDF478?style=flat-square&labelColor=222D24&logo=vitest&logoColor=DDF478)](#%EF%B8%8F-quality-and-security)
 [![Coverage gate](https://img.shields.io/badge/coverage%20gate-%E2%89%A590%25%20lines-DDF478?style=flat-square&labelColor=222D24)](vite.config.js)
 [![Startup budget](https://img.shields.io/badge/startup%20JS-%E2%89%A4280%20KB%20gzip-DDF478?style=flat-square&labelColor=222D24)](.github/scripts/bundle_budget.py)
 
 [![React](https://img.shields.io/badge/React-19.3-E8DDCE?style=flat-square&labelColor=222D24&logo=react&logoColor=E8DDCE)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-8.3-E8DDCE?style=flat-square&labelColor=222D24&logo=vite&logoColor=E8DDCE)](https://vite.dev)
+[![Vite](https://img.shields.io/badge/Vite-8.4-E8DDCE?style=flat-square&labelColor=222D24&logo=vite&logoColor=E8DDCE)](https://vite.dev)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3-E8DDCE?style=flat-square&labelColor=222D24&logo=tailwindcss&logoColor=E8DDCE)](https://tailwindcss.com)
 [![PWA](https://img.shields.io/badge/PWA-installable-E8DDCE?style=flat-square&labelColor=222D24&logo=pwa&logoColor=E8DDCE)](#-features)
 [![License](https://img.shields.io/badge/license-all%20rights%20reserved-E8DDCE?style=flat-square&labelColor=222D24)](LICENSE)
@@ -85,10 +85,12 @@ This repository is the **web frontend**: a React single-page app, installable as
 | 🗺️ | **Hole map** | Satellite view of each hole (Spanish PNOA orthophoto, with newer regional imagery where available) and GPS distances. |
 | 🏌️ | **Handicaps** | WHS playing handicaps calculated per format, with official handicap lookup for players federated in Spain. |
 | 📊 | **Leaderboards** | Live standings during the round, with public links to share them. |
+| 💬 | **Share by WhatsApp** | Invite links (`/i/`) to join a tournament or a quick match, and standings, scorecards and stats shared as a message with a link (`/c/`) whose preview is the generated image. «Ver en Comeback Golf» opens what was shared. |
 | 👥 | **Friends and activity** | Friend requests, an activity feed of rounds and tournaments, and the unread count on the app icon. |
 | 🗂️ | **Golf courses** | A shared course catalogue with tees and hole data, reviewed by administrators before it goes live. |
-| 🔐 | **Accounts** | Email verification, Google sign-in, password reset and a list of signed-in devices that can be revoked remotely. |
-| 📱 | **Installable app** | PWA with an offline fallback page, an install prompt and its own icon on the home screen. |
+| 🔐 | **Accounts** | Email verification, sign-in with Google and Apple, password reset, a list of signed-in devices that can be revoked remotely, and deleting your own account. |
+| 📱 | **Installable app** | PWA with an offline fallback page, an install prompt and its own icon on the home screen. In the store apps, which load this web, push notifications and the activity count on the app icon. |
+| 🔗 | **Open in the app** | Universal Links and App Links for `/c/` and `/i/`, and an «Abrir en la app» button through `app.comebackgolf.com`; on for iPhone and iPad, off for Android until the app is on Google Play (ADR-021). |
 
 ## 🏛️ Architecture
 
@@ -202,7 +204,7 @@ leaves a summary card saying what it checked. Details in
 
 **Code**
 
-- 🧪 **15,257 Vitest tests**, with coverage gates of 90% lines, 89.5% statements and 86.5% functions and branches
+- 🧪 **18,081 Vitest tests**, with coverage gates of 90% lines, 89.5% statements and 86.5% functions and branches
 - 🎭 Playwright smoke tests in Chromium
 - 🔍 ESLint (zero warnings) and Prettier
 - 📝 TypeScript checks, including `checkJs` on the core
@@ -245,6 +247,8 @@ all text in replays and scrubs tokens from URLs. How the headers are set up in p
 | [docs/SECURITY_HEADERS.md](docs/SECURITY_HEADERS.md) | Production security headers (in Spanish) |
 | [docs/RENDER_SETUP.md](docs/RENDER_SETUP.md) | Sentry variables on Render |
 | [docs/INTEGRATION_TESTS.md](docs/INTEGRATION_TESTS.md) | Playwright tests against a real backend |
+| [cloudflare/invite-card-worker](cloudflare/invite-card-worker/README.md) | Worker that gives link-preview bots the card of `/i/` and `/c/` links (in Spanish) |
+| [cloudflare/open-in-app-worker](cloudflare/open-in-app-worker/README.md) | Worker behind `app.comebackgolf.com`, the target of «Abrir en la app» (in Spanish) |
 | [ROADMAP.md](ROADMAP.md) | Planning history of the 2.0 series |
 
 **Conventions:** GitFlow (`feature/*`, `fix/*` and `docs/*` into `develop`; `release/vX.Y.Z` and `hotfix/*` into `main`, then merged back into `develop`), signed

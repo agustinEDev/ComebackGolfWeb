@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 
 /**
- * La hoja de compartir (ADR-068, casos F; artboard `movil-elegir-tema`).
+ * La hoja de compartir (ADR-069, casos F; artboard `movil-elegir-tema`).
  *
  *   #   | situación                                | qué se ve / qué pasa
  *   ----|------------------------------------------|----------------------------------------

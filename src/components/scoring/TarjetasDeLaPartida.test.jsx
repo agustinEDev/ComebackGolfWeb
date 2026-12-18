@@ -1376,7 +1376,7 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
   });
 });
 
-describe('TarjetasDeLaPartida · compartir (ADR-068)', () => {
+describe('TarjetasDeLaPartida · compartir (ADR-069)', () => {
   it('«Compartir» en la tarjeta con algún hoyo validado, no en la otra', () => {
     pintar();
     expect(

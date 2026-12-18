@@ -220,7 +220,7 @@ const TRAMOS_FIJOS = new Set([
   'seen',
   'sessions-without-matches',
   'shared',
-  // Lo compartido por WhatsApp (ADR-068): la ficha de `/c/`
+  // Lo compartido por WhatsApp (ADR-069): la ficha de `/c/`
   'shares',
   // El sitio de un invitado por WhatsApp del asistente (ADR-067)
   'slot',

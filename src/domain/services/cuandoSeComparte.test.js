@@ -11,7 +11,7 @@ import {
 } from './cuandoSeComparte';
 
 /**
- * Cuándo se ofrece «Compartir» (ADR-068, casos F): lo que la API no rechazaría.
+ * Cuándo se ofrece «Compartir» (ADR-069, casos F): lo que la API no rechazaría.
  * Sin empezar, sin terminar (la rápida) o sin hoyos, no.
  */
 describe('cuandoSeComparte', () => {

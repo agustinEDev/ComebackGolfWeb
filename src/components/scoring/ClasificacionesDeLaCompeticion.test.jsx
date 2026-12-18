@@ -269,7 +269,7 @@ describe('ClasificacionesDeLaCompeticion · en su propia página (14 oct 2026, F
   });
 });
 
-describe('ClasificacionesDeLaCompeticion · compartir (ADR-068)', () => {
+describe('ClasificacionesDeLaCompeticion · compartir (ADR-069)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGeneral.mockResolvedValue(clasificacion([fila('ana')]));
@@ -304,7 +304,7 @@ describe('ClasificacionesDeLaCompeticion · compartir (ADR-068)', () => {
   });
 });
 
-describe('ClasificacionesDeLaCompeticion · compartir solo la general (ADR-068)', () => {
+describe('ClasificacionesDeLaCompeticion · compartir solo la general (ADR-069)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGeneral.mockResolvedValue(clasificacion([fila('ana')]));

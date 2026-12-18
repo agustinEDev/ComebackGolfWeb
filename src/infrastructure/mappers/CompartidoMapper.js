@@ -9,7 +9,7 @@ import { SITIO } from '../../utils/sitio';
 import { rutaPropia as rutaDeEsteSitio } from '../../utils/auth';
 
 /**
- * La ficha pública de un compartido (`GET /api/v1/shares/{ref}`, ADR-068), a
+ * La ficha pública de un compartido (`GET /api/v1/shares/{ref}`, ADR-069), a
  * camelCase, y sus errores a un problema con nombre.
  */
 

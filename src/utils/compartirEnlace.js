@@ -71,7 +71,7 @@ export const compartirEnlace = ({
 };
 
 /**
- * Compartir lo compartido por WhatsApp (ADR-068, ADR-021): SOLO el mensaje y el
+ * Compartir lo compartido por WhatsApp (ADR-069, ADR-021): SOLO el mensaje y el
  * enlace, sin adjuntar la imagen. En la fila de contactos recientes de iOS, WhatsApp
  * se quedaba solo con la imagen y perdía el enlace; la imagen la pone WhatsApp con la
  * vista previa del enlace (la tarjeta del Worker), decidido el 17 dic 2026. Dentro de

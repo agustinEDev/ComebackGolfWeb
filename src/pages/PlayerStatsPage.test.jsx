@@ -386,7 +386,7 @@ describe('PlayerStatsPage', () => {
   });
 });
 
-describe('PlayerStatsPage · compartir (ADR-068)', () => {
+describe('PlayerStatsPage · compartir (ADR-069)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetRecentMatches.mockResolvedValue(matches);
@@ -424,7 +424,7 @@ describe('PlayerStatsPage · compartir (ADR-068)', () => {
   });
 });
 
-describe('PlayerStatsPage · lo compartido es de la cuenta (ADR-068)', () => {
+describe('PlayerStatsPage · lo compartido es de la cuenta (ADR-069)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetPlayerStats.mockResolvedValue(fullStats);

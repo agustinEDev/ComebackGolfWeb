@@ -416,7 +416,7 @@ const LeaderboardPage = () => {
             competitionId={competitionId}
             userId={jugador || user?.id}
             enJuego={enJuego}
-            // Compartir pide sesión, y que el torneo haya empezado (ADR-068)
+            // Compartir pide sesión, y que el torneo haya empezado (ADR-069)
             conCompartir={
               Boolean(user) && sePuedeCompartirLaGeneral(general.status)
             }
@@ -439,7 +439,7 @@ const LeaderboardPage = () => {
 };
 
 /**
- * Con la memoria de lo compartido de la pantalla (ADR-068): lo creado para
+ * Con la memoria de lo compartido de la pantalla (ADR-069): lo creado para
  * compartir sobrevive a cambiar de pestaña mientras la pantalla está abierta.
  */
 const LeaderboardPageConLoCompartido = () => (

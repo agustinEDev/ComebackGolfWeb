@@ -1,5 +1,5 @@
 /**
- * Lo compartido por WhatsApp (ADR-068 del backend), visto por quien abre el
+ * Lo compartido por WhatsApp (ADR-069 del backend), visto por quien abre el
  * enlace. Los errores salen como `CompartidoError`, con su problema.
  */
 class ICompartidoRepository {
@@ -13,7 +13,7 @@ class ICompartidoRepository {
   }
 
   /**
-   * Crear un compartido (ADR-068): su enlace, el mensaje y la ruta de su imagen en
+   * Crear un compartido (ADR-069): su enlace, el mensaje y la ruta de su imagen en
    * cada tema.
    * @param {{kind: string, scope: string, targetId?: string|null, subjectId?: string|null, theme: string, language?: string, timeZone?: string}} peticion
    * @returns {Promise<{url: string, mensaje: string, rutasDeLaImagen: {light: string|null, dark: string|null}}>}

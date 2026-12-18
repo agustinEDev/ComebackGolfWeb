@@ -1,7 +1,7 @@
 # Worker de la tarjeta de WhatsApp
 
 Rutas `www.<dominio>/i/*` (enlaces de invitación, ADR-066 de la API) y `www.<dominio>/c/*`
-(lo compartido por WhatsApp, ADR-068). A los robots de vista previa (WhatsApp, Telegram,
+(lo compartido por WhatsApp, ADR-069). A los robots de vista previa (WhatsApp, Telegram,
 iMessage, Slack, Discord, LinkedIn…) les da la tarjeta HTML de la API
 (`GET /api/v1/invite-links/{token}/card` o `GET /api/v1/shares/{ref}/card`, con `{ref}` de
 32 caracteres `[A-Za-z0-9_-]`); a las personas les pasa la petición al origen (la web
@@ -36,8 +36,8 @@ Con el resto de la web: `npx vitest run cloudflare`.
 3. `npx wrangler deploy` (crea el Worker sin rutas: `workers_dev = false`).
 4. En Cloudflare, Workers Routes de la zona: rutas `www.<dominio>/i/*` y
    `www.<dominio>/c/*` → este Worker. Repetir por cada dominio que sirva la web.
-   **`www.comebackgolf.com/c/*` está por añadir** (lo compartido, ADR-068): hasta
-   entonces, a WhatsApp le llega la tarjeta genérica de la web y la página funciona igual.
+   En `www.comebackgolf.com` están las dos (la de `/c/*` desde el 17 dic 2026). Sin la de
+   `/c/*`, a WhatsApp le llega la tarjeta genérica de la web y la página funciona igual.
 5. Comprobar:
    - `curl -s -A "WhatsApp/2.23" https://www.<dominio>/i/<token>` → la tarjeta (`og:title`).
    - `curl -s -A "WhatsApp/2.23" https://www.<dominio>/c/<ref>` → la tarjeta de lo compartido

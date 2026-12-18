@@ -41,7 +41,7 @@ const CLASIFICACION_COMPARTIDA = /^\/competitions\/[^/]+\/leaderboard$/;
  *  sin sesión, y con ella entra directo. Un solo tramo tras `/i/`. */
 const PAGINA_DE_UN_ENLACE = [{ path: '/i/:token' }];
 
-/** La página de un compartido por WhatsApp (ADR-068 del backend): pública, y con
+/** La página de un compartido por WhatsApp (ADR-069 del backend): pública, y con
  *  sesión da además «Ver en Comeback Golf». Un solo tramo tras `/c/`. */
 const PAGINA_DE_UN_COMPARTIDO = [{ path: '/c/:token' }];
 

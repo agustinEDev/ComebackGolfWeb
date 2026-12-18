@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 /**
- * Dónde sale «Compartir» (ADR-068, casos F) y con qué: cada sitio pasa a la hoja
+ * Dónde sale «Compartir» (ADR-069, casos F) y con qué: cada sitio pasa a la hoja
  * lo que se comparte. El botón, sustituido por uno que enseña lo que recibe.
  *
  *   #   | sitio                                    | qué se comparte / cuándo

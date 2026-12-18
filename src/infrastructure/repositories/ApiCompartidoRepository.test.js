@@ -22,7 +22,7 @@ import apiRequest from '../http/api.js';
 
 const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz012-_9';
 
-/** La ficha de un compartido (ADR-068): un GET con la sesión si la hay. */
+/** La ficha de un compartido (ADR-069): un GET con la sesión si la hay. */
 describe('ApiCompartidoRepository', () => {
   beforeEach(() => vi.clearAllMocks());
 

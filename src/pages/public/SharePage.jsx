@@ -93,7 +93,7 @@ const ImagenCompartida = ({ imagenes, alt }) => {
 };
 
 /**
- * La página de lo compartido por WhatsApp, `/c/:token` (ADR-068 del backend,
+ * La página de lo compartido por WhatsApp, `/c/:token` (ADR-069 del backend,
  * casos C y E; artboard `movil-enlace`). Pública, como la de un enlace de
  * invitación (`useAuth`, sin echar a /login): enseña la imagen, quién la comparte
  * y las tiendas; si la API da una pantalla que la enseña (solo con sesión),

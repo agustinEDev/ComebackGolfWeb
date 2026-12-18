@@ -1,5 +1,5 @@
 /**
- * Lo compartido por WhatsApp (ADR-068 del backend): una instantánea con su
+ * Lo compartido por WhatsApp (ADR-069 del backend): una instantánea con su
  * imagen, que se abre en `/c/<token>`.
  */
 

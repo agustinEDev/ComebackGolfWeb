@@ -5,7 +5,7 @@
 > that time, and some of the files it mentions no longer exist. Pull request and issue numbers from that
 > period belong to the archived repository and have been removed.
 >
-> **Today:** version **2.96.2** (November 2026). What changed in each release is in
+> **Today:** version **2.110.0** (December 2026). What changed in each release is in
 > [CHANGELOG.md](CHANGELOG.md); the current state of the project is in [README.md](README.md).
 >
 > **Note:** Some entries below (Zustand, TanStack Query, Zod) reflect early planning that was **not** implemented as written — actual state management/polling/validation is React Context + hooks with ad-hoc per-form validation. ADR-002 (useState + Context API) reflects the current architecture; ADR-013 describes how roles are actually checked (it replaced ADR-009, which described a Zustand authStore that was never built).
@@ -21,7 +21,7 @@
 ### React Hooks — avisos silenciados tras subir `eslint-plugin-react-hooks` (Jul 2026)
 - **Qué pasó:** al subir `eslint-plugin-react-hooks` de 7.0.1 a 7.1.1, la nueva versión incorporó al set "recommended" la familia de reglas del React Compiler (`immutability`, `purity`, `refs`, `preserve-manual-memoization`, además de `set-state-in-effect`), que detectaron 37 patrones preexistentes en 19 archivos.
 - **Qué se hizo:** cada aviso se silenció puntualmente con `// eslint-disable-next-line <regla> -- ...` (sin tocar lógica), manteniendo `--max-warnings 0` para el resto del proyecto, y después se fueron arreglando caso por caso.
-- **Estado a 28 nov 2026:** quedan **6** avisos `react-hooks/*` silenciados (4 `set-state-in-effect`, 1 `refs` y 1 `exhaustive-deps`) en **5** archivos: `components/golf_course/GolfCourseForm.jsx`, `components/scoring/Clasificacion.jsx`, `hooks/useCargaCancelableEffect.js`, `hooks/useCargaDePartidaRapida.js` (2) y `hooks/useFichaDeLaCompeticion.js`.
+- **Estado a 18 dic 2026 (sin cambios desde el 28 nov):** quedan **6** avisos `react-hooks/*` silenciados (4 `set-state-in-effect`, 1 `refs` y 1 `exhaustive-deps`) en **5** archivos: `components/golf_course/GolfCourseForm.jsx`, `components/scoring/Clasificacion.jsx`, `hooks/useCargaCancelableEffect.js`, `hooks/useCargaDePartidaRapida.js` (2) y `hooks/useFichaDeLaCompeticion.js`.
 - **Siguiente paso:** revisar los que quedan y retirar cada `eslint-disable-next-line` al arreglarlo.
 
 ---

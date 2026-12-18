@@ -47,7 +47,7 @@ const zonaDelNavegador = () => {
 };
 
 /**
- * La hoja de compartir por WhatsApp (ADR-068, casos F; artboard
+ * La hoja de compartir por WhatsApp (ADR-069, casos F; artboard
  * `movil-elegir-tema`). Sube desde abajo en el móvil; se sale siempre (Escape,
  * tocar fuera, la X). Enseña la imagen, el tema (por defecto el de la app) y
  * «Enviar por WhatsApp», que comparte el del tema elegido en el mismo toque;
