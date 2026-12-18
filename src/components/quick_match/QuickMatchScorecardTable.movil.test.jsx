@@ -380,7 +380,7 @@ describe('QuickMatchScorecardTable · en el móvil, subtotales de puntos y de ne
   });
 });
 
-describe('QuickMatchScorecardTable · compartir en el móvil (ADR-068)', () => {
+describe('QuickMatchScorecardTable · compartir en el móvil (ADR-069)', () => {
   beforeEach(() => {
     pantalla.movil = true;
   });

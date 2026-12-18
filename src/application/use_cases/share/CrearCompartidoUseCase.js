@@ -3,7 +3,7 @@ import { TemaDeLaImagen } from '../../../domain/value_objects/Compartido';
 const TEMAS = new Set(/** @type {string[]} */ (Object.values(TemaDeLaImagen)));
 
 /**
- * Crear un compartido por WhatsApp (ADR-068): lo que se comparte, el tema de su
+ * Crear un compartido por WhatsApp (ADR-069): lo que se comparte, el tema de su
  * imagen y el idioma y la zona de quien comparte. Un tema que no se conoce, claro.
  */
 class CrearCompartidoUseCase {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 
 /**
- * «Compartir» en las tarjetas de una partida rápida en foursomes (ADR-068): la
+ * «Compartir» en las tarjetas de una partida rápida en foursomes (ADR-069): la
  * tarjeta es de la pareja; vale si CUALQUIERA de los dos tiene hoyos ya subidos, y
  * se pide con el jugador dueño de esos golpes (la bola). Y va en la CABECERA de
  * la tarjeta, a la derecha del nombre, no al final de sus 18 hoyos (Agustín,

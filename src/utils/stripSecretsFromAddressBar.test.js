@@ -224,7 +224,7 @@ describe('forgetStrippedSecret', () => {
   });
 });
 
-describe('la página de un compartido (/c/, ADR-068)', () => {
+describe('la página de un compartido (/c/, ADR-069)', () => {
   afterEach(() => {
     vi.useRealTimers();
     window.history.replaceState(null, '', '/');

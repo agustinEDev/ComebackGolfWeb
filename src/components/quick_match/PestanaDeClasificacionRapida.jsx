@@ -6,7 +6,7 @@ import { sePuedeCompartirLaRapida } from '../../domain/services/cuandoSeComparte
  * La pestaña «Clasificación» de la anotación de partida rápida
  * (`QuickMatchScoringPage`): la tabla, con el aviso de que puede ir atrasada
  * mientras queden golpes en el móvil. Sin estado ni efectos. Terminada y con algo
- * que enseñar, «Compartir» por WhatsApp (ADR-068): la clasificación, o el partido
+ * que enseñar, «Compartir» por WhatsApp (ADR-069): la clasificación, o el partido
  * en match play.
  */
 const PestanaDeClasificacionRapida = ({

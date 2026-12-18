@@ -69,7 +69,7 @@ const PestanasDelPartido = ({
         matchFormat={scoringView?.matchFormat}
         retirados={retirados}
         // Compartir la tarjeta de cada uno con algún hoyo validado, en su
-        // cabecera; en foursomes, una por pareja (ADR-068)
+        // cabecera; en foursomes, una por pareja (ADR-069)
         compartir={{
           scope: 'RYDER_MATCH',
           targetId: scoringView?.matchId,

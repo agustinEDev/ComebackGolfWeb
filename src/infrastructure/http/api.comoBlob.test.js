@@ -14,7 +14,7 @@ vi.mock('./tokenRefreshInterceptor', () => ({
 }));
 
 /**
- * La imagen de lo compartido (ADR-068) se descarga por apiRequest, con su cuerpo
+ * La imagen de lo compartido (ADR-069) se descarga por apiRequest, con su cuerpo
  * como `Blob` (`comoBlob`), para la vista previa de la hoja de compartir (ya no se
  * adjunta: ADR-021): sin otro `fetch`.
  */

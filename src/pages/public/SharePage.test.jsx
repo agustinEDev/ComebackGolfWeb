@@ -11,7 +11,7 @@ import {
 import { PRINCIPAL, SECUNDARIO } from '../../components/ui/clasesDeBoton';
 
 /**
- * La página de lo compartido por WhatsApp, `/c/:token` (ADR-068, casos C y E).
+ * La página de lo compartido por WhatsApp, `/c/:token` (ADR-069, casos C y E).
  *
  *   #   | situación                                   | qué se ve / qué pasa
  *   ----|---------------------------------------------|-----------------------------------------

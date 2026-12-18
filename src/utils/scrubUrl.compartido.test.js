@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { scrubUrl } from './scrubUrl';
 
 /**
- * La referencia de un compartido por WhatsApp (ADR-068) no sale hacia Sentry: ni
+ * La referencia de un compartido por WhatsApp (ADR-069) no sale hacia Sentry: ni
  * en la página (`/c/<token>`) ni en las llamadas a la API (`/api/v1/shares/<ref>`
  * y su imagen).
  *

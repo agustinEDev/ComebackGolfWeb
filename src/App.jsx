@@ -169,7 +169,7 @@ const LeaderboardPage = lazyWithRetry(
 const InviteLinkPage = lazyWithRetry(
   () => import('./pages/public/InviteLinkPage'),
 );
-// Lo compartido por WhatsApp (ADR-068 del backend): público, con sesión opcional
+// Lo compartido por WhatsApp (ADR-069 del backend): público, con sesión opcional
 const SharePage = lazyWithRetry(() => import('./pages/public/SharePage'));
 const DraftRoomPage = lazyWithRetry(() => import('./pages/DraftRoomPage'));
 const EnvelopePage = lazyWithRetry(() => import('./pages/EnvelopePage'));

@@ -54,7 +54,7 @@ const queHacerCon = (error, contexto) => {
 };
 
 /**
- * «Compartir» por WhatsApp (ADR-068, casos F): abre la hoja de compartir, que
+ * «Compartir» por WhatsApp (ADR-069, casos F): abre la hoja de compartir, que
  * crea el compartido y prepara su imagen. Quien lo pone decide si se ofrece (no
  * antes de empezar, sin terminar o sin hoyos: lo que la API rechazaría).
  *

@@ -1539,7 +1539,7 @@ describe('QuickMatchScorecardTable · la cifra pequeña tiene nombre (#419)', ()
   });
 });
 
-describe('QuickMatchScorecardTable · compartir (ADR-068)', () => {
+describe('QuickMatchScorecardTable · compartir (ADR-069)', () => {
   const holeScores = [{ holeNumber: 1, participantId: 'p-1', score: 4 }];
 
   it('con la partida, «Compartir» en la tarjeta con hoyos; no en la vacía', () => {
@@ -1577,7 +1577,7 @@ describe('QuickMatchScorecardTable · compartir (ADR-068)', () => {
   });
 });
 
-describe('QuickMatchScorecardTable · compartir solo lo subido (ADR-068)', () => {
+describe('QuickMatchScorecardTable · compartir solo lo subido (ADR-069)', () => {
   it('un hoyo que solo está en el móvil no da «Compartir»', () => {
     render(
       <QuickMatchScorecardTable

@@ -156,7 +156,7 @@ describe('paraReplayEnLosEnlaces', () => {
   });
 });
 
-describe('paraReplayEnLosEnlaces · compartidos (/c/, ADR-068)', () => {
+describe('paraReplayEnLosEnlaces · compartidos (/c/, ADR-069)', () => {
   it('RP8: para al entrar en /c/<token> y vuelve al salir', async () => {
     const { replay, orden, terminaDeParar } = unReplay('session');
     const router = unRouter();

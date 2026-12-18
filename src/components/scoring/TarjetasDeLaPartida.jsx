@@ -315,7 +315,7 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
                 {t(`partida.cardStatus.${cardStatus}`, conGenero(teeGender))}
               </span>
               {/* A la derecha, en un grupo que no se parte: el total y «Compartir»
-                  (con algún hoyo validado, ADR-068), compacto (a 360 px, el icono) */}
+                  (con algún hoyo validado, ADR-069), compacto (a 360 px, el icono) */}
               <span
                 data-testid={`cabecera-${jugador}-derecha`}
                 className="ml-auto flex shrink-0 flex-nowrap items-center gap-2"
