@@ -85,18 +85,47 @@ describe('pestanaPedida', () => {
 
 describe('estadoParaAbrirLoCompartido', () => {
   const ID = '0b5a6c1e-2d3f-4a5b-8c7d-9e0f1a2b3c4d';
+  const general = (rutaParaAbrir) =>
+    estadoParaAbrirLoCompartido({
+      tipo: 'STANDINGS',
+      alcance: 'OVERALL',
+      rutaParaAbrir,
+    });
 
   it('la clasificación de un torneo: volver lleva a su ficha', () => {
-    expect(
-      estadoParaAbrirLoCompartido({
-        tipo: 'STANDINGS',
-        alcance: 'OVERALL',
-        rutaParaAbrir: `/competitions/${ID}/leaderboard`,
-      }),
-    ).toEqual({ from: 'detail' });
+    expect(general(`/competitions/${ID}/leaderboard`)).toEqual({
+      from: 'detail',
+    });
   });
 
-  it('una partida rápida: su pestaña', () => {
+  it('decide por la ruta: también con búsqueda, fragmento o una barra final', () => {
+    for (const ruta of [
+      `/competitions/${ID}/leaderboard?x=1`,
+      `/competitions/${ID}/leaderboard#y`,
+      `/competitions/${ID}/leaderboard/`,
+      `/competitions/${ID}/leaderboard/?x=1#y`,
+    ]) {
+      expect(general(ruta)).toEqual({ from: 'detail' });
+    }
+  });
+
+  it('la general con la ruta de antes (la ficha) o cualquier otra pantalla: nada', () => {
+    for (const ruta of [
+      `/competitions/${ID}`,
+      `/competitions/${ID}/leaderboard/x`,
+      `/competitions/${ID}/leaderboard//`,
+      `/competitions/a/b/leaderboard`,
+      `/competitions/${ID}/schedule`,
+      `/x/competitions/${ID}/leaderboard`,
+      '/competitions//leaderboard',
+      null,
+    ]) {
+      expect(general(ruta)).toBeUndefined();
+    }
+    expect(estadoParaAbrirLoCompartido(null)).toBeUndefined();
+  });
+
+  it('una partida rápida: su pestaña, y sin `from`', () => {
     expect(
       estadoParaAbrirLoCompartido({
         tipo: 'SCORECARD',
@@ -104,25 +133,5 @@ describe('estadoParaAbrirLoCompartido', () => {
         rutaParaAbrir: `/quick-matches/${ID}/shared`,
       }),
     ).toEqual({ pestana: 'scorecard' });
-  });
-
-  it('cualquier otra pantalla: nada', () => {
-    for (const rutaParaAbrir of [
-      `/competitions/${ID}`,
-      `/competitions/${ID}/leaderboard/x`,
-      `/competitions/${ID}/schedule`,
-      `/x/competitions/${ID}/leaderboard`,
-      `/competitions//leaderboard`,
-      null,
-    ]) {
-      expect(
-        estadoParaAbrirLoCompartido({
-          tipo: 'STANDINGS',
-          alcance: 'ROUND',
-          rutaParaAbrir,
-        }),
-      ).toBeUndefined();
-    }
-    expect(estadoParaAbrirLoCompartido(null)).toBeUndefined();
   });
 });

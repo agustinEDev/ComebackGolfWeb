@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 import { CompartidoError } from '../../domain/value_objects/Compartido';
@@ -872,7 +872,7 @@ describe('SharePage', () => {
     });
   });
 
-  it('Q1: la general de un torneo abre su clasificación tal cual, y volver lleva a su ficha', async () => {
+  it('la general de un torneo abre su clasificación tal cual, y volver lleva a su ficha', async () => {
     const ruta =
       '/competitions/0b5a6c1e-2d3f-4a5b-8c7d-9e0f1a2b3c4d/leaderboard';
     casos.ver.mockResolvedValue(
@@ -885,6 +885,9 @@ describe('SharePage', () => {
     expect(enlace).toHaveAttribute('href', ruta);
     fireEvent.click(enlace);
     expect(await screen.findByTestId('donde')).toHaveTextContent(ruta);
-    expect(screen.getAllByTestId('desde').at(-1)).toHaveTextContent('detail');
+    // El `from` y la pestaña de donde aterriza (el login tiene otro «desde», no pintado aquí)
+    const donde = screen.getByTestId('donde');
+    expect(within(donde).getByTestId('desde')).toHaveTextContent('detail');
+    expect(within(donde).getByTestId('pestana-pedida')).toHaveTextContent('');
   });
 });
