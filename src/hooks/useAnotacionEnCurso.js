@@ -27,7 +27,7 @@ import {
  *
  * @param {{
  *   cargada: boolean, terminada: boolean,
- *   pestana: string, pestanas: string[], alCambiarDePestana: (p: string) => void,
+ *   pestana: string, pestanas: string[], pestanaFija?: string|null, alCambiarDePestana: (p: string) => void,
  *   hoyo: number, totalHoyos: number, alCambiarDeHoyo: (h: number) => void,
  *   mapa: {abierto: boolean, disponible: boolean, abrir: () => void},
  * }} anotacion
@@ -37,6 +37,7 @@ export function useAnotacionEnCurso({
   terminada,
   pestana,
   pestanas,
+  pestanaFija = null,
   alCambiarDePestana,
   hoyo,
   totalHoyos,
@@ -75,9 +76,11 @@ export function useAnotacionEnCurso({
         ? estadoDeEstaAnotacion({ cuenta, pathname, search })
         : null;
     if (!guardado) return;
-    const pestanaRepuesta = pestanas.includes(guardado.pestana)
-      ? guardado.pestana
-      : null;
+    // Con una pestaña pedida al entrar (un compartido), esa: lo demás se repone igual
+    const pestanaRepuesta =
+      !pestanaFija && pestanas.includes(guardado.pestana)
+        ? guardado.pestana
+        : null;
     if (pestanaRepuesta) alCambiarDePestana(pestanaRepuesta);
     const enElHoyo = Math.min(
       guardado.hoyo,
@@ -98,6 +101,7 @@ export function useAnotacionEnCurso({
     pathname,
     search,
     pestanas,
+    pestanaFija,
     alCambiarDePestana,
     totalHoyos,
     alCambiarDeHoyo,

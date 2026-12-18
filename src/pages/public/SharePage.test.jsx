@@ -139,7 +139,15 @@ const ficha = (extra = {}) => ({
   ...extra,
 });
 
-const Donde = () => <span data-testid="donde">{useLocation().pathname}</span>;
+const Donde = () => {
+  const { pathname, state } = useLocation();
+  return (
+    <span data-testid="donde">
+      {pathname}
+      <span data-testid="pestana-pedida">{state?.pestana ?? ''}</span>
+    </span>
+  );
+};
 
 // El login: a dónde volvería tras entrar con otra cuenta, con el estado que le llega
 const ElLogin = () => {
@@ -809,6 +817,57 @@ describe('SharePage', () => {
         name: 'share.open.title',
       });
       expect(abrirEnLaApp()).not.toBeInTheDocument();
+    });
+  });
+
+  describe('«Ver en Comeback Golf» abre lo compartido (P1-P6)', () => {
+    it('P1: la clasificación de una partida rápida, con su pestaña', async () => {
+      casos.ver.mockResolvedValue(
+        ficha({
+          tipo: 'STANDINGS',
+          alcance: 'QUICK_MATCH',
+          rutaParaAbrir: '/quick-matches/q1/shared',
+        }),
+      );
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('link', { name: 'share.open.inApp' }),
+      );
+      expect(await screen.findByTestId('donde')).toHaveTextContent(
+        '/quick-matches/q1/shared',
+      );
+      expect(screen.getByTestId('pestana-pedida')).toHaveTextContent(
+        'classification',
+      );
+    });
+
+    it('P2: la tarjeta, con la suya', async () => {
+      casos.ver.mockResolvedValue(
+        ficha({
+          tipo: 'SCORECARD',
+          alcance: 'QUICK_MATCH',
+          rutaParaAbrir: '/quick-matches/q1/shared',
+        }),
+      );
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('link', { name: 'share.open.inApp' }),
+      );
+      expect(await screen.findByTestId('pestana-pedida')).toHaveTextContent(
+        'scorecard',
+      );
+    });
+
+    it('P6: un torneo, sin pestaña', async () => {
+      casos.ver.mockResolvedValue(ficha({ rutaParaAbrir: '/competitions/c1' }));
+      abrir();
+      fireEvent.click(
+        await screen.findByRole('link', { name: 'share.open.inApp' }),
+      );
+      expect(await screen.findByTestId('donde')).toHaveTextContent(
+        '/competitions/c1',
+      );
+      expect(screen.getByTestId('pestana-pedida')).toHaveTextContent('');
     });
   });
 });

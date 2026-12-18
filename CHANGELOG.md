@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **«Abrir en la app» on iPhone and iPad**: the iOS switch of `ABRIR_EN_LA_APP` is on, to ship
   once app 1.3 is in the App Store; Android stays off until the app is on Google Play (ADR-021).
 
+### Fixed
+
+- **«Ver en Comeback Golf» on `/c/` opens what was shared**: the standings or the scorecard of a
+  quick match open on their own tab, also for whoever played it (it used to land on «Anotar»),
+  ahead of the tab saved by the scoring in progress, only on that visit.
+
+
 ## [2.109.0] - 2026-12-17
 
 ### Changed

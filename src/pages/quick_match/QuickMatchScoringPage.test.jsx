@@ -2857,9 +2857,9 @@ describe('QuickMatchScoringPage: la anotación en curso', () => {
       ...extra,
     });
   };
-  const monta = () =>
+  const monta = (state) =>
     render(
-      <MemoryRouter initialEntries={[RUTA]}>
+      <MemoryRouter initialEntries={[{ pathname: RUTA, state }]}>
         <Routes>
           <Route
             path="/quick-matches/:quickMatchId/scoring"
@@ -2884,6 +2884,49 @@ describe('QuickMatchScoringPage: la anotación en curso', () => {
     vi.stubGlobal('localStorage', memoria());
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it('P4: la pestaña que pide un compartido gana a la guardada; el hoyo, igual', async () => {
+    await guarda({ pestana: 'input' });
+    const enJuego = estado({
+      ...baseQuickMatch,
+      status: 'IN_PROGRESS',
+      isCompleted: false,
+    });
+    mockUseQuickMatchScoring.mockReturnValue(enJuego);
+
+    monta({ pestana: 'scorecard' });
+
+    expect(enJuego.setCurrentHole).toHaveBeenCalledWith(7);
+    expect(screen.getByTestId('quick-match-tab-scorecard')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('P5: una pestaña que la pantalla no tiene no se pide: la guardada', async () => {
+    await guarda({ pestana: 'classification' });
+    mockUseQuickMatchScoring.mockReturnValue(
+      estado({ ...baseQuickMatch, status: 'IN_PROGRESS', isCompleted: false }),
+    );
+
+    monta({ pestana: 'leaderboard' });
+
+    expect(
+      screen.getByTestId('quick-match-tab-classification'),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('P1: sin nada guardado, abre en la pestaña pedida', () => {
+    mockUseQuickMatchScoring.mockReturnValue(
+      estado({ ...baseQuickMatch, status: 'IN_PROGRESS', isCompleted: false }),
+    );
+
+    monta({ pestana: 'classification' });
+
+    expect(
+      screen.getByTestId('quick-match-tab-classification'),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
 
   it('E1: con su anotación guardada, abre en ese hoyo y esa pestaña', async () => {
     await guarda();
