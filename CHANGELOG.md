@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- **The docs brought up to date with 2.110.0**: README (version, Vite 8.4, 18,081 tests, sharing by
+  WhatsApp, «Abrir en la app», Apple sign-in and account deletion, push in the store apps, the two
+  Workers), the «Today» line of ROADMAP, the `/c/*` route of the card Worker, and the AASA comment of
+  `/c/*` (www and the open-in-app Worker), which now cites API ADR-069.
+
 ## [2.110.0] - 2026-12-18
 
 ### Changed

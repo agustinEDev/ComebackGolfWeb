@@ -4,7 +4,7 @@
       {
         "appIDs": ["K3ZB78KK3A.com.comebackgolf.app"],
         "components": [
-          { "/": "/c/*", "comment": "Shared standings, scorecards and stats (API ADR-068)" },
+          { "/": "/c/*", "comment": "Shared standings, scorecards and stats (API ADR-069)" },
           { "/": "/i/*", "comment": "Invite links (API ADR-066)" }
         ]
       }
