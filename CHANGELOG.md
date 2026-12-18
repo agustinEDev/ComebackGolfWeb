@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.110.0] - 2026-12-18
+
 ### Changed
 
 - **«Abrir en la app» on iPhone and iPad**: the iOS switch of `ABRIR_EN_LA_APP` is on, to ship
