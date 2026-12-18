@@ -9,7 +9,7 @@
 # ==========================================
 # Actualizado a node:22-alpine (LTS) para resolver CVE de Type Confusion (HIGH) en node:20-alpine
 # Fijada por digest (INF-12): Dependabot propone el nuevo cada semana; solo el Kind la usa
-FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS build
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
 
 # Directorio de trabajo
 WORKDIR /app
