@@ -1,9 +1,9 @@
 /**
- * La pestaña con que «Ver en Comeback Golf» (`/c/`) abre la pantalla de lo compartido:
- * la clasificación o la tarjeta de una partida rápida. La API da la pantalla
- * (`rutaParaAbrir`), y la pestaña va en el `state` de la navegación; cada pantalla la
- * acepta solo si es suya. En lo demás (estadísticas, torneos), ninguna: la pantalla
- * abre como siempre.
+ * El `state` con que «Ver en Comeback Golf» (`/c/`) abre la pantalla de lo compartido,
+ * que da la API (`rutaParaAbrir`): en una partida rápida, la pestaña de su clasificación
+ * o de su tarjeta, que cada pantalla acepta solo si es suya; en la clasificación de un
+ * torneo, `from: 'detail'`, para que volver lleve a su ficha. En lo demás (estadísticas,
+ * la ficha de un torneo), ninguno: la pantalla abre como siempre.
  */
 
 import { PESTANAS_DE_LA_VISTA_DE_LA_RAPIDA } from './pestanasDeLaAnotacion';
@@ -36,4 +36,30 @@ export const pestanaPedida = (state, pestanas) => {
   // `includes` no convierte: solo una de las pestañas (textos) de la pantalla
   const pestana = state.pestana;
   return pestanas.includes(pestana) ? pestana : null;
+};
+
+// La clasificación de un torneo: `/competitions/<id>/leaderboard`, nada más
+const CLASIFICACION_DE_UN_TORNEO = /^\/competitions\/[^/]+\/leaderboard$/;
+
+// El camino de una ruta, sin su búsqueda, su fragmento ni una barra final: se decide
+// por la pantalla a propósito, no por lo que lleve detrás
+const caminoDe = (ruta) =>
+  String(ruta ?? '')
+    .split(/[?#]/)[0]
+    .replace(/(.)\/$/, '$1');
+
+/**
+ * El `state` con que «Ver en Comeback Golf» abre lo compartido: en una partida rápida,
+ * su pestaña; en la clasificación de un torneo, `from: 'detail'`, para que volver lleve
+ * a su ficha (sin él, la de una Ryder volvía a la agenda). En lo demás, ninguno.
+ *
+ * @param {{tipo?: string, alcance?: string, rutaParaAbrir?: string|null}|null|undefined} ficha
+ * @returns {{pestana: string}|{from: 'detail'}|undefined}
+ */
+export const estadoParaAbrirLoCompartido = (ficha) => {
+  const pestana = pestanaDeLoCompartido(ficha);
+  if (pestana) return { pestana };
+  if (CLASIFICACION_DE_UN_TORNEO.test(caminoDe(ficha?.rutaParaAbrir)))
+    return { from: 'detail' };
+  return undefined;
 };
