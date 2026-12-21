@@ -48,6 +48,16 @@ export function getCapturedInstallPrompt() {
 }
 
 /**
+ * Olvida el aviso ya usado: Chrome no deja llamar a `prompt()` dos veces, y
+ * guardado seguía ofreciendo «Instalar» (la página `/app`, el aviso de abajo) con
+ * un botón que no hacía nada. Sin avisar a los suscritos: para ellos `null` es
+ * «ya instalada». Si Chrome vuelve a ofrecerlo, se recoge otra vez.
+ */
+export function olvidaElAvisoCapturado() {
+  capturedPrompt = null;
+}
+
+/**
  * Avisa cuando el evento llegue. Devuelve la funcion para darse de baja.
  * Si ya estaba capturado, avisa de inmediato: el hook puede montarse despues.
  */

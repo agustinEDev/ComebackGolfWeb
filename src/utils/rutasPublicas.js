@@ -28,6 +28,8 @@ const RUTAS_PUBLICAS = [
   '/legal',
   // Eliminar la cuenta: la dirección que pide Google Play, también sin sesión
   '/delete-account',
+  // La página de instalar: la dirección del mensaje de WhatsApp y del cartel
+  '/app',
   '/auth/google/callback',
   '/auth/google/app-callback',
   VUELTA_DE_APPLE,
@@ -185,10 +187,9 @@ export const ofreceSusTiendas = (ruta) =>
 
 /**
  * Por donde se ENTRA a la aplicacion. Ofrecer «instala la aplicacion» aqui no
- * tiene sentido: en la portada porque tiene su propio boton, y en el arranque
- * porque quien lo ve ya la tiene instalada.
+ * tiene sentido: en la portada porque tiene su propio boton, en el arranque
+ * porque quien lo ve ya la tiene instalada, y en `/app` porque la página
+ * entera es ese aviso.
  */
-export const esPuertaDeEntrada = (ruta) => {
-  const limpia = normalizar(ruta);
-  return limpia === '/' || limpia === '/start';
-};
+export const esPuertaDeEntrada = (ruta) =>
+  ['/', '/start', '/app'].includes(normalizar(ruta));
