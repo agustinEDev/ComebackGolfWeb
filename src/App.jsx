@@ -55,6 +55,7 @@ import { useRecargaAlVolverDeLaCache } from './hooks/useRecargaAlVolverDeLaCache
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import {
   getCapturedInstallPrompt,
+  olvidaElAvisoCapturado,
   onInstallPromptCaptured,
 } from './utils/installPromptCapture';
 import {
@@ -189,6 +190,7 @@ const InstallPage = lazyWithRetry(() => import('./pages/public/InstallPage'));
 const DEL_ARRANQUE = {
   avisoCapturado: getCapturedInstallPrompt,
   alAviso: onInstallPromptCaptured,
+  olvidaElAviso: olvidaElAvisoCapturado,
   enLaApp: esLaAppDeLasTiendas,
   esIOS: esDispositivoIOS,
   instalada: detectStandalone,

@@ -3,6 +3,7 @@ import { detectStandalone } from './useStandalone';
 import { esDispositivoIOS, esLaAppDeLasTiendas } from '../utils/standalone';
 import {
   getCapturedInstallPrompt,
+  olvidaElAvisoCapturado,
   onInstallPromptCaptured,
   startCapturingInstallPrompt,
 } from '../utils/installPromptCapture';
@@ -79,6 +80,8 @@ export function useInstallPrompt() {
 
   const install = async () => {
     if (!deferredPrompt) return;
+    // De un solo uso: que otro aviso montado después no lo ofrezca gastado
+    olvidaElAvisoCapturado();
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     setDeferredPrompt(null);

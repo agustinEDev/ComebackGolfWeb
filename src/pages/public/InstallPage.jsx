@@ -42,7 +42,7 @@ const queSeOfrece = ({ enLaApp, esIOS, instalada }) => {
  * esta página se viene a instalar. El aviso es de un solo uso: tras pulsar se
  * olvida, y si se rechaza (o falla, por estar ya gastado) quedan los pasos a mano.
  */
-const useAvisoDelNavegador = ({ avisoCapturado, alAviso }) => {
+const useAvisoDelNavegador = ({ avisoCapturado, alAviso, olvidaElAviso }) => {
   const [aviso, setAviso] = useState(avisoCapturado);
   const [aceptado, setAceptado] = useState(false);
 
@@ -57,6 +57,8 @@ const useAvisoDelNavegador = ({ avisoCapturado, alAviso }) => {
   const instalar = async () => {
     const evento = aviso;
     setAviso(null);
+    // Y en la captura: volviendo a esta página sin recargar saldría otra vez
+    olvidaElAviso();
     try {
       await evento.prompt();
       const { outcome } = await evento.userChoice;
@@ -198,9 +200,9 @@ const SEGUN_EL_DISPOSITIVO = {
  * ella: la página es ese aviso (`esPuertaDeEntrada`).
  *
  * @param {object} delArranque - Lo que usa del arranque, pasado por `App.jsx`
- *   para no sacarlo de él a ficheros propios: `avisoCapturado` y `alAviso` (la
- *   captura del aviso de Chrome, `installPromptCapture`) y `enLaApp`, `esIOS` e
- *   `instalada` (`utils/standalone`)
+ *   para no sacarlo de él a ficheros propios: `avisoCapturado`, `alAviso` y
+ *   `olvidaElAviso` (la captura del aviso de Chrome, `installPromptCapture`) y
+ *   `enLaApp`, `esIOS` e `instalada` (`utils/standalone`)
  */
 const InstallPage = ({ delArranque }) => {
   const { t } = useTranslation('landing');

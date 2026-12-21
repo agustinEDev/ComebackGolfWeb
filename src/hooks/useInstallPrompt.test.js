@@ -1,6 +1,14 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useInstallPrompt } from './useInstallPrompt';
+import {
+  getCapturedInstallPrompt,
+  resetInstallPromptCapture,
+  startCapturingInstallPrompt,
+} from '../utils/installPromptCapture';
+
+const ANDROID_UA =
+  'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36';
 
 const IOS_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/150.0.7871.51 Mobile/15E148 Safari/604.1';
@@ -204,4 +212,31 @@ describe('useInstallPrompt en iOS', () => {
     expect(result.current.isIOS).toBe(true);
     expect(result.current.canInstall).toBe(true);
   });
+
+  it.each(['dismissed', 'accepted'])(
+    'H7: once used (%s), the captured prompt is forgotten: a banner mounted later does not offer it again',
+    async (outcome) => {
+      setUserAgent(ANDROID_UA);
+      window.matchMedia = () => ({ matches: false });
+      resetInstallPromptCapture();
+      startCapturingInstallPrompt();
+      const event = new window.Event('beforeinstallprompt');
+      event.prompt = () => {};
+      event.userChoice = Promise.resolve({ outcome });
+      window.dispatchEvent(event);
+      const { result, unmount } = renderHook(() => useInstallPrompt());
+      expect(result.current.canInstall).toBe(true);
+
+      await act(async () => {
+        await result.current.install();
+      });
+      unmount();
+
+      expect(getCapturedInstallPrompt()).toBeNull();
+      localStorage.clear();
+      const { result: otra } = renderHook(() => useInstallPrompt());
+      expect(otra.current.canInstall).toBe(false);
+      resetInstallPromptCapture();
+    },
+  );
 });

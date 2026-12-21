@@ -8,6 +8,7 @@ import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibil
 import {
   getCapturedInstallPrompt,
   onInstallPromptCaptured,
+  olvidaElAvisoCapturado,
   resetInstallPromptCapture,
   startCapturingInstallPrompt,
 } from '../../utils/installPromptCapture';
@@ -139,6 +140,7 @@ function lanzaElAvisoDelNavegador(outcome = 'accepted', { falla } = {}) {
 const DEL_ARRANQUE = {
   avisoCapturado: getCapturedInstallPrompt,
   alAviso: onInstallPromptCaptured,
+  olvidaElAviso: olvidaElAvisoCapturado,
   enLaApp: esLaAppDeLasTiendas,
   esIOS: esDispositivoIOS,
   instalada: detectStandalone,
@@ -325,6 +327,25 @@ describe('Android', () => {
     expect(pasos()).toBeInTheDocument();
     expect(screen.queryByText('installPage.android.installing')).toBeNull();
   });
+
+  it.each(['dismissed', 'accepted'])(
+    'A5c: tras usarlo (%s), volver a /app sin recargar no ofrece el aviso gastado',
+    async (outcome) => {
+      comoDispositivo(AGENTE.android);
+      lanzaElAvisoDelNavegador(outcome);
+      const { unmount } = pinta();
+      await act(async () => {
+        fireEvent.click(botonDeInstalar());
+      });
+      unmount();
+
+      pinta();
+
+      expect(getCapturedInstallPrompt()).toBeNull();
+      expect(botonDeInstalar()).toBeNull();
+      expect(pasos()).toBeInTheDocument();
+    },
+  );
 
   it('A6: sin aviso, los pasos a mano: Chrome, menú ⋮, Instalar aplicación', () => {
     comoDispositivo(AGENTE.android);

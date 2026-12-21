@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import {
   getCapturedInstallPrompt,
+  olvidaElAvisoCapturado,
   onInstallPromptCaptured,
 } from './utils/installPromptCapture';
 import {
@@ -128,6 +129,7 @@ describe('App · la página de instalar', () => {
     expect(recibido.delArranque).toEqual({
       avisoCapturado: getCapturedInstallPrompt,
       alAviso: onInstallPromptCaptured,
+      olvidaElAviso: olvidaElAvisoCapturado,
       enLaApp: esLaAppDeLasTiendas,
       esIOS: esDispositivoIOS,
       instalada: detectStandalone,
