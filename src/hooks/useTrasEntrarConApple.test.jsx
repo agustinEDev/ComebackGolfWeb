@@ -13,6 +13,10 @@ vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }));
 vi.mock('./useAuthContext', () => ({
   useAuthContext: () => ({ setUser: vi.fn(), updateCsrfToken: vi.fn() }),
 }));
+const apunta = vi.hoisted(() => vi.fn());
+vi.mock('../services/refrescoDeHandicap', () => ({
+  apuntaElRefrescoAlEntrar: apunta,
+}));
 
 const { useTrasEntrarConApple } = await import('./useTrasEntrarConApple');
 
@@ -43,5 +47,36 @@ describe('useTrasEntrarConApple · la bienvenida con su id', () => {
     expect(avisos.info).toHaveBeenCalledWith('google.welcomeNewUser', {
       id: 'aviso-bienvenida',
     });
+  });
+});
+
+// Entrar con Apple (vuelta de la web y hoja nativa de la app) también refresca
+// el hándicap con la RFEG (21 dic 2026): solo lo hacía el login con correo y
+// contraseña. Casos: refresco-hcp/CASOS.md (L4–L5)
+describe('useTrasEntrarConApple · el refresco del hándicap al entrar', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const resultado = (extra = {}) => ({
+    user: { id: 'u-1', firstName: 'Ana' },
+    csrfToken: 't',
+    isNewUser: false,
+    nameMissing: false,
+    ...extra,
+  });
+
+  it.each([
+    ['cuenta que ya existía', {}],
+    ['alta nueva', { isNewUser: true }],
+    ['cuenta sin nombre', { nameMissing: true }],
+  ])('L4: %s deja el apunte de entrar', (_, extra) => {
+    const { result } = renderHook(() => useTrasEntrarConApple());
+    result.current(resultado(extra));
+    expect(apunta).toHaveBeenCalledTimes(1);
+  });
+
+  it('L5: solo la sesión (la pantalla ya no está), también', () => {
+    const { result } = renderHook(() => useTrasEntrarConApple());
+    result.current(resultado(), null, { soloLaSesion: true });
+    expect(apunta).toHaveBeenCalledTimes(1);
   });
 });
