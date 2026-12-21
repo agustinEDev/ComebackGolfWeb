@@ -118,5 +118,36 @@
     "button": "Create your free account",
     "learnMore": "Learn More",
     "noCredit": "No credit card required"
+  },
+  "installPage": {
+    "ios": {
+      "title": "Get Comeback Golf",
+      "body": "Open it and create your account."
+    },
+    "android": {
+      "title": "Install Comeback Golf",
+      "install": "Install Comeback Golf",
+      "installing": "Installing. Open it from its icon on your home screen.",
+      "stepsIntro": "To install it:",
+      "steps": {
+        "chrome": "Open this page in Chrome.",
+        "menu": "Tap the ⋮ menu at the top right.",
+        "install": "Choose “Install app” (or “Add to Home screen”)."
+      }
+    },
+    "installed": {
+      "title": "You already have it installed",
+      "enter": "Enter"
+    },
+    "desktop": {
+      "title": "Take it on your phone",
+      "body": "Scan the code with your phone camera to open this page there.",
+      "qrAlt": "QR code that opens www.comebackgolf.com/app on your phone",
+      "iphone": "On iPhone",
+      "android": "On Android"
+    },
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "signUp": "Create account"
   }
 }

@@ -20,6 +20,8 @@ export const PAGINAS_DEL_SITEMAP = Object.freeze([
   '/privacy',
   '/cookies',
   '/legal',
+  // La página de instalar (la del cartel con QR)
+  '/app',
 ]);
 
 /**
