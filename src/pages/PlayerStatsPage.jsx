@@ -232,7 +232,7 @@ const PlayerStatsPage = () => {
                 </p>
               </div>
               {/* Las suyas, con alguna vuelta: todas, aunque haya un campo
-                  elegido (la imagen es la de todas, ADR-068). A la derecha del
+                  elegido (la imagen es la de todas, ADR-069). A la derecha del
                   título (opción A del canvas) */}
               {sePuedenCompartirLasEstadisticas(globalStats) && (
                 <BotonDeCompartir
@@ -430,7 +430,7 @@ const PlayerStatsPage = () => {
 };
 
 /**
- * Con la memoria de lo compartido de la pantalla (ADR-068), una por cuenta: si
+ * Con la memoria de lo compartido de la pantalla (ADR-069), una por cuenta: si
  * cambia la sesión, lo creado para la anterior se olvida.
  */
 const PlayerStatsPageConLoCompartido = () => {

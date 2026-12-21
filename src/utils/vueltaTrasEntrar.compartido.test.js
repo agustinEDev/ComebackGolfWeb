@@ -9,7 +9,7 @@ import {
 } from './vueltaTrasEntrar';
 
 /**
- * La vuelta tras entrar desde lo compartido por WhatsApp (`/c/<ref>`, ADR-068),
+ * La vuelta tras entrar desde lo compartido por WhatsApp (`/c/<ref>`, ADR-069),
  * igual que desde un enlace de invitación (W7): con el mismo mecanismo (la página en
  * `sessionStorage`, lo que dura la pestaña) y sin atarla a la cuenta de antes.
  *

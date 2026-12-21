@@ -1900,7 +1900,7 @@ describe('LeaderboardPage · el nombre de la competición', () => {
   });
 });
 
-describe('LeaderboardPage · compartir (ADR-068)', () => {
+describe('LeaderboardPage · compartir (ADR-069)', () => {
   const resumen = (hasTeams, status = 'IN_PROGRESS') => ({
     id: 'c-1',
     name: 'Torneo',

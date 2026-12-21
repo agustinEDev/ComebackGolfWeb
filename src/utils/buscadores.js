@@ -20,11 +20,13 @@ export const PAGINAS_DEL_SITEMAP = Object.freeze([
   '/privacy',
   '/cookies',
   '/legal',
+  // La página de instalar (la del cartel con QR)
+  '/app',
 ]);
 
 /**
  * Pantallas fuera del sitemap que NO se bloquean: el enlace de invitación y lo
- * compartido por WhatsApp (ADR-068, `/c/`). Twitterbot y LinkedInBot leen robots.txt
+ * compartido por WhatsApp (ADR-069, `/c/`). Twitterbot y LinkedInBot leen robots.txt
  * antes de pedir la tarjeta (el Worker se la da con `noindex`), y un buscador no la
  * indexa (ADR-066).
  */

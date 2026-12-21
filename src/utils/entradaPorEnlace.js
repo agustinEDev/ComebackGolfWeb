@@ -12,7 +12,7 @@
  * - Solo un token con la forma de uno: la ruta de vuelta es siempre `/i/<token>`,
  *   propia, sin redirecciones abiertas.
  *
- * Lo mismo para lo compartido por WhatsApp (`tipo: 'c'`, ADR-068 del backend): quien
+ * Lo mismo para lo compartido por WhatsApp (`tipo: 'c'`, ADR-069 del backend): quien
  * pulsa «Iniciar sesión» o «Crear cuenta» en `/c/<ref>` vuelve allí, con su forma
  * de referencia y la misma caducidad. Sin tipo, un enlace de invitación (`'i'`).
  */

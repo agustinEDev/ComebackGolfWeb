@@ -60,7 +60,7 @@ const LETRA_DE_LA_CIFRA = 'text-[10px] font-semibold text-tinta';
  *
  * Con `quickMatchId`, cada tarjeta con algún hoyo ya en el servidor
  * (`hoyosDelServidor`: los de la cola del móvil aún no) ofrece «Compartir» por
- * WhatsApp (ADR-068): la de un invitado también; en foursomes, la de la pareja.
+ * WhatsApp (ADR-069): la de un invitado también; en foursomes, la de la pareja.
  */
 const QuickMatchScorecardTable = ({
   holes = [],

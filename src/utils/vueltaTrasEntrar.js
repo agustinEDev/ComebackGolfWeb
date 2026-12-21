@@ -150,7 +150,7 @@ export const guardaLaVueltaTrasEntrar = ({ cuenta = null } = {}) => {
   if (!ruta || rutaDeVuelta({ pathname: ruta }) === '/dashboard') return;
   // Salvo la de un enlace de invitación o de lo compartido: quien la abre con la sesión
   // caducada vuelve a ella tras entrar, no al panel con el enlace perdido (W7, ADR-066,
-  // ADR-068)
+  // ADR-069)
   const pagina = globalThis.location?.pathname ?? '';
   if (esRutaPublica(pagina) && !llevaSuTokenEnLaBarra(pagina)) return;
   try {

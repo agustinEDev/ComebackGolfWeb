@@ -42,7 +42,7 @@ import { FORMA_DEL_TOKEN_DE_COMPARTIDO } from '../../../src/domain/value_objects
  *   W17 | si el Worker lanza                             | Cloudflare pasa la petición al origen
  *       |                                                | (`passThroughOnException`)
  *   W18 | el token que reconoce                          | la misma forma que el dominio de la web
- *   W19 | robot, GET /c/<ref> (32 caracteres, ADR-068)   | la tarjeta de lo compartido de la API
+ *   W19 | robot, GET /c/<ref> (32 caracteres, ADR-069)   | la tarjeta de lo compartido de la API
  *       |                                                | (/api/v1/shares/<ref>/card), como W1
  *   W20 | una persona en /c/<ref>                        | la web, con noindex, sin tocar la API
  *   W21 | /c/ con la forma de /i/, de 31 o 33, /c/<ref>/x | a la web, sin preguntar
@@ -407,7 +407,7 @@ describe('el Worker de la tarjeta', () => {
   );
 });
 
-describe('el Worker en /c/ (lo compartido, ADR-068)', () => {
+describe('el Worker en /c/ (lo compartido, ADR-069)', () => {
   it('W19: a un robot, la tarjeta de lo compartido', async () => {
     const r = await worker.fetch(peticion(`/c/${REF}`, WHATSAPP), ENV);
     const [{ entrada, opciones }] = llamadasALaApi();

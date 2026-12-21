@@ -53,6 +53,16 @@ import { useCortinaDeArranque } from './hooks/useCortinaDeArranque';
 import { useVolverArriba } from './hooks/useVolverArriba';
 import { useRecargaAlVolverDeLaCache } from './hooks/useRecargaAlVolverDeLaCache';
 import { lazyWithRetry } from './utils/lazyWithRetry';
+import {
+  getCapturedInstallPrompt,
+  olvidaElAvisoCapturado,
+  onInstallPromptCaptured,
+} from './utils/installPromptCapture';
+import {
+  detectStandalone,
+  esDispositivoIOS,
+  esLaAppDeLasTiendas,
+} from './utils/standalone';
 import { esElDominioAntiguo } from './utils/mudanza';
 import { esRutaDeLaAnotacion } from './utils/rutasDeLaAplicacion';
 import SiFallaNada from './components/ui/SiFallaNada';
@@ -169,8 +179,22 @@ const LeaderboardPage = lazyWithRetry(
 const InviteLinkPage = lazyWithRetry(
   () => import('./pages/public/InviteLinkPage'),
 );
-// Lo compartido por WhatsApp (ADR-068 del backend): público, con sesión opcional
+// Lo compartido por WhatsApp (ADR-069 del backend): público, con sesión opcional
 const SharePage = lazyWithRetry(() => import('./pages/public/SharePage'));
+const InstallPage = lazyWithRetry(() => import('./pages/public/InstallPage'));
+// Lo que la página de instalar usa del arranque, pasado desde aquí: importado
+// desde su trozo diferido, el empaquetador sacaba la captura del aviso y la
+// detección del dispositivo a ficheros propios, y el arranque crecía 127 B gzip
+// más con el presupuesto a 279 B del tope (21 dic 2026). Claves cortas: van tal
+// cual en el arranque
+const DEL_ARRANQUE = {
+  avisoCapturado: getCapturedInstallPrompt,
+  alAviso: onInstallPromptCaptured,
+  olvidaElAviso: olvidaElAvisoCapturado,
+  enLaApp: esLaAppDeLasTiendas,
+  esIOS: esDispositivoIOS,
+  instalada: detectStandalone,
+};
 const DraftRoomPage = lazyWithRetry(() => import('./pages/DraftRoomPage'));
 const EnvelopePage = lazyWithRetry(() => import('./pages/EnvelopePage'));
 const Pricing = lazyWithRetry(() => import('./pages/public/Pricing'));
@@ -521,6 +545,8 @@ export const rutasDeLaApp = createRoutesFromElements(
       <Route path="/i/:token" element={<InviteLinkPage />} />
       {/* Lo compartido por WhatsApp: su imagen y las tiendas; con sesión, su pantalla */}
       <Route path="/c/:token" element={<SharePage />} />
+      {/* La dirección del mensaje de WhatsApp y del cartel: instalar según el móvil */}
+      <Route path="/app" element={<InstallPage delArranque={DEL_ARRANQUE} />} />
 
       {/* Protected routes */}
       <Route

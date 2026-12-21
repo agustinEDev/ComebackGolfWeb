@@ -6,7 +6,7 @@ import {
 } from './compartirEnlace';
 
 /**
- * Compartir lo compartido por WhatsApp (ADR-068, ADR-021) en el navegador: SOLO el
+ * Compartir lo compartido por WhatsApp (ADR-069, ADR-021) en el navegador: SOLO el
  * mensaje y el enlace, como `compartirEnlace`. La imagen no se adjunta: en la fila de
  * contactos recientes de iOS WhatsApp se quedaba solo con ella y perdía el enlace; la
  * pone WhatsApp con la vista previa del enlace (decidido el 17 dic 2026).

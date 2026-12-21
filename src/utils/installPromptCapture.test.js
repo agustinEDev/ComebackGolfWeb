@@ -3,6 +3,7 @@ import {
   startCapturingInstallPrompt,
   getCapturedInstallPrompt,
   onInstallPromptCaptured,
+  olvidaElAvisoCapturado,
   resetInstallPromptCapture,
 } from './installPromptCapture';
 
@@ -70,6 +71,23 @@ describe('installPromptCapture', () => {
     window.dispatchEvent(new window.Event('appinstalled'));
 
     expect(getCapturedInstallPrompt()).toBeNull();
+  });
+
+  it('forgets a used event: Chrome does not let it prompt twice', () => {
+    startCapturingInstallPrompt();
+    fireBeforeInstallPrompt();
+    const notify = vi.fn();
+    onInstallPromptCaptured(notify);
+    notify.mockClear();
+
+    olvidaElAvisoCapturado();
+
+    expect(getCapturedInstallPrompt()).toBeNull();
+    // Sin avisar: `null` a los suscritos significa «ya instalada»
+    expect(notify).not.toHaveBeenCalled();
+    // Y un aviso nuevo de Chrome se vuelve a recoger
+    const nuevo = fireBeforeInstallPrompt();
+    expect(getCapturedInstallPrompt()).toBe(nuevo);
   });
 
   it('does not stack listeners when started more than once', () => {

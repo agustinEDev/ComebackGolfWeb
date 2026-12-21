@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 
 /**
- * «Compartir» la tarjeta de cada uno en un partido de la Ryder (ADR-068), en la
+ * «Compartir» la tarjeta de cada uno en un partido de la Ryder (ADR-069), en la
  * CABECERA de su tarjeta (Agustín, opción A del canvas), no en una fila de
  * botones al final.
  *

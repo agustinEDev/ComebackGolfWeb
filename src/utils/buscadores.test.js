@@ -76,6 +76,7 @@ describe('S2: sitemap.xml', () => {
       `${SITIO}/privacy`,
       `${SITIO}/cookies`,
       `${SITIO}/legal`,
+      `${SITIO}/app`,
     ]);
   });
 

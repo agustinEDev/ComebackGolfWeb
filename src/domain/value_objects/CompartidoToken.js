@@ -1,5 +1,5 @@
 /**
- * La forma de la referencia de lo compartido por WhatsApp (ADR-068 del backend):
+ * La forma de la referencia de lo compartido por WhatsApp (ADR-069 del backend):
  * `secrets.token_urlsafe(24)`, 32 caracteres base64url. La misma que en el Worker
  * de la tarjeta (lo vigila un test). Aparte de `Compartido.js` porque la usa la
  * vuelta tras entrar, que va en el arranque, y el resto solo lo compartido (como

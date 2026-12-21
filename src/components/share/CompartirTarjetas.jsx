@@ -3,7 +3,7 @@ import BotonDeCompartir from './BotonDeCompartir';
 
 /**
  * «Compartir» la tarjeta de cada jugador de una tabla con todos (la del partido de
- * la Ryder, ADR-068): un botón por jugador con algo que compartir, con su nombre.
+ * la Ryder, ADR-069): un botón por jugador con algo que compartir, con su nombre.
  * Sin ninguno, nada.
  *
  * @param {Object} props

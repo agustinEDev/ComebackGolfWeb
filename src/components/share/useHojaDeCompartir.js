@@ -42,7 +42,7 @@ const unaVez = (memoria, clave, pide) => {
 };
 
 /**
- * Lo que hace la hoja de compartir (ADR-068, casos F). El tema va en el enlace (la
+ * Lo que hace la hoja de compartir (ADR-069, casos F). El tema va en el enlace (la
  * página `/c/` y la vista previa de WhatsApp enseñan el suyo), así que hay un
  * compartido POR TEMA, creado cuando hace falta: al abrir, el del tema de la app;
  * al elegir el otro, el suyo, una sola vez. Cada uno trae su imagen, que se

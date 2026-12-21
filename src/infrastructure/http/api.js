@@ -20,7 +20,7 @@ import { getApiBaseUrl } from './urlDeLaApi';
 import { esRutaDeLaApiSegura, rechazaLaRuta } from './rutaDeLaApi';
 
 // Para que los repositorios construyan sus rutas (FE-03) y la dirección de una imagen de
-// la API (lo compartido, ADR-068): llegan a http solo por aquí
+// la API (lo compartido, ADR-069): llegan a http solo por aquí
 export { segmento, urlDeImagenDeLaApi } from './rutaDeLaApi';
 // El cierre de sesión, con su marca de pendiente: los repositorios llegan al
 // transporte solo por aquí (F-01)
@@ -366,7 +366,7 @@ export const apiRequest = async (
     // cortó a medias: falta de cobertura, como el de `fetch`. Un `SyntaxError`
     // (un 200 que no es JSON, el portal de una wifi) sí tuvo respuesta y sube tal cual
     try {
-      // La imagen de lo compartido (ADR-068), como fichero para la hoja de compartir
+      // La imagen de lo compartido (ADR-069), como fichero para la hoja de compartir
       return await aTiempo(comoBlob ? response.blob() : response.json());
     } catch (error) {
       if (error instanceof TypeError) throw sinConexion(error);

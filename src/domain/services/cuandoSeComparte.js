@@ -9,7 +9,7 @@ import {
 } from './matchPlayQueCuenta';
 
 /**
- * Cuándo se ofrece «Compartir» por WhatsApp (ADR-068, casos F): solo donde la API
+ * Cuándo se ofrece «Compartir» por WhatsApp (ADR-069, casos F): solo donde la API
  * no lo rechazaría. Sin empezar, sin terminar (la partida rápida) o sin hoyos, no.
  */
 

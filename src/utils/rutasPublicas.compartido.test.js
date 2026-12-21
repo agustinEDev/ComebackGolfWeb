@@ -9,7 +9,7 @@ import {
 import { esRutaDesconocida } from './rutasDeLaAplicacion';
 
 /**
- * La página de un compartido (`/c/:token`, ADR-068) es pública y admite sesión,
+ * La página de un compartido (`/c/:token`, ADR-069) es pública y admite sesión,
  * como la de un enlace de invitación, y lleva su token en la barra.
  *
  *   #   | ruta                          | pública | de compartido | token en la barra

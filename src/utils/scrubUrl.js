@@ -61,7 +61,7 @@ export const SENSITIVE_PATH_PREFIXES = [
   ...ADDRESS_BAR_PATH_PREFIXES,
   ...KEPT_IN_ADDRESS_BAR_PATH_PREFIXES,
   '/invite-links/',
-  // Lo compartido por WhatsApp (ADR-068), en la API: su ficha y su imagen
+  // Lo compartido por WhatsApp (ADR-069), en la API: su ficha y su imagen
   '/shares/',
 ];
 

@@ -4,7 +4,7 @@ import { StrictMode, createElement } from 'react';
 import { CompartidoError } from '../../domain/value_objects/Compartido';
 
 /**
- * Lo que hace la hoja de compartir (ADR-068, casos F): un compartido POR TEMA, que
+ * Lo que hace la hoja de compartir (ADR-069, casos F): un compartido POR TEMA, que
  * es lo que lleva el enlace, creado cuando hace falta.
  *
  *   #   | situación                                   | qué pasa

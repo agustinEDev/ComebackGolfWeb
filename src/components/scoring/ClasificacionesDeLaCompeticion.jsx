@@ -32,7 +32,7 @@ const PESTANAS = ['overall', 'scratch'];
  * @param {string} [props.userId] - Quién mira, destacado
  * @param {boolean} props.enJuego - Si la competición está en juego
  * @param {boolean} [props.conCompartir] - «Compartir» la general por WhatsApp
- *   (ADR-068): con sesión y el torneo empezado. Solo en la pestaña General: la API
+ *   (ADR-069): con sesión y el torneo empezado. Solo en la pestaña General: la API
  *   guarda la general con hándicap, no la scratch (DECISIÓN)
  */
 const ClasificacionesDeLaCompeticion = ({

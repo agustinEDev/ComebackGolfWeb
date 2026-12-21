@@ -1,7 +1,7 @@
 /* global Response, URL, AbortSignal, TextDecoder */
 /**
  * La tarjeta de WhatsApp de los enlaces de invitación (W11, ADR-066 del backend)
- * y de lo compartido por WhatsApp (ADR-068).
+ * y de lo compartido por WhatsApp (ADR-069).
  *
  * Va en las rutas `www…/i/*` y `www…/c/*`. Los robots que pintan la vista previa
  * de un enlace (WhatsApp, Telegram, iMessage…) no ejecutan la web: a ellos se les

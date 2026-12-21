@@ -47,7 +47,7 @@ const ScorecardTable = ({
   const { t } = useTranslation('scoring');
   const { t: tc } = useTranslation('common');
   // «Compartir» la tarjeta de cada uno con algo que compartir (en foursomes, una
-  // por pareja, a nombre del primero; ADR-068): en el móvil, en la cabecera de
+  // por pareja, a nombre del primero; ADR-069): en el móvil, en la cabecera de
   // su tarjeta (Agustín, opción A del canvas); en el ordenador, una tabla para
   // todos sin cabecera por jugador, en una fila encima de ella
   const aCompartir = compartir?.targetId ? (compartir.jugadores ?? []) : [];

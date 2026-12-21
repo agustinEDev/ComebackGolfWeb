@@ -43,7 +43,7 @@ const juegaEn = (match, jugador) =>
  * La clasificación de una Ryder: el marcador por equipos y los partidos en juego y
  * acabados. Con `conCompartir` (hay sesión), «Compartir» la general en cuanto algún
  * partido tiene marcador o resultado, y cada partido en juego con marcador o acabado
- * con resultado (ADR-068).
+ * con resultado (ADR-069).
  */
 const LeaderboardView = ({
   leaderboard,
