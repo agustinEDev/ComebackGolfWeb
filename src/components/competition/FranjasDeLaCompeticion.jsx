@@ -119,10 +119,10 @@ const CamposDeLaHoja = ({ hoja, dia, primeraAntes, onCambio, resumenId }) => {
   const cambia = (cambios) => onCambio({ ...hoja, ...cambios });
   const campo = 'min-h-9 rounded-lg border border-linea px-2 py-1 text-sm';
   // Safari en iOS dibuja `input[type="time"]` como control nativo que IMPONE su
-  // ancho y su alto: «Última salida» se salía de la tarjeta (22 dic 2026), como
+  // ancho y su alto: «Última salida» se salía de la tarjeta (21 dic 2026), como
   // les pasó a las fechas (FE #648). Solo lo libera quitarle la apariencia nativa;
   // y con alto propio en todos los campos, que sin apariencia y vacío queda en una raya
-  const hora = `mt-0.5 block w-full min-w-0 max-w-full appearance-none bg-fondo text-left ${campo}`;
+  const hora = `mt-0.5 block w-full min-w-0 max-w-full appearance-none text-left [&::-webkit-date-and-time-value]:text-left ${campo}`;
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
@@ -920,7 +920,7 @@ const FranjasDeLaCompeticion = ({
                     aria-label={t('franjas.day')}
                     value={nueva.dia}
                     onChange={(e) => elegirDia(e.target.value)}
-                    className="mt-0.5 block w-full rounded-lg border border-linea px-2 py-1 text-sm"
+                    className="mt-0.5 block min-h-9 w-full rounded-lg border border-linea px-2 py-1 text-sm"
                   >
                     {diasConHueco.map((dia) => (
                       <option key={dia} value={dia}>
@@ -935,7 +935,7 @@ const FranjasDeLaCompeticion = ({
                     aria-label={t('franjas.slot')}
                     value={nueva.franja}
                     onChange={(e) => elegirFranja(e.target.value)}
-                    className="mt-0.5 block w-full rounded-lg border border-linea px-2 py-1 text-sm"
+                    className="mt-0.5 block min-h-9 w-full rounded-lg border border-linea px-2 py-1 text-sm"
                   >
                     {franjasLibres(franjas, nueva.dia).map((franja) => (
                       <option key={franja} value={franja}>

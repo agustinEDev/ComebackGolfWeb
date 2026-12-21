@@ -202,7 +202,7 @@ describe('FranjasDeLaCompeticion (FE #824)', () => {
     );
   });
 
-  it('4h (iPhone, 22 dic 2026): las horas sin la apariencia nativa de iOS, que impone su ancho y se salía de la tarjeta', async () => {
+  it('4h (iPhone, 21 dic 2026): las horas sin la apariencia nativa de iOS, que impone su ancho y se salía de la tarjeta', async () => {
     pinta();
     fireEvent.click(await screen.findByRole('button', { name: 'franjas.add' }));
 
@@ -218,6 +218,10 @@ describe('FranjasDeLaCompeticion (FE #824)', () => {
         'w-full',
       );
       expect(campo.closest('label')).toHaveClass('min-w-0');
+      expect(campo).not.toHaveClass('bg-fondo');
+    }
+    for (const nombre of ['franjas.day', 'franjas.slot']) {
+      expect(screen.getByLabelText(nombre)).toHaveClass('min-h-9');
     }
   });
 
