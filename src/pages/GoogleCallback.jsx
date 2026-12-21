@@ -16,6 +16,7 @@ import {
 import { vuelvenLosAvisosDeCierre } from '../utils/avisoDeCierreForzado';
 import { stripSecretsFromAddressBar } from '../utils/stripSecretsFromAddressBar';
 import customToast from '../utils/toast';
+import { apuntaElRefrescoAlEntrar } from '../services/refrescoDeHandicap';
 import FullScreenLoader from '../components/ui/FullScreenLoader';
 import { registraElFallo } from '../utils/registraElFallo';
 import { esLaAppDeLasTiendas } from '../utils/standalone';
@@ -149,6 +150,8 @@ const GoogleCallback = () => {
         // Update auth context
         setUser(user);
         updateCsrfToken(csrfToken);
+        // Entrar refresca el hándicap con la RFEG, también aquí (21 dic 2026)
+        apuntaElRefrescoAlEntrar();
 
         if (isNewUser) {
           // Se entró: acaba el silencio de un cierre de sesión anterior (C5). Un alta
