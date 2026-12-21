@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.111.1] - 2026-12-21
+
+### Fixed
+
+- **«Franjas de salida» on iPhone**: «Última salida» overflowed the card, because Safari draws the time field as a native control that imposes its size. The time fields lose the native look (as the date fields did), every field of the tee sheet has the same minimum height, and the time is left-aligned.
+
 ## [2.111.0] - 2026-12-22
 
 ### Added

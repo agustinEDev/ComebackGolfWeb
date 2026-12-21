@@ -117,11 +117,16 @@ const CamposDeLaHoja = ({ hoja, dia, primeraAntes, onCambio, resumenId }) => {
       ? { 'aria-invalid': true, 'aria-describedby': errorId }
       : {};
   const cambia = (cambios) => onCambio({ ...hoja, ...cambios });
-  const campo = 'rounded-lg border border-linea px-2 py-1 text-sm';
+  const campo = 'min-h-9 rounded-lg border border-linea px-2 py-1 text-sm';
+  // Safari en iOS dibuja `input[type="time"]` como control nativo que IMPONE su
+  // ancho y su alto: «Última salida» se salía de la tarjeta (21 dic 2026), como
+  // les pasó a las fechas (FE #648). Solo lo libera quitarle la apariencia nativa;
+  // y con alto propio en todos los campos, que sin apariencia y vacío queda en una raya
+  const hora = `mt-0.5 block w-full min-w-0 max-w-full appearance-none text-left [&::-webkit-date-and-time-value]:text-left ${campo}`;
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs text-tinta-suave">
+        <label className="min-w-0 text-xs text-tinta-suave">
           {t('franjas.firstTee')}
           <input
             type="time"
@@ -129,10 +134,10 @@ const CamposDeLaHoja = ({ hoja, dia, primeraAntes, onCambio, resumenId }) => {
             {...marca('primera')}
             value={hoja.primera}
             onChange={(e) => cambia({ primera: e.target.value })}
-            className={`mt-0.5 block w-full ${campo}`}
+            className={hora}
           />
         </label>
-        <label className="text-xs text-tinta-suave">
+        <label className="min-w-0 text-xs text-tinta-suave">
           {t('franjas.lastTee')}
           <input
             type="time"
@@ -140,7 +145,7 @@ const CamposDeLaHoja = ({ hoja, dia, primeraAntes, onCambio, resumenId }) => {
             {...marca('ultima')}
             value={hoja.ultima}
             onChange={(e) => cambia({ ultima: e.target.value })}
-            className={`mt-0.5 block w-full ${campo}`}
+            className={hora}
           />
         </label>
         <label className="text-xs text-tinta-suave">
@@ -915,7 +920,7 @@ const FranjasDeLaCompeticion = ({
                     aria-label={t('franjas.day')}
                     value={nueva.dia}
                     onChange={(e) => elegirDia(e.target.value)}
-                    className="mt-0.5 block w-full rounded-lg border border-linea px-2 py-1 text-sm"
+                    className="mt-0.5 block min-h-9 w-full rounded-lg border border-linea px-2 py-1 text-sm"
                   >
                     {diasConHueco.map((dia) => (
                       <option key={dia} value={dia}>
@@ -930,7 +935,7 @@ const FranjasDeLaCompeticion = ({
                     aria-label={t('franjas.slot')}
                     value={nueva.franja}
                     onChange={(e) => elegirFranja(e.target.value)}
-                    className="mt-0.5 block w-full rounded-lg border border-linea px-2 py-1 text-sm"
+                    className="mt-0.5 block min-h-9 w-full rounded-lg border border-linea px-2 py-1 text-sm"
                   >
                     {franjasLibres(franjas, nueva.dia).map((franja) => (
                       <option key={franja} value={franja}>
