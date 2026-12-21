@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Wordmark } from '../../components/ui/BrandMark';
@@ -41,18 +41,25 @@ const queSeOfrece = ({ enLaApp, esIOS, instalada }) => {
  * montar la aplicación (FE #334). Sin mirar si se cerró el aviso de abajo: a
  * esta página se viene a instalar. El aviso es de un solo uso: tras pulsar se
  * olvida, y si se rechaza (o falla, por estar ya gastado) quedan los pasos a mano.
+ * Si Chrome avisa de que se ha instalado (`appinstalled`, que llega como `null`),
+ * `alInstalarse`: no es lo mismo que no tener aviso.
  */
-const useAvisoDelNavegador = ({ avisoCapturado, alAviso, olvidaElAviso }) => {
+const useAvisoDelNavegador = (
+  { avisoCapturado, alAviso, olvidaElAviso },
+  alInstalarse,
+) => {
   const [aviso, setAviso] = useState(avisoCapturado);
   const [aceptado, setAceptado] = useState(false);
 
   // También el que llegue después de montar; y `null` si se instala
   useEffect(() => {
-    const baja = alAviso(setAviso);
+    const baja = alAviso((evento) =>
+      evento ? setAviso(evento) : alInstalarse(),
+    );
     return () => {
       baja();
     };
-  }, [alAviso]);
+  }, [alAviso, alInstalarse]);
 
   const instalar = async () => {
     const evento = aviso;
@@ -101,8 +108,11 @@ const ParaIOS = ({ t }) => (
   </>
 );
 
-const ParaAndroid = ({ t, delArranque }) => {
-  const { hayAviso, aceptado, instalar } = useAvisoDelNavegador(delArranque);
+const ParaAndroid = ({ t, delArranque, alInstalarse }) => {
+  const { hayAviso, aceptado, instalar } = useAvisoDelNavegador(
+    delArranque,
+    alInstalarse,
+  );
   let contenido;
   if (aceptado) {
     contenido = (
@@ -206,7 +216,11 @@ const SEGUN_EL_DISPOSITIVO = {
  */
 const InstallPage = ({ delArranque }) => {
   const { t } = useTranslation('landing');
-  const [dispositivo] = useState(() => queSeOfrece(delArranque));
+  const [dispositivo, setDispositivo] = useState(() =>
+    queSeOfrece(delArranque),
+  );
+  // Instalada desde aquí (Chrome lo avisa): «Ya la tienes instalada»
+  const alInstalarse = useCallback(() => setDispositivo('instalada'), []);
   const Contenido = SEGUN_EL_DISPOSITIVO[dispositivo];
   const { user, loading: sinSaberLaSesion } = useAuth();
   const [tardaLaSesion, setTardaLaSesion] = useState(false);
@@ -266,7 +280,11 @@ const InstallPage = ({ delArranque }) => {
           className="mx-auto h-[76px] w-[300px] max-w-full"
         />
         <section className="mt-8">
-          <Contenido t={t} delArranque={delArranque} />
+          <Contenido
+            t={t}
+            delArranque={delArranque}
+            alInstalarse={alInstalarse}
+          />
         </section>
       </main>
       <footer className="mx-auto w-full max-w-xl px-4 pb-[calc(1.75rem+env(safe-area-inset-bottom))] text-center">

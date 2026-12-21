@@ -347,6 +347,41 @@ describe('Android', () => {
     },
   );
 
+  it.each([
+    ['con el botón a la vista', 'aviso'],
+    ['tras aceptar el aviso', 'aceptado'],
+    ['con los pasos a mano', 'pasos'],
+  ])(
+    'A10: si Chrome dice que se ha instalado (%s), «Ya la tienes instalada» y «Entrar»',
+    async (_, punto) => {
+      comoDispositivo(AGENTE.android);
+      if (punto !== 'pasos') lanzaElAvisoDelNavegador('accepted');
+      pinta();
+      if (punto === 'aceptado') {
+        await act(async () => {
+          fireEvent.click(botonDeInstalar());
+        });
+      }
+
+      act(() => {
+        window.dispatchEvent(new globalThis.Event('appinstalled'));
+      });
+
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: 'installPage.installed.title',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'installPage.installed.enter' }),
+      ).toHaveAttribute('href', '/start');
+      expect(botonDeInstalar()).toBeNull();
+      expect(pasos()).toBeNull();
+      expect(screen.queryByText('installPage.android.installing')).toBeNull();
+    },
+  );
+
   it('A6: sin aviso, los pasos a mano: Chrome, menú ⋮, Instalar aplicación', () => {
     comoDispositivo(AGENTE.android);
     pinta();
