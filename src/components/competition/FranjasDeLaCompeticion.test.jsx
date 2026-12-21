@@ -202,6 +202,29 @@ describe('FranjasDeLaCompeticion (FE #824)', () => {
     );
   });
 
+  it('4h (iPhone, 21 dic 2026): las horas sin la apariencia nativa de iOS, que impone su ancho y se salía de la tarjeta', async () => {
+    pinta();
+    fireEvent.click(await screen.findByRole('button', { name: 'franjas.add' }));
+
+    // El 12 tiene la de mañana: la primera libre es la tarde
+    expect(screen.getByLabelText('franjas.day')).toHaveValue('2030-10-12');
+    expect(screen.getByLabelText('franjas.slot')).toHaveValue('AFTERNOON');
+    for (const nombre of ['franjas.firstTee', 'franjas.lastTee']) {
+      const campo = screen.getByLabelText(nombre);
+      expect(campo).toHaveClass(
+        'appearance-none',
+        'min-w-0',
+        'max-w-full',
+        'w-full',
+      );
+      expect(campo.closest('label')).toHaveClass('min-w-0');
+      expect(campo).not.toHaveClass('bg-fondo');
+    }
+    for (const nombre of ['franjas.day', 'franjas.slot']) {
+      expect(screen.getByLabelText(nombre)).toHaveClass('min-h-9');
+    }
+  });
+
   it('9 (QA del 11 oct 2026): el mismo día, una primera salida ya pasada no se guarda, y se dice por qué', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2030, 9, 12, 13, 0));
