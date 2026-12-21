@@ -1,5 +1,6 @@
 import { refreshOwnHandicapUseCase } from '../composition';
 import { consultaLaSesion } from './sesionCompartida';
+import { idAleatorio } from '../utils/idAleatorio';
 import {
   APUNTE_DEL_DIA,
   APUNTE_REFRESCAR,
@@ -89,7 +90,8 @@ const olvida = (clave, siVale) => {
 };
 const haceMenosDe = (clave, ms) => {
   try {
-    const desde = Number(localStorage.getItem(clave));
+    // La hora va delante (`<hora>:<token>` en el «en curso»)
+    const desde = Number.parseInt(localStorage.getItem(clave) ?? '', 10);
     return desde > 0 && Date.now() - desde < ms;
   } catch {
     return false;
@@ -116,7 +118,9 @@ export const lanzaElRefrescoDeHandicap = ({
   if (enVuelo && generacionEnVuelo === generacion) return enVuelo;
   const esDeOtraCuenta = () => generacion !== generacionDelRefresco();
   // Para las demás pestañas: esta ya está preguntando
-  const enCurso = String(Date.now());
+  // Con la hora legible y un token de esta petición: al acabar, una no borra
+  // la marca de otra que empezó en el mismo milisegundo (CodeRabbit)
+  const enCurso = `${Date.now()}:${idAleatorio()}`;
   apunta(APUNTE_EN_CURSO, enCurso);
 
   const peticion = refreshOwnHandicapUseCase

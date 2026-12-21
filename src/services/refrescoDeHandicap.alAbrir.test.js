@@ -470,7 +470,8 @@ describe('tras un fallo y con varias pestañas (code-review)', () => {
     );
 
     const enVuelo = lanzaElRefrescoAlAbrir({ handicapDeAntes: 18 });
-    expect(localStorage.getItem(EN_CURSO)).toBe(String(AHORA));
+    // La hora, legible, y un token de la petición
+    expect(localStorage.getItem(EN_CURSO)).toMatch(new RegExp(`^${AHORA}:.+`));
     expect(queRefrescoToca()).toBeNull();
     responder({ needsHandicap: false, handicap: 18 });
     await enVuelo;
@@ -492,5 +493,37 @@ describe('tras un fallo y con varias pestañas (code-review)', () => {
     await enVuelo;
 
     expect(localStorage.getItem(EN_CURSO)).toBe(String(AHORA + 5));
+  });
+
+  it('C4: con dos solapadas en el mismo milisegundo, la primera en acabar no borra la marca de la segunda', async () => {
+    let responderA;
+    let responderB;
+    refresco
+      .mockReturnValueOnce(
+        new Promise((resolver) => {
+          responderA = resolver;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolver) => {
+          responderB = resolver;
+        }),
+      );
+
+    const a = lanzaElRefrescoAlAbrir({ handicapDeAntes: 18 });
+    // Sale la cuenta y entra otra: su petición no se junta con la de antes
+    olvidaElRefrescoDeHandicap();
+    apuntaElRefrescoAlEntrar();
+    const b = lanzaElRefrescoDeHandicap({ handicapDeAntes: 18 });
+    const deB = localStorage.getItem(EN_CURSO);
+    responderA({ needsHandicap: false, handicap: 18 });
+    await a;
+
+    expect(refresco).toHaveBeenCalledTimes(2);
+    expect(localStorage.getItem(EN_CURSO)).toBe(deB);
+    expect(queRefrescoToca()).toBeNull();
+    responderB({ needsHandicap: false, handicap: 18 });
+    await b;
+    expect(localStorage.getItem(EN_CURSO)).toBeNull();
   });
 });
