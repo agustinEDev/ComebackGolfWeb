@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.111.0] - 2026-12-22
+
 ### Documentation
 
 - **The docs brought up to date with 2.110.0**: README (version, Vite 8.4, 18,081 tests, sharing by
