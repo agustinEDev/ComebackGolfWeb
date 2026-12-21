@@ -7,6 +7,7 @@ import {
 } from '../utils/vueltaTrasEntrar';
 import { vuelvenLosAvisosDeCierre } from '../utils/avisoDeCierreForzado';
 import customToast from '../utils/toast';
+import { apuntaElRefrescoAlEntrar } from '../services/refrescoDeHandicap';
 
 /**
  * Lo que pasa al entrar con Apple, por la vuelta de la web o por la hoja nativa
@@ -39,6 +40,8 @@ export function useTrasEntrarConApple() {
   ) => {
     setUser(user);
     updateCsrfToken(csrfToken);
+    // Entrar refresca el hándicap con la RFEG, también aquí (21 dic 2026)
+    apuntaElRefrescoAlEntrar();
     if (soloLaSesion) return;
     // Se entró: acaba el silencio de un cierre de sesión anterior (C5)
     vuelvenLosAvisosDeCierre();

@@ -97,6 +97,8 @@ const AUDITADOS = {
     'espera: solo se monta con la sesión confirmada',
   '/src/pages/Dashboard.jsx':
     'espera: partida rápida, modal y refresco del hándicap; el correo, si lo hay',
+  '/src/hooks/useRefrescoDelHandicapAlAbrir.js':
+    'espera: el refresco solo se lanza con la sesión confirmada',
   '/src/components/profile/HandicapRequestModal.jsx':
     'espera: el panel no lo abre sin confirmar',
   '/src/components/quick_match/CreateQuickMatchModal.jsx':

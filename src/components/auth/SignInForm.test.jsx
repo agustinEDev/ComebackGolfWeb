@@ -72,8 +72,9 @@ vi.mock('../ui/GoogleSignInButton', () => ({
 }));
 
 const lanzarRefresco = vi.fn();
-vi.mock('../../services/refrescoDeHandicap', () => ({
-  APUNTE_REFRESCAR: 'refrescar_handicap',
+// El apunte de entrar, el de verdad; solo el lanzamiento, de mentira
+vi.mock('../../services/refrescoDeHandicap', async (importOriginal) => ({
+  ...(await importOriginal()),
   lanzaElRefrescoDeHandicap: (...args) => lanzarRefresco(...args),
 }));
 

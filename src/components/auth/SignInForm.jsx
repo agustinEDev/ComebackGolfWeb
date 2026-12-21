@@ -19,7 +19,7 @@ import { loginUseCase } from '../../composition';
 import { useAuthContext } from '../../hooks/useAuthContext';
 import {
   lanzaElRefrescoDeHandicap,
-  APUNTE_REFRESCAR,
+  apuntaElRefrescoAlEntrar,
 } from '../../services/refrescoDeHandicap';
 import { mensajeDelError } from '../../utils/mensajeDelError';
 import { registraElFallo } from '../../utils/registraElFallo';
@@ -138,10 +138,8 @@ const SignInForm = () => {
       // El hándicap ya no se refresca en el login, que esperaba a la RFEG antes
       // de contestar (BE #340). Se LANZA aquí y no se espera (FE #677):
       // aquí y no en el panel porque se vuelve a la página pedida, que no
-      // siempre es el panel. El apunte queda por si no llega a contestar.
-      // `needs_handicap` era el apunte de la versión anterior
-      localStorage.setItem(APUNTE_REFRESCAR, 'true');
-      localStorage.removeItem('needs_handicap');
+      // siempre es el panel. El apunte queda por si no llega a contestar
+      apuntaElRefrescoAlEntrar();
       lanzaElRefrescoDeHandicap({
         handicapDeAntes: authenticatedUser.handicap ?? null,
       });
