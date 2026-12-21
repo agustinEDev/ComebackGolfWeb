@@ -38,7 +38,9 @@ export const EVENTO_HANDICAP_AL_DIA = 'handicap-al-dia';
 let enVuelo = null;
 let generacionEnVuelo = null;
 
-const esPermanente = (error) => error?.status >= 400 && error?.status < 500;
+// Un 429 no: es «ahora no», y borrar el apunte perdería el modal del login
+const esPermanente = (error) =>
+  error?.status >= 400 && error?.status < 500 && error?.status !== 429;
 // Lo que no cambia en todo el día (el endpoint no está, la petición no vale).
 // Un 401, 403 o 429 puede arreglarse en el siguiente arranque o al volver
 const noCambiaHoy = (error) => error?.status === 404 || error?.status === 422;
@@ -57,6 +59,38 @@ const apuntaElDia = () => {
 const yaSeRefrescoHoy = () => {
   try {
     return localStorage.getItem(APUNTE_DEL_DIA) === hoy();
+  } catch {
+    return false;
+  }
+};
+
+// Tras un fallo (sin respuesta, 5xx, 401, 403, 429) no se reintenta en cada
+// vuelta a la app: se espera esto
+export const ESPERA_TRAS_UN_FALLO_MS = 30 * 60 * 1000;
+const APUNTE_DEL_FALLO = 'handicap_refresco_fallo_el';
+// Lo que vale el «en curso» de otra pestaña: si se cerró a medias, no bloquea
+export const VIGENCIA_DEL_EN_CURSO_MS = 60 * 1000;
+const APUNTE_EN_CURSO = 'handicap_refresco_en_curso';
+
+const apunta = (clave, valor) => {
+  try {
+    localStorage.setItem(clave, valor);
+  } catch {
+    // Sin almacenamiento: sin esperas, lo de siempre
+  }
+};
+const olvida = (clave, siVale) => {
+  try {
+    if (siVale === undefined || localStorage.getItem(clave) === siVale)
+      localStorage.removeItem(clave);
+  } catch {
+    // Sin almacenamiento no hay nada que olvidar
+  }
+};
+const haceMenosDe = (clave, ms) => {
+  try {
+    const desde = Number(localStorage.getItem(clave));
+    return desde > 0 && Date.now() - desde < ms;
   } catch {
     return false;
   }
@@ -81,23 +115,30 @@ export const lanzaElRefrescoDeHandicap = ({
   const generacion = generacionDelRefresco();
   if (enVuelo && generacionEnVuelo === generacion) return enVuelo;
   const esDeOtraCuenta = () => generacion !== generacionDelRefresco();
+  // Para las demás pestañas: esta ya está preguntando
+  const enCurso = String(Date.now());
+  apunta(APUNTE_EN_CURSO, enCurso);
 
   const peticion = refreshOwnHandicapUseCase
     .execute()
     .then(({ needsHandicap, handicap }) => {
       if (esDeOtraCuenta()) return;
       apuntaElDia();
+      olvida(APUNTE_DEL_FALLO);
       localStorage.removeItem(APUNTE_REFRESCAR);
-      // Lo que quedara pendiente de otro día ya no vale, sea cual sea la respuesta
-      localStorage.removeItem(HANDICAP_POR_PEDIR);
       // Al abrir, quien ya tiene uno (fuera de España, o la RFEG no lo da) o
-      // dijo «Ahora no» no ve el modal: le queda «Requiere tu atención»
+      // dijo «Ahora no» no ve el modal: le queda «Requiere tu atención». Lo que
+      // dejara pendiente un login y el panel aún no recogió no se toca: el panel
+      // lo saca del almacenamiento al abrir el modal, y borrarlo aquí perdería
+      // el modal de ese login
       if (
         needsHandicap &&
         alAbrir &&
         (handicap !== null || hayRecordatorioDeHandicap())
       )
         return;
+      // Lo que quedara pendiente de otro día ya no vale, sea cual sea la respuesta
+      localStorage.removeItem(HANDICAP_POR_PEDIR);
       if (needsHandicap) {
         localStorage.setItem(HANDICAP_POR_PEDIR, JSON.stringify({ handicap }));
         globalThis.dispatchEvent(
@@ -113,15 +154,17 @@ export const lanzaElRefrescoDeHandicap = ({
       }
     })
     .catch((error) => {
-      // Un 4xx no se va a arreglar solo (el endpoint no existe, el usuario ya
-      // no): se deja de intentar. Sin respuesta o un 5xx no se sabe nada, así
-      // que no se afirma nada y el apunte se queda para reintentar
-      if (esPermanente(error) && !esDeOtraCuenta()) {
-        if (noCambiaHoy(error)) apuntaElDia();
-        localStorage.removeItem(APUNTE_REFRESCAR);
-      }
+      // Un 4xx (menos el 429) no se va a arreglar solo (el endpoint no existe,
+      // el usuario ya no): se borra el apunte de entrar. Sin respuesta, un 5xx
+      // o un 429 no se sabe nada: el apunte se queda. Un 404 o 422 vale por la
+      // respuesta del día; lo demás espera ESPERA_TRAS_UN_FALLO_MS a reintentar
+      if (esDeOtraCuenta()) return;
+      if (noCambiaHoy(error)) apuntaElDia();
+      else apunta(APUNTE_DEL_FALLO, String(Date.now()));
+      if (esPermanente(error)) localStorage.removeItem(APUNTE_REFRESCAR);
     })
     .finally(() => {
+      olvida(APUNTE_EN_CURSO, enCurso);
       if (enVuelo === peticion) enVuelo = null;
     });
 
@@ -143,12 +186,15 @@ export const apuntaElRefrescoAlEntrar = () => {
     // Sin sitio donde apuntarlo: el refresco diario al abrir lo cubre
   }
   olvidaElApunteAntiguo();
+  // Una cuenta que entra no espera por el fallo de antes
+  olvida(APUNTE_DEL_FALLO);
 };
 
 /**
  * Qué refresco toca al abrir o volver a la app: el de entrar si quedó apuntado
  * (`'entrar'`), el del día si aún no hubo respuesta hoy en este dispositivo
- * (`'dia'`), o ninguno (`null`), también sin conexión. El servidor no consulta
+ * (`'dia'`), o ninguno (`null`): sin conexión, en los 30 min tras un fallo o
+ * con otra pestaña preguntando (60 s). El servidor no consulta
  * a la RFEG si ya actualizó el hándicap hoy, pero si la RFEG no lo encuentra
  * vuelve a preguntarle en cada petición: sin el apunte del día saldría una en
  * cada arranque.
@@ -157,6 +203,8 @@ export const apuntaElRefrescoAlEntrar = () => {
  */
 export const queRefrescoToca = () => {
   if (globalThis.navigator?.onLine === false) return null;
+  if (haceMenosDe(APUNTE_DEL_FALLO, ESPERA_TRAS_UN_FALLO_MS)) return null;
+  if (haceMenosDe(APUNTE_EN_CURSO, VIGENCIA_DEL_EN_CURSO_MS)) return null;
   if (hayRefrescoPendiente()) return 'entrar';
   return yaSeRefrescoHoy() ? null : 'dia';
 };

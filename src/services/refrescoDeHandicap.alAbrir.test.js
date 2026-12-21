@@ -36,6 +36,8 @@ vi.stubGlobal('localStorage', {
 });
 
 const {
+  ESPERA_TRAS_UN_FALLO_MS,
+  VIGENCIA_DEL_EN_CURSO_MS,
   lanzaElRefrescoAlAbrir,
   lanzaElRefrescoDeHandicap,
   queRefrescoToca,
@@ -188,7 +190,8 @@ describe('lanzaElRefrescoAlAbrir · una vez al día por dispositivo', () => {
   it('A10: al abrir, si ya lo descartó («Ahora no»), el modal no sale cada día', async () => {
     refresco.mockResolvedValue({ needsHandicap: true, handicap: null });
     localStorage.setItem(RECORDATORIO_HANDICAP, 'true');
-    // Lo pendiente de otro día tampoco vale ya
+    // Lo que dejó pendiente un login (el panel aún no lo recogió) no se toca:
+    // borrarlo perdería el modal de ese login
     localStorage.setItem('pedir_handicap', JSON.stringify({ handicap: 9 }));
     const { aviso, quita } = escucha(EVENTO_HANDICAP_POR_PEDIR);
 
@@ -196,7 +199,7 @@ describe('lanzaElRefrescoAlAbrir · una vez al día por dispositivo', () => {
 
     quita();
     expect(aviso).not.toHaveBeenCalled();
-    expect(recogeElHandicapPorPedir()).toBeUndefined();
+    expect(recogeElHandicapPorPedir()).toBe(9);
     // El recordatorio de «Requiere tu atención» sigue
     expect(localStorage.getItem(RECORDATORIO_HANDICAP)).toBe('true');
     expect(localStorage.getItem(DIA)).toBe(HOY);
@@ -211,7 +214,7 @@ describe('lanzaElRefrescoAlAbrir · una vez al día por dispositivo', () => {
 
     quita();
     expect(aviso).not.toHaveBeenCalled();
-    expect(recogeElHandicapPorPedir()).toBeUndefined();
+    expect(recogeElHandicapPorPedir()).toBe(9);
   });
 
   it('A12: al abrir, si la RFEG da otro, recarga la sesión y avisa «al día»', async () => {
@@ -344,5 +347,150 @@ describe('apuntaElRefrescoAlEntrar', () => {
     vi.spyOn(localStorage, 'removeItem').mockImplementation(bloqueado);
 
     expect(() => apuntaElRefrescoAlEntrar()).not.toThrow();
+  });
+});
+
+describe('tras un fallo y con varias pestañas (code-review)', () => {
+  const FALLO = 'handicap_refresco_fallo_el';
+  const EN_CURSO = 'handicap_refresco_en_curso';
+  const AHORA = new Date('2026-12-21T10:00:00Z').getTime();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    reiniciaElRefrescoDeHandicap();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(AHORA);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('R0: las esperas tienen nombre: 30 min tras un fallo, 60 s el «en curso»', () => {
+    expect(ESPERA_TRAS_UN_FALLO_MS).toBe(30 * 60 * 1000);
+    expect(VIGENCIA_DEL_EN_CURSO_MS).toBe(60 * 1000);
+  });
+
+  it.each([
+    ['sin respuesta', undefined],
+    ['un 5xx', 503],
+    ['un 401', 401],
+    ['un 403', 403],
+    ['un 429', 429],
+  ])('R1: tras %s no se reintenta hasta pasados 30 min', async (_, status) => {
+    refresco.mockRejectedValue(Object.assign(new Error('x'), { status }));
+
+    await lanzaElRefrescoAlAbrir({ handicapDeAntes: 18 });
+
+    expect(localStorage.getItem(FALLO)).toBe(String(AHORA));
+    vi.setSystemTime(AHORA + ESPERA_TRAS_UN_FALLO_MS - 1);
+    expect(queRefrescoToca()).toBeNull();
+    vi.setSystemTime(AHORA + ESPERA_TRAS_UN_FALLO_MS);
+    expect(queRefrescoToca()).toBe('dia');
+  });
+
+  it('R2: la espera vale también para el de entrar que quedó pendiente', async () => {
+    apuntaElRefrescoAlEntrar();
+    refresco.mockRejectedValue(new Error('Failed to fetch'));
+
+    await lanzaElRefrescoAlAbrir({ handicapDeAntes: 18 });
+
+    expect(localStorage.getItem('refrescar_handicap')).toBe('true');
+    expect(queRefrescoToca()).toBeNull();
+  });
+
+  it('R3: un inicio de sesión nuevo no espera por el fallo de antes', () => {
+    localStorage.setItem(FALLO, String(AHORA));
+
+    apuntaElRefrescoAlEntrar();
+
+    expect(queRefrescoToca()).toBe('entrar');
+  });
+
+  it('R4: una respuesta olvida el fallo', async () => {
+    localStorage.setItem(FALLO, String(AHORA - ESPERA_TRAS_UN_FALLO_MS));
+    refresco.mockResolvedValue({ needsHandicap: false, handicap: 18 });
+
+    await lanzaElRefrescoAlAbrir({ handicapDeAntes: 18 });
+
+    expect(localStorage.getItem(FALLO)).toBeNull();
+  });
+
+  it('R5: un 429 no es permanente: el apunte de entrar (y su modal) se queda', async () => {
+    apuntaElRefrescoAlEntrar();
+    refresco.mockRejectedValue(Object.assign(new Error('x'), { status: 429 }));
+
+    await lanzaElRefrescoDeHandicap({ handicapDeAntes: 18 });
+
+    expect(localStorage.getItem('refrescar_handicap')).toBe('true');
+  });
+
+  it('R6: un 403 sí lo es: el apunte de entrar se borra', async () => {
+    apuntaElRefrescoAlEntrar();
+    refresco.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }));
+
+    await lanzaElRefrescoDeHandicap({ handicapDeAntes: 18 });
+
+    expect(localStorage.getItem('refrescar_handicap')).toBeNull();
+  });
+
+  it('R7: un fallo de una cuenta que ya salió no apunta la espera', async () => {
+    let fallar;
+    refresco.mockReturnValue(
+      new Promise((_, rechazar) => {
+        fallar = rechazar;
+      }),
+    );
+    const enVuelo = lanzaElRefrescoAlAbrir({ handicapDeAntes: 18 });
+    olvidaElRefrescoDeHandicap();
+    fallar(new Error('Failed to fetch'));
+    await enVuelo;
+
+    expect(localStorage.getItem(FALLO)).toBeNull();
+  });
+
+  it('C1: con uno en curso (otra pestaña), no toca ninguno durante 60 s', () => {
+    localStorage.setItem(EN_CURSO, String(AHORA));
+    apuntaElRefrescoAlEntrar();
+
+    vi.setSystemTime(AHORA + VIGENCIA_DEL_EN_CURSO_MS - 1);
+    expect(queRefrescoToca()).toBeNull();
+    // Una pestaña que se cerró a medias no lo bloquea para siempre
+    vi.setSystemTime(AHORA + VIGENCIA_DEL_EN_CURSO_MS);
+    expect(queRefrescoToca()).toBe('entrar');
+  });
+
+  it('C2: lo apunta antes de pedir y lo quita al acabar', async () => {
+    let responder;
+    refresco.mockReturnValue(
+      new Promise((resolver) => {
+        responder = resolver;
+      }),
+    );
+
+    const enVuelo = lanzaElRefrescoAlAbrir({ handicapDeAntes: 18 });
+    expect(localStorage.getItem(EN_CURSO)).toBe(String(AHORA));
+    expect(queRefrescoToca()).toBeNull();
+    responder({ needsHandicap: false, handicap: 18 });
+    await enVuelo;
+
+    expect(localStorage.getItem(EN_CURSO)).toBeNull();
+  });
+
+  it('C3: al acabar no quita el «en curso» que otra pestaña apuntó después', async () => {
+    let responder;
+    refresco.mockReturnValue(
+      new Promise((resolver) => {
+        responder = resolver;
+      }),
+    );
+
+    const enVuelo = lanzaElRefrescoAlAbrir({ handicapDeAntes: 18 });
+    localStorage.setItem(EN_CURSO, String(AHORA + 5));
+    responder({ needsHandicap: false, handicap: 18 });
+    await enVuelo;
+
+    expect(localStorage.getItem(EN_CURSO)).toBe(String(AHORA + 5));
   });
 });

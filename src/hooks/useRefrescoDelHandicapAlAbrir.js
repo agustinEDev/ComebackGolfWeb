@@ -14,8 +14,8 @@ export const RETARDO_MAXIMO_MS = 20_000;
  * app con la sesión ya abierta, que se renueva sola y puede pasar semanas sin
  * un login. Solo lo lanzaba el login con correo y contraseña.
  *
- * Al montar (cuenta nueva o sesión recién confirmada) y al volver a la app o la
- * pestaña, con la sesión confirmada por el servidor: sin ella (la app abierta
+ * Al montar (cuenta nueva o sesión recién confirmada), al volver a la app o la
+ * pestaña y al volver la cobertura, con la sesión confirmada por el servidor: sin ella (la app abierta
  * sin red) el hándicap de «antes» no se sabe. El de entrar sale enseguida; el
  * del día, una vez al día y tras un retardo al azar que se cancela al
  * desmontar (cerrar sesión desmonta). Nadie lo espera; el panel recoge el
@@ -51,9 +51,12 @@ export const useRefrescoDelHandicapAlAbrir = () => {
     };
     intenta();
     globalThis.document.addEventListener('visibilitychange', alVolver);
+    // Y al volver la cobertura
+    globalThis.addEventListener('online', intenta);
     return () => {
       clearTimeout(espera);
       globalThis.document.removeEventListener('visibilitychange', alVolver);
+      globalThis.removeEventListener('online', intenta);
     };
   }, [cuenta, confirmada]);
 };

@@ -178,4 +178,30 @@ describe('useRefrescoDelHandicapAlAbrir', () => {
 
     expect(lanza).toHaveBeenCalledTimes(1);
   });
+
+  it('H11: al volver la cobertura (online) lo intenta otra vez', () => {
+    toca.mockReturnValue(null);
+    renderHook(() => useRefrescoDelHandicapAlAbrir());
+
+    toca.mockReturnValue('dia');
+    act(() => {
+      globalThis.dispatchEvent(new globalThis.Event('online'));
+    });
+    pasa(RETARDO_MAXIMO_MS);
+
+    expect(lanza).toHaveBeenCalledTimes(1);
+  });
+
+  it('H12: desmontado, volver la cobertura no hace nada', () => {
+    toca.mockReturnValue(null);
+    const { unmount } = renderHook(() => useRefrescoDelHandicapAlAbrir());
+    unmount();
+
+    toca.mockReturnValue('entrar');
+    act(() => {
+      globalThis.dispatchEvent(new globalThis.Event('online'));
+    });
+
+    expect(lanza).not.toHaveBeenCalled();
+  });
 });
