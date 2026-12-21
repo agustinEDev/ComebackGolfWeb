@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.111.0] - 2026-12-22
+
+### Added
+
+- **`/app`, one address to install Comeback Golf**: iPhone and iPad get the App Store badge;
+  Android gets Chrome's install button, or the manual steps when Chrome does not offer it, and
+  «Ya la tienes instalada» once installed; on desktop, a QR to open it on the phone. With a session
+  the footer offers «Entrar». Public, indexable, out of the startup bundle.
+
+### Fixed
+
+- **The handicap is refreshed from the RFEG after any sign-in and once a day on open**: it only
+  ran after an email sign-in, so Google and Apple sign-ins and a session that renews itself left it
+  stale for weeks. Now every sign-in refreshes it, and opening or returning to the app does it at
+  most once a day per device (after a random delay of up to 20 s), waiting 30 min after a failure,
+  retrying when the connection comes back and only once across tabs.
+
+### Changed
+
+- The CI license tool pins a patched `minimatch` (Dependabot alerts #5 and #8); the Docker image
+  uses Node 22.24.
+
 ### Documentation
 
 - **The docs brought up to date with 2.110.0**: README (version, Vite 8.4, 18,081 tests, sharing by
