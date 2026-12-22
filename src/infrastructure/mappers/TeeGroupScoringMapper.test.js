@@ -98,6 +98,52 @@ describe('TeeGroupScoringMapper.toScoringViewDTO', () => {
     expect(bea.holeCard.slice(0, 2).map((h) => h.meters)).toEqual([null, null]);
   });
 
+  /**
+   * El hándicap del hoyo en la tarjeta del torneo (22 dic 2026; API #207:
+   * `players[].holes[].stroke_index`, de la barra de cada jugador).
+   *
+   *   caso                              | holeCard[].strokeIndex | holes[].strokeIndex
+   *   ----------------------------------|------------------------|---------------------
+   *   llega en los hoyos del jugador    | el suyo, por jugador   | el del primer jugador
+   *   llega null (el campo no lo tiene) | null                   | null
+   *   no llega (una API anterior)       | null                   | null
+   */
+  it('el hándicap de cada hoyo, desde la barra de cada jugador; sin él, null', () => {
+    const jugador = (id, indice) => ({
+      user_id: id,
+      name: id,
+      playing_handicap: 0,
+      tee_color: 'YELLOW',
+      holes: Array.from({ length: 18 }, (_, i) => ({
+        hole: i + 1,
+        par: 4,
+        strokes_received: 0,
+        ...(indice === undefined ? {} : { stroke_index: indice(i) }),
+      })),
+    });
+
+    const vista = TeeGroupScoringMapper.toScoringViewDTO({
+      ...VISTA,
+      players: [
+        jugador('ana', (i) => 18 - i),
+        jugador('bea', (i) => i + 1),
+        jugador('cai', () => null),
+        jugador('dan'),
+      ],
+    });
+
+    const indices = (j) => j.holeCard.slice(0, 3).map((h) => h.strokeIndex);
+    const [ana, bea, cai, dan] = vista.players;
+    expect(indices(ana)).toEqual([18, 17, 16]);
+    expect(indices(bea)).toEqual([1, 2, 3]);
+    expect(indices(cai)).toEqual([null, null, null]);
+    expect(indices(dan)).toEqual([null, null, null]);
+    // La tarjeta del campo sigue al primer jugador, como el par
+    expect(vista.holes.slice(0, 3).map((h) => h.strokeIndex)).toEqual([
+      18, 17, 16,
+    ]);
+  });
+
   it('sin el campo (un backend anterior) queda en null', () => {
     const anterior = { ...VISTA };
     delete anterior.golf_course_id;

@@ -446,21 +446,27 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
       expect(screen.queryByText('partida.cannotClear')).toBeNull();
     });
 
-    it('4: el organizador corrige en filas de seis: cada hoyo se puede tocar (44 px a 360)', () => {
+    // Con la tarjeta única (22 dic 2026) cada hoyo va en su fila o en su
+    // columna: ya no hacen falta las filas de seis para que quepa el dedo
+    it('4: el organizador puede tocar cada hoyo (44 px)', () => {
       pintar({ organiza: true });
 
-      expect(screen.getByTestId('hoyo-ana-1').parentElement).toHaveClass(
-        'grid-cols-6',
+      expect(screen.getByTestId('hoyo-ana-1').tagName).toBe('BUTTON');
+      // Llena su celda: con un ancho mínimo propio no cabía en la columna de
+      // la tarjeta tumbada entre 640 y 710 px
+      expect(screen.getByTestId('hoyo-ana-1')).toHaveClass(
+        'min-h-11',
+        'w-full',
       );
+      expect(screen.getByTestId('hoyo-ana-1')).not.toHaveClass('min-w-11');
       expect(screen.getAllByTestId(/^hoyo-ana-/)).toHaveLength(18);
     });
 
-    it('4: quien solo mira, en las dos filas de nueve de siempre', () => {
+    it('4: quien solo mira no tiene botones en los hoyos', () => {
       pintar();
 
-      expect(screen.getByTestId('hoyo-ana-1').parentElement).toHaveClass(
-        'grid-cols-9',
-      );
+      expect(screen.getByTestId('hoyo-ana-1').tagName).not.toBe('BUTTON');
+      expect(screen.getAllByTestId(/^hoyo-ana-/)).toHaveLength(18);
     });
   });
 
@@ -569,9 +575,12 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
     });
 
     it('T4: una tarjeta cuyo jugador no está en `players`: sin hándicap ni par, y sin romperse', () => {
+      // Con el hándicap del hoyo en la vista (API #207): el de Ana no es el de Bea
+      const conIndice = () =>
+        hoyos().map((h) => ({ ...h, stroke_index: 19 - h.hole }));
       const completa = vista('STABLEFORD', [
-        jugador('ana', 'JUGANDO', hoyos()),
-        jugador('bea', 'JUGANDO', hoyos()),
+        jugador('ana', 'JUGANDO', conIndice()),
+        jugador('bea', 'JUGANDO', conIndice()),
       ]);
       pintar({
         scoringView: {
@@ -579,14 +588,23 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
           players: completa.players.filter((p) => p.userId !== 'bea'),
         },
       });
+      expect(
+        within(screen.getByTestId('tarjeta-ana')).getAllByTestId('hcp'),
+      ).toHaveLength(18);
 
       const bea = within(screen.getByTestId('tarjeta-bea'));
       expect(bea.getByText('BEA')).toBeInTheDocument();
       expect(bea.queryByTestId('hcp-de-juego-bea')).toBeNull();
-      expect(bea.getByTestId('hoyo-bea-1')).toHaveTextContent(/^1·$/);
+      // Ni el hándicap del hoyo de otro (`holes` lleva el del primer jugador)
+      expect(bea.queryAllByTestId('hcp')).toHaveLength(0);
+      // Sus 18 hoyos, sin par; la de Ana conserva el suyo
+      expect(bea.getAllByTestId(/^hoyo-bea-/)).toHaveLength(18);
       expect(
-        within(screen.getByTestId('tarjeta-ana')).getByTestId('hoyo-ana-1'),
-      ).toHaveTextContent(/^14·$/);
+        bea.getAllByTestId('par').map((celda) => celda.textContent),
+      ).toEqual(Array(18).fill(''));
+      expect(
+        within(screen.getByTestId('tarjeta-ana')).getAllByTestId('par')[0],
+      ).toHaveTextContent(/^4$/);
     });
 
     it('T1b: un plus se escribe con «+» (se guarda negativo)', () => {
@@ -613,15 +631,22 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
       );
     });
 
-    it('T2: en la línea del nombre, que se corta; el hándicap no', () => {
+    // Desde el 22 dic 2026 el nombre va en su línea, entero, y el hándicap de
+    // juego debajo con las barras: en una sola línea, a 360 px se cortaba
+    it('T2: el nombre en su línea, entero; el hándicap, debajo y sin partirse', () => {
       pintar();
 
       const hcp = screen.getByTestId('hcp-de-juego-ana');
-      const nombre = within(screen.getByTestId('tarjeta-ana')).getByText('ANA');
-      expect(hcp.parentElement).toBe(nombre.parentElement);
-      expect(nombre).toHaveClass('min-w-0', 'truncate');
-      expect(hcp).toHaveClass('shrink-0', 'whitespace-nowrap');
-      expect(nombre.parentElement).toHaveClass('flex', 'min-w-0', 'max-w-full');
+      const nombre = screen.getByTestId('nombre-ana');
+      expect(nombre).toHaveTextContent(/^ANA$/);
+      expect(nombre).toHaveClass('break-words');
+      expect(nombre).not.toHaveClass('truncate');
+      expect(nombre.tagName).toBe('P');
+      // Debajo, en otro párrafo del mismo bloque
+      expect(hcp.closest('p')).not.toBe(nombre);
+      expect(hcp.closest('p').parentElement).toBe(nombre.parentElement);
+      expect(hcp).toHaveClass('whitespace-nowrap');
+      expect(nombre.parentElement).toHaveClass('min-w-0', 'basis-full');
     });
 
     it('T3: sin hándicap de juego, nada', () => {
@@ -759,7 +784,8 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
 
     expect(
       screen.getByRole('button', {
-        name: 'partida.correct {"jugador":"ANA","hoyo":2,"golpe":"4/5"}',
+        // Y que no coincide: la etiqueta tapa el texto de dentro (CodeRabbit)
+        name: 'partida.correct {"jugador":"ANA","hoyo":2,"golpe":"4/5"}. scorecard.legend.mismatch',
       }),
     ).toBeInTheDocument();
   });

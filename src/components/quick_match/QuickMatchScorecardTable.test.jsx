@@ -1305,8 +1305,9 @@ describe('QuickMatchScorecardTable — la barra sigue al nombre que encabeza', (
 });
 
 /**
- * Subtotales de puntos y de neto en la tarjeta horizontal: bajo los golpes de
- * cada tramo, donde van los puntos de cada hoyo (Agustín, 22 oct).
+ * Subtotales de puntos y de neto en la tarjeta horizontal (Agustín, 22 oct).
+ * Desde la tarjeta única (22 dic 2026) van en su propia fila, con su nombre
+ * en la cabecera («Pts», «Neto»), y no apilados bajo los golpes del tramo.
  */
 describe('QuickMatchScorecardTable · subtotales de puntos y de neto', () => {
   const dieciocho = Array.from({ length: 18 }, (_, i) => ({
@@ -1341,37 +1342,37 @@ describe('QuickMatchScorecardTable · subtotales de puntos y de neto', () => {
     );
   const tramo = (seccion) =>
     screen.getByTestId(`quick-match-section-total-p-1-${seccion}`);
+  const extraDe = (seccion) => screen.getByTestId(`suma-extra-${seccion}`);
 
-  it('S1/S2: en Stableford, los puntos de la ida y de la vuelta bajo sus golpes', () => {
+  it('S1/S2: en Stableford, los puntos de la ida y de la vuelta en su fila', () => {
     pinta({ scoringFormat: 'STABLEFORD' });
 
     expect(
-      within(tramo('ida')).getByTestId('subtotal-points'),
+      within(extraDe('ida')).getByTestId('subtotal-points'),
     ).toHaveTextContent(/^2$/);
-    expect(within(tramo('ida')).getByTestId('subtotal-points')).toHaveAttribute(
-      'title',
-      'scoring.scorecard.subtotalPoints {"count":2}',
-    );
     expect(
-      within(tramo('vuelta')).getByTestId('subtotal-points'),
+      within(extraDe('ida')).getByTestId('subtotal-points'),
+    ).toHaveAttribute('title', 'scoring.scorecard.subtotalPoints {"count":2}');
+    expect(
+      within(extraDe('vuelta')).getByTestId('subtotal-points'),
     ).toHaveTextContent(/^4$/);
-    // Los golpes del tramo siguen ahí: 5 + 6 (raya en par 3 con un golpe
+    // Los golpes del tramo, en la suya: 5 + 6 (raya en par 3 con un golpe
     // recibido: su doble bogey neto, Agustín 23 oct 2026) y 3
-    expect(tramo('ida')).toHaveTextContent(/^11/);
-    expect(tramo('vuelta')).toHaveTextContent(/^3/);
+    expect(tramo('ida')).toHaveTextContent(/^11$/);
+    expect(tramo('vuelta')).toHaveTextContent(/^3$/);
   });
 
   it('S4: en Medal, el neto de cada tramo', () => {
     pinta({ scoringFormat: 'MEDAL' });
 
     expect(
-      within(tramo('ida')).getByTestId('subtotal-net-strokes'),
+      within(extraDe('ida')).getByTestId('subtotal-net-strokes'),
     ).toHaveTextContent(/^9$/);
     expect(
-      within(tramo('vuelta')).getByTestId('subtotal-net-strokes'),
+      within(extraDe('vuelta')).getByTestId('subtotal-net-strokes'),
     ).toHaveTextContent(/^2$/);
     expect(
-      within(tramo('vuelta')).getByTestId('subtotal-net-strokes'),
+      within(extraDe('vuelta')).getByTestId('subtotal-net-strokes'),
     ).toHaveAttribute(
       'title',
       'scoring.scorecard.subtotalNetStrokes {"count":2}',
@@ -1384,7 +1385,10 @@ describe('QuickMatchScorecardTable · subtotales de puntos y de neto', () => {
       holeScores: [{ holeNumber: 1, participantId: 'p-1', score: 5 }],
     });
 
-    expect(within(tramo('vuelta')).queryByTestId('subtotal-points')).toBeNull();
+    expect(
+      within(extraDe('vuelta')).queryByTestId('subtotal-points'),
+    ).toBeNull();
+    expect(extraDe('vuelta')).toHaveTextContent(/^-$/);
   });
 
   // Sin vuelta, la ida y el TOTAL: la misma cifra en los dos (FE #938,
@@ -1394,48 +1398,45 @@ describe('QuickMatchScorecardTable · subtotales de puntos y de neto', () => {
 
     expect(screen.getAllByTestId('subtotal-points')).toHaveLength(2);
     expect(
-      within(tramo('ida')).getByTestId('subtotal-points'),
+      within(extraDe('ida')).getByTestId('subtotal-points'),
     ).toHaveTextContent(/^2$/);
     expect(
-      within(tramo('total')).getByTestId('subtotal-points'),
+      within(extraDe('total')).getByTestId('subtotal-points'),
     ).toHaveTextContent(/^2$/);
     expect(
       screen.queryByTestId('quick-match-section-total-p-1-vuelta'),
     ).toBeNull();
   });
 
-  // Revisión del 22 oct: los golpes y el subtotal son dos cifras sin etiqueta
-  // que el lector leía juntas («1002»). Se oye una frase; la vista no cambia
-  it('A2: el lector oye los golpes y los puntos del tramo por separado', () => {
+  // Revisión del 22 oct: los golpes y el subtotal eran dos cifras sin etiqueta
+  // que el lector leía juntas («1002»). Ahora cada una va en su fila, y la
+  // fila dice qué es en su cabecera: no hace falta una frase aparte
+  it('A2: los golpes y los puntos del tramo, cada uno en su fila con nombre', () => {
     pinta({ scoringFormat: 'STABLEFORD' });
 
-    const frase = within(tramo('ida')).getByText(
-      'scoring.scorecard.sectionTotalPointsA11y {"strokes":11,"count":2}',
+    const cabeceraDe = (celda) =>
+      celda.closest('tr').querySelector('th[scope="row"]');
+    expect(cabeceraDe(tramo('ida'))).toHaveTextContent(/^scorecard\.strokes$/);
+    expect(cabeceraDe(extraDe('ida'))).toHaveTextContent(
+      /^scoring\.scorecard\.pointsShort$/,
     );
-    expect(frase).toHaveClass('sr-only');
-    const visible = within(tramo('ida')).getByTestId(
-      'subtotal-points',
-    ).parentElement;
-    expect(visible).toHaveAttribute('aria-hidden', 'true');
-    expect(visible).toHaveTextContent(/^112$/);
+    expect(tramo('ida').closest('tr')).not.toBe(extraDe('ida').closest('tr'));
   });
 
-  it('A3: y en Medal, los golpes y el neto', () => {
+  it('A3: y en Medal, el neto en la suya', () => {
     pinta({ scoringFormat: 'MEDAL' });
 
     expect(
-      within(tramo('vuelta')).getByText(
-        'scoring.scorecard.sectionTotalNetA11y {"strokes":3,"net":2}',
-      ),
-    ).toHaveClass('sr-only');
+      extraDe('vuelta').closest('tr').querySelector('th[scope="row"]'),
+    ).toHaveTextContent(/^scoring\.scorecard\.netShort$/);
   });
 
-  it('A4: sin subtotal, los golpes se leen como siempre, sin frase ni nada oculto', () => {
+  it('A4: sin subtotal, los golpes se leen como siempre, sin fila de más', () => {
     pinta({ matchFormat: 'SINGLES' });
 
     expect(tramo('ida')).toHaveTextContent(/^10$/);
     expect(tramo('ida').querySelector('[aria-hidden]')).toBeNull();
-    expect(tramo('ida').querySelector('.sr-only')).toBeNull();
+    expect(screen.queryByTestId('suma-extra-ida')).toBeNull();
   });
 
   it('S5: en match play no hay subtotales', () => {
@@ -1447,16 +1448,16 @@ describe('QuickMatchScorecardTable · subtotales de puntos y de neto', () => {
 });
 
 /**
- * La cifra pequeña bajo cada golpe, con nombre en la horizontal (#419).
+ * Los puntos o el neto de cada hoyo, con nombre en la horizontal (#419). Desde
+ * la tarjeta única (22 dic 2026) van en su propia fila, no bajo la figura.
  *
- *   #   formato     | cabecera de la fila de golpes          | casillas
- *   ----|-----------|----------------------------------------|------------------
- *   E1  STABLEFORD  | se ve «Pts», alineada con las cifras   | sin etiqueta
- *   E1  MEDAL       | se ve «Neto»                           | sin etiqueta
- *   E1  match play  | como antes: solo para el lector        | sin cambios
- *   E2  los dos     | un hueco del alto de la figura encima  | la fila no crece
- *                   | y la letra de la cifra: no la estira   |
- *   E2  tramo vacío | sin cifras que nombrar, sin etiqueta   | la fila no crece
+ *   #   formato     | fila de más bajo los golpes             | casilla del golpe
+ *   ----|-----------|-----------------------------------------|------------------
+ *   E1  STABLEFORD  | «Pts» en su cabecera, a la vista        | solo la figura
+ *   E1  MEDAL       | «Neto» en su cabecera                   | solo la figura
+ *   E1  match play  | no hay fila                             | sin cambios
+ *   E2  los tres    | la de los golpes se llama «Golpes»      |
+ *   E2  tramo vacío | la fila sigue, con «-» en la suma       | la tabla no salta
  */
 describe('QuickMatchScorecardTable · la cifra pequeña tiene nombre (#419)', () => {
   const holeScores = [{ holeNumber: 1, participantId: 'p-1', score: 4 }];
@@ -1470,70 +1471,51 @@ describe('QuickMatchScorecardTable · la cifra pequeña tiene nombre (#419)', ()
         {...props}
       />,
     );
-  const cabeceraDeGolpes = () =>
-    screen
-      .getByTestId('vuelta-horizontal')
-      .querySelector('tbody th[scope="row"]');
+  const cabecerasDelCuerpo = () =>
+    [
+      ...screen
+        .getByTestId('vuelta-horizontal')
+        .querySelectorAll('tbody th[scope="row"]'),
+    ].map((th) => th.textContent);
 
   it.each([
     ['STABLEFORD', 'scoring.scorecard.pointsShort', 'hole-points'],
     ['MEDAL', 'scoring.scorecard.netShort', 'hole-net-strokes'],
   ])(
-    'E1: en %s la cabecera de la fila lo dice, a la vista',
+    'E1: en %s la cabecera de su fila lo dice, a la vista',
     (scoringFormat, clave, testIdCifra) => {
       pinta({ scoringFormat });
 
-      const th = cabeceraDeGolpes();
-      expect(th).not.toHaveClass('sr-only');
-      const etiqueta = within(th).getByText(clave);
+      expect(cabecerasDelCuerpo()).toEqual(['scorecard.strokes', clave]);
+      const etiqueta = screen.getByText(clave);
       expect(etiqueta).not.toHaveClass('sr-only');
-      // El tramo se sigue oyendo
-      expect(within(th).getByText('scorecard.out')).toHaveClass('sr-only');
-      // Con la misma letra que la cifra que nombra
+      // La cifra va en esa fila, no en la casilla del golpe
       const cifra = screen.getByTestId(testIdCifra);
-      expect(etiqueta.className).toBe(cifra.className);
+      expect(cifra.closest('tr')).toBe(etiqueta.closest('tr'));
+      expect(
+        within(
+          screen.getByTestId('quick-match-score-cell-p-1-1'),
+        ).queryByTestId(testIdCifra),
+      ).toBeNull();
       // En la cabecera, no en cada casilla
       expect(screen.getAllByText(clave)).toHaveLength(1);
-      expect(
-        within(screen.getByTestId('quick-match-score-cell-p-1-1')).queryByText(
-          clave,
-        ),
-      ).toBeNull();
     },
   );
 
-  it('E2: la etiqueta va debajo de un hueco del alto de la figura, arriba del todo', () => {
-    pinta({ scoringFormat: 'STABLEFORD' });
-
-    const th = cabeceraDeGolpes();
-    expect(th).toHaveClass('align-top', 'py-1');
-    const columna = within(th).getByText(
-      'scoring.scorecard.pointsShort',
-    ).parentElement;
-    expect(columna).toHaveClass('flex', 'flex-col', 'gap-0.5');
-    // El hueco mide lo que la figura (w-7 h-7) y no dice nada
-    const hueco = columna.firstElementChild;
-    expect(hueco).toHaveClass('h-7');
-    expect(hueco).toHaveTextContent('');
-    expect(screen.getAllByTestId('golf-figure')[0]).toHaveClass('h-7');
-  });
-
-  it('E2: un tramo sin cifras no enseña etiqueta, para que la fila no crezca', () => {
-    // Sin ningún hoyo jugado en el tramo no hay cifra que nombrar, y la
-    // etiqueta sola haría la fila más alta que las casillas
+  it('E2: un tramo sin cifras conserva la fila, con «-» en la suma', () => {
     pinta({ scoringFormat: 'STABLEFORD', holeScores: [] });
 
-    const th = cabeceraDeGolpes();
-    expect(th).toHaveClass('sr-only');
-    expect(screen.queryByText('scoring.scorecard.pointsShort')).toBeNull();
+    expect(cabecerasDelCuerpo()).toEqual([
+      'scorecard.strokes',
+      'scoring.scorecard.pointsShort',
+    ]);
+    expect(screen.getByTestId('suma-extra-ida')).toHaveTextContent(/^-$/);
   });
 
-  it('E1: en match play no hay etiqueta y la cabecera sigue siendo solo para el lector', () => {
+  it('E1: en match play no hay fila de más', () => {
     pinta({ matchFormat: 'SINGLES' });
 
-    const th = cabeceraDeGolpes();
-    expect(th).toHaveClass('sr-only');
-    expect(th).toHaveTextContent(/^scorecard\.out$/);
+    expect(cabecerasDelCuerpo()).toEqual(['scorecard.strokes']);
     expect(screen.queryByText('scoring.scorecard.pointsShort')).toBeNull();
     expect(screen.queryByText('scoring.scorecard.netShort')).toBeNull();
   });

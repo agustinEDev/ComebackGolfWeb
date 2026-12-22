@@ -45,8 +45,6 @@ const tablas = () =>
   screen
     .getAllByTestId('vuelta-horizontal')
     .map((d) => d.querySelector('table'));
-// Lo que se ve: la frase para el lector va aparte, en `sr-only`
-const visible = (casilla) => casilla.firstElementChild;
 const columnas = (tabla) =>
   [...tabla.querySelectorAll('colgroup col')].map((c) => c.className);
 
@@ -94,11 +92,15 @@ describe('QuickMatchScorecardTable · columnas de la ida y la vuelta', () => {
     expect(screen.getByTestId('quick-match-total-par-p-1')).toHaveTextContent(
       /^72$/,
     );
-    const total = screen.getByTestId('quick-match-section-total-p-1-total');
-    expect(within(total).getByTestId('subtotal-net-strokes')).toHaveTextContent(
-      /^11$/,
-    );
-    expect(visible(total)).toHaveTextContent(/^1111$/);
+    // Los golpes en su fila y el neto en la suya (la tarjeta única, 22 dic)
+    expect(
+      screen.getByTestId('quick-match-section-total-p-1-total'),
+    ).toHaveTextContent(/^11$/);
+    expect(
+      within(screen.getByTestId('suma-extra-total')).getByTestId(
+        'subtotal-net-strokes',
+      ),
+    ).toHaveTextContent(/^11$/);
   });
 
   it('C3: la ida no lleva TOTAL, sino su hueco vacío', () => {
@@ -132,18 +134,20 @@ describe('QuickMatchScorecardTable · columnas de la ida y la vuelta', () => {
       /^36$/,
     );
     expect(
-      visible(screen.getByTestId('quick-match-section-total-p-1-total')),
-    ).toHaveTextContent(/^99$/);
+      screen.getByTestId('quick-match-section-total-p-1-total'),
+    ).toHaveTextContent(/^9$/);
     expect(
-      visible(screen.getByTestId('quick-match-section-total-p-1-ida')),
-    ).toHaveTextContent(/^99$/);
+      screen.getByTestId('quick-match-section-total-p-1-ida'),
+    ).toHaveTextContent(/^9$/);
+    expect(screen.getByTestId('suma-extra-total')).toHaveTextContent(/^9$/);
   });
 
   it('C5: suma solo lo anotado, y sin nada anotado pinta «-»', () => {
     pintar({ holeScores: [{ holeNumber: 3, participantId: 'p-1', score: 7 }] });
     expect(
-      visible(screen.getByTestId('quick-match-section-total-p-1-total')),
-    ).toHaveTextContent(/^77$/);
+      screen.getByTestId('quick-match-section-total-p-1-total'),
+    ).toHaveTextContent(/^7$/);
+    expect(screen.getByTestId('suma-extra-total')).toHaveTextContent(/^7$/);
   });
 
   it('C5: sin nada anotado, «-»', () => {

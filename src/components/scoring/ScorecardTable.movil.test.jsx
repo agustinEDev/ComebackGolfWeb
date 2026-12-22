@@ -111,7 +111,7 @@ describe('ScorecardTable · en el móvil, una tarjeta vertical por participante 
       'scorecard.holeLost',
     );
     expect(within(fila('u1', 2)).getByTestId('resultado')).toHaveTextContent(
-      'scorecard.halved',
+      'scorecard.holeHalved',
     );
     // Un hoyo sin jugar no dice nada
     expect(within(fila('u1', 3)).getByTestId('resultado')).toHaveTextContent(
@@ -414,5 +414,145 @@ describe('ScorecardTable · el hándicap de juego en el móvil (#414)', () => {
     expect(screen.getByTestId('tarjeta-vertical-u1')).not.toHaveTextContent(
       'undefined',
     );
+  });
+});
+
+/**
+ * La leyenda de la tarjeta del partido (22 dic 2026): solo lo que se dibuja en
+ * ella, que cambia entre bruto y neto.
+ *
+ *   #   caso                                   | leyenda de esa tarjeta
+ *   ----|---------------------------------------|-----------------------------------
+ *   R1  en bruto                               | la figura del bruto; sin golpes
+ *                                              | recibidos, que solo se pintan en neto
+ *   R2  en neto                                | la figura del neto y «Golpe recibido»
+ *   R3  la raya, también en neto               | ninguna figura: no se dibuja la de
+ *                                              | su doble bogey neto
+ *   R4  fourball                               | «Cuenta para la pareja» en la tarjeta
+ *                                              | de quien puso la bola, no en la otra
+ *   R5  más de dos golpes recibidos en un hoyo | dos puntitos: el tope común
+ */
+describe('ScorecardTable · la leyenda de la tarjeta del móvil', () => {
+  beforeEach(() => {
+    pantalla.movil = true;
+  });
+
+  const hoyoCon = (hoyo, porJugador, resultado = null) => ({
+    holeNumber: hoyo,
+    playerScores: Object.entries(porJugador).map(([userId, datos]) => ({
+      userId,
+      ownSubmitted: true,
+      ...datos,
+    })),
+    holeResult: resultado,
+  });
+  const marcasDe = (tarjeta) =>
+    within(screen.getByTestId(`tarjeta-vertical-${tarjeta}`))
+      .queryAllByRole('listitem')
+      .map((li) => li.dataset.marca);
+  // Con golpes recibidos: sin ellos no hay interruptor de bruto y neto
+  const conGolpes = singles.map((p) =>
+    p.userId === 'u1' ? { ...p, strokesReceived: [1] } : p,
+  );
+  const pinta = (scores, props = {}) =>
+    render(
+      <ScorecardTable
+        holes={holes}
+        players={conGolpes}
+        scores={scores}
+        currentUserId="u1"
+        matchFormat="SINGLES"
+        {...props}
+      />,
+    );
+  const aNeto = () =>
+    fireEvent.click(
+      screen.getAllByRole('switch', { name: 'scorecard.grossNet' })[0],
+    );
+  // Hoyo 1, par 4: birdie en bruto y, con un golpe recibido, eagle en neto
+  const conGolpe = [
+    hoyoCon(1, {
+      u1: { ownScore: 3, netScore: 2, strokesReceivedThisHole: 1 },
+      u2: { ownScore: 4, netScore: 4 },
+    }),
+  ];
+
+  it('R1: en bruto, la figura del bruto y sin golpes recibidos', () => {
+    pinta(conGolpe);
+
+    expect(marcasDe('u1')).toEqual(['birdie']);
+    expect(marcasDe('u2')).toEqual([]);
+  });
+
+  it('R2: en neto, la figura del neto y «Golpe recibido»', () => {
+    pinta(conGolpe);
+    aNeto();
+
+    expect(marcasDe('u1')).toEqual(['eagle', 'strokeReceived']);
+    expect(marcasDe('u2')).toEqual([]);
+  });
+
+  it('R3: la raya no anuncia la figura de su neto', () => {
+    pinta([
+      hoyoCon(1, {
+        u1: { ownScore: null, netScore: 6, strokesReceivedThisHole: 0 },
+        u2: { ownScore: 4, netScore: 4 },
+      }),
+    ]);
+    aNeto();
+
+    expect(within(fila('u1', 1)).getByTestId('golf-figure')).toHaveAttribute(
+      'data-picked-up',
+      'true',
+    );
+    expect(marcasDe('u1')).toEqual([]);
+  });
+
+  it('R4: en fourball, «Cuenta para la pareja» solo en la tarjeta de quien puso la bola', () => {
+    const fourball = [
+      { userId: 'a1', userName: 'Nacho', team: 'A' },
+      { userId: 'a2', userName: 'Agustín', team: 'A' },
+      { userId: 'b1', userName: 'Luna', team: 'B' },
+      { userId: 'b2', userName: 'Óscar', team: 'B' },
+    ];
+    pinta(
+      [
+        hoyoCon(
+          1,
+          {
+            a1: { ownScore: 4, netScore: 4 },
+            a2: { ownScore: 5, netScore: 5 },
+            b1: { ownScore: 4, netScore: 4 },
+            b2: { ownScore: 4, netScore: 4 },
+          },
+          {
+            winner: 'HALVED',
+            bestBallPlayerA: ['a1'],
+            bestBallPlayerB: ['b1'],
+          },
+        ),
+      ],
+      { players: fourball, currentUserId: 'a1', matchFormat: 'FOURBALL' },
+    );
+
+    expect(marcasDe('a1')).toEqual(['countsForPair']);
+    expect(marcasDe('a2')).toEqual(['bogey']);
+    expect(marcasDe('b1')).toEqual(['countsForPair']);
+    expect(marcasDe('b2')).toEqual([]);
+  });
+
+  it('R5: los golpes recibidos, con los puntitos comunes y su tope de dos', () => {
+    pinta([
+      hoyoCon(1, {
+        u1: { ownScore: 7, netScore: 4, strokesReceivedThisHole: 3 },
+        u2: { ownScore: 4, netScore: 4 },
+      }),
+    ]);
+    aNeto();
+    const puntos = within(fila('u1', 1)).getByTestId('stroke-dots');
+
+    expect(puntos.children).toHaveLength(2);
+    expect(puntos).toHaveAttribute('title', 'scorecard.legend.strokeReceived');
+    expect(within(fila('u2', 1)).queryByTestId('stroke-dots')).toBeNull();
   });
 });
