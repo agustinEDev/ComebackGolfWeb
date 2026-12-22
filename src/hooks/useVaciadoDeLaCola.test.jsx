@@ -459,16 +459,19 @@ describe('useVaciadoDeLaCola (FE #521)', () => {
   });
 
   describe('la partida que se salta por el cerrojo de OTRA pantalla (22 dic 2026)', () => {
-    // Cerrar la pantalla de anotar deja su cerrojo vivo dos minutos. Si la red
-    // vuelve en ese rato con el jugador ya en el panel, el vaciado se salta
-    // esa partida —podría seguir anotándose en otra pestaña— y termina limpio
-    // con la cola llena. Sin reintento nadie volvía a mirar: los golpes
-    // esperaban, con cobertura, a la siguiente señal (visto en el Kind)
-    const limpioCon = (pendientes) => ({
+    // La pantalla de anotar suelta su cerrojo al salir, pero si muere sin
+    // soltarlo —iOS mata la app, se cierra la pestaña— sigue vivo hasta dos
+    // minutos. Si la red vuelve en ese rato con la app abierta de nuevo en el
+    // panel, el vaciado se salta esa partida —podría seguir anotándose en otra
+    // pestaña— y termina limpio con la cola llena. Sin reintento nadie volvía
+    // a mirar: los golpes esperaban, con cobertura, a la siguiente señal
+    // (visto en el Kind)
+    const limpioCon = (pendientes, saltadas = ['m-9']) => ({
       enviadas: 0,
       descartadas: 0,
       pendientes,
       paroPor: null,
+      saltadas,
     });
     const avanza = async (ms) => {
       await act(async () => {
@@ -507,7 +510,12 @@ describe('useVaciadoDeLaCola (FE #521)', () => {
       // A los dos minutos el cerrojo ya caducó: se envía todo
       cerrojo.partidaConSesionViva.mockReturnValue(null);
       vaciaLaColaEntera.mockImplementation(
-        queTermina({ enviadas: 2, descartadas: 0, pendientes: 0 }),
+        queTermina({
+          enviadas: 2,
+          descartadas: 0,
+          pendientes: 0,
+          saltadas: [],
+        }),
       );
       await avanza(120_000);
       expect(vaciaLaColaEntera).toHaveBeenCalledTimes(3);
@@ -555,6 +563,92 @@ describe('useVaciadoDeLaCola (FE #521)', () => {
       expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
     });
 
+    it('C8: tras un paro del almacenamiento no reintenta, haya o no cerrojo: reenviaría lo ya enviado', async () => {
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(
+        queTermina({
+          enviadas: 0,
+          descartadas: 0,
+          pendientes: 2,
+          paroPor: 'no-se-pudo-borrar',
+          saltadas: ['m-9'],
+        }),
+      );
+
+      await monta();
+      await avanza(3_600_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C9: con un cerrojo vivo pero sin nada de esa partida en la cola, no reintenta', async () => {
+      // Lo pendiente es de partidas rápidas, que esperan a su pantalla: esperar
+      // a que caduque un cerrojo ajeno no las envía
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2, [])));
+
+      await monta();
+      await avanza(3_600_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C10: lo saltado es de la partida de ESTA pantalla aunque haya otro cerrojo vivo: no reintenta', async () => {
+      // El jugador entró en m-1 a mitad de pasada; el cerrojo vivo es de m-9,
+      // que no tiene nada en la cola
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation((opciones) => {
+        opciones.saltaPartida();
+        rutaActual = '/player/groups/m-1/scoring';
+        return Promise.resolve(limpioCon(2, ['m-1']));
+      });
+
+      await monta();
+      await avanza(3_600_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C11: la vuelta de la red cancela la mirada que estaba armada por el cerrojo', async () => {
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2)));
+      await monta();
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+
+      cerrojo.partidaConSesionViva.mockReturnValue(null);
+      vaciaLaColaEntera.mockImplementation(
+        queTermina({
+          enviadas: 2,
+          descartadas: 0,
+          pendientes: 0,
+          saltadas: [],
+        }),
+      );
+      await act(async () => {
+        window.dispatchEvent(new globalThis.Event('online'));
+      });
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(2);
+
+      await avanza(3_600_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(2);
+    });
+
+    it('C12: desmontar con la mirada armada la cancela', async () => {
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2)));
+      const { unmount } = await monta();
+
+      unmount();
+      await avanza(3_600_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
     it('C6: sin cerrojo de por medio, una vuelta limpia con cola no reintenta', async () => {
       // Lo que queda son partidas rápidas, que esperan a su pantalla (FE #528)
       vi.useFakeTimers();
@@ -575,6 +669,7 @@ describe('useVaciadoDeLaCola (FE #521)', () => {
           descartadas: 0,
           pendientes: 2,
           paroPor: null,
+          saltadas: ['m-9'],
         }),
       );
 

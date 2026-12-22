@@ -49,9 +49,10 @@ const partidaQueSeEstaAnotando = (pathname) => {
  *
  * La partida que se está anotando se deja fuera: la vacía su propia pantalla,
  * que además sabe resolver los desacuerdos con otro anotador (FE #528). Si se
- * dejó fuera por el cerrojo de otra pantalla (otra pestaña, o la de anotar
- * recién cerrada) y queda cola, se vuelve a mirar con la escalera de
- * reintentos: ese cerrojo caduca solo a los dos minutos.
+ * dejó fuera por el cerrojo de otra pantalla (otra pestaña, o la de anotar que
+ * murió sin soltarlo: app matada, pestaña cerrada) y queda cola suya, se vuelve
+ * a mirar con la escalera de reintentos: ese cerrojo caduca solo a los dos
+ * minutos.
  */
 export const useVaciadoDeLaCola = ({ activo, userId = null }) => {
   const location = useLocation();
@@ -105,13 +106,14 @@ export const useVaciadoDeLaCola = ({ activo, userId = null }) => {
     // cobertura, justo en el caso para el que existe esta función. La vuelta de
     // la red ya la cubre el evento `online`
     if (globalThis.navigator?.onLine === false) return;
-    // Si esta pasada dejó fuera una partida por el cerrojo de OTRA pantalla, y
-    // no por la que el jugador tiene delante. Ese cerrojo sigue vivo dos
-    // minutos después de cerrar la pantalla de anotar: con la red de vuelta en
-    // ese rato y el jugador ya en el panel, la pasada termina limpia con la
-    // cola llena, y sin volver a mirar los golpes esperaban, con cobertura, a
-    // la siguiente señal (22 dic 2026)
-    let saltoPorOtraPantalla = false;
+    // Las partidas que esta pasada pide saltar por el cerrojo de OTRA pantalla,
+    // y no por la que el jugador tiene delante. Ese cerrojo se suelta al salir
+    // de la pantalla de anotar, pero si esta muere sin soltarlo —iOS mata la
+    // app, se cierra la pestaña— sigue vivo hasta dos minutos. Con la red de
+    // vuelta en ese rato y la app abierta de nuevo en el panel, la pasada
+    // termina limpia con la cola llena, y sin volver a mirar los golpes
+    // esperaban, con cobertura, a la siguiente señal (22 dic 2026)
+    const deOtraPantalla = new Set();
     vaciaLaColaEntera({
       // Una función y no un valor: el vaciado tarda, y en ese rato el usuario
       // puede ENTRAR en una de las partidas que se están enviando. Congelado,
@@ -125,7 +127,7 @@ export const useVaciadoDeLaCola = ({ activo, userId = null }) => {
         const laDeEstaPantalla = partidaQueSeEstaAnotando(rutaActual.current);
         if (laDeEstaPantalla) return laDeEstaPantalla;
         const laDeOtraPantalla = cerrojo.partidaConSesionViva(userId);
-        if (laDeOtraPantalla) saltoPorOtraPantalla = true;
+        if (laDeOtraPantalla) deOtraPantalla.add(laDeOtraPantalla);
         return laDeOtraPantalla;
       },
       userId,
@@ -148,12 +150,19 @@ export const useVaciadoDeLaCola = ({ activo, userId = null }) => {
           cuantosFallosRef.current = 0;
           cancelaReintento();
         }
-        // Se arregla esperando lo que paró por algo ajeno al golpe, y lo que se
-        // saltó por un cerrojo que caduca solo. Con la escalera de siempre: si
-        // la otra pantalla sigue abierta de verdad, lo suyo lo vacía ella, y
-        // aquí se mira tres veces y se para
+        // Se arregla esperando lo que paró por algo ajeno al golpe, y la
+        // pasada LIMPIA que dejó anotaciones de una partida por un cerrojo que
+        // caduca solo. Limpia: tras un paro del almacenamiento, reintentar
+        // reenvía lo que el servidor ya tiene. Y con anotaciones de ESA
+        // partida: un cerrojo vivo sin nada suyo en la cola no arregla nada
+        // esperando. Con la escalera de siempre: si la otra pantalla sigue
+        // abierta de verdad, lo suyo lo vacía ella, y aquí se mira tres veces
+        // y se para
+        const esperaAUnCerrojo =
+          resultado.paroPor == null &&
+          (resultado.saltadas ?? []).some((id) => deOtraPantalla.has(id));
         const seArreglaEsperando =
-          SE_ARREGLA_ESPERANDO.has(resultado.paroPor) || saltoPorOtraPantalla;
+          SE_ARREGLA_ESPERANDO.has(resultado.paroPor) || esperaAUnCerrojo;
         if (seArreglaEsperando && resultado.pendientes > 0) {
           programaReintento();
         }

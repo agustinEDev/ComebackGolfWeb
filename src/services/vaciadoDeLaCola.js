@@ -61,6 +61,7 @@ const nada = (pendientes, paroPor) => ({
   descartadas: 0,
   pendientes,
   paroPor,
+  saltadas: [],
 });
 
 /**
@@ -74,9 +75,11 @@ const nada = (pendientes, paroPor) => ({
  *   congelado se seguiría vaciando por debajo de una pantalla ya montada.
  *   `userId` es de quién es la sesión.
  * @returns {Promise<{enviadas: number, llegaron: number, descartadas: number,
- *   pendientes: number, paroPor: string|null}>} `paroPor` dice por qué se
- *   salió antes de tiempo, o `PARO.YA_HAY_OTRO` si ni llegó a empezar. Quien
- *   llama lo necesita para saber si reintentar
+ *   pendientes: number, paroPor: string|null, saltadas: string[]}>} `paroPor`
+ *   dice por qué se salió antes de tiempo, o `PARO.YA_HAY_OTRO` si ni llegó a
+ *   empezar. Quien llama lo necesita para saber si reintentar. `saltadas` son
+ *   las partidas de las que se dejó alguna anotación por `saltaPartida`: quien
+ *   llama sabe por qué pidió saltarlas, y si eso se arregla esperando
  */
 export const vaciaLaColaEntera = async ({
   saltaPartida = null,
@@ -119,6 +122,9 @@ export const vaciaLaColaEntera = async ({
   const sigueSiendoMio = () =>
     sinAlmacen || cerrojo.getSession(userId, AMBITO)?.sessionId === miTurno;
 
+  // De qué partidas se dejó algo por `saltaPartida` (no por ser de partida
+  // rápida): se le dice a quien llama, que sabe por qué las pidió saltar
+  const saltadas = new Set();
   let resultado;
   try {
     resultado = await vaciaAnotaciones({
@@ -142,9 +148,13 @@ export const vaciaLaColaEntera = async ({
       // ella, que sabe preguntar cuando otro anotador puso otra cosa
       // Las caducadas no se envían (pasan a aviso), así que esa duda no existe
       // y no hace falta esperar a su pantalla (FS-03)
-      seSalta: (entrada) =>
-        entrada.matchId === cualSalta() ||
-        (entrada.participantId != null && !cola.estaCaducada(entrada)),
+      seSalta: (entrada) => {
+        if (entrada.matchId === cualSalta()) {
+          saltadas.add(entrada.matchId);
+          return true;
+        }
+        return entrada.participantId != null && !cola.estaCaducada(entrada);
+      },
     });
   } finally {
     // Solo lo suelta quien lo tiene: `release` ya lo comprueba
@@ -155,5 +165,9 @@ export const vaciaLaColaEntera = async ({
     globalThis.dispatchEvent?.(new globalThis.CustomEvent(COLA_VACIADA));
   }
 
-  return { ...resultado, pendientes: cola.deQuien(userId).length };
+  return {
+    ...resultado,
+    pendientes: cola.deQuien(userId).length,
+    saltadas: [...saltadas],
+  };
 };
