@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import {
   sendPendingHoleReportsUseCase,
   sendPendingHoleSamplesUseCase,
-} from '../composition';
+} from '../composition/arranque';
 
 // Si queda algo en la cola con la aplicación abierta (el wifi de un club tras
 // su portal, un tope de peticiones), se reintenta así, como la cola de golpes,

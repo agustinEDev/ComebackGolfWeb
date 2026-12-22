@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The app opens with 27 KB less to download** (startup from 286,347 B to 259,104 B gzip, 9.5 %
+  less): the composition root creates more than two hundred use cases and was downloaded whole
+  on startup to use eight. Those eight, with their repositories and offline queues, now live in
+  `composition/arranque`, which the composition root reuses, so there is one copy of each; the
+  rest arrives with the screen that needs it. The startup budget had 373 B left and now has
+  27,616 B. A test keeps the startup from importing the whole composition root again.
+
 ## [2.113.0] - 2026-12-22
 
 ### Changed

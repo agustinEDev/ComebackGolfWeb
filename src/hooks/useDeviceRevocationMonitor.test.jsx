@@ -10,10 +10,10 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { BrowserRouter } from 'react-router';
 import { useDeviceRevocationMonitor } from './useDeviceRevocationMonitor';
-import { checkDeviceStatusUseCase } from '../composition';
+import { checkDeviceStatusUseCase } from '../composition/arranque';
 
 // El hook pide la comprobación al caso de uso de la composition root (F2)
-vi.mock('../composition', () => ({
+vi.mock('../composition/arranque', () => ({
   checkDeviceStatusUseCase: { execute: vi.fn() },
 }));
 

@@ -65,11 +65,52 @@ describe('El arranque sin la geometría del mapa', () => {
   it('main.jsx no llega a geometriaDelHoyo sin un import() por medio', () => {
     const arranque = delArranque();
 
-    // El recorrido funciona: la composición y el caso de uso sí están
-    expect(arranque).toContain('composition/index.js');
+    // El recorrido funciona: lo que el arranque cablea y un caso de uso suyo
+    // sí están
+    expect(arranque).toContain('composition/arranque.js');
     expect(arranque).toContain(
-      'application/use_cases/golf_course/GetCourseLocationUseCase.js',
+      'application/use_cases/scoring/SubmitHoleScoreUseCase.js',
     );
     expect(arranque).not.toContain('domain/services/geometriaDelHoyo.js');
+  });
+});
+
+/**
+ * Ni todo el cableado (22 dic 2026).
+ *
+ * `composition/index` crea más de doscientos casos de uso con sus
+ * repositorios. Seis módulos del arranque lo importaban para usar ocho, y con
+ * eso sus 63 KB en gzip se descargaban al abrir la app: el arranque estaba a
+ * 373 B de su tope. Lo que usa el arranque vive en `composition/arranque`, que
+ * `composition/index` reutiliza; lo demás lo descarga la pantalla que lo pide.
+ */
+describe('El arranque sin todo el cableado', () => {
+  it('main.jsx no llega a composition/index sin un import() por medio', () => {
+    const arranque = delArranque();
+
+    expect(arranque).toContain('composition/arranque.js');
+    expect(arranque).not.toContain('composition/index.js');
+  });
+
+  it('composition/index reutiliza lo de composition/arranque: una sola copia', () => {
+    const indice = readFileSync(resolve(SRC, 'composition/index.js'), 'utf8');
+    const delArranqueDeLaApp = readFileSync(
+      resolve(SRC, 'composition/arranque.js'),
+      'utf8',
+    );
+    const creados = [
+      ...delArranqueDeLaApp.matchAll(/^export const (\w+) = new /gm),
+    ].map((m) => m[1]);
+
+    expect(creados.length).toBeGreaterThan(10);
+    expect(importsEstaticos(resolve(SRC, 'composition/index.js'))).toContain(
+      './arranque',
+    );
+    // Ninguno se crea por segunda vez en el índice: dos repositorios o dos
+    // colas distintas mandarían dos veces lo mismo
+    const repetidos = creados.filter((nombre) =>
+      new RegExp(`^(export )?const ${nombre} = `, 'm').test(indice),
+    );
+    expect(repetidos).toEqual([]);
   });
 });

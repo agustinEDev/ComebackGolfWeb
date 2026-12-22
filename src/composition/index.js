@@ -1,7 +1,33 @@
 // La respuesta de la interfaz al transporte, registrada antes que los repositorios
 // que lo usan (infrastructure/http/interfazDelTransporte)
 import './interfazDelTransporte';
-import i18next from 'i18next';
+// Lo que también usa el arranque de la app se crea en `./arranque`, que es lo
+// único de aquí que se descarga al abrirla; este fichero lo reutiliza, así que
+// hay una sola copia de cada repositorio y de cada cola
+import {
+  apiAuthRepository,
+  apiCompetitionRepository,
+  apiDeviceRepository,
+  apiGolfCourseRepository,
+  apiScoringRepository,
+  apiSocialFeedRepository,
+  apiTeeGroupScoringRepository,
+  checkDeviceStatusUseCase,
+  getFeedUnseenCountUseCase,
+  holeReportStore,
+  holeSampleStore,
+  listUserCompetitionsUseCase,
+  logoutUseCase,
+  muestrasEnVuelo,
+  muestrasRecienEnviadas,
+  reportarFalloDeMuestra,
+  reportarFalloDeReporte,
+  reportesEnVuelo,
+  sendPendingHoleReportsUseCase,
+  sendPendingHoleSamplesUseCase,
+  submitHoleScoreUseCase,
+  submitTeeGroupHoleScoreUseCase,
+} from './arranque';
 import { puedeDarUnPartido } from './proximosPorSaber';
 import ApiUserRepository from '../infrastructure/repositories/ApiUserRepository';
 // User Use Cases
@@ -21,7 +47,6 @@ import ConfirmEmailChangeUseCase from '../application/use_cases/user/ConfirmEmai
 import UpdateUserSecurityUseCase from '../application/use_cases/user/UpdateUserSecurityUseCase';
 import GetUserRolesUseCase from '../application/use_cases/user/GetUserRolesUseCase';
 import SearchUsersUseCase from '../application/use_cases/user/SearchUsersUseCase';
-import ApiAuthRepository from '../infrastructure/repositories/ApiAuthRepository';
 import LoginUseCase from '../application/use_cases/user/LoginUseCase';
 import RegisterUseCase from '../application/use_cases/user/RegisterUseCase';
 import VerifyEmailUseCase from '../application/use_cases/user/VerifyEmailUseCase';
@@ -36,7 +61,6 @@ import LinkAppleAccountUseCase from '../application/use_cases/user/LinkAppleAcco
 import UnlinkAppleAccountUseCase from '../application/use_cases/user/UnlinkAppleAccountUseCase';
 import ReauthenticateUseCase from '../application/use_cases/user/ReauthenticateUseCase';
 import RequestReauthenticationCodeUseCase from '../application/use_cases/user/RequestReauthenticationCodeUseCase';
-import LogoutUseCase from '../application/use_cases/user/LogoutUseCase';
 import ResendVerificationEmailUseCase from '../application/use_cases/user/ResendVerificationEmailUseCase';
 import ResendVerificationLinkUseCase from '../application/use_cases/user/ResendVerificationLinkUseCase';
 
@@ -52,7 +76,6 @@ import FetchCountriesUseCase from '../application/use_cases/country/FetchCountri
 import GetAdjacentCountriesUseCase from '../application/use_cases/country/GetAdjacentCountriesUseCase';
 
 // Golf Course Use Cases (v2.1.0 - Sprint 1)
-import ApiGolfCourseRepository from '../infrastructure/repositories/ApiGolfCourseRepository';
 import ListGolfCoursesUseCase from '../application/use_cases/golf_course/ListGolfCoursesUseCase';
 import GetGolfCourseUseCase from '../application/use_cases/golf_course/GetGolfCourseUseCase';
 import GetHoleMapUseCase from '../application/use_cases/golf_course/GetHoleMapUseCase';
@@ -65,18 +88,13 @@ import {
   SaveHoleLineUseCase,
 } from '../application/use_cases/golf_course/HoleReviewUseCases';
 import LocalStorageHoleMapCache from '../infrastructure/repositories/LocalStorageHoleMapCache';
-import LocalStorageHoleSampleStore from '../infrastructure/repositories/LocalStorageHoleSampleStore';
 import LocalStorageCourseLocationCache from '../infrastructure/repositories/LocalStorageCourseLocationCache';
 import GetCourseLocationUseCase from '../application/use_cases/golf_course/GetCourseLocationUseCase';
 import SendHoleSampleUseCase from '../application/use_cases/golf_course/SendHoleSampleUseCase';
-import SendPendingHoleSamplesUseCase from '../application/use_cases/golf_course/SendPendingHoleSamplesUseCase';
 import SendHoleReportUseCase from '../application/use_cases/golf_course/SendHoleReportUseCase';
-import SendPendingHoleReportsUseCase from '../application/use_cases/golf_course/SendPendingHoleReportsUseCase';
 import HoleMarkingGuideUseCase from '../application/use_cases/golf_course/HoleMarkingGuideUseCase';
-import LocalStorageHoleReportStore from '../infrastructure/repositories/LocalStorageHoleReportStore';
 import LocalStorageHoleMarkingGuideStore from '../infrastructure/repositories/LocalStorageHoleMarkingGuideStore';
 import GetHoleSamplesUseCase from '../application/use_cases/golf_course/GetHoleSamplesUseCase';
-import { crearRecienEnviadas } from '../application/use_cases/golf_course/recienEnviadas';
 import { captureError } from '../utils/sentryHelpers';
 import CreateGolfCourseAdminUseCase from '../application/use_cases/golf_course/CreateGolfCourseAdminUseCase';
 import CreateGolfCourseRequestUseCase from '../application/use_cases/golf_course/CreateGolfCourseRequestUseCase';
@@ -96,20 +114,16 @@ import SetAdminUserActiveUseCase from '../application/use_cases/admin/SetAdminUs
 import DeleteAdminUserUseCase from '../application/use_cases/admin/DeleteAdminUserUseCase';
 
 // Device Management Use Cases (v1.13.0)
-import ApiDeviceRepository from '../infrastructure/repositories/ApiDeviceRepository';
 import GetActiveDevicesUseCase from '../application/use_cases/device/GetActiveDevicesUseCase';
 import RevokeDeviceUseCase from '../application/use_cases/device/RevokeDeviceUseCase';
-import CheckDeviceStatusUseCase from '../application/use_cases/device/CheckDeviceStatusUseCase';
 
 // Competition Use Cases
-import ApiCompetitionRepository from '../infrastructure/repositories/ApiCompetitionRepository';
 import CreateCompetitionWithGolfCoursesUseCase from '../application/use_cases/competition/CreateCompetitionWithGolfCoursesUseCase';
 import UpdateCompetitionUseCase from '../application/use_cases/competition/UpdateCompetitionUseCase';
 import UpdateStrokePlaySettingsUseCase from '../application/use_cases/competition/UpdateStrokePlaySettingsUseCase';
 import LaunchHandicapUpdateUseCase from '../application/use_cases/competition/LaunchHandicapUpdateUseCase';
 import ScheduleHandicapUpdateUseCase from '../application/use_cases/competition/ScheduleHandicapUpdateUseCase';
 import CancelScheduledHandicapUpdateUseCase from '../application/use_cases/competition/CancelScheduledHandicapUpdateUseCase';
-import ListUserCompetitionsUseCase from '../application/use_cases/competition/ListUserCompetitionsUseCase';
 import GetCompetitionDetailUseCase from '../application/use_cases/competition/GetCompetitionDetailUseCase';
 import GetCompetitionSummaryUseCase from '../application/use_cases/competition/GetCompetitionSummaryUseCase';
 import ActivateCompetitionUseCase from '../application/use_cases/competition/ActivateCompetitionUseCase';
@@ -198,10 +212,8 @@ import RemoveAvatarUseCase from '../application/use_cases/avatar/RemoveAvatarUse
 
 // Friend Use Cases
 import ApiFriendRepository from '../infrastructure/repositories/ApiFriendRepository';
-import ApiSocialFeedRepository from '../infrastructure/repositories/ApiSocialFeedRepository';
 import GetFriendsFeedUseCase from '../application/use_cases/social/GetFriendsFeedUseCase';
 import MarkFeedAsSeenUseCase from '../application/use_cases/social/MarkFeedAsSeenUseCase';
-import GetFeedUnseenCountUseCase from '../application/use_cases/social/GetFeedUnseenCountUseCase';
 import GetPlayerProfileUseCase from '../application/use_cases/social/GetPlayerProfileUseCase';
 import GetPlayerActivityUseCase from '../application/use_cases/social/GetPlayerActivityUseCase';
 import GetGamesTogetherUseCase from '../application/use_cases/social/GetGamesTogetherUseCase';
@@ -222,10 +234,7 @@ import GetPlayerStatsByGolfCourseUseCase from '../application/use_cases/player_s
 import GetScoringBreakdownUseCase from '../application/use_cases/player_stats/GetScoringBreakdownUseCase';
 
 // Scoring Use Cases (Sprint 4)
-import ApiScoringRepository from '../infrastructure/repositories/ApiScoringRepository';
-import ApiTeeGroupScoringRepository from '../infrastructure/repositories/ApiTeeGroupScoringRepository';
 import GetScoringViewUseCase from '../application/use_cases/scoring/GetScoringViewUseCase';
-import SubmitHoleScoreUseCase from '../application/use_cases/scoring/SubmitHoleScoreUseCase';
 import SubmitScorecardUseCase from '../application/use_cases/scoring/SubmitScorecardUseCase';
 import GetLeaderboardUseCase from '../application/use_cases/scoring/GetLeaderboardUseCase';
 import ConcedeMatchUseCase from '../application/use_cases/scoring/ConcedeMatchUseCase';
@@ -273,14 +282,7 @@ import SubmitQuickMatchProxyHoleScoreUseCase from '../application/use_cases/quic
 // Con httpOnly cookies ya no necesitamos authTokenProvider
 const apiUserRepository = new ApiUserRepository();
 const apiHandicapRepository = new ApiHandicapRepository();
-// El alta lleva el idioma en que se ve la web (API ADR-064, web ADR-018)
-const apiAuthRepository = new ApiAuthRepository({
-  idiomaDeLaInterfaz: () => i18next.resolvedLanguage || i18next.language,
-});
-const apiCompetitionRepository = new ApiCompetitionRepository();
 const apiEnrollmentRepository = new ApiEnrollmentRepository();
-const apiDeviceRepository = new ApiDeviceRepository();
-const apiGolfCourseRepository = new ApiGolfCourseRepository();
 const apiAdminRepository = new ApiAdminRepository();
 const apiScheduleRepository = new ApiScheduleRepository();
 const apiDraftRepository = new ApiDraftRepository();
@@ -288,8 +290,6 @@ const apiEnvelopeRepository = new ApiEnvelopeRepository();
 const apiSupportRepository = new ApiSupportRepository();
 const apiCountryRepository = new ApiCountryRepository();
 const apiInvitationRepository = new ApiInvitationRepository();
-const apiScoringRepository = new ApiScoringRepository();
-const apiTeeGroupScoringRepository = new ApiTeeGroupScoringRepository();
 const apiQuickMatchRepository = new ApiQuickMatchRepository();
 
 // --- Casos de Uso ---
@@ -388,7 +388,6 @@ const requestReauthenticationCodeUseCase =
   new RequestReauthenticationCodeUseCase({
     authRepository: apiAuthRepository,
   });
-const logoutUseCase = new LogoutUseCase({ authRepository: apiAuthRepository });
 const resendVerificationEmailUseCase = new ResendVerificationEmailUseCase({
   authRepository: apiAuthRepository,
 });
@@ -416,9 +415,6 @@ const cancelScheduledHandicapUpdateUseCase =
     competitionRepository: apiCompetitionRepository,
   });
 const listMyHandicapsNotUpdatedUseCase = new ListMyHandicapsNotUpdatedUseCase({
-  competitionRepository: apiCompetitionRepository,
-});
-const listUserCompetitionsUseCase = new ListUserCompetitionsUseCase({
   competitionRepository: apiCompetitionRepository,
 });
 const getCompetitionDetailUseCase = new GetCompetitionDetailUseCase({
@@ -665,14 +661,10 @@ const removeAvatarUseCase = new RemoveAvatarUseCase({
 
 // Friend Use Cases
 const apiFriendRepository = new ApiFriendRepository();
-const apiSocialFeedRepository = new ApiSocialFeedRepository();
 export const getFriendsFeedUseCase = new GetFriendsFeedUseCase({
   socialFeedRepository: apiSocialFeedRepository,
 });
 export const markFeedAsSeenUseCase = new MarkFeedAsSeenUseCase({
-  socialFeedRepository: apiSocialFeedRepository,
-});
-export const getFeedUnseenCountUseCase = new GetFeedUnseenCountUseCase({
   socialFeedRepository: apiSocialFeedRepository,
 });
 export const getPlayerProfileUseCase = new GetPlayerProfileUseCase({
@@ -725,9 +717,6 @@ const getScoringBreakdownUseCase = new GetScoringBreakdownUseCase({
 const getScoringViewUseCase = new GetScoringViewUseCase({
   scoringRepository: apiScoringRepository,
 });
-const submitHoleScoreUseCase = new SubmitHoleScoreUseCase({
-  scoringRepository: apiScoringRepository,
-});
 const submitScorecardUseCase = new SubmitScorecardUseCase({
   scoringRepository: apiScoringRepository,
 });
@@ -744,9 +733,6 @@ const withdrawMatchPlayerUseCase = new WithdrawMatchPlayerUseCase({
 // partido de la Ryder, sobre su repositorio: misma validación de lo que se manda
 // (omitir no es raya) y mismo `useScoring` con su cola (FE #824, PR 7)
 const getTeeGroupScoringViewUseCase = new GetScoringViewUseCase({
-  scoringRepository: apiTeeGroupScoringRepository,
-});
-const submitTeeGroupHoleScoreUseCase = new SubmitHoleScoreUseCase({
   scoringRepository: apiTeeGroupScoringRepository,
 });
 const submitTeeGroupScorecardUseCase = new SubmitScorecardUseCase({
@@ -875,9 +861,6 @@ const getActiveDevicesUseCase = new GetActiveDevicesUseCase({
 const revokeDeviceUseCase = new RevokeDeviceUseCase({
   deviceRepository: apiDeviceRepository,
 });
-const checkDeviceStatusUseCase = new CheckDeviceStatusUseCase({
-  deviceRepository: apiDeviceRepository,
-});
 
 // Golf Course Use Cases (v2.1.0 - Sprint 1)
 const listGolfCoursesUseCase = new ListGolfCoursesUseCase({
@@ -921,16 +904,6 @@ const getHoleMapUseCase = new GetHoleMapUseCase({
 // Las muestras de hoyo, anónimas (BE #532, marcado por par): a la cola del
 // móvil antes de nada y se envían cuando haya cobertura, sin decir nada al
 // jugador. Lo que el servidor no quiere es un fallo nuestro: a Sentry
-const holeSampleStore = new LocalStorageHoleSampleStore();
-const reportarFalloDeMuestra = (error, contexto) =>
-  captureError(error, {
-    tags: { modulo: 'muestras-de-hoyos' },
-    extra: contexto,
-  });
-// Las que van de camino, compartidas: la cola de fondo no manda otra vez la que está saliendo
-const muestrasEnVuelo = new Set();
-// Las que llegaron y el resumen aún no trae: se siguen viendo en el mapa
-const muestrasRecienEnviadas = crearRecienEnviadas();
 const sendHoleSampleUseCase = new SendHoleSampleUseCase({
   golfCourseRepository: apiGolfCourseRepository,
   holeSampleStore,
@@ -938,28 +911,8 @@ const sendHoleSampleUseCase = new SendHoleSampleUseCase({
   enVuelo: muestrasEnVuelo,
   recienEnviadas: muestrasRecienEnviadas,
 });
-const sendPendingHoleSamplesUseCase = new SendPendingHoleSamplesUseCase({
-  golfCourseRepository: apiGolfCourseRepository,
-  holeSampleStore,
-  reportarFallo: reportarFalloDeMuestra,
-  enVuelo: muestrasEnVuelo,
-  recienEnviadas: muestrasRecienEnviadas,
-});
 // Los reportes de hoyo (entrega 7): la misma cola en el móvil, aparte de las muestras
-const holeReportStore = new LocalStorageHoleReportStore();
-const reportarFalloDeReporte = (error, contexto) =>
-  captureError(error, {
-    tags: { modulo: 'reportes-de-hoyos' },
-    extra: contexto,
-  });
-const reportesEnVuelo = new Set();
 const sendHoleReportUseCase = new SendHoleReportUseCase({
-  golfCourseRepository: apiGolfCourseRepository,
-  holeReportStore,
-  reportarFallo: reportarFalloDeReporte,
-  enVuelo: reportesEnVuelo,
-});
-const sendPendingHoleReportsUseCase = new SendPendingHoleReportsUseCase({
   golfCourseRepository: apiGolfCourseRepository,
   holeReportStore,
   reportarFallo: reportarFalloDeReporte,
@@ -1018,6 +971,7 @@ const deleteAdminUserUseCase = new DeleteAdminUserUseCase({
 
 // Exportar los casos de uso y otros servicios que la capa de presentación necesite
 export {
+  getFeedUnseenCountUseCase,
   updateUserProfileUseCase,
   updateAccountPreferencesUseCase,
   registerPushTokenUseCase,

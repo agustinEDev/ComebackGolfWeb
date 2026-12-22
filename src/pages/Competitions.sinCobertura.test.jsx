@@ -89,7 +89,7 @@ import {
 } from 'react-router';
 
 const mockList = vi.fn();
-vi.mock('../composition', () => ({
+vi.mock('../composition/arranque', () => ({
   listUserCompetitionsUseCase: { execute: (...a) => mockList(...a) },
 }));
 
