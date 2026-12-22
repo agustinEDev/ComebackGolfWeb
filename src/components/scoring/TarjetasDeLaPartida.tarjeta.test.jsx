@@ -510,6 +510,11 @@ describe('TarjetasDeLaPartida · la tarjeta única', () => {
       expect(boton).toHaveAccessibleName(
         'partida.correct {"jugador":"ANA","hoyo":1,"golpe":"5"}',
       );
+      // El sin validar lo dice también el botón: su etiqueta tapa el texto
+      // de la casilla (CodeRabbit, 22 dic)
+      expect(hoyoDeAna(4).getAttribute('aria-label')).toMatch(
+        /^partida\.correct .*\. scorecard\.legend\.pending$/,
+      );
       const pie = within(dibujoDeAna()).getByTestId('pie-de-la-tarjeta');
       expect(
         within(pie).getByRole('button', {

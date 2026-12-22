@@ -784,7 +784,8 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
 
     expect(
       screen.getByRole('button', {
-        name: 'partida.correct {"jugador":"ANA","hoyo":2,"golpe":"4/5"}',
+        // Y que no coincide: la etiqueta tapa el texto de dentro (CodeRabbit)
+        name: 'partida.correct {"jugador":"ANA","hoyo":2,"golpe":"4/5"}. scorecard.legend.mismatch',
       }),
     ).toBeInTheDocument();
   });

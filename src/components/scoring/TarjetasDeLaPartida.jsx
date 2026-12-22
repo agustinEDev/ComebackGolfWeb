@@ -405,12 +405,20 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
         data-testid={`hoyo-${jugador}-${hoyo.holeNumber}`}
         data-estado={hoyo.estado}
         disabled={ocupado}
-        // Con lo anotado: la etiqueta sustituye al contenido de la celda
-        aria-label={t('partida.correct', {
-          jugador: name,
-          hoyo: hoyo.holeNumber,
-          golpe: textoDe(hoyo.golpe),
-        })}
+        // Con lo anotado y, si lo tiene, su estado: la etiqueta sustituye al
+        // contenido de la celda, y con él al «sin validar» que lleva dentro
+        // (CodeRabbit, 22 dic)
+        aria-label={[
+          t('partida.correct', {
+            jugador: name,
+            hoyo: hoyo.holeNumber,
+            golpe: textoDe(hoyo.golpe),
+          }),
+          hoyo.descuadre && t('scorecard.legend.mismatch'),
+          hoyo.sinValidar && t('scorecard.legend.pending'),
+        ]
+          .filter(Boolean)
+          .join('. ')}
         onClick={() => abrirCorreccion(jugador, hoyo.holeNumber)}
         // Llena su celda: con un ancho mínimo propio no cabía en la columna de
         // la tarjeta tumbada entre 640 y 710 px, que es de ancho fijo

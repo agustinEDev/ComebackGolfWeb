@@ -22,7 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   given, and in a tournament «No coincide con el marcador» and «Sin validar».
 - **Validation is no longer a colour** in a tournament card: a validated hole looks normal, one the
   marker has not validated yet is dimmed (readable in sunlight: above 4.5:1), and one that does not
-  match is red with both strokes; all three are also said to screen readers. «Golpes» adds up
+  match is red with both strokes; a hole not yet validated or
+  mismatched also says so to screen readers, in the cell and in the organiser's button. «Golpes» adds up
   everything the card shows (in a mismatch, the player's own stroke); points or net count validated
   holes only, like the total in the header, and the legend says so when it applies.
 - **Best ball in a Ryder fourball (phone card)**: a lime dot beside the stroke that counts for the
