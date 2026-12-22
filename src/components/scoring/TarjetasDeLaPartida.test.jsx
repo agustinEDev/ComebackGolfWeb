@@ -446,21 +446,24 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
       expect(screen.queryByText('partida.cannotClear')).toBeNull();
     });
 
-    it('4: el organizador corrige en filas de seis: cada hoyo se puede tocar (44 px a 360)', () => {
+    // Con la tarjeta única (22 dic 2026) cada hoyo va en su fila o en su
+    // columna: ya no hacen falta las filas de seis para que quepa el dedo
+    it('4: el organizador puede tocar cada hoyo (44 px)', () => {
       pintar({ organiza: true });
 
-      expect(screen.getByTestId('hoyo-ana-1').parentElement).toHaveClass(
-        'grid-cols-6',
+      expect(screen.getByTestId('hoyo-ana-1').tagName).toBe('BUTTON');
+      expect(screen.getByTestId('hoyo-ana-1')).toHaveClass(
+        'min-h-11',
+        'min-w-11',
       );
       expect(screen.getAllByTestId(/^hoyo-ana-/)).toHaveLength(18);
     });
 
-    it('4: quien solo mira, en las dos filas de nueve de siempre', () => {
+    it('4: quien solo mira no tiene botones en los hoyos', () => {
       pintar();
 
-      expect(screen.getByTestId('hoyo-ana-1').parentElement).toHaveClass(
-        'grid-cols-9',
-      );
+      expect(screen.getByTestId('hoyo-ana-1').tagName).not.toBe('BUTTON');
+      expect(screen.getAllByTestId(/^hoyo-ana-/)).toHaveLength(18);
     });
   });
 
@@ -583,10 +586,14 @@ describe('TarjetasDeLaPartida (FE #824, PR 7)', () => {
       const bea = within(screen.getByTestId('tarjeta-bea'));
       expect(bea.getByText('BEA')).toBeInTheDocument();
       expect(bea.queryByTestId('hcp-de-juego-bea')).toBeNull();
-      expect(bea.getByTestId('hoyo-bea-1')).toHaveTextContent(/^1·$/);
+      // Sus 18 hoyos, sin par; la de Ana conserva el suyo
+      expect(bea.getAllByTestId(/^hoyo-bea-/)).toHaveLength(18);
       expect(
-        within(screen.getByTestId('tarjeta-ana')).getByTestId('hoyo-ana-1'),
-      ).toHaveTextContent(/^14·$/);
+        bea.getAllByTestId('par').map((celda) => celda.textContent),
+      ).toEqual(Array(18).fill(''));
+      expect(
+        within(screen.getByTestId('tarjeta-ana')).getAllByTestId('par')[0],
+      ).toHaveTextContent(/^4$/);
     });
 
     it('T1b: un plus se escribe con «+» (se guarda negativo)', () => {

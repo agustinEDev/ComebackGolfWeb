@@ -1,50 +1,59 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Team } from '../../domain/value_objects/Team';
-import { CLASE_DE_MEJOR_BOLA } from './claseDeMejorBola';
-
-const CABECERA_DEL_EQUIPO = {
-  [Team.A]: 'bg-team-a-suave/65 border-b-2 border-team-a',
-  [Team.B]: 'bg-team-b-suave/65 border-b-2 border-team-b',
-};
+import {
+  BajoLaTarjeta,
+  CabeceraDeLaTarjeta,
+  CasillaDelGolpe,
+} from './piezasDeLaTarjeta';
 
 /**
  * Una tarjeta en el móvil: los hoyos de arriba abajo (FE #739).
  *
  * Solo dibuja. Quien la usa decide qué va en cada casilla —figura, puntos,
  * neto, golpes recibidos— y qué dice el resultado de cada hoyo: la misma pieza
- * sirve a la tarjeta de competición y a la de partida rápida, que hasta ahora
- * repetían cada cambio visual por separado (FE #746).
+ * sirve a la tarjeta de competición, a la de la partida de un torneo y a la de
+ * partida rápida, que antes repetían cada cambio visual por separado (FE #746;
+ * la tarjeta única, 22 dic 2026). Su gemela tumbada es `TarjetaHorizontal`; se
+ * elige entre las dos con `Tarjeta`.
  *
  * @param {string} clave - Identifica las filas: `fila-<clave>-<hoyo>`
  * @param {string} testId - El de la tarjeta entera
  * @param {ReactNode} cabecera - Nombre y lo que haga falta debajo
  * @param {'A'|'B'|null} equipo - Color de la cabecera
- * @param {Array} hoyos - `{ holeNumber, par, strokeIndex, casilla, resultado?, mejorBola? }`
+ * @param {boolean} [esMia] - La de quien mira: la cabecera, con el realce
+ * @param {Array} hoyos - `{ holeNumber, par, strokeIndex, casilla, extra?,
+ *   resultado?, mejorBola? }`. Sin `strokeIndex` en ninguno no hay columna
  * @param {{ ida?: number, vuelta?: number, total: number }} sumas
  * @param {boolean} conResultado - Si hay columna de quién se llevó el hoyo
  * @param {string} [columnaExtra] - Título de una columna más tras los golpes
  *   (los puntos Stableford, el neto en Medal); cada hoyo trae su `extra`
  * @param {{ ida?: ReactNode, vuelta?: ReactNode, total?: ReactNode }} [sumasExtra]
  *   - Lo que va en la columna extra de cada fila de suma
+ * @param {string[]} [marcas] - Lo que explica la leyenda de debajo
+ * @param {ReactNode} [pie] - Bajo la leyenda: las acciones de quien organiza
  */
 const TarjetaVertical = ({
   clave,
   testId,
   cabecera,
   equipo,
+  esMia = false,
   hoyos,
   sumas,
   conResultado = false,
   columnaExtra,
   sumasExtra,
+  marcas,
+  pie,
 }) => {
   const { t } = useTranslation('scoring');
+  // La vista de la partida de un torneo no trae el hándicap del hoyo
+  const conHcp = hoyos.some((h) => h.strokeIndex != null);
 
   const filaDeSuma = (nombre, etiqueta, valor) => (
     <tr className="bg-tarjeta/65 border-y border-linea">
       <td
-        colSpan={3}
+        colSpan={conHcp ? 3 : 2}
         className="px-3 py-1.5 text-left text-[11px] font-bold text-tinta-suave"
       >
         {etiqueta}
@@ -74,17 +83,17 @@ const TarjetaVertical = ({
       // 35 %, y cortaban el dibujo en bandas
       className="rounded-xl border border-linea overflow-hidden"
     >
-      <div
-        className={`px-3 py-2 ${CABECERA_DEL_EQUIPO[equipo] ?? 'bg-tarjeta/65 border-b border-linea'}`}
-      >
+      <CabeceraDeLaTarjeta equipo={equipo} esMia={esMia}>
         {cabecera}
-      </div>
+      </CabeceraDeLaTarjeta>
       <table className="w-full text-xs tabular-nums">
         <thead>
           <tr className="border-b border-linea bg-fondo/65 text-[11px] text-tinta-suave">
             <th className="py-1.5 font-semibold">{t('scorecard.hole')}</th>
             <th className="py-1.5 font-semibold">{t('scorecard.par')}</th>
-            <th className="py-1.5 font-semibold">{t('scorecard.si')}</th>
+            {conHcp && (
+              <th className="py-1.5 font-semibold">{t('scorecard.si')}</th>
+            )}
             <th className="py-1.5 font-semibold">{t('scorecard.strokes')}</th>
             {columnaExtra && (
               <th className="py-1.5 font-semibold">{columnaExtra}</th>
@@ -100,8 +109,7 @@ const TarjetaVertical = ({
               <tr
                 data-testid={`fila-${clave}-${h.holeNumber}`}
                 data-mejor-bola={String(Boolean(h.mejorBola))}
-                // La mejor bola sigue opaca, por contraste (`claseDeMejorBola`)
-                className={`border-b border-linea ${h.mejorBola ? CLASE_DE_MEJOR_BOLA : 'bg-fondo/65'}`}
+                className="border-b border-linea bg-fondo/65"
               >
                 <td className="w-10 py-0.5 text-center font-bold text-tinta">
                   {h.holeNumber}
@@ -112,13 +120,21 @@ const TarjetaVertical = ({
                 >
                   {h.par}
                 </td>
-                <td
-                  data-testid="hcp"
-                  className="w-10 py-0.5 text-center text-tinta-suave"
-                >
-                  {h.strokeIndex}
+                {conHcp && (
+                  <td
+                    data-testid="hcp"
+                    className="w-10 py-0.5 text-center text-tinta-suave"
+                  >
+                    {h.strokeIndex}
+                  </td>
+                )}
+                <td className="py-0.5 text-center">
+                  <CasillaDelGolpe
+                    casilla={h.casilla}
+                    mejorBola={h.mejorBola}
+                    textoDeLaPareja={t('scorecard.legend.countsForPair')}
+                  />
                 </td>
-                <td className="py-0.5 text-center">{h.casilla}</td>
                 {columnaExtra && (
                   <td data-testid="extra" className="w-12 py-0.5 text-center">
                     {h.extra}
@@ -145,6 +161,7 @@ const TarjetaVertical = ({
           {filaDeSuma('total', t('scorecard.total'), sumas.total)}
         </tbody>
       </table>
+      <BajoLaTarjeta marcas={marcas} pie={pie} />
     </div>
   );
 };

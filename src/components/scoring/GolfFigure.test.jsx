@@ -9,6 +9,61 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
+/**
+ * Un solo código de figuras (22 dic 2026), el de las imágenes de WhatsApp:
+ *
+ *   figura        | forma            | relleno | número
+ *   --------------|------------------|---------|-------------
+ *   eagle o mejor | doble círculo    | lima    | Deep Forest
+ *   birdie        | círculo          | lima    | Deep Forest
+ *   par           | sin forma        | -       | tinta
+ *   bogey         | cuadrado         | ninguno | tinta
+ *   doble o peor  | doble cuadrado   | ninguno | tinta
+ *
+ * El trazo, en la tinta del tema: ningún rojo, dorado, azul ni morado.
+ */
+describe('GolfFigure: un solo código de figuras', () => {
+  it.each([
+    [2, 4, 'eagle', 'circle', 2, 1],
+    [3, 4, 'birdie', 'circle', 1, 1],
+    [5, 4, 'bogey', 'rect', 1, 0],
+    [7, 4, 'doubleBogey', 'rect', 2, 0],
+  ])(
+    '%i en un par %i: %s, con %s x%i y %i con relleno lima',
+    (score, par, figura, forma, cuantas, rellenas) => {
+      render(<GolfFigure score={score} par={par} />);
+      const fig = screen.getByTestId('golf-figure');
+
+      expect(fig).toHaveAttribute('data-figura', figura);
+      expect(fig.querySelectorAll(forma)).toHaveLength(cuantas);
+      expect(fig.querySelectorAll('.fill-lime')).toHaveLength(rellenas);
+      // El número, en Deep Forest sobre el lima y en la tinta fuera de él
+      expect(fig.querySelector('text')).toHaveClass(
+        rellenas ? 'fill-forest' : 'fill-current',
+      );
+      // El trazo es la tinta del tema: ningún color suelto
+      expect(fig).toHaveClass('text-tinta');
+      expect(fig.innerHTML).not.toMatch(/(red|yellow|blue|purple|amber)-\d/);
+    },
+  );
+
+  it('la del par lleva su nombre, sin forma', () => {
+    render(<GolfFigure score={4} par={4} />);
+    const fig = screen.getByTestId('golf-figure');
+
+    expect(fig).toHaveAttribute('data-figura', 'par');
+    expect(fig.querySelector('svg')).toBeNull();
+  });
+
+  it('la pequeña de la leyenda mide 20 px', () => {
+    render(<GolfFigure score={3} par={4} tamano="pequena" />);
+
+    expect(
+      screen.getByTestId('golf-figure').querySelector('svg'),
+    ).toHaveAttribute('width', '20');
+  });
+});
+
 describe('GolfFigure', () => {
   it('should render eagle for score 2 under par', () => {
     render(<GolfFigure score={2} par={4} />);

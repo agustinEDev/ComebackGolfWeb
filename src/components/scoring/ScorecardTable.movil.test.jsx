@@ -111,7 +111,7 @@ describe('ScorecardTable · en el móvil, una tarjeta vertical por participante 
       'scorecard.holeLost',
     );
     expect(within(fila('u1', 2)).getByTestId('resultado')).toHaveTextContent(
-      'scorecard.halved',
+      'scorecard.holeHalved',
     );
     // Un hoyo sin jugar no dice nada
     expect(within(fila('u1', 3)).getByTestId('resultado')).toHaveTextContent(

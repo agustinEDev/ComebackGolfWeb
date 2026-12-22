@@ -6,6 +6,7 @@ import StablefordCalculator from '../../domain/services/StablefordCalculator';
 import NombreConHandicap from './NombreConHandicap';
 import CarruselDeTarjetas from './CarruselDeTarjetas';
 import TarjetaVertical from './TarjetaVertical';
+import { Marca, marcasDeLasFiguras } from './marcasDeLaLeyenda';
 import BotonDeCompartir from '../share/BotonDeCompartir';
 import CompartirTarjetas from '../share/CompartirTarjetas';
 import ColumnasDeLaVuelta, { CLASE_DE_LA_TABLA } from './ColumnasDeLaVuelta';
@@ -311,11 +312,35 @@ const ScorecardTable = ({
   const resultadoPara = (holeNumber, row) => {
     const result = getHoleResult(holeNumber);
     if (!result) return { texto: '', clase: '' };
+    // Con palabras, como «Gana» y «Pierde»: el «=» solo no decía nada (22 dic)
     if (result.winner === Winner.HALVED)
-      return { texto: t('scorecard.halved'), clase: 'text-tinta-suave' };
+      return { texto: t('scorecard.holeHalved'), clase: 'text-tinta-suave' };
     return result.winner === row.team
       ? { texto: t('scorecard.holeWon'), clase: 'bg-exito-suave text-exito' }
       : { texto: t('scorecard.holeLost'), clase: 'bg-error-suave text-error' };
+  };
+
+  // Lo que explica la leyenda de la tarjeta de una fila: sus figuras, los
+  // golpes recibidos (solo se pintan en neto) y, en fourball, la bola que cuenta
+  const marcasDe = (row) => {
+    const anotados = holes
+      .map((h) => ({ h, ps: getRowScore(h.holeNumber, row) }))
+      .filter(({ ps }) => ps);
+    return [
+      ...marcasDeLasFiguras(
+        anotados.map(({ h, ps }) => ({
+          golpes: showNet ? (ps.netScore ?? ps.ownScore) : ps.ownScore,
+          par: parFor(row.playerIds, h.holeNumber, h.par),
+        })),
+      ),
+      ...(showNet &&
+      anotados.some(({ ps }) => (ps.strokesReceivedThisHole ?? 0) > 0)
+        ? [Marca.GOLPE_RECIBIDO]
+        : []),
+      ...(holes.some((h) => esMejorBola(h.holeNumber, row))
+        ? [Marca.PAREJA]
+        : []),
+    ];
   };
 
   // FE #739 · en el móvil, una tarjeta por participante con los hoyos de arriba
@@ -373,6 +398,7 @@ const ScorecardTable = ({
           vuelta: inHoles.length > 0 ? sumRowScores(inHoles, row) : undefined,
           total: sumRowScores(holes, row),
         }}
+        marcas={marcasDe(row)}
       />
     );
   };

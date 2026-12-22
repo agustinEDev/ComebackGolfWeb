@@ -7,10 +7,9 @@ import {
 } from '../../domain/services/FoursomesSides';
 import GolfFigure from '../scoring/GolfFigure';
 import CarruselDeTarjetas from '../scoring/CarruselDeTarjetas';
-import TarjetaVertical from '../scoring/TarjetaVertical';
-import ColumnasDeLaVuelta, {
-  CLASE_DE_LA_TABLA,
-} from '../scoring/ColumnasDeLaVuelta';
+import Tarjeta from '../scoring/Tarjeta';
+import { Marca, marcasDeLasFiguras } from '../scoring/marcasDeLaLeyenda';
+import { PuntosDeGolpes } from '../scoring/marcasDeLaTarjeta';
 import { useEsMovil } from '../../hooks/useEsMovil';
 import StablefordCalculator from '../../domain/services/StablefordCalculator';
 
@@ -33,18 +32,17 @@ import { PlayModeType } from '../../domain/value_objects/HandicapSettings';
 import { tieneHoyosAnotados } from '../../domain/services/cuandoSeComparte';
 import BotonDeCompartir from '../share/BotonDeCompartir';
 
-const MAX_STROKE_DOTS = 2;
-
-// La letra de la cifra pequeña (puntos o neto), y la de su etiqueta en la
-// cabecera de la fila (#419): iguales, para que se lean como pareja
-const LETRA_DE_LA_CIFRA = 'text-[10px] font-semibold text-tinta';
+// La letra de los puntos o del neto de cada hoyo. Ya no es una cifra pequeña
+// apilada bajo la figura: va en su columna o en su fila (22 dic 2026)
+const LETRA_DE_LA_CIFRA = 'text-xs font-semibold text-tinta';
 
 /**
  * Quick match scorecard: one card per participant (instead of a single shared
  * table with every player as a row) so reviewing several cards side by side
- * isn't a wall of numbers. Each card has its own hole-by-hole grid (OUT/IN),
- * no team columns or validation icons — quick match is single-entry,
- * individual. Small dots under each score mark the holes where that
+ * isn't a wall of numbers. Aquí se ARMAN los datos de cada tarjeta; la dibuja
+ * `Tarjeta`, la pieza única de toda la aplicación (22 dic 2026): vertical en
+ * el móvil, tumbada en tablet y ordenador, con su leyenda debajo. No team
+ * columns or validation icons — quick match is single-entry, individual. Small dots under each score mark the holes where that
  * participant receives a handicap stroke. In free-play matches, each hole also
  * shows the Stableford points earned (STABLEFORD) or the net strokes played
  * (MEDAL).
@@ -99,7 +97,6 @@ const QuickMatchScorecardTable = ({
       />
     );
   };
-  const { t: ts } = useTranslation('scoring');
   const { t: tCourses } = useTranslation('golfCourses');
   const esMovil = useEsMovil();
 
@@ -353,8 +350,7 @@ const QuickMatchScorecardTable = ({
     const score = isPickedUp
       ? StablefordCalculator.netDoubleBogey(h.par, strokesReceived)
       : (entry?.score ?? null);
-    const dotCount = Math.min(Math.abs(strokesReceived), MAX_STROKE_DOTS);
-    return { isPickedUp, score, strokesReceived, dotCount };
+    return { isPickedUp, score, strokesReceived };
   };
 
   // Los puntos Stableford o el neto en Medal de un hoyo, o null si no hay
@@ -405,46 +401,12 @@ const QuickMatchScorecardTable = ({
   const extraDelTramo = (holeRange, card) =>
     pintaExtra(valorDelTramo(holeRange, card), { subtotal: true });
 
-  // La suma de un tramo en la horizontal: los golpes y, debajo, los puntos o
-  // el neto. Son dos cifras sin etiqueta que el lector leía de un tirón
-  // («4238»): con subtotal se oye una frase y lo visible se le oculta
-  // `extra` llega ya sumado: lo usa también la cabecera de la fila
-  const totalDelTramo = (sectionHoles, card, extra) => {
-    const golpes = sumStrokes(sectionHoles, card);
-    const frase =
-      extra == null
-        ? null
-        : isStableford
-          ? t('scoring.scorecard.sectionTotalPointsA11y', {
-              strokes: golpes,
-              count: extra,
-            })
-          : t('scoring.scorecard.sectionTotalNetA11y', {
-              strokes: golpes,
-              net: extra,
-            });
-    return (
-      <>
-        <div
-          className="flex flex-col items-center gap-0.5"
-          aria-hidden={frase ? 'true' : undefined}
-        >
-          {golpes || '-'}
-          {pintaExtra(extra, { subtotal: true })}
-        </div>
-        {frase && <span className="sr-only">{frase}</span>}
-      </>
-    );
-  };
-
-  // Lo que se pinta en la casilla de un hoyo: la figura, los puntos o el neto
-  // del hoyo y los puntitos de los golpes. La comparten la tarjeta horizontal
-  // y la vertical del móvil (FE #739)
-  const casilla = (h, card, { conExtra = true } = {}) => {
-    const { isPickedUp, score, strokesReceived, dotCount } = datosDelHoyo(
-      h,
-      card,
-    );
+  // Lo que se pinta en la casilla de un hoyo: la figura y los puntitos de los
+  // golpes. Los puntos o el neto van aparte, en su columna (móvil) o en su
+  // fila (tumbada), con su nombre: apilados bajo la figura había que adivinar
+  // qué era cada cifra (la tarjeta única, 22 dic 2026)
+  const casilla = (h, card) => {
+    const { isPickedUp, score, strokesReceived } = datosDelHoyo(h, card);
     return (
       <div className="flex flex-col items-center gap-0.5">
         <GolfFigure
@@ -452,167 +414,18 @@ const QuickMatchScorecardTable = ({
           par={h.par}
           pickedUp={isPickedUp}
         />
-        {conExtra && extraDelHoyo(h, card)}
-        {dotCount > 0 && (
-          <div
-            className="flex gap-0.5"
-            data-testid="stroke-dots"
-            title={
-              strokesReceived > 0
-                ? t('scoring.scorecard.strokeReceived', {
-                    count: strokesReceived,
-                  })
-                : t('scoring.scorecard.strokeGiven', {
-                    count: Math.abs(strokesReceived),
-                  })
-            }
-          >
-            {Array.from({ length: dotCount }).map((_, i) => (
-              <span
-                key={i}
-                // Recibidos, un punto; dados, una raya: por forma, que en oscuro los
-                // dos colores de antes casi coincidían y un punto hueco de 6 px no
-                // se distingue de uno relleno
-                className={`w-1.5 bg-tinta ${strokesReceived > 0 ? 'h-1.5 rounded-full' : 'h-0.5 self-center'}`}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  // `conTotal`: el último tramo acaba en TOTAL, como la tarjeta de papel; el
-  // otro deja su hueco para que las columnas cuadren (FE #938)
-  const renderSection = (sectionHoles, label, card, seccion, conTotal) => {
-    // Una vez por tramo: lo usan la cabecera de la fila y la casilla del total
-    const extraSumado = valorDelTramo(sectionHoles, card);
-    return (
-      <div data-testid="vuelta-horizontal" className="overflow-x-auto">
-        <table className={CLASE_DE_LA_TABLA}>
-          <ColumnasDeLaVuelta hoyos={sectionHoles} anchoPrimera="w-16" />
-          <thead>
-            <tr className="bg-tarjeta">
-              <th className="px-2 py-1 text-left font-medium text-tinta-suave">
-                {ts('scorecard.hole')}
-              </th>
-              {sectionHoles.map((h) => (
-                <th
-                  key={h.holeNumber}
-                  className="px-2 py-1 text-center font-medium text-tinta-suave"
-                >
-                  {h.holeNumber}
-                </th>
-              ))}
-              <th className="px-2 py-1 text-center font-bold text-tinta">
-                {label}
-              </th>
-              {conTotal ? (
-                <th className="px-2 py-1 text-center font-bold text-tinta">
-                  {ts('scorecard.total')}
-                </th>
-              ) : (
-                <td />
-              )}
-            </tr>
-            <tr className="bg-tarjeta">
-              <th
-                scope="row"
-                className="px-2 py-1 text-left text-tinta-suave font-normal"
-              >
-                {ts('scorecard.par')}
-              </th>
-              {sectionHoles.map((h) => (
-                <th
-                  key={h.holeNumber}
-                  scope="col"
-                  data-testid={`quick-match-par-${card.key}-${h.holeNumber}`}
-                  className="px-2 py-1 text-center text-tinta-suave font-normal"
-                >
-                  {h.par}
-                </th>
-              ))}
-              <th
-                scope="col"
-                className="px-2 py-1 text-center font-medium text-tinta-suave"
-              >
-                {sectionHoles.reduce((s, h) => s + h.par, 0)}
-              </th>
-              {conTotal ? (
-                <th
-                  scope="col"
-                  data-testid={`quick-match-total-par-${card.key}`}
-                  className="px-2 py-1 text-center font-medium text-tinta-suave"
-                >
-                  {card.holes.reduce((s, h) => s + h.par, 0)}
-                </th>
-              ) : (
-                <td />
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              {etiquetaDeLaCifra && extraSumado != null ? (
-                // La cifra pequeña con nombre (#419): en la cabecera y no en cada
-                // casilla. El hueco mide lo que la figura, así la etiqueta cae a la
-                // altura de las cifras y la fila no crece. Sin cifras en el tramo
-                // no hay nada que nombrar, y sola la haría más alta
-                <th
-                  scope="row"
-                  className="px-2 py-1 text-left align-top font-normal"
-                >
-                  <span className="sr-only">{label}</span>
-                  <div className="flex flex-col gap-0.5">
-                    <span aria-hidden="true" className="h-7" />
-                    <span className={LETRA_DE_LA_CIFRA}>
-                      {etiquetaDeLaCifra}
-                    </span>
-                  </div>
-                </th>
-              ) : (
-                // `sr-only` saca la celda del flujo, pero la tabla conserva su
-                // columna: medido en Chrome (21 oct), las casillas siguen bajo
-                // su hoyo, también en match play
-                <th
-                  scope="row"
-                  className="px-2 py-1.5 text-left font-medium text-tinta-suave sr-only"
-                >
-                  {label}
-                </th>
-              )}
-              {sectionHoles.map((h) => (
-                <td
-                  key={h.holeNumber}
-                  data-testid={`quick-match-score-cell-${card.key}-${h.holeNumber}`}
-                  className="px-1 py-1 text-center align-top"
-                >
-                  {casilla(h, card)}
-                </td>
-              ))}
-              <td
-                data-testid={`quick-match-section-total-${card.key}-${seccion}`}
-                className="px-2 py-1 text-center font-bold align-top"
-              >
-                {totalDelTramo(sectionHoles, card, extraSumado)}
-              </td>
-              {conTotal ? (
-                <td
-                  data-testid={`quick-match-section-total-${card.key}-total`}
-                  className="px-2 py-1 text-center font-bold align-top"
-                >
-                  {totalDelTramo(
-                    card.holes,
-                    card,
-                    valorDelTramo(card.holes, card),
-                  )}
-                </td>
-              ) : (
-                <td />
-              )}
-            </tr>
-          </tbody>
-        </table>
+        <PuntosDeGolpes
+          golpes={strokesReceived}
+          titulo={
+            strokesReceived > 0
+              ? t('scoring.scorecard.strokeReceived', {
+                  count: strokesReceived,
+                })
+              : t('scoring.scorecard.strokeGiven', {
+                  count: Math.abs(strokesReceived),
+                })
+          }
+        />
       </div>
     );
   };
@@ -658,15 +471,40 @@ const QuickMatchScorecardTable = ({
   );
 
   const conVuelta = (card) => card.holes.some((h) => h.holeNumber > 9);
-  const tarjetaVertical = (card) => (
-    <TarjetaVertical
+  const equipoDe = (card) =>
+    card.members[0]?.team === Team.A || card.members[0]?.team === Team.B
+      ? card.members[0].team
+      : null;
+
+  // Lo que explica la leyenda de ESTA tarjeta: sus figuras y, si los hay, los
+  // golpes que recibe o cede. La raya no lleva figura
+  const marcasDe = (card) => {
+    const datos = card.holes.map((h) => ({ h, ...datosDelHoyo(h, card) }));
+    return [
+      ...marcasDeLasFiguras(
+        datos.map(({ h, isPickedUp, score }) => ({
+          golpes: isPickedUp ? null : score,
+          par: h.par,
+        })),
+      ),
+      ...(datos.some((d) => d.strokesReceived > 0)
+        ? [Marca.GOLPE_RECIBIDO]
+        : []),
+      ...(datos.some((d) => d.strokesReceived < 0) ? [Marca.GOLPE_CEDIDO] : []),
+    ];
+  };
+
+  const ida = (card) => card.holes.filter((h) => h.holeNumber <= 9);
+  const vuelta = (card) => card.holes.filter((h) => h.holeNumber > 9);
+
+  // Una tarjeta, con lo mismo para la vertical y la tumbada
+  const tarjetaDe = (card) => (
+    <Tarjeta
+      vertical={esMovil}
       clave={card.key}
       testId={`quick-match-player-card-${card.key}`}
-      equipo={
-        card.members[0]?.team === Team.A || card.members[0]?.team === Team.B
-          ? card.members[0].team
-          : null
-      }
+      equipo={equipoDe(card)}
+      esMia={card.isMine}
       cabecera={cabeceraDe(card)}
       // Los puntos o el neto en su columna, no apilados bajo la figura: hay
       // sitio y la fila queda más baja (ronda 2 de pruebas)
@@ -675,39 +513,26 @@ const QuickMatchScorecardTable = ({
         holeNumber: h.holeNumber,
         par: h.par,
         strokeIndex: h.strokeIndex,
-        casilla: casilla(h, card, { conExtra: false }),
+        casilla: casilla(h, card),
         extra: extraDelHoyo(h, card),
       }))}
+      // Con 9 hoyos no hay ida ni vuelta que sumar
       sumas={{
-        ida: conVuelta(card)
-          ? sumStrokes(
-              card.holes.filter((h) => h.holeNumber <= 9),
-              card,
-            )
-          : undefined,
-        vuelta: conVuelta(card)
-          ? sumStrokes(
-              card.holes.filter((h) => h.holeNumber > 9),
-              card,
-            )
-          : undefined,
+        ida: conVuelta(card) ? sumStrokes(ida(card), card) : undefined,
+        vuelta: conVuelta(card) ? sumStrokes(vuelta(card), card) : undefined,
         total: sumStrokes(card.holes, card),
       }}
-      // Como `sumas`: con 9 hoyos no hay ida ni vuelta que sumar
       sumasExtra={{
-        ida: conVuelta(card)
-          ? extraDelTramo(
-              card.holes.filter((h) => h.holeNumber <= 9),
-              card,
-            )
-          : undefined,
-        vuelta: conVuelta(card)
-          ? extraDelTramo(
-              card.holes.filter((h) => h.holeNumber > 9),
-              card,
-            )
-          : undefined,
+        ida: conVuelta(card) ? extraDelTramo(ida(card), card) : undefined,
+        vuelta: conVuelta(card) ? extraDelTramo(vuelta(card), card) : undefined,
         total: extraDelTramo(card.holes, card),
+      }}
+      marcas={marcasDe(card)}
+      idDe={{
+        par: (hoyo) => `quick-match-par-${card.key}-${hoyo}`,
+        parTotal: () => `quick-match-total-par-${card.key}`,
+        casilla: (hoyo) => `quick-match-score-cell-${card.key}-${hoyo}`,
+        suma: (tramo) => `quick-match-section-total-${card.key}-${tramo}`,
       }}
     />
   );
@@ -721,12 +546,8 @@ const QuickMatchScorecardTable = ({
           tarjetas={cards.map((card) => ({
             clave: card.key,
             nombre: card.title,
-            equipo:
-              card.members[0]?.team === Team.A ||
-              card.members[0]?.team === Team.B
-                ? card.members[0].team
-                : undefined,
-            contenido: tarjetaVertical(card),
+            equipo: equipoDe(card) ?? undefined,
+            contenido: tarjetaDe(card),
           }))}
         />
       </div>
@@ -736,34 +557,7 @@ const QuickMatchScorecardTable = ({
   return (
     <div data-testid="quick-match-scorecard-table" className="space-y-3">
       {cards.map((card) => (
-        <div
-          key={card.key}
-          data-testid={`quick-match-player-card-${card.key}`}
-          className={`rounded-lg border overflow-hidden ${
-            card.isMine ? 'border-tinta bg-realce' : 'border-linea'
-          }`}
-        >
-          <div className="px-3 py-1.5 bg-tarjeta border-b border-linea">
-            {cabeceraDe(card)}
-          </div>
-          <div className="p-2 space-y-2">
-            {renderSection(
-              card.holes.filter((h) => h.holeNumber <= 9),
-              ts('scorecard.out'),
-              card,
-              'ida',
-              !conVuelta(card),
-            )}
-            {conVuelta(card) &&
-              renderSection(
-                card.holes.filter((h) => h.holeNumber > 9),
-                ts('scorecard.in'),
-                card,
-                'vuelta',
-                true,
-              )}
-          </div>
-        </div>
+        <div key={card.key}>{tarjetaDe(card)}</div>
       ))}
     </div>
   );

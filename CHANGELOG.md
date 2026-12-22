@@ -19,6 +19,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **December dependency updates (2)**: framer-motion 15, i18next 27.2.13 (security:
   GHSA-8wxj-2q28-5gvw), react-router 8.5.5, lucide-react 1.93, maplibre-gl 6.22, vite 8.4.4 and
   development tools; @sentry/react stays until the startup bundle has room for it.
+- **One scorecard everywhere**: the quick match and the tournament (Stableford or Medal) group now
+  draw the same card, `Tarjeta`: one per player, top to bottom and swipeable on a phone, laid out
+  like the paper card on tablet and desktop (hole, par, hole handicap when known, strokes, and
+  points or net in their own named row). The tournament group used its own grid of stacked,
+  unlabelled numbers.
+- **One code for the figures, the one of the shared images**: lime circle for a birdie, double
+  circle for an eagle, square for a bogey, double square for a double bogey, drawn in the theme's
+  ink. The four loose colours (red, gold, blue, purple) are gone.
+- **A legend under every card**, with only what that card shows: its figures, strokes received or
+  given, and in a tournament «No coincide con el marcador» and «Sin validar».
+- **Validation is no longer a colour** in a tournament card: a validated hole looks normal, one the
+  marker has not validated yet is dimmed, and one that does not match is red with both strokes.
+  Points and sums count validated holes only, like the total in the header.
+- **Best ball in a Ryder fourball (phone card)**: a lime dot beside the stroke that counts for the
+  pair, instead of a tinted row that read as «not validated»; a halved hole says «Empate».
+- The organiser keeps every tool (correct a hole, delete, reopen, retire, no-show, validate what
+  was scored), now under that player's card; each hole is still a 44 px target.
+
 
 ## [2.111.1] - 2026-12-21
 

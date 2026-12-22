@@ -369,11 +369,16 @@ describe('QuickMatchScorecardTable · en el móvil, subtotales de puntos y de ne
     expect(screen.queryByTestId('subtotal-net-strokes')).toBeNull();
   });
 
-  it('S6: el subtotal lleva la letra pequeña del hoyo y no ensancha la columna', () => {
+  it('S6: el subtotal lleva la misma letra que los puntos del hoyo y no ensancha la columna', () => {
     pinta({ scoringFormat: 'STABLEFORD' });
 
     const subtotal = within(sumaExtra('total')).getByTestId('subtotal-points');
-    expect(subtotal.className).toContain('text-[10px]');
+    // La de la tarjeta única (22 dic 2026): los puntos van en su columna, ya
+    // no apilados en pequeño bajo la figura
+    expect(subtotal.className).toBe(
+      screen.getAllByTestId('hole-points')[0].className,
+    );
+    expect(subtotal.className).toContain('text-xs');
     expect(sumaExtra('total').className).not.toMatch(
       /min-w|whitespace-nowrap|px-[3-9]/,
     );

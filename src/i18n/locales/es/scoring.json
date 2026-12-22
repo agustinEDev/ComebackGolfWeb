@@ -97,7 +97,18 @@
     "total": "TOTAL",
     "standing": "Marcador",
     "playingHandicap": "Hcp de juego {{value}}",
-    "playingHandicapShort": "Hcp juego {{value}}"
+    "playingHandicapShort": "Hcp juego {{value}}",
+    "pointsShort": "Pts",
+    "netShort": "Neto",
+    "holeHalved": "Empate",
+    "legend": {
+      "title": "Leyenda de la tarjeta",
+      "strokeReceived": "Golpe recibido",
+      "strokeGiven": "Golpe cedido",
+      "countsForPair": "Cuenta para la pareja",
+      "mismatch": "No coincide con el marcador",
+      "pending": "Sin validar"
+    }
   },
   "leaderboard": {
     "versus": "vs",
