@@ -24,12 +24,12 @@ import { sentrySampleRates } from './utils/sentrySampleRates';
 import { whenAddressBarIsClean } from './utils/stripSecretsFromAddressBar';
 // La fuente se sirve desde la propia aplicación, no desde Google Fonts: así la
 // IP de quien visita no llega a Google y la CSP no abre dominios ajenos.
-// Montserrat variable, la de la marca: un fichero por alfabeto cubre todos los
-// pesos (400 a 900). Cada hoja trae su `unicode-range`: el navegador solo baja
+// Gabarito variable, la de la marca desde el 22 dic 2026: un fichero por
+// alfabeto cubre todos los pesos (400 a 900). Solo tiene latín y latín extendido. Cada hoja trae su `unicode-range`: el navegador solo baja
 // el alfabeto que usa.
 // Va aquí y no con `@import` en index.css: Tailwind incrusta esa hoja sin
 // reescribir sus `url()`, y Vite no emitía los .woff2.
-import '@fontsource-variable/montserrat';
+import '@fontsource-variable/gabarito';
 import './index.css';
 import './i18n'; // Import i18n initialization
 import { arrancaElTema } from './utils/tema';

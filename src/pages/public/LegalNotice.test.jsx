@@ -152,10 +152,10 @@ describe('Aviso Legal · los textos', () => {
     expect(fuentes).toContain('MapLibre');
     expect(fuentes).toContain('BSD-3-Clause');
     // La tipografía, servida desde la propia aplicación (revisión). Desde el
-    // 24 nov 2026 es Montserrat, la de la marca: Inter y Poppins ya no se
-    // distribuyen, y el aviso no puede seguir atribuyéndolas
-    expect(fuentes).toContain('Montserrat');
-    expect(fuentes).not.toMatch(/Inter\b|Poppins/);
+    // 22 dic 2026 es Gabarito, la de la marca: Montserrat, Inter y Poppins ya
+    // no se distribuyen, y el aviso no puede seguir atribuyéndolas
+    expect(fuentes).toContain('Gabarito');
+    expect(fuentes).not.toMatch(/Inter\b|Poppins|Montserrat/);
     expect(fuentes).toContain('SIL Open Font License 1.1');
     expect(fuentes).toContain('OFL-1.1');
   });

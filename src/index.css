@@ -4,7 +4,7 @@
    cualquier elemento `.maplibregl-*` (el mapa del hoyo salía gris, BE #532) */
 @layer theme, base, components, maplibre, utilities;
 @import 'tailwindcss';
-/* Montserrat se importa en main.jsx, desde la propia aplicación */
+/* Gabarito se importa en main.jsx, desde la propia aplicación */
 
 /* ───────────────────────── ComeBack Golf ─────────────────────────
    La identidad (brand/comebackgolf/): tres colores y sus derivados.
@@ -158,7 +158,12 @@
   --color-team-a-suave: var(--cbg-team-a-suave);
   --color-team-b-suave: var(--cbg-team-b-suave);
 
-  --font-sans: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+  --font-sans: 'Gabarito Variable', 'Gabarito', system-ui, sans-serif;
+  /* Gabarito pesa más que la fuente de antes al mismo número: cada peso con nombre
+     baja un punto (22 dic 2026) para que no parezca de cartel */
+  --font-weight-bold: 650;
+  --font-weight-extrabold: 750;
+  --font-weight-black: 850;
 
   --radius-tarjeta: 1.25rem; /* 20 px */
   --radius-boton: 1.625rem; /* 26 px */
@@ -235,7 +240,7 @@
   }
 
   body {
-    font-family: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+    font-family: 'Gabarito Variable', 'Gabarito', system-ui, sans-serif;
     background-color: var(--cbg-fondo);
     color: var(--cbg-tinta);
     -webkit-font-smoothing: antialiased;
@@ -258,8 +263,8 @@
   h4,
   h5,
   h6 {
-    font-family: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
-    font-weight: 800;
+    font-family: 'Gabarito Variable', 'Gabarito', system-ui, sans-serif;
+    font-weight: 750;
     letter-spacing: -0.01em;
   }
 }
@@ -281,7 +286,7 @@
   .btn-primary {
     background-color: var(--cbg-lime);
     color: var(--cbg-forest);
-    font-weight: 700;
+    font-weight: 650;
     padding: 0.625rem 1.5rem;
     border-radius: var(--radius-boton);
     transition: filter 200ms;
@@ -295,7 +300,7 @@
   .btn-secondary {
     background-color: var(--cbg-fondo);
     color: var(--cbg-tinta);
-    font-weight: 700;
+    font-weight: 650;
     padding: 0.625rem 1.5rem;
     border: 1.5px solid var(--cbg-tinta);
     border-radius: var(--radius-boton);
@@ -329,10 +334,10 @@
   }
 
   /* Los nombres de las fuentes de antes siguen en muchas pantallas: las dos
-     son ya Montserrat, la única de la marca */
+     son ya Gabarito, la única de la marca */
   .font-poppins,
   .font-inter {
-    font-family: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+    font-family: 'Gabarito Variable', 'Gabarito', system-ui, sans-serif;
   }
 }
 

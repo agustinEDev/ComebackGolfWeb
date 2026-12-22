@@ -23,7 +23,7 @@ const TeamStandingsHeader = ({
         </p>
         <p className="text-xs text-tinta-suave">{t('leaderboard.points')}</p>
       </div>
-      <div className="text-lg font-light text-tinta-suave">
+      <div className="text-lg font-normal text-tinta-suave">
         {t('leaderboard.versus')}
       </div>
       <div className="text-center">
