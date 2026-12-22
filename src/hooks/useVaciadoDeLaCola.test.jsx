@@ -595,20 +595,102 @@ describe('useVaciadoDeLaCola (FE #521)', () => {
       expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
     });
 
-    it('C10: lo saltado es de la partida de ESTA pantalla aunque haya otro cerrojo vivo: no reintenta', async () => {
-      // El jugador entró en m-1 a mitad de pasada; el cerrojo vivo es de m-9,
-      // que no tiene nada en la cola
+    /** Una pasada que se queda en vuelo hasta que el test la termina. */
+    const pasadaEnVuelo = () => {
+      let termina;
+      let saltaPartida;
+      vaciaLaColaEntera.mockImplementation((opciones) => {
+        saltaPartida = opciones.saltaPartida;
+        return new Promise((resolve) => {
+          termina = resolve;
+        });
+      });
+      return {
+        pregunta: () => saltaPartida(),
+        termina: async (resultado) => {
+          await act(async () => {
+            termina(resultado);
+          });
+        },
+      };
+    };
+
+    it('C10: lo saltado es de la partida en la que se ENTRA a mitad de pasada, con otro cerrojo vivo: no reintenta', async () => {
+      // El cerrojo vivo es de m-9, que no tiene nada en la cola; lo que se
+      // deja es de m-1, que ahora la vacía su pantalla
       vi.useFakeTimers();
       cerrojo.partidaConSesionViva.mockReturnValue('m-9');
-      vaciaLaColaEntera.mockImplementation((opciones) => {
-        opciones.saltaPartida();
-        rutaActual = '/player/groups/m-1/scoring';
-        return Promise.resolve(limpioCon(2, ['m-1']));
+      const pasada = pasadaEnVuelo();
+      const { rerender } = await monta();
+      expect(pasada.pregunta()).toBe('m-9');
+
+      rutaActual = '/player/groups/m-1/scoring';
+      await act(async () => {
+        rerender();
       });
+      expect(pasada.pregunta()).toBe('m-1');
+      await pasada.termina(limpioCon(2, ['m-1']));
 
-      await monta();
       await avanza(3_600_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
 
+    it('C13: si a mitad de pasada se ENTRA en la partida del cerrojo, no reintenta: ya la vacía su pantalla', async () => {
+      // La pasada vio el cerrojo de m-9 en una entrada anterior; después el
+      // jugador abrió m-9 aquí mismo, y lo suyo se dejó por la RUTA
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      const pasada = pasadaEnVuelo();
+      const { rerender } = await monta();
+      expect(pasada.pregunta()).toBe('m-9');
+
+      rutaActual = '/player/groups/m-9/scoring';
+      await act(async () => {
+        rerender();
+      });
+      expect(pasada.pregunta()).toBe('m-9');
+      await pasada.termina(limpioCon(2, ['m-9']));
+
+      await avanza(3_600_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C14: y si se SALE de ella antes de que acabe la pasada, sí vuelve a mirar', async () => {
+      // Lo que se dejó por la ruta ya no tiene pantalla que lo vacíe, y el
+      // cerrojo que ella soltó no es el que se vio: sigue vivo el de otra
+      vi.useFakeTimers();
+      rutaActual = '/player/groups/m-9/scoring';
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      const pasada = pasadaEnVuelo();
+      const { rerender } = await monta();
+
+      rutaActual = '/dashboard';
+      await act(async () => {
+        rerender();
+      });
+      expect(pasada.pregunta()).toBe('m-9');
+      await pasada.termina(limpioCon(2, ['m-9']));
+
+      await avanza(30_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(2);
+    });
+
+    it('C15: lo que se dejó por la partida de ESTA pantalla no pasa a ser de otra por salir de ella', async () => {
+      // Sin cerrojo ajeno de por medio no hay nada que caduque: como antes,
+      // lo vacía la siguiente señal
+      vi.useFakeTimers();
+      rutaActual = '/player/groups/m-9/scoring';
+      const pasada = pasadaEnVuelo();
+      const { rerender } = await monta();
+      expect(pasada.pregunta()).toBe('m-9');
+
+      rutaActual = '/dashboard';
+      await act(async () => {
+        rerender();
+      });
+      await pasada.termina(limpioCon(2, ['m-9']));
+
+      await avanza(3_600_000);
       expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
     });
 

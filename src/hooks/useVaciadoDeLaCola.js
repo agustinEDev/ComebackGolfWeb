@@ -158,9 +158,15 @@ export const useVaciadoDeLaCola = ({ activo, userId = null }) => {
         // esperando. Con la escalera de siempre: si la otra pantalla sigue
         // abierta de verdad, lo suyo lo vacía ella, y aquí se mira tres veces
         // y se para
+        // La partida que el jugador tiene delante AL ACABAR no cuenta, aunque
+        // la pasada viera antes su cerrojo: si entró en ella a mitad, ya la
+        // vacía su pantalla
+        const laDeEstaPantalla = partidaQueSeEstaAnotando(rutaActual.current);
         const esperaAUnCerrojo =
           resultado.paroPor == null &&
-          (resultado.saltadas ?? []).some((id) => deOtraPantalla.has(id));
+          (resultado.saltadas ?? []).some(
+            (id) => deOtraPantalla.has(id) && id !== laDeEstaPantalla,
+          );
         const seArreglaEsperando =
           SE_ARREGLA_ESPERANDO.has(resultado.paroPor) || esperaAUnCerrojo;
         if (seArreglaEsperando && resultado.pendientes > 0) {
