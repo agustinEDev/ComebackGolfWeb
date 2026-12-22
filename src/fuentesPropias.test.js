@@ -85,6 +85,21 @@ describe('fuentes servidas desde la propia aplicación', () => {
     expect(css).not.toMatch(/font-weight: (700|800|900);/);
   });
 
+  it('las negritas sin clase (<b>, <strong>) bajan como `font-bold`', () => {
+    expect(leer('src/index.css')).toMatch(
+      /b,\s*strong \{\s*font-weight: var\(--font-weight-bold\);/,
+    );
+  });
+
+  // La OFL no está en la lista general de licencias: la fuente entra por su
+  // nombre. Al cambiar de fuente el CI rechazaba el paquete (22 dic 2026)
+  it('la puerta de licencias exceptúa a la fuente que se instala', () => {
+    const licencias = leer('.github/dependency-review-config.yml');
+
+    expect(licencias).toContain('- pkg:npm/@fontsource-variable/gabarito');
+    expect(licencias).not.toMatch(/fontsource[^\n]*montserrat/);
+  });
+
   it('nada pide un peso que Gabarito no tiene (por debajo de 400)', () => {
     expect(leer('src/index.css')).not.toMatch(/font-weight: [123]00;/);
   });
