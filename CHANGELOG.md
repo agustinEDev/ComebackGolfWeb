@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.112.0] - 2026-12-22
+
+### Changed
+
+- **Gabarito is the app's typeface**, replacing Montserrat: warmer, closer to the handwritten logo
+  and about 15 % narrower, so more fits on a phone (long names stay on one line). It is heavier at
+  the same number, so every named weight drops a notch (bold 650, extrabold 750, black 850;
+  headings and buttons read those weights from the theme, and so do `<b>` and `<strong>`); the
+  only light text becomes regular, since Gabarito starts at 400. Served from the app itself, latin
+  and latin-extended only (the latin file is 34 KB instead of 38 KB); a name in Cyrillic or Greek
+  falls back to the system font. The legal notice names it, and the image a shared link shows
+  («Golf entre amigos») is redrawn with it. The store apps inherit it, as they load the site.
+- **December dependency updates (2)**: framer-motion 15, react-router 8.5.5, lucide-react 1.93,
+  maplibre-gl 6.22, vite 8.4.4, the Node 22 build image and development tools; @sentry/react
+  stays at 11.22 until the startup bundle has room for it.
+
+### Security
+
+- **i18next 27.2.13**: fixes GHSA-8wxj-2q28-5gvw (the interpolation options of one `t()` call
+  leaked into the shared interpolator).
+- **`codeql-action/upload-sarif` 4.39.7** in CI.
+
 ## [2.111.1] - 2026-12-21
 
 ### Fixed

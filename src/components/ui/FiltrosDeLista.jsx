@@ -10,7 +10,7 @@ import { AL_PASAR, ELEGIDO } from './clasesDeComportamiento';
  * en un móvil de 360 px. Con 14 px se pisaban (2 dic 2026). Solo en el móvil:
  * desde `sm` hay sitio y vuelven los 14 px de siempre (revisión de la PR #121).
  *
- * Y si aun así no caben (la Montserrat de verdad es más ancha que en las
+ * Y si aun así no caben (la Montserrat de entonces era más ancha que en las
  * pruebas: «Finalizados» se salía de su cápsula en Chrome), la última baja a
  * una segunda fila en vez de desbordar: cada una parte de cero y crece a partes
  * iguales (`flex-1`), pero nunca más estrecha que su texto (`min-w-fit`), y el
