@@ -23,7 +23,7 @@ const envio = vi.hoisted(() => ({
 const reportes = vi.hoisted(() => ({
   execute: vi.fn(async () => ({ pendientes: 0 })),
 }));
-vi.mock('../composition', () => ({
+vi.mock('../composition/arranque', () => ({
   sendPendingHoleSamplesUseCase: envio,
   sendPendingHoleReportsUseCase: reportes,
 }));

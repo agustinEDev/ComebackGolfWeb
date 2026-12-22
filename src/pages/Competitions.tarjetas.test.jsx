@@ -33,7 +33,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { aparecenInvisibles } from '../pruebas/aparecenInvisibles';
 
 const mockList = vi.fn();
-vi.mock('../composition', () => ({
+vi.mock('../composition/arranque', () => ({
   listUserCompetitionsUseCase: { execute: (...a) => mockList(...a) },
 }));
 

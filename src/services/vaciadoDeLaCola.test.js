@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../composition', () => ({
+vi.mock('../composition/arranque', () => ({
   submitHoleScoreUseCase: { execute: vi.fn() },
   submitTeeGroupHoleScoreUseCase: { execute: vi.fn() },
 }));
@@ -31,7 +31,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 import {
   submitHoleScoreUseCase,
   submitTeeGroupHoleScoreUseCase,
-} from '../composition';
+} from '../composition/arranque';
 import * as golpesPerdidos from '../utils/golpesPerdidos';
 import * as cola from '../utils/scoringOfflineQueue';
 import { vaciaLaColaEntera } from './vaciadoDeLaCola';

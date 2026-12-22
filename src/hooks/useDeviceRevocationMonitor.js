@@ -23,7 +23,7 @@
 
 import { useEffect, useCallback, useRef } from 'react';
 import { useLocation } from 'react-router';
-import { checkDeviceStatusUseCase } from '../composition';
+import { checkDeviceStatusUseCase } from '../composition/arranque';
 
 const FALLBACK_INTERVAL = 5 * 60 * 1000; // 5 minutes
 const THROTTLE_INTERVAL = 5 * 1000; // 5 seconds (prevent spam)

@@ -27,7 +27,7 @@
 import {
   submitHoleScoreUseCase,
   submitTeeGroupHoleScoreUseCase,
-} from '../composition';
+} from '../composition/arranque';
 import { idAleatorio } from '../utils/idAleatorio';
 import * as golpesPerdidos from '../utils/golpesPerdidos';
 import * as cola from '../utils/scoringOfflineQueue';

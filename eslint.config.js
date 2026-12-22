@@ -202,6 +202,15 @@ export default [
           message:
             'La interfaz no llama a la API: usa un caso de uso de src/composition.',
         },
+        // De `composition/arranque` la interfaz solo toma casos de uso: sus
+        // repositorios y sus colas se exportan para `composition/index`, no
+        // para saltarse el caso de uso
+        {
+          selector:
+            'ImportDeclaration[source.value=/composition.arranque(\\.js)?$/] > ImportSpecifier[imported.name!=/UseCase$/]',
+          message:
+            'De composition/arranque la interfaz solo importa casos de uso (los repositorios y las colas son de composition/index).',
+        },
         {
           selector:
             'ImportExpression[source.value=/infrastructure.http.api(\\.js)?$/]',
@@ -232,6 +241,24 @@ export default [
             "CallExpression[callee.property.name='then'][callee.object.type='ImportExpression'] Property[key.name='apiRequest']",
           message:
             'La interfaz no llama a la API: usa un caso de uso de src/composition.',
+        },
+      ],
+    },
+  },
+
+  // Lo mismo para `src/services`, que también toma casos de uso del arranque
+  // (vaciar la cola de lo anotado sin cobertura)
+  {
+    files: ['src/services/**/*.{js,jsx,ts,tsx}'],
+    ignores: ['src/**/*.test.{js,jsx,ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'ImportDeclaration[source.value=/composition.arranque(\\.js)?$/] > ImportSpecifier[imported.name!=/UseCase$/]',
+          message:
+            'De composition/arranque solo se importan casos de uso (los repositorios y las colas son de composition/index).',
         },
       ],
     },

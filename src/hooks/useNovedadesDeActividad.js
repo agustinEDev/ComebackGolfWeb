@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { getFeedUnseenCountUseCase } from '../composition';
+import { getFeedUnseenCountUseCase } from '../composition/arranque';
 import {
   fijaLasNovedades,
   generacionDeLasNovedades,
