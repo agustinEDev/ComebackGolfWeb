@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Dependencies**: `@sentry/react` 11.22.0 → 11.27.0, `framer-motion` 15.0.2 → 15.0.3 and
+  `lucide-react` 1.93.0 → 1.94.0. Sentry's 504 B extra in the startup fit now that the composition
+  root is out of it (259,608 B, 27,112 B of margin).
+
 - **The app opens with 27 KB less to download** (startup from 286,347 B to 259,104 B gzip, 9.5 %
   less): the composition root creates more than two hundred use cases and was downloaded whole
   on startup to use eight. Those eight, with their repositories and offline queues, now live in
