@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
@@ -80,9 +80,15 @@ describe('fuentes servidas desde la propia aplicación', () => {
     expect(peso('bold')).toBe(650);
     expect(peso('extrabold')).toBe(750);
     expect(peso('black')).toBe(850);
-    // Los títulos (h1-h6) iban a 800, y los botones a 700
-    expect(css).toMatch(/h6 \{[\s\S]*?font-weight: 750;/);
-    expect(css).not.toMatch(/font-weight: (700|800|900);/);
+    // Los títulos (h1-h6) iban a 800 y los botones a 700: ahora leen el
+    // peso del tema, para que un reajuste no los deje atrás (/code-review)
+    expect(css).toMatch(
+      /h6 \{[\s\S]*?font-weight: var\(--font-weight-extrabold\);/,
+    );
+    expect(css).toMatch(
+      /\.btn-primary \{[\s\S]*?font-weight: var\(--font-weight-bold\);/,
+    );
+    expect(css).not.toMatch(/font-weight: \d+;/);
   });
 
   it('las negritas sin clase (<b>, <strong>) bajan como `font-bold`', () => {
@@ -96,12 +102,24 @@ describe('fuentes servidas desde la propia aplicación', () => {
   it('la puerta de licencias exceptúa a la fuente que se instala', () => {
     const licencias = leer('.github/dependency-review-config.yml');
 
-    expect(licencias).toContain('- pkg:npm/@fontsource-variable/gabarito');
+    // Una entrada de verdad de la lista, no una línea comentada (CodeRabbit)
+    const lista = licencias.slice(
+      licencias.indexOf('allow-dependencies-licenses:'),
+    );
+    expect(lista).toMatch(/^\s+- pkg:npm\/@fontsource-variable\/gabarito\s*$/m);
     expect(licencias).not.toMatch(/fontsource[^\n]*montserrat/);
   });
 
   it('nada pide un peso que Gabarito no tiene (por debajo de 400)', () => {
     expect(leer('src/index.css')).not.toMatch(/font-weight: [123]00;/);
+    // Ni con las clases de Tailwind: se pintarían a 400 sin avisar
+    const finas = readdirSync(resolve(process.cwd(), 'src'), {
+      recursive: true,
+    })
+      .filter((f) => /\.jsx?$/.test(f) && !/\.test\.jsx?$/.test(f))
+      .filter((f) => /\bfont-(thin|extralight|light)\b/.test(leer(`src/${f}`)));
+
+    expect(finas).toEqual([]);
   });
 
   it.each([
@@ -115,12 +133,12 @@ describe('fuentes servidas desde la propia aplicación', () => {
 });
 
 describe('precache de las fuentes', () => {
-  // El service worker precachea los .woff2 al instalarse. Con todos los
-  // alfabetos eran 22 ficheros y unos 470 KB (cirílico, griego, vietnamita,
-  // devanagari...) para una aplicación en español e inglés. Se precachean latín
-  // y latín extendido: este último para que nombres con ł, ő, ș o č se vean
-  // bien sin conexión (revisión). El resto sigue disponible y el navegador lo
-  // pide si una página lo necesita
+  // El service worker precachea los .woff2 al instalarse. Gabarito solo trae
+  // latín y latín extendido, y se precachean los dos: el segundo, para que
+  // nombres con ł, ő, ș o č se vean bien sin conexión (revisión). Un nombre en
+  // cirílico o griego se pinta con la fuente del sistema: no hay fichero que
+  // bajar. El patrón se queda de red por si la fuente cambia: con la de antes
+  // eran 22 ficheros y unos 470 KB que cada instalación bajaba sin usarlos
   it('vite.config.js deja fuera del precache lo que no es latín ni latín extendido', () => {
     const config = leer('vite.config.js');
 

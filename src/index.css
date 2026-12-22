@@ -264,7 +264,7 @@
   h5,
   h6 {
     font-family: 'Gabarito Variable', 'Gabarito', system-ui, sans-serif;
-    font-weight: 750;
+    font-weight: var(--font-weight-extrabold);
     letter-spacing: -0.01em;
   }
 
@@ -292,7 +292,7 @@
   .btn-primary {
     background-color: var(--cbg-lime);
     color: var(--cbg-forest);
-    font-weight: 650;
+    font-weight: var(--font-weight-bold);
     padding: 0.625rem 1.5rem;
     border-radius: var(--radius-boton);
     transition: filter 200ms;
@@ -306,7 +306,7 @@
   .btn-secondary {
     background-color: var(--cbg-fondo);
     color: var(--cbg-tinta);
-    font-weight: 650;
+    font-weight: var(--font-weight-bold);
     padding: 0.625rem 1.5rem;
     border: 1.5px solid var(--cbg-tinta);
     border-radius: var(--radius-boton);
