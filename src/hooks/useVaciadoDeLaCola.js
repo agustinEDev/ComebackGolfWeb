@@ -48,7 +48,10 @@ const partidaQueSeEstaAnotando = (pathname) => {
  *   frío. Es lo que ya hacen los otros hooks que dependen de volver.
  *
  * La partida que se está anotando se deja fuera: la vacía su propia pantalla,
- * que además sabe resolver los desacuerdos con otro anotador (FE #528).
+ * que además sabe resolver los desacuerdos con otro anotador (FE #528). Si se
+ * dejó fuera por el cerrojo de otra pantalla (otra pestaña, o la de anotar
+ * recién cerrada) y queda cola, se vuelve a mirar con la escalera de
+ * reintentos: ese cerrojo caduca solo a los dos minutos.
  */
 export const useVaciadoDeLaCola = ({ activo, userId = null }) => {
   const location = useLocation();
@@ -102,6 +105,13 @@ export const useVaciadoDeLaCola = ({ activo, userId = null }) => {
     // cobertura, justo en el caso para el que existe esta función. La vuelta de
     // la red ya la cubre el evento `online`
     if (globalThis.navigator?.onLine === false) return;
+    // Si esta pasada dejó fuera una partida por el cerrojo de OTRA pantalla, y
+    // no por la que el jugador tiene delante. Ese cerrojo sigue vivo dos
+    // minutos después de cerrar la pantalla de anotar: con la red de vuelta en
+    // ese rato y el jugador ya en el panel, la pasada termina limpia con la
+    // cola llena, y sin volver a mirar los golpes esperaban, con cobertura, a
+    // la siguiente señal (22 dic 2026)
+    let saltoPorOtraPantalla = false;
     vaciaLaColaEntera({
       // Una función y no un valor: el vaciado tarda, y en ese rato el usuario
       // puede ENTRAR en una de las partidas que se están enviando. Congelado,
@@ -111,9 +121,13 @@ export const useVaciadoDeLaCola = ({ activo, userId = null }) => {
       // esta solo ve su propia ruta, así que con dos pestañas de la misma
       // cuenta —una anotando, otra en el panel— las dos leían la misma entrada
       // y la enviaban dos veces
-      saltaPartida: () =>
-        partidaQueSeEstaAnotando(rutaActual.current) ??
-        cerrojo.partidaConSesionViva(userId),
+      saltaPartida: () => {
+        const laDeEstaPantalla = partidaQueSeEstaAnotando(rutaActual.current);
+        if (laDeEstaPantalla) return laDeEstaPantalla;
+        const laDeOtraPantalla = cerrojo.partidaConSesionViva(userId);
+        if (laDeOtraPantalla) saltoPorOtraPantalla = true;
+        return laDeOtraPantalla;
+      },
       userId,
     })
       .then((resultado) => {
@@ -134,10 +148,13 @@ export const useVaciadoDeLaCola = ({ activo, userId = null }) => {
           cuantosFallosRef.current = 0;
           cancelaReintento();
         }
-        if (
-          SE_ARREGLA_ESPERANDO.has(resultado.paroPor) &&
-          resultado.pendientes > 0
-        ) {
+        // Se arregla esperando lo que paró por algo ajeno al golpe, y lo que se
+        // saltó por un cerrojo que caduca solo. Con la escalera de siempre: si
+        // la otra pantalla sigue abierta de verdad, lo suyo lo vacía ella, y
+        // aquí se mira tres veces y se para
+        const seArreglaEsperando =
+          SE_ARREGLA_ESPERANDO.has(resultado.paroPor) || saltoPorOtraPantalla;
+        if (seArreglaEsperando && resultado.pendientes > 0) {
           programaReintento();
         }
       })

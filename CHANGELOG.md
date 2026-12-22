@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Strokes scored without coverage no longer wait in the phone when the network comes back
+  right after leaving the scoring screen**: closing that screen leaves its lock alive for two
+  minutes, and a queue pass in that window skipped the match and never looked again until the
+  next signal (opening another screen, coming back to the app). It now looks again with the
+  usual retry ladder (30 s, 2 min, 5 min) and stops if the other screen is really open.
+
 ### Changed
 
 - **The app opens with 27 KB less to download** (startup from 286,347 B to 259,104 B gzip, 9.5 %
