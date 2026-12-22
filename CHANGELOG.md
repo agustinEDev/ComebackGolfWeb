@@ -21,9 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   development tools; @sentry/react stays until the startup bundle has room for it.
 - **One scorecard everywhere**: the quick match and the tournament (Stableford or Medal) group now
   draw the same card, `Tarjeta`: one per player, top to bottom and swipeable on a phone, laid out
-  like the paper card on tablet and desktop (hole, par, hole handicap when known, strokes, and
-  points or net in their own named row). The tournament group used its own grid of stacked,
-  unlabelled numbers.
+  like the paper card on tablet and desktop (hole, par, hole handicap, strokes, and points or net
+  in their own named row). The tournament group used its own grid of stacked, unlabelled numbers;
+  its card now also says which tees each player plays from, beside the playing handicap, and shows
+  the hole handicap («Hcp hoyo») once the API sends it (hidden until then).
 - **One code for the figures, the one of the shared images**: lime circle for a birdie, double
   circle for an eagle, square for a bogey, double square for a double bogey, drawn in the theme's
   ink. The four loose colours (red, gold, blue, purple) are gone.

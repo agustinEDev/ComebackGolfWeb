@@ -23,6 +23,7 @@ import { Marca, marcasDeLasFiguras } from './marcasDeLaLeyenda';
 import { PuntosDeGolpes } from './marcasDeLaTarjeta';
 import { useEsMovil } from '../../hooks/useEsMovil';
 import { conLaMiaPrimero } from '../../utils/ordenDeLasTarjetas';
+import { nombreDeLaBarra } from '../../utils/nombreDeLaBarra';
 import { TournamentType } from '../../domain/value_objects/TournamentType';
 import { ValidationStatus } from '../../domain/value_objects/ValidationStatus';
 import { tieneHoyosValidados } from '../../domain/services/cuandoSeComparte';
@@ -67,6 +68,7 @@ const SOLO_AVISO = ['SCORECARD_ALREADY_OPEN'];
 const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
   const { t } = useTranslation('scoring');
   const { t: tc } = useTranslation('common');
+  const { t: tCourses } = useTranslation('golfCourses');
   const esMovil = useEsMovil();
   const [corrigiendo, setCorrigiendo] = useState(null);
   const [confirmando, setConfirmando] = useState(null);
@@ -414,6 +416,14 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
         ? 'eligiendo'
         : (enEsta?.borrar ?? null);
 
+    const suBarra = jugadores.get(jugador);
+    const barra = suBarra?.color
+      ? nombreDeLaBarra(tCourses, {
+          color: suBarra.color,
+          gender: suBarra.teeGender,
+        })
+      : null;
+
     const cabecera = (
       <div
         data-testid={`cabecera-${jugador}`}
@@ -427,7 +437,26 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
           playingHandicap={jugadores.get(jugador)?.playingHandicap}
           className="flex min-w-0 max-w-full items-baseline"
           nombreClassName="min-w-0 truncate font-semibold text-tinta"
-        />
+        >
+          {/* Desde qué barras juega, como en la partida rápida: con su (M)/(F),
+              junto al hándicap de juego (22 dic 2026). Sin color, nada */}
+          {barra && (
+            <>
+              <span
+                aria-hidden="true"
+                className="ml-1 shrink-0 text-[10px] text-tinta-suave"
+              >
+                ·
+              </span>
+              <span
+                data-testid={`barras-${jugador}`}
+                className="ml-1 shrink-0 whitespace-nowrap text-[10px] font-normal text-tinta-suave"
+              >
+                {barra}
+              </span>
+            </>
+          )}
+        </NombreConHandicap>
         <span className="rounded-full bg-tarjeta px-2 py-0.5 text-xs text-tinta">
           {t(`partida.cardStatus.${cardStatus}`, conGenero(teeGender))}
         </span>

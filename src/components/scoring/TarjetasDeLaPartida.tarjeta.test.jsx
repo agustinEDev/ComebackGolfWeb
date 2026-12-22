@@ -23,7 +23,10 @@ import { render, screen, within } from '@testing-library/react';
  *   P12  leyenda                                 | solo lo que aparece en ESA tarjeta
  *   P13  la mía                                  | la cabecera con el realce
  *   P14  no presentado                           | la cabecera sola, sin hoyos ni leyenda
- *   P15  la vista no trae hándicap del hoyo      | sin esa columna
+ *   P15  el hándicap del hoyo (API #207)          | su columna «Hcp hoyo»; si no llega en
+ *                                                | ningún hoyo (API anterior), sin columna
+ *   P18  las barras de cada jugador              | en la cabecera, con su (M)/(F), junto
+ *                                                | al hándicap de juego; sin color, nada
  *   P16  ningún color para lo validado           | ni verde ni fondo de mejor bola
  *   P17  quien organiza y se juega               | cada hoyo es un botón de 44 px; sus
  *                                                | herramientas, en el pie de la tarjeta
@@ -310,11 +313,62 @@ describe('TarjetasDeLaPartida · la tarjeta única', () => {
     expect(bea.queryByTestId('hoyo-bea-1')).toBeNull();
   });
 
-  it('P15: la vista no trae el hándicap del hoyo: sin esa columna', () => {
+  it.each([[false], [true]])(
+    'P15: con el hándicap del hoyo, su columna «Hcp hoyo» (móvil: %s)',
+    (movil) => {
+      pantalla.movil = movil;
+      const conIndice = (hoyos) =>
+        hoyos.map((h) => ({ ...h, stroke_index: 19 - h.hole }));
+      pintar({
+        scoringView: vista('STABLEFORD', [
+          jugador('bea', 'ENTREGADA', conIndice(sinGolpes())),
+          jugador('ana', 'JUGANDO', conIndice(hoyosDeAna)),
+        ]),
+      });
+      const ana = within(dibujoDeAna());
+
+      expect(ana.getAllByTestId('hcp').map((c) => c.textContent)).toEqual(
+        Array.from({ length: 18 }, (_, i) => String(18 - i)),
+      );
+      expect(ana.getAllByText('scorecard.si').length).toBeGreaterThan(0);
+    },
+  );
+
+  it('P15: si no llega en ningún hoyo (una API anterior), sin esa columna', () => {
     pintar();
 
     expect(within(dibujoDeAna()).queryAllByTestId('hcp')).toHaveLength(0);
     expect(within(dibujoDeAna()).queryByText('scorecard.si')).toBeNull();
+  });
+
+  it('P18: las barras de cada jugador en la cabecera, con su género, junto al hándicap de juego', () => {
+    pintar({
+      scoringView: vista('STABLEFORD', [
+        jugador('bea', 'ENTREGADA', sinGolpes(), {
+          tee_color: 'RED',
+          tee_gender: 'FEMALE',
+        }),
+        jugador('ana', 'JUGANDO', hoyosDeAna, { tee_gender: 'MALE' }),
+        jugador('cai', 'JUGANDO', sinGolpes(), { tee_color: null }),
+      ]),
+    });
+    const barrasDe = (id) =>
+      within(screen.getByTestId(`cabecera-${id}`)).queryByTestId(
+        `barras-${id}`,
+      );
+
+    expect(barrasDe('ana')).toHaveTextContent(
+      /^form\.teeColors\.YELLOW \{"defaultValue":"YELLOW"\} \(M\)$/,
+    );
+    expect(barrasDe('bea')).toHaveTextContent(
+      /^form\.teeColors\.RED \{"defaultValue":"RED"\} \(F\)$/,
+    );
+    // Junto al hándicap de juego, en la misma línea del nombre
+    expect(barrasDe('ana').parentElement).toContainElement(
+      screen.getByTestId('hcp-de-juego-ana'),
+    );
+    // Sin color no se inventa una barra
+    expect(barrasDe('cai')).toBeNull();
   });
 
   it('P16: la validación no es un color: ni verde ni fondo de mejor bola', () => {
