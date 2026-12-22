@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.114.0] - 2026-12-23
+
 ### Fixed
 
 - **Strokes scored without coverage no longer wait in the phone when the network comes back
