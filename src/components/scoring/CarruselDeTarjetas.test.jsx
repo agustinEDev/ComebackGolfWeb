@@ -241,3 +241,37 @@ describe('CarruselDeTarjetas · con un diálogo dentro', () => {
     expect(marcado()).toBe(1);
   });
 });
+
+describe('CarruselDeTarjetas · con un desplegable dentro', () => {
+  // La tarjeta de un torneo lleva dentro el corrector del organizador (22 dic
+  // 2026): en un desplegable, las flechas cambian su valor
+  it('K10: las flechas dentro de un desplegable o de un campo no pasan de tarjeta', () => {
+    const conCampos = [
+      {
+        ...TARJETAS[0],
+        contenido: (
+          <div>
+            <select aria-label="golpes">
+              <option>4</option>
+              <option>5</option>
+            </select>
+            <input aria-label="nota" />
+          </div>
+        ),
+      },
+      ...TARJETAS.slice(1),
+    ];
+    render(<CarruselDeTarjetas tarjetas={conCampos} />);
+    const carril = conAncho(320);
+
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'golpes' }), {
+      key: 'ArrowRight',
+    });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'nota' }), {
+      key: 'ArrowRight',
+    });
+    expect(marcado()).toBe(0);
+    fireEvent.keyDown(carril, { key: 'ArrowRight' });
+    expect(marcado()).toBe(1);
+  });
+});

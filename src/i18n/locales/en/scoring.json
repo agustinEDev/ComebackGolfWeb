@@ -88,7 +88,6 @@
     "bestBall": "Best ball",
     "validation": "Val",
     "result": "Result",
-    "halved": "=",
     "holeWon": "Won",
     "holeLost": "Lost",
     "and": "&",
@@ -97,7 +96,19 @@
     "total": "TOTAL",
     "standing": "Standing",
     "playingHandicap": "Playing handicap {{value}}",
-    "playingHandicapShort": "PH {{value}}"
+    "playingHandicapShort": "PH {{value}}",
+    "pointsShort": "Pts",
+    "netShort": "Net",
+    "holeHalved": "Halved",
+    "legend": {
+      "title": "Scorecard legend",
+      "strokeReceived": "Stroke received",
+      "strokeGiven": "Stroke given",
+      "countsForPair": "Counts for the pair",
+      "mismatch": "Does not match the marker",
+      "pending": "Not validated",
+      "notCountedYet": "Holes not validated or not matching add to Strokes, but score no points until validated."
+    }
   },
   "leaderboard": {
     "versus": "vs",

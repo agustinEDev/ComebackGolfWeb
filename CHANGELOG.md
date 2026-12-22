@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.113.0] - 2026-12-22
+
+### Changed
+
+- **One scorecard everywhere**: the quick match and the tournament (Stableford or Medal) group now
+  draw the same card, `Tarjeta`: one per player, top to bottom and swipeable on a phone, laid out
+  like the paper card on tablet and desktop (hole, par, hole handicap, strokes, and points or net
+  in their own named row). The tournament group used its own grid of stacked, unlabelled numbers;
+  its card now also says which tees each player plays from, beside the playing handicap, and shows
+  the hole handicap («Hcp hoyo») once the API sends it (hidden until then).
+- **One code for the figures, the one of the shared images**: lime circle for a birdie, double
+  circle for an eagle, square for a bogey, double square for a double bogey, drawn in the theme's
+  ink. The four loose colours (red, gold, blue, purple) are gone.
+- **A legend under every card**, with only what that card shows: its figures, strokes received or
+  given, and in a tournament «No coincide con el marcador» and «Sin validar».
+- **Validation is no longer a colour** in a tournament card: a validated hole looks normal, one the
+  marker has not validated yet is dimmed (readable in sunlight: above 4.5:1), and one that does not
+  match is red with both strokes; a hole not yet validated or
+  mismatched also says so to screen readers, in the cell and in the organiser's button. «Golpes» adds up
+  everything the card shows (in a mismatch, the player's own stroke); points or net count validated
+  holes only, like the total in the header, and the legend says so when it applies.
+- **Best ball in a Ryder fourball (phone card)**: a lime dot beside the stroke that counts for the
+  pair, instead of a tinted row that read as «not validated». A halved hole says «Empate» on the
+  phone and on desktop.
+- The organiser keeps every tool (correct a hole, delete, reopen, retire, no-show, validate what
+  was scored), now under that player's card; each hole is still a 44 px target. Opening the
+  corrector brings it into view and focuses it, and closing it returns the focus to the hole.
+- The scoring tab of a tournament group shows the hole handicap of the player's own tee.
+
 ## [2.112.0] - 2026-12-22
 
 ### Changed

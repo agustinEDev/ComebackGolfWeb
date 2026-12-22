@@ -75,18 +75,21 @@ class TeeGroupScoringMapper {
         strokesReceived: numeros.map(
           (n) => hoyoDe(p, n)?.strokes_received ?? 0,
         ),
-        // El par y los metros de SU barra (los metros, BE #574); la vista no trae índice
+        // El par, el hándicap del hoyo y los metros de SU barra (los metros,
+        // BE #574; el hándicap del hoyo, API #207: sin él, `null`)
         holeCard: numeros.map((n) => ({
           holeNumber: n,
           par: hoyoDe(p, n)?.par ?? null,
-          strokeIndex: null,
+          strokeIndex: hoyoDe(p, n)?.stroke_index ?? null,
           meters: hoyoDe(p, n)?.meters ?? null,
         })),
       })),
       holes: numeros.map((n) => ({
         holeNumber: n,
         par: jugadores[0] ? (hoyoDe(jugadores[0], n)?.par ?? null) : null,
-        strokeIndex: null,
+        strokeIndex: jugadores[0]
+          ? (hoyoDe(jugadores[0], n)?.stroke_index ?? null)
+          : null,
       })),
       scores: numeros.map((n) => ({
         holeNumber: n,

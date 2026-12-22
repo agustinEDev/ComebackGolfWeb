@@ -277,7 +277,7 @@ describe('ScorecardTable', () => {
     expect(screen.getByTestId('scorecard-table')).toHaveTextContent('Team Red');
   });
 
-  it('should show halved symbol for halved holes', () => {
+  it('should say «Empate» for halved holes', () => {
     const scores = [
       {
         holeNumber: 1,
@@ -297,8 +297,9 @@ describe('ScorecardTable', () => {
         teamBName="Team Blue"
       />,
     );
+    // Con palabras, como en la tarjeta del móvil (22 dic 2026)
     expect(screen.getByTestId('scorecard-table')).toHaveTextContent(
-      'scorecard.halved',
+      'scorecard.holeHalved',
     );
   });
 

@@ -161,6 +161,27 @@ const TANTEO =
  */
 const PERMITIDOS = [
   {
+    fichero: 'components/scoring/figuraDelGolpe.js',
+    palabra: 'BIRDIE',
+    motivo:
+      'el nombre de una figura de la tarjeta (uno bajo par), junto a EAGLE, PAR y BOGEY; no es el tipo de evento de Actividad',
+    veces: 1,
+  },
+  {
+    fichero: 'components/scoring/marcasDeLaLeyenda.js',
+    palabra: 'BIRDIE',
+    motivo:
+      'esa misma figura como marca de la leyenda de la tarjeta: toma su valor de `Figura`',
+    veces: 1,
+  },
+  {
+    fichero: 'components/scoring/marcasDeLaLeyenda.js',
+    palabra: 'mismatch',
+    motivo:
+      'el final de la clave de texto de la leyenda (`scorecard.legend.mismatch`); el estado del golpe se lee de `ValidationStatus`',
+    veces: 1,
+  },
+  {
     fichero: 'components/scoring/HoleSelector.jsx',
     palabra: 'mismatch',
     motivo:
