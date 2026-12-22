@@ -308,11 +308,10 @@ export default defineConfig(() => ({
         // aparte; sin él precacheado, el mapa no arranca sin cobertura
         globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2}'],
         // Las fuentes, solo latín y latín extendido: este último para que
-        // nombres con ł, ő, ș o č se vean bien sin conexión. Los demás
-        // alfabetos de Montserrat (cirílico, griego, vietnamita,
-        // devanagari) se quedan fuera: cada instalación los bajaría sin
-        // usarlos. Siguen servidos: el navegador los pide por su
-        // `unicode-range` si una página los necesita
+        // nombres con ł, ő, ș o č se vean bien sin conexión. Gabarito no trae
+        // más alfabetos (un nombre en cirílico o griego se pinta con la
+        // fuente del sistema); el patrón se queda de red por si la fuente
+        // cambia: cada instalación bajaría alfabetos sin usarlos
         globIgnores: [
           '**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese,devanagari}-*.woff2',
           // Las cabeceras de los correos: las pide el programa de correo, no la

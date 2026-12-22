@@ -180,7 +180,7 @@
           "detail": "Biblioteca con la que se dibujan los mapas, con licencia BSD-3-Clause."
         },
         "fonts": {
-          "name": "Montserrat",
+          "name": "Gabarito",
           "detail": "Tipografía de la aplicación, servida desde ella misma, con licencia SIL Open Font License 1.1 (OFL-1.1)."
         }
       }

@@ -180,7 +180,7 @@
           "detail": "Library used to draw the maps, licensed under BSD-3-Clause."
         },
         "fonts": {
-          "name": "Montserrat",
+          "name": "Gabarito",
           "detail": "The application's typeface, served from the application itself, licensed under the SIL Open Font License 1.1 (OFL-1.1)."
         }
       }
