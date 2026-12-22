@@ -7,6 +7,10 @@
 // Más de dos no caben bajo la figura, y más de dos golpes en un hoyo no se dan
 export const MAX_PUNTOS_DE_GOLPES = 2;
 
+// Lo que aún no ha validado el marcador, en la casilla y en la leyenda. Al
+// 70 %: al 50 % no llegaba a 4,5:1 (2,95 en claro) y al sol no se leía
+export const ATENUADO = 'opacity-70';
+
 /**
  * Los golpes de hándicap de un hoyo: recibidos, un punto por golpe; cedidos
  * (hándicap plus), una raya. Por forma y no por color: en oscuro los dos

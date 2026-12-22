@@ -28,6 +28,12 @@ vi.mock('react-i18next', () => ({
  *   U9   leyenda                                | debajo, solo con sus marcas
  *   U10  pie (acciones del organizador)         | debajo de la leyenda
  *   U11  el equipo                              | su color en la cabecera
+ *   U12  la mía                                 | con el borde de realce, en las dos
+ *   U13  barra parcial: solo los hoyos 10-18    | la vuelta sola, con su total;
+ *                                               | sin tabla ni fila de ida vacías
+ *   U14  barra parcial: la ida acaba en el 6    | la suma de la ida, tras el 6
+ *   U15  casillas que se tocan (tumbada)        | la tabla, con sitio para 44 px por hoyo
+ *   U16  ids propios de quien la usa (tumbada)  | también hcp, extra y su suma
  */
 const hoyos = (n = 18, extra = {}) =>
   Array.from({ length: n }, (_, i) => ({
@@ -173,5 +179,106 @@ describe.each([['vertical'], ['horizontal']])('Tarjeta %s', (orientacion) => {
     expect(screen.getByTestId('cabecera-de-la-tarjeta')).toHaveClass(
       'border-team-a',
     );
+  });
+
+  it('U12: la mía, con el borde de realce', () => {
+    pinta({ vertical, esMia: true });
+    expect(screen.getByTestId('tarjeta-ana')).toHaveClass('border-tinta');
+    expect(screen.getByTestId('tarjeta-ana')).not.toHaveClass('border-linea');
+  });
+
+  it('U12: la de otro, con el borde de siempre', () => {
+    pinta({ vertical });
+    expect(screen.getByTestId('tarjeta-ana')).toHaveClass('border-linea');
+  });
+
+  it('U13: con solo los hoyos 10 a 18, la vuelta sola con su total', () => {
+    pinta({
+      vertical,
+      hoyos: hoyos().slice(9),
+      sumas: { total: 41 },
+      columnaExtra: 'Pts',
+      sumasExtra: { total: 17 },
+    });
+    const tarjeta = screen.getByTestId('tarjeta-ana');
+
+    expect(tarjeta.querySelectorAll('table')).toHaveLength(1);
+    expect(within(tarjeta).queryByTestId('casilla-1')).toBeNull();
+    expect(within(tarjeta).getByTestId('casilla-10')).toBeInTheDocument();
+    expect(within(tarjeta).getByTestId('suma-total')).toHaveTextContent('41');
+    expect(within(tarjeta).getByTestId('suma-extra-total')).toHaveTextContent(
+      '17',
+    );
+    expect(within(tarjeta).queryByTestId('suma-ida')).toBeNull();
+    if (!vertical) {
+      // El tramo que hay lleva el total: no se queda en «-»
+      expect(within(tarjeta).getByTestId('suma-vuelta')).toHaveTextContent(
+        '41',
+      );
+    }
+  });
+
+  it('U14: si la ida acaba antes del 9, su suma va tras su último hoyo', () => {
+    pinta({
+      vertical,
+      hoyos: hoyos().filter((h) => h.holeNumber <= 6 || h.holeNumber > 9),
+    });
+    const tarjeta = screen.getByTestId('tarjeta-ana');
+    const ida = within(tarjeta).getByTestId('suma-ida');
+
+    expect(ida).toHaveTextContent('40');
+    const antes = (a, b) =>
+      Boolean(
+        a.compareDocumentPosition(b) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    if (vertical) {
+      // Tras el 6 y antes del 10
+      expect(antes(within(tarjeta).getByTestId('casilla-6'), ida)).toBe(true);
+      expect(antes(ida, within(tarjeta).getByTestId('casilla-10'))).toBe(true);
+    }
+  });
+});
+
+describe('Tarjeta tumbada · lo suyo', () => {
+  it('U15: con casillas que se tocan, la tabla deja 44 px por hoyo', () => {
+    const { rerender } = render(
+      <Tarjeta {...base} hoyos={hoyos()} casillasTactiles />,
+    );
+    for (const tabla of screen
+      .getByTestId('tarjeta-ana')
+      .querySelectorAll('table')) {
+      expect(tabla).toHaveClass('min-w-[43rem]', 'table-fixed');
+      expect(tabla).not.toHaveClass('min-w-[36rem]');
+    }
+
+    rerender(<Tarjeta {...base} hoyos={hoyos()} />);
+    for (const tabla of screen
+      .getByTestId('tarjeta-ana')
+      .querySelectorAll('table')) {
+      expect(tabla).toHaveClass('min-w-[36rem]');
+    }
+  });
+
+  it('U16: quien la usa puede poner sus ids también al hcp, al extra y a su suma', () => {
+    render(
+      <Tarjeta
+        {...base}
+        hoyos={hoyos(18, { extra: <span>2</span> })}
+        columnaExtra="Pts"
+        sumasExtra={{ ida: 18, vuelta: 18, total: 36 }}
+        idDe={{
+          hcp: (n) => `hcp-ana-${n}`,
+          extra: (n) => `extra-ana-${n}`,
+          sumaExtra: (tramo) => `suma-extra-ana-${tramo}`,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('hcp-ana-3')).toHaveTextContent('3');
+    expect(screen.getByTestId('extra-ana-18')).toHaveTextContent('2');
+    expect(screen.getByTestId('suma-extra-ana-total')).toHaveTextContent('36');
+    expect(screen.queryByTestId('hcp')).toBeNull();
+    expect(screen.queryByTestId('suma-extra-total')).toBeNull();
   });
 });

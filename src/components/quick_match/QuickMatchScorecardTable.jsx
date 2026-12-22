@@ -8,7 +8,7 @@ import {
 import GolfFigure from '../scoring/GolfFigure';
 import CarruselDeTarjetas from '../scoring/CarruselDeTarjetas';
 import Tarjeta from '../scoring/Tarjeta';
-import { Marca, marcasDeLasFiguras } from '../scoring/marcasDeLaLeyenda';
+import { marcasDeLosHoyos } from '../scoring/marcasDeLaLeyenda';
 import { PuntosDeGolpes } from '../scoring/marcasDeLaTarjeta';
 import { useEsMovil } from '../../hooks/useEsMovil';
 import StablefordCalculator from '../../domain/services/StablefordCalculator';
@@ -478,21 +478,17 @@ const QuickMatchScorecardTable = ({
 
   // Lo que explica la leyenda de ESTA tarjeta: sus figuras y, si los hay, los
   // golpes que recibe o cede. La raya no lleva figura
-  const marcasDe = (card) => {
-    const datos = card.holes.map((h) => ({ h, ...datosDelHoyo(h, card) }));
-    return [
-      ...marcasDeLasFiguras(
-        datos.map(({ h, isPickedUp, score }) => ({
+  const marcasDe = (card) =>
+    marcasDeLosHoyos(
+      card.holes.map((h) => {
+        const { isPickedUp, score, strokesReceived } = datosDelHoyo(h, card);
+        return {
           golpes: isPickedUp ? null : score,
           par: h.par,
-        })),
-      ),
-      ...(datos.some((d) => d.strokesReceived > 0)
-        ? [Marca.GOLPE_RECIBIDO]
-        : []),
-      ...(datos.some((d) => d.strokesReceived < 0) ? [Marca.GOLPE_CEDIDO] : []),
-    ];
-  };
+          recibidos: strokesReceived,
+        };
+      }),
+    );
 
   const ida = (card) => card.holes.filter((h) => h.holeNumber <= 9);
   const vuelta = (card) => card.holes.filter((h) => h.holeNumber > 9);

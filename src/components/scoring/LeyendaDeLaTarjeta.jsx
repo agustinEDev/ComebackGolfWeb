@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import GolfFigure from './GolfFigure';
 import { Marca, ORDEN_DE_LAS_MARCAS } from './marcasDeLaLeyenda';
-import { PuntoDeLaPareja, PuntosDeGolpes } from './marcasDeLaTarjeta';
+import { ATENUADO, PuntoDeLaPareja, PuntosDeGolpes } from './marcasDeLaTarjeta';
+
+// Lo que aún no vale para los puntos ni para el neto
+const AUN_NO_PUNTUAN = [Marca.DESCUADRE, Marca.SIN_VALIDAR];
 
 // Un golpe de ejemplo para cada figura, en un par 4
 const GOLPE_DE_EJEMPLO = {
@@ -61,7 +64,7 @@ const LeyendaDeLaTarjeta = ({ marcas = [] }) => {
     return (
       <span
         aria-hidden="true"
-        className="text-[10px] font-bold text-tinta opacity-50"
+        className={`text-[10px] font-bold text-tinta ${ATENUADO}`}
       >
         5
       </span>
@@ -90,6 +93,13 @@ const LeyendaDeLaTarjeta = ({ marcas = [] }) => {
           {texto(marca)}
         </li>
       ))}
+      {/* Lo atenuado y lo rojo se suman en «Golpes», pero no puntúan todavía:
+          en su línea, para que no se confunda con una marca más */}
+      {presentes.some((marca) => AUN_NO_PUNTUAN.includes(marca)) && (
+        <li data-marca="nota" className="basis-full">
+          {t('scorecard.legend.notCountedYet')}
+        </li>
+      )}
     </ul>
   );
 };

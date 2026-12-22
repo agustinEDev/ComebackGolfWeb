@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import LeyendaDeLaTarjeta from './LeyendaDeLaTarjeta';
-import { Marca, marcasDeLasFiguras } from './marcasDeLaLeyenda';
+import {
+  Marca,
+  marcasDeLasFiguras,
+  marcasDeLosHoyos,
+} from './marcasDeLaLeyenda';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key) => key }),
@@ -22,6 +26,9 @@ vi.mock('react-i18next', () => ({
  *   L7  una marca que no existe               | se ignora
  *   L8  una marca repetida                    | sale una vez
  *   L9  `marcasDeLasFiguras`                  | las figuras de unos golpes, sin el par
+ *   L10 sin validar o no coincide             | una línea más: se suman en Golpes, pero
+ *                                             | no puntúan hasta validarse
+ *   L11 `marcasDeLosHoyos`                    | las marcas de una tarjeta, de sus hoyos
  */
 describe('LeyendaDeLaTarjeta', () => {
   it('L1: sin marcas no pinta nada', () => {
@@ -54,6 +61,8 @@ describe('LeyendaDeLaTarjeta', () => {
       Marca.GOLPE_RECIBIDO,
       Marca.PAREJA,
       Marca.SIN_VALIDAR,
+      // y, por lo que aún no puntúa, su nota al final
+      'nota',
     ]);
   });
 
@@ -106,7 +115,8 @@ describe('LeyendaDeLaTarjeta', () => {
     render(
       <LeyendaDeLaTarjeta marcas={[Marca.DESCUADRE, Marca.SIN_VALIDAR]} />,
     );
-    const [descuadre, sinValidar] = screen.getAllByRole('listitem');
+    const [descuadre, sinValidar, nota] = screen.getAllByRole('listitem');
+    expect(nota).toHaveAttribute('data-marca', 'nota');
 
     expect(descuadre).toHaveTextContent('scorecard.legend.mismatch');
     expect(descuadre.querySelector('[aria-hidden="true"]')).toHaveClass(
@@ -114,8 +124,9 @@ describe('LeyendaDeLaTarjeta', () => {
       'text-error',
     );
     expect(sinValidar).toHaveTextContent('scorecard.legend.pending');
+    // Al 70 %: al 50 % no llegaba a 4,5:1 y al sol no se leía
     expect(sinValidar.querySelector('[aria-hidden="true"]')).toHaveClass(
-      'opacity-50',
+      'opacity-70',
     );
   });
 
@@ -125,6 +136,48 @@ describe('LeyendaDeLaTarjeta', () => {
     );
 
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it.each([
+    [[Marca.SIN_VALIDAR], true],
+    [[Marca.DESCUADRE], true],
+    [[Marca.BIRDIE, Marca.GOLPE_RECIBIDO, Marca.PAREJA], false],
+  ])('L10: con %j, la nota de que aún no puntúan: %s', (marcas, conNota) => {
+    render(<LeyendaDeLaTarjeta marcas={marcas} />);
+    const nota = screen
+      .getAllByRole('listitem')
+      .find((li) => li.dataset.marca === 'nota');
+
+    if (!conNota) {
+      expect(nota).toBeUndefined();
+      return;
+    }
+    expect(nota).toHaveTextContent(/^scorecard\.legend\.notCountedYet$/);
+    // En su línea, la última
+    expect(nota).toHaveClass('basis-full');
+    expect(screen.getAllByRole('listitem').at(-1)).toBe(nota);
+  });
+
+  it('L11: las marcas de una tarjeta, a partir de sus hoyos', () => {
+    expect(marcasDeLosHoyos([])).toEqual([]);
+    expect(
+      marcasDeLosHoyos([
+        { golpes: 3, par: 4, recibidos: 1 },
+        { golpes: null, par: 4, recibidos: 0, descuadre: true },
+        { golpes: 6, par: 4, recibidos: -1, sinValidar: true },
+        { golpes: 4, par: 4, mejorBola: true },
+      ]),
+    ).toEqual([
+      Marca.BIRDIE,
+      Marca.DOBLE_BOGEY,
+      Marca.GOLPE_RECIBIDO,
+      Marca.GOLPE_CEDIDO,
+      Marca.PAREJA,
+      Marca.DESCUADRE,
+      Marca.SIN_VALIDAR,
+    ]);
+    // Sin golpes de hándicap ni marcas, solo las figuras
+    expect(marcasDeLosHoyos([{ golpes: 5, par: 4 }])).toEqual([Marca.BOGEY]);
   });
 
   it('L9: las figuras de unos golpes, sin el par ni los huecos', () => {

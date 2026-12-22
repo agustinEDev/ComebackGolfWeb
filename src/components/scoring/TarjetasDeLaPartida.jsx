@@ -14,12 +14,13 @@ import StablefordCalculator from '../../domain/services/StablefordCalculator';
 import { mensajeDeErrorDePartida } from '../../utils/erroresDePartida';
 import { sinMarcadorEnJuego } from '../../domain/services/PartidasDeLaFranja';
 import { conGenero } from '../../utils/genero';
-import NombreConHandicap from './NombreConHandicap';
+import { formatoDeHandicapDeJuego } from '../../utils/formatoDeHandicap';
 import CarruselDeTarjetas from './CarruselDeTarjetas';
 import GolfFigure from './GolfFigure';
 import Tarjeta from './Tarjeta';
 import { BajoLaTarjeta, CabeceraDeLaTarjeta } from './piezasDeLaTarjeta';
-import { Marca, marcasDeLasFiguras } from './marcasDeLaLeyenda';
+import { marcasDeLosHoyos } from './marcasDeLaLeyenda';
+import { ATENUADO } from './marcasDeLaTarjeta';
 import { PuntosDeGolpes } from './marcasDeLaTarjeta';
 import { useEsMovil } from '../../hooks/useEsMovil';
 import { conLaMiaPrimero } from '../../utils/ordenDeLasTarjetas';
@@ -110,6 +111,22 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
     focoPendiente.current = null;
   }, [ocupado]);
 
+  // El corrector se abre BAJO la tarjeta, que en el móvil son los 18 hoyos:
+  // quedaba fuera de la pantalla y parecía que tocar el hoyo no hacía nada
+  // (revisión del 22 dic 2026). Al abrirse, a la vista y con el foco en su
+  // primer desplegable; al cerrarse, el foco vuelve a la casilla
+  const corrector = useRef(null);
+  const jugadorCorregido = corrigiendo?.jugador;
+  const hoyoCorregido = corrigiendo?.hoyo;
+  useEffect(() => {
+    const panel = corrector.current;
+    if (jugadorCorregido == null || !panel) return;
+    panel.scrollIntoView?.({ block: 'nearest' });
+    panel.querySelector('select')?.focus();
+  }, [jugadorCorregido, hoyoCorregido]);
+  const casillaDelHoyo = (jugador, hoyo) =>
+    document.querySelector(`[data-testid="hoyo-${jugador}-${hoyo}"]`);
+
   const hacer = async (accion, aviso, alAcabar, despues, alFallar) => {
     setOcupado(true);
     let respuesta;
@@ -181,9 +198,7 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
       () => {
         setCorrigiendo(null);
         // La hoja se cierra: el foco, a la celda del hoyo (revisor)
-        focoPendiente.current = document.querySelector(
-          `[data-testid="hoyo-${jugador}-${hoyo}"]`,
-        );
+        focoPendiente.current = casillaDelHoyo(jugador, hoyo);
       },
       undefined,
       // Si falla, la hoja sigue con lo que había
@@ -212,7 +227,10 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
           ladosCambiados(corrigiendo),
         ),
       'partida.corrected',
-      () => setCorrigiendo(null),
+      () => {
+        setCorrigiendo(null);
+        focoPendiente.current = casillaDelHoyo(jugador, hoyo);
+      },
     );
   };
   const hayCambios =
@@ -303,6 +321,23 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
           : visto;
     // Solo lo validado puntúa: es lo que suma el total de la cabecera
     const validado = estado === ValidationStatus.MATCH && cuenta != null;
+    // «Golpes» suma TODO lo que se ve en la tarjeta, validado o no (Agustín,
+    // 22 dic 2026, opción A): si no, la suma no cuadraba con los golpes que se
+    // leen encima. En un descuadre, el lado del JUGADOR; sin golpe suyo, nada
+    const descuadre = estado === ValidationStatus.MISMATCH;
+    const paraSumar = !descuadre
+      ? visto
+      : golpe?.ownSubmitted
+        ? golpe.ownScore
+        : undefined;
+    const sumado =
+      paraSumar === undefined
+        ? null
+        : paraSumar === null
+          ? par == null
+            ? null
+            : StablefordCalculator.netDoubleBogey(par, recibidos)
+          : paraSumar;
     const extra = !validado
       ? null
       : esMedal
@@ -318,9 +353,9 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
       raya,
       recibidos,
       validado,
-      golpes: validado ? cuenta : null,
+      golpes: sumado,
       extra,
-      descuadre: estado === ValidationStatus.MISMATCH,
+      descuadre,
       sinValidar: estado === ValidationStatus.PENDING && visto !== undefined,
     };
   };
@@ -329,19 +364,25 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
   // golpes en rojo si no coinciden. Quien organiza la toca para corregirla
   const casillaDe = (jugador, name, hoyo, seToca) => {
     const dibujo = hoyo.descuadre ? (
-      <span className="inline-flex min-h-7 items-center rounded bg-error-suave px-1 text-[11px] font-semibold text-error">
+      <span className="inline-flex min-h-7 items-center whitespace-nowrap rounded bg-error-suave px-1 text-[11px] font-semibold text-error">
         {textoDe(hoyo.golpe)}
+        <span className="sr-only">{t('scorecard.legend.mismatch')}</span>
       </span>
     ) : (
-      // Atenuado, lo que aún no ha validado su marcador
+      // Atenuado, lo que aún no ha validado su marcador. Al 70 %: al 50 % se
+      // quedaba en 2,95:1 y al sol no se leía; así pasa de 4,5:1 en los dos
+      // temas (5,2 en claro, 5,9 en oscuro) y se sigue distinguiendo
       <span
-        className={hoyo.sinValidar ? 'inline-flex opacity-50' : 'inline-flex'}
+        className={hoyo.sinValidar ? `inline-flex ${ATENUADO}` : 'inline-flex'}
       >
         <GolfFigure
           score={hoyo.raya ? null : hoyo.visto}
           par={hoyo.par}
           pickedUp={hoyo.raya}
         />
+        {hoyo.sinValidar && (
+          <span className="sr-only">{t('scorecard.legend.pending')}</span>
+        )}
       </span>
     );
     const contenido = (
@@ -349,7 +390,12 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
         {dibujo}
         <PuntosDeGolpes
           golpes={hoyo.recibidos}
-          titulo={t('scorecard.legend.strokeReceived')}
+          // Con hándicap plus los cede: no es un golpe recibido
+          titulo={t(
+            hoyo.recibidos < 0
+              ? 'scorecard.legend.strokeGiven'
+              : 'scorecard.legend.strokeReceived',
+          )}
         />
       </span>
     );
@@ -366,7 +412,9 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
           golpe: textoDe(hoyo.golpe),
         })}
         onClick={() => abrirCorreccion(jugador, hoyo.holeNumber)}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-tarjeta focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta"
+        // Llena su celda: con un ancho mínimo propio no cabía en la columna de
+        // la tarjeta tumbada entre 640 y 710 px, que es de ancho fijo
+        className="inline-flex min-h-11 w-full items-center justify-center rounded hover:bg-tarjeta focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta"
       >
         {contenido}
       </button>
@@ -385,19 +433,6 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
     const valores = hoyos.map((h) => h[campo]).filter((v) => v != null);
     return valores.length === 0 ? null : valores.reduce((a, v) => a + v, 0);
   };
-
-  // Lo que explica la leyenda de ESTA tarjeta
-  const marcasDe = (hoyos) => [
-    ...marcasDeLasFiguras(
-      hoyos
-        .filter((h) => !h.descuadre && !h.raya)
-        .map((h) => ({ golpes: h.visto ?? null, par: h.par })),
-    ),
-    ...(hoyos.some((h) => h.recibidos > 0) ? [Marca.GOLPE_RECIBIDO] : []),
-    ...(hoyos.some((h) => h.recibidos < 0) ? [Marca.GOLPE_CEDIDO] : []),
-    ...(hoyos.some((h) => h.descuadre) ? [Marca.DESCUADRE] : []),
-    ...(hoyos.some((h) => h.sinValidar) ? [Marca.SIN_VALIDAR] : []),
-  ];
 
   const tarjetaDe = (tarjeta) => {
     const { userId: jugador, name, cardStatus, teeGender } = tarjeta;
@@ -424,39 +459,53 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
         })
       : null;
 
+    const hcpDeJuego = formatoDeHandicapDeJuego(suBarra?.playingHandicap);
+
     const cabecera = (
       <div
         data-testid={`cabecera-${jugador}`}
         className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
       >
-        {/* Con su hándicap de juego en la misma línea, como en match play:
-                  si no cabe, se corta el nombre y el valor se queda (QA del 21 oct 2026) */}
-        <NombreConHandicap
-          userId={jugador}
-          nombre={name}
-          playingHandicap={jugadores.get(jugador)?.playingHandicap}
-          className="flex min-w-0 max-w-full items-baseline"
-          nombreClassName="min-w-0 truncate font-semibold text-tinta"
-        >
-          {/* Desde qué barras juega, como en la partida rápida: con su (M)/(F),
-              junto al hándicap de juego (22 dic 2026). Sin color, nada */}
-          {barra && (
-            <>
-              <span
-                aria-hidden="true"
-                className="ml-1 shrink-0 text-[10px] text-tinta-suave"
-              >
-                ·
-              </span>
-              <span
-                data-testid={`barras-${jugador}`}
-                className="ml-1 shrink-0 whitespace-nowrap text-[10px] font-normal text-tinta-suave"
-              >
-                {barra}
-              </span>
-            </>
+        {/* El nombre en su línea, entero (puede partir en dos), y debajo el
+            hándicap de juego y las barras, como en la partida rápida: en una
+            sola línea, un nombre largo se cortaba a 360 px (22 dic 2026) */}
+        <div className="min-w-0 basis-full sm:basis-auto">
+          <p
+            data-testid={`nombre-${jugador}`}
+            className="break-words font-semibold text-tinta"
+          >
+            {name}
+          </p>
+          {(hcpDeJuego !== null || barra) && (
+            <p className="flex flex-wrap items-baseline gap-x-1 text-[11px] text-tinta-suave">
+              {hcpDeJuego !== null && (
+                <span
+                  data-testid={`hcp-de-juego-${jugador}`}
+                  className="whitespace-nowrap"
+                >
+                  <span aria-hidden="true">
+                    {t('scorecard.playingHandicapShort', { value: hcpDeJuego })}
+                  </span>
+                  <span className="sr-only">
+                    {t('scorecard.playingHandicap', { value: hcpDeJuego })}
+                  </span>
+                </span>
+              )}
+              {hcpDeJuego !== null && barra && (
+                <span aria-hidden="true">·</span>
+              )}
+              {/* Desde qué barras juega, con su (M)/(F). Sin color, nada */}
+              {barra && (
+                <span
+                  data-testid={`barras-${jugador}`}
+                  className="whitespace-nowrap"
+                >
+                  {barra}
+                </span>
+              )}
+            </p>
           )}
-        </NombreConHandicap>
+        </div>
         <span className="rounded-full bg-tarjeta px-2 py-0.5 text-xs text-tinta">
           {t(`partida.cardStatus.${cardStatus}`, conGenero(teeGender))}
         </span>
@@ -501,8 +550,9 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
       <>
         {corrigiendo?.jugador === jugador && (
           <div
+            ref={corrector}
             data-testid={`corregir-${jugador}-${corrigiendo.hoyo}`}
-            className="mt-2 space-y-2 rounded-lg border border-contorno bg-tarjeta p-2"
+            className="space-y-2 rounded-lg border border-contorno bg-tarjeta p-2"
           >
             <p className="flex items-center gap-1 text-xs font-semibold text-tinta">
               <Pencil className="h-3 w-3" />
@@ -614,7 +664,11 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCorrigiendo(null)}
+                  onClick={() => {
+                    const { jugador: suJugador, hoyo: suHoyo } = corrigiendo;
+                    setCorrigiendo(null);
+                    casillaDelHoyo(suJugador, suHoyo)?.focus();
+                  }}
                   className="min-h-11 rounded-lg px-3 text-sm text-tinta-suave"
                 >
                   {t('partida.cancel')}
@@ -625,12 +679,10 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
         )}
 
         {sinMarcador && (
-          <p className="mt-2 text-xs text-aviso">
-            {t('partida.noMarkerInPlay')}
-          </p>
+          <p className="text-xs text-aviso">{t('partida.noMarkerInPlay')}</p>
         )}
         {organiza && (
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {cuantosPorValidar > 0 && (
               <button
                 type="button"
@@ -711,7 +763,7 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
         )}
 
         {confirmaEsta && (
-          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-aviso-suave p-2 text-xs text-aviso">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-aviso-suave p-2 text-xs text-aviso">
             {/* El texto en su línea, los botones debajo (gemelo de «Cerrar la franja») */}
             <span className="w-full">
               {confirmaEsta.accion === 'validar'
@@ -835,10 +887,11 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
 
     const esMia = jugador === userId;
     // La tarjeta de SU barra. Si el jugador no viene en `players`, los hoyos
-    // sin par: no se inventa el de otro (QA del 21 oct 2026)
+    // sin par ni hándicap del hoyo: no se inventan los de otro (QA del 21 oct
+    // 2026; `holes` lleva los del primer jugador)
     const hoyos = (
       jugadores.get(jugador)?.holeCard ??
-      scoringView.holes.map((h) => ({ ...h, par: null }))
+      scoringView.holes.map((h) => ({ ...h, par: null, strokeIndex: null }))
     ).map((h) => hoyoDe(jugador, h));
     const ida = hoyos.filter((h) => h.holeNumber <= 9);
     const vuelta = hoyos.filter((h) => h.holeNumber > 9);
@@ -872,6 +925,7 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
         ) : (
           <Tarjeta
             vertical={esMovil}
+            casillasTactiles={organiza && seJuega}
             clave={jugador}
             testId={`tarjeta-dibujo-${jugador}`}
             esMia={esMia}
@@ -897,7 +951,16 @@ const TarjetasDeLaPartida = ({ scoringView, userId, organiza, onCambio }) => {
               vuelta: conVuelta ? cifra(suma(vuelta, 'extra')) : undefined,
               total: cifra(suma(hoyos, 'extra')),
             }}
-            marcas={marcasDe(hoyos)}
+            marcas={marcasDeLosHoyos(
+              hoyos.map((h) => ({
+                // La raya y el descuadre no dibujan figura
+                golpes: h.descuadre || h.raya ? null : (h.visto ?? null),
+                par: h.par,
+                recibidos: h.recibidos,
+                descuadre: h.descuadre,
+                sinValidar: h.sinValidar,
+              })),
+            )}
             pie={pie}
           />
         )}

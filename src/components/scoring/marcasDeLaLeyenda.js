@@ -41,3 +41,25 @@ export const marcasDeLasFiguras = (hoyos) => {
   figuras.delete(Figura.PAR);
   return ORDEN_DE_LAS_MARCAS.filter((marca) => figuras.has(marca));
 };
+
+/**
+ * Lo que explica la leyenda de una tarjeta, a partir de sus hoyos ya armados:
+ * sus figuras, los golpes de hándicap, la bola de la pareja y, en un torneo, lo
+ * que no coincide o está sin validar. Un solo sitio para la partida rápida, la
+ * partida de un torneo y el partido de la Ryder (revisión del 22 dic 2026).
+ *
+ * @param {Array<{
+ *   golpes?: number | null, par?: number | null, recibidos?: number,
+ *   mejorBola?: boolean, descuadre?: boolean, sinValidar?: boolean,
+ * }>} hoyos - `golpes` va a `null` donde no se dibuja figura (la raya, el
+ *   hoyo sin anotar, el descuadre)
+ * @returns {string[]} valores de `Marca`
+ */
+export const marcasDeLosHoyos = (hoyos) => [
+  ...marcasDeLasFiguras(hoyos),
+  ...(hoyos.some((h) => (h.recibidos ?? 0) > 0) ? [Marca.GOLPE_RECIBIDO] : []),
+  ...(hoyos.some((h) => (h.recibidos ?? 0) < 0) ? [Marca.GOLPE_CEDIDO] : []),
+  ...(hoyos.some((h) => h.mejorBola) ? [Marca.PAREJA] : []),
+  ...(hoyos.some((h) => h.descuadre) ? [Marca.DESCUADRE] : []),
+  ...(hoyos.some((h) => h.sinValidar) ? [Marca.SIN_VALIDAR] : []),
+];

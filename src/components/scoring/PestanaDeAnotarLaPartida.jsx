@@ -52,7 +52,11 @@ const CasillaDeLaPartida = ({
         marksSomeone={Boolean(marcoA)}
         hasMarker={roles.sigueMarcandome || Boolean(miGolpe?.markerSubmitted)}
         markedScoredBy={roles.loPusoOtro}
-        strokeIndex={null}
+        // El de SU barra, que ya llega de la API (#207); sin él, nada
+        strokeIndex={
+          hoyoDeLaTarjetaDe(scoringView.players, userId, currentHole)
+            ?.strokeIndex ?? null
+        }
         playerScore={miGolpe}
         markedPlayerScore={suGolpe}
         validationStatus={miGolpe?.validationStatus}

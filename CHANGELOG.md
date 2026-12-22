@@ -31,13 +31,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **A legend under every card**, with only what that card shows: its figures, strokes received or
   given, and in a tournament «No coincide con el marcador» and «Sin validar».
 - **Validation is no longer a colour** in a tournament card: a validated hole looks normal, one the
-  marker has not validated yet is dimmed, and one that does not match is red with both strokes.
-  Points and sums count validated holes only, like the total in the header.
+  marker has not validated yet is dimmed (readable in sunlight: above 4.5:1), and one that does not
+  match is red with both strokes; all three are also said to screen readers. «Golpes» adds up
+  everything the card shows (in a mismatch, the player's own stroke); points or net count validated
+  holes only, like the total in the header, and the legend says so when it applies.
 - **Best ball in a Ryder fourball (phone card)**: a lime dot beside the stroke that counts for the
-  pair, instead of a tinted row that read as «not validated»; a halved hole says «Empate».
+  pair, instead of a tinted row that read as «not validated». A halved hole says «Empate» on the
+  phone and on desktop.
 - The organiser keeps every tool (correct a hole, delete, reopen, retire, no-show, validate what
-  was scored), now under that player's card; each hole is still a 44 px target.
-
+  was scored), now under that player's card; each hole is still a 44 px target. Opening the
+  corrector brings it into view and focuses it, and closing it returns the focus to the hole.
+- The scoring tab of a tournament group shows the hole handicap of the player's own tee.
 
 ## [2.111.1] - 2026-12-21
 

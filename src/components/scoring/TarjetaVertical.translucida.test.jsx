@@ -53,8 +53,9 @@ describe('la tarjeta de resultados, translúcida', () => {
       'bg-team-b-suave/65',
     ]);
     // La caja, sin fondo: lo ponen sus franjas
+    // (con el borde de realce si es la de quien mira, como la tumbada)
     expect(fuente).toMatch(
-      /className="rounded-xl border border-linea overflow-hidden"/,
+      /className=\{`rounded-xl border overflow-hidden \$\{esMia \? 'border-tinta' : 'border-linea'\}`\}/,
     );
   });
 

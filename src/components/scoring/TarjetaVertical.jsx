@@ -47,8 +47,15 @@ const TarjetaVertical = ({
   pie,
 }) => {
   const { t } = useTranslation('scoring');
-  // La vista de la partida de un torneo no trae el hándicap del hoyo
+  // Sin el hándicap del hoyo en ninguno (una API anterior, o un campo que no lo
+  // tiene), sin su columna
   const conHcp = hoyos.some((h) => h.strokeIndex != null);
+  // La suma de la ida va tras su último hoyo, que con una barra parcial puede
+  // no ser el 9
+  const ultimoDeLaIda = Math.max(
+    0,
+    ...hoyos.filter((h) => h.holeNumber <= 9).map((h) => h.holeNumber),
+  );
 
   const filaDeSuma = (nombre, etiqueta, valor) => (
     <tr className="bg-tarjeta/65 border-y border-linea">
@@ -81,7 +88,7 @@ const TarjetaVertical = ({
       // El fondo NO va aquí sino en cada franja (cabecera, filas, sumas): con
       // uno en la caja y otro encima, las franjas dejaban pasar un 12 %, no un
       // 35 %, y cortaban el dibujo en bandas
-      className="rounded-xl border border-linea overflow-hidden"
+      className={`rounded-xl border overflow-hidden ${esMia ? 'border-tinta' : 'border-linea'}`}
     >
       <CabeceraDeLaTarjeta equipo={equipo} esMia={esMia}>
         {cabecera}
@@ -151,7 +158,7 @@ const TarjetaVertical = ({
                   </td>
                 )}
               </tr>
-              {h.holeNumber === 9 &&
+              {h.holeNumber === ultimoDeLaIda &&
                 sumas.ida != null &&
                 filaDeSuma('ida', t('scorecard.out'), sumas.ida)}
             </Fragment>

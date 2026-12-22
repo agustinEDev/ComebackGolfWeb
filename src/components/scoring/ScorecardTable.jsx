@@ -6,7 +6,8 @@ import StablefordCalculator from '../../domain/services/StablefordCalculator';
 import NombreConHandicap from './NombreConHandicap';
 import CarruselDeTarjetas from './CarruselDeTarjetas';
 import TarjetaVertical from './TarjetaVertical';
-import { Marca, marcasDeLasFiguras } from './marcasDeLaLeyenda';
+import { marcasDeLosHoyos } from './marcasDeLaLeyenda';
+import { PuntosDeGolpes } from './marcasDeLaTarjeta';
 import BotonDeCompartir from '../share/BotonDeCompartir';
 import CompartirTarjetas from '../share/CompartirTarjetas';
 import ColumnasDeLaVuelta, { CLASE_DE_LA_TABLA } from './ColumnasDeLaVuelta';
@@ -289,15 +290,12 @@ const ScorecardTable = ({
     const strokeCount = ps?.strokesReceivedThisHole ?? 0;
     return (
       <div className="flex flex-col items-center">
+        {/* Los mismos puntitos que el resto de las tarjetas, con su tope */}
         {showNet && strokeCount > 0 && (
-          <div className="flex gap-px justify-center">
-            {Array.from({ length: strokeCount }).map((_, i) => (
-              <span
-                key={i}
-                className="block w-1.5 h-1.5 bg-tinta rounded-full"
-              />
-            ))}
-          </div>
+          <PuntosDeGolpes
+            golpes={strokeCount}
+            titulo={t('scorecard.legend.strokeReceived')}
+          />
         )}
         <GolfFigure
           score={isPickedUp ? null : displayScore}
@@ -321,27 +319,26 @@ const ScorecardTable = ({
   };
 
   // Lo que explica la leyenda de la tarjeta de una fila: sus figuras, los
-  // golpes recibidos (solo se pintan en neto) y, en fourball, la bola que cuenta
-  const marcasDe = (row) => {
-    const anotados = holes
-      .map((h) => ({ h, ps: getRowScore(h.holeNumber, row) }))
-      .filter(({ ps }) => ps);
-    return [
-      ...marcasDeLasFiguras(
-        anotados.map(({ h, ps }) => ({
-          golpes: showNet ? (ps.netScore ?? ps.ownScore) : ps.ownScore,
+  // golpes recibidos (solo se pintan en neto) y, en fourball, la bola que
+  // cuenta. La raya no dibuja figura: no se anuncia la de su neto
+  const marcasDe = (row) =>
+    marcasDeLosHoyos(
+      holes.map((h) => {
+        const ps = getRowScore(h.holeNumber, row);
+        const raya = Boolean(ps?.ownSubmitted) && ps?.ownScore == null;
+        return {
+          golpes:
+            !ps || raya
+              ? null
+              : showNet
+                ? (ps.netScore ?? ps.ownScore)
+                : ps.ownScore,
           par: parFor(row.playerIds, h.holeNumber, h.par),
-        })),
-      ),
-      ...(showNet &&
-      anotados.some(({ ps }) => (ps.strokesReceivedThisHole ?? 0) > 0)
-        ? [Marca.GOLPE_RECIBIDO]
-        : []),
-      ...(holes.some((h) => esMejorBola(h.holeNumber, row))
-        ? [Marca.PAREJA]
-        : []),
-    ];
-  };
+          recibidos: showNet && ps ? (ps.strokesReceivedThisHole ?? 0) : 0,
+          mejorBola: esMejorBola(h.holeNumber, row),
+        };
+      }),
+    );
 
   // FE #739 · en el móvil, una tarjeta por participante con los hoyos de arriba
   // abajo: la horizontal no cabía a 360 px y se desplazaba de lado
@@ -570,7 +567,7 @@ const ScorecardTable = ({
               const winnerContent = !result ? (
                 ''
               ) : result.winner === Winner.HALVED ? (
-                t('scorecard.halved')
+                t('scorecard.holeHalved')
               ) : bestNames.length > 0 ? (
                 <span className="flex flex-col leading-tight">
                   {bestNames.map((entry, i) => (

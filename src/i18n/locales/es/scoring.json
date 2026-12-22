@@ -88,7 +88,6 @@
     "bestBall": "Mejor bola",
     "validation": "Val",
     "result": "Res",
-    "halved": "=",
     "holeWon": "Gana",
     "holeLost": "Pierde",
     "and": "y",
@@ -107,7 +106,8 @@
       "strokeGiven": "Golpe cedido",
       "countsForPair": "Cuenta para la pareja",
       "mismatch": "No coincide con el marcador",
-      "pending": "Sin validar"
+      "pending": "Sin validar",
+      "notCountedYet": "Lo que está sin validar o no coincide se suma en Golpes, pero no puntúa hasta validarse."
     }
   },
   "leaderboard": {

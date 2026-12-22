@@ -13,7 +13,15 @@ const ID_POR_DEFECTO = {
   parTotal: () => 'par-total',
   casilla: () => 'casilla-del-hoyo',
   suma: (tramo) => `suma-${tramo}`,
+  hcp: () => 'hcp',
+  extra: () => 'extra',
+  sumaExtra: (tramo) => `suma-extra-${tramo}`,
 };
+
+// Con las casillas tocables (quien organiza corrige cada hoyo) cada columna
+// necesita 44 px más su margen (52): 9 hoyos, la primera columna y las dos de
+// las sumas. Más estrecha, la tarjeta se desliza por dentro
+const CLASE_DE_LA_TABLA_TACTIL = 'w-full min-w-[43rem] table-fixed text-xs';
 
 /**
  * Una tarjeta en tablet y ordenador: tumbada, como la de papel, con la ida y
@@ -26,8 +34,10 @@ const ID_POR_DEFECTO = {
  * golpes, puntos o neto, resultado—: antes los puntos iban apilados bajo la
  * figura y había que adivinar qué era cada cifra.
  *
- * @param {object} [props.idDe] - `{ par, parTotal, casilla, suma }`: los
- *   `data-testid` de cada par, de la casilla de cada hoyo y de cada suma
+ * @param {object} [props.idDe] - `{ par, parTotal, casilla, suma, hcp, extra,
+ *   sumaExtra }`: los `data-testid` de cada dato, para quien necesite los suyos
+ * @param {boolean} [props.casillasTactiles] - Las casillas se tocan: cada
+ *   columna, con sitio para un objetivo de 44 px
  * @see TarjetaVertical para el resto de las propiedades
  */
 const TarjetaHorizontal = ({
@@ -43,6 +53,7 @@ const TarjetaHorizontal = ({
   marcas,
   pie,
   idDe: idDeQuienLaUsa,
+  casillasTactiles = false,
 }) => {
   const { t } = useTranslation('scoring');
   const idDe = { ...ID_POR_DEFECTO, ...idDeQuienLaUsa };
@@ -60,12 +71,16 @@ const TarjetaHorizontal = ({
   // otro deja su hueco para que las columnas cuadren (FE #938)
   const tramo = (hoyosDelTramo, nombre, etiqueta, conTotal) => {
     // Con 9 hoyos no hay ida que sumar aparte: es el total
-    const suma = conVuelta ? sumas[nombre] : sumas.total;
-    const sumaExtra = conVuelta ? sumasExtra?.[nombre] : sumasExtra?.total;
+    // Con un solo tramo (9 hoyos, o solo la vuelta) su suma es el total
+    const unSoloTramo = !(ida.length > 0 && conVuelta);
+    const suma = unSoloTramo ? sumas.total : sumas[nombre];
+    const sumaExtra = unSoloTramo ? sumasExtra?.total : sumasExtra?.[nombre];
     const hueco = <td />;
     return (
       <div data-testid="vuelta-horizontal" className="overflow-x-auto">
-        <table className={`${CLASE_DE_LA_TABLA} tabular-nums`}>
+        <table
+          className={`${casillasTactiles ? CLASE_DE_LA_TABLA_TACTIL : CLASE_DE_LA_TABLA} tabular-nums`}
+        >
           {/* La primera, con sitio para «Hcp hoyo» en una línea */}
           <ColumnasDeLaVuelta hoyos={hoyosDelTramo} anchoPrimera="w-20" />
           <thead>
@@ -130,7 +145,7 @@ const TarjetaHorizontal = ({
                 {hoyosDelTramo.map((h) => (
                   <td
                     key={h.holeNumber}
-                    data-testid="hcp"
+                    data-testid={idDe.hcp(h.holeNumber)}
                     className="px-2 py-1 text-center text-tinta-suave"
                   >
                     {h.strokeIndex}
@@ -185,20 +200,23 @@ const TarjetaHorizontal = ({
                 {hoyosDelTramo.map((h) => (
                   <td
                     key={h.holeNumber}
-                    data-testid="extra"
+                    data-testid={idDe.extra(h.holeNumber)}
                     className="px-1 py-1 text-center"
                   >
                     {h.extra}
                   </td>
                 ))}
                 <td
-                  data-testid={`suma-extra-${nombre}`}
+                  data-testid={idDe.sumaExtra(nombre)}
                   className={celdaDeSuma}
                 >
                   {sumaExtra ?? '-'}
                 </td>
                 {conTotal ? (
-                  <td data-testid="suma-extra-total" className={celdaDeSuma}>
+                  <td
+                    data-testid={idDe.sumaExtra('total')}
+                    className={celdaDeSuma}
+                  >
                     {sumasExtra?.total ?? '-'}
                   </td>
                 ) : (
@@ -241,7 +259,8 @@ const TarjetaHorizontal = ({
         {cabecera}
       </CabeceraDeLaTarjeta>
       <div className="space-y-2">
-        {tramo(ida, 'ida', t('scorecard.out'), !conVuelta)}
+        {/* Con una barra parcial puede no haber ida: no se pinta su tabla vacía */}
+        {ida.length > 0 && tramo(ida, 'ida', t('scorecard.out'), !conVuelta)}
         {conVuelta && tramo(vuelta, 'vuelta', t('scorecard.in'), true)}
       </div>
       <BajoLaTarjeta marcas={marcas} pie={pie} />
