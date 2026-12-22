@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.113.0] - 2026-12-22
+
 ### Changed
 
 - **One scorecard everywhere**: the quick match and the tournament (Stableford or Medal) group now
