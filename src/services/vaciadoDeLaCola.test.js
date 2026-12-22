@@ -78,6 +78,42 @@ describe('vaciaLaColaEntera (FE #521)', () => {
     expect(cola.deQuien(YO).map((e) => e.matchId)).toEqual(['la-abierta']);
   });
 
+  it('dice de qué partidas dejó algo por `saltaPartida`, y solo de esas', async () => {
+    // Quien llama sabe por qué pidió saltarlas, y si eso se arregla esperando
+    cola.enqueue('la-abierta', 1, { ownScore: 4 }, null, YO);
+    cola.enqueue('la-abierta', 2, { ownScore: 4 }, null, YO);
+    cola.enqueue('otra', 2, { ownScore: 5 }, null, YO);
+
+    const resultado = await vaciaLaColaEntera({
+      userId: YO,
+      saltaPartida: 'la-abierta',
+    });
+
+    expect(resultado.saltadas).toEqual(['la-abierta']);
+  });
+
+  it('una partida que pide saltar pero no tiene nada en la cola no cuenta como saltada', async () => {
+    // Ni las de partida rápida, que se dejan por otra razón (su pantalla)
+    cola.enqueue('otra', 2, { ownScore: 5 }, null, YO);
+    cola.enqueue('rapida', 1, { score: 4 }, 'participante-1', YO);
+
+    const resultado = await vaciaLaColaEntera({
+      userId: YO,
+      saltaPartida: 'sin-cola',
+    });
+
+    expect(resultado.saltadas).toEqual([]);
+  });
+
+  it('sin nada en la cola, tampoco hay saltadas', async () => {
+    const resultado = await vaciaLaColaEntera({
+      userId: YO,
+      saltaPartida: 'la-abierta',
+    });
+
+    expect(resultado.saltadas).toEqual([]);
+  });
+
   it('no envía lo de otra persona', async () => {
     cola.enqueue('partida', 1, { ownScore: 4 }, null, OTRO);
 

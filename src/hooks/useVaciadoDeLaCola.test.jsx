@@ -458,6 +458,310 @@ describe('useVaciadoDeLaCola (FE #521)', () => {
     });
   });
 
+  describe('la partida que se salta por el cerrojo de OTRA pantalla (22 dic 2026)', () => {
+    // La pantalla de anotar suelta su cerrojo al salir, pero si muere sin
+    // soltarlo —iOS mata la app, se cierra la pestaña— sigue vivo hasta dos
+    // minutos. Si la red vuelve en ese rato con la app abierta de nuevo en el
+    // panel, el vaciado se salta esa partida —podría seguir anotándose en otra
+    // pestaña— y termina limpio con la cola llena. Sin reintento nadie volvía
+    // a mirar: los golpes esperaban, con cobertura, a la siguiente señal
+    // (visto en el Kind)
+    const limpioCon = (pendientes, saltadas = ['m-9']) => ({
+      enviadas: 0,
+      descartadas: 0,
+      pendientes,
+      paroPor: null,
+      saltadas,
+    });
+    const avanza = async (ms) => {
+      await act(async () => {
+        vi.advanceTimersByTime(ms);
+        await Promise.resolve();
+      });
+    };
+    /** El vaciado de verdad pregunta qué partida saltarse: aquí también. */
+    const queTermina = (resultado) => (opciones) => {
+      opciones.saltaPartida();
+      return Promise.resolve(resultado);
+    };
+
+    it('C1: si se la saltó por el cerrojo y queda cola, vuelve a mirar a los 30 s', async () => {
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2)));
+
+      await monta();
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+
+      await avanza(29_999);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+      await avanza(1);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(2);
+    });
+
+    it('C2: cuando el cerrojo caduca y la cola se vacía, deja de mirar', async () => {
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2)));
+      await monta();
+      await avanza(30_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(2);
+
+      // A los dos minutos el cerrojo ya caducó: se envía todo
+      cerrojo.partidaConSesionViva.mockReturnValue(null);
+      vaciaLaColaEntera.mockImplementation(
+        queTermina({
+          enviadas: 2,
+          descartadas: 0,
+          pendientes: 0,
+          saltadas: [],
+        }),
+      );
+      await avanza(120_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(3);
+
+      await avanza(3_600_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(3);
+    });
+
+    it('C3: con la otra pantalla abierta de verdad, mira tres veces y para', async () => {
+      // Esa pantalla vacía lo suyo; aquí no se despierta el móvil toda la tarde
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2)));
+
+      await monta();
+      await avanza(30_000);
+      await avanza(120_000);
+      await avanza(300_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(4);
+
+      await avanza(3_600_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(4);
+    });
+
+    it('C4: si la partida saltada es la de ESTA pantalla, no reintenta: la vacía ella', async () => {
+      vi.useFakeTimers();
+      rutaActual = '/player/groups/m-9/scoring';
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2)));
+
+      await monta();
+      await avanza(3_600_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C5: si no queda nada en la cola, no hay nada que volver a mirar', async () => {
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(0)));
+
+      await monta();
+      await avanza(3_600_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C8: tras un paro del almacenamiento no reintenta, haya o no cerrojo: reenviaría lo ya enviado', async () => {
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(
+        queTermina({
+          enviadas: 0,
+          descartadas: 0,
+          pendientes: 2,
+          paroPor: 'no-se-pudo-borrar',
+          saltadas: ['m-9'],
+        }),
+      );
+
+      await monta();
+      await avanza(3_600_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C9: con un cerrojo vivo pero sin nada de esa partida en la cola, no reintenta', async () => {
+      // Lo pendiente es de partidas rápidas, que esperan a su pantalla: esperar
+      // a que caduque un cerrojo ajeno no las envía
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2, [])));
+
+      await monta();
+      await avanza(3_600_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    /** Una pasada que se queda en vuelo hasta que el test la termina. */
+    const pasadaEnVuelo = () => {
+      let termina;
+      let saltaPartida;
+      vaciaLaColaEntera.mockImplementation((opciones) => {
+        saltaPartida = opciones.saltaPartida;
+        return new Promise((resolve) => {
+          termina = resolve;
+        });
+      });
+      return {
+        pregunta: () => saltaPartida(),
+        termina: async (resultado) => {
+          await act(async () => {
+            termina(resultado);
+          });
+        },
+      };
+    };
+
+    it('C10: lo saltado es de la partida en la que se ENTRA a mitad de pasada, con otro cerrojo vivo: no reintenta', async () => {
+      // El cerrojo vivo es de m-9, que no tiene nada en la cola; lo que se
+      // deja es de m-1, que ahora la vacía su pantalla
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      const pasada = pasadaEnVuelo();
+      const { rerender } = await monta();
+      expect(pasada.pregunta()).toBe('m-9');
+
+      rutaActual = '/player/groups/m-1/scoring';
+      await act(async () => {
+        rerender();
+      });
+      expect(pasada.pregunta()).toBe('m-1');
+      await pasada.termina(limpioCon(2, ['m-1']));
+
+      await avanza(3_600_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C13: si a mitad de pasada se ENTRA en la partida del cerrojo, no reintenta: ya la vacía su pantalla', async () => {
+      // La pasada vio el cerrojo de m-9 en una entrada anterior; después el
+      // jugador abrió m-9 aquí mismo, y lo suyo se dejó por la RUTA
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      const pasada = pasadaEnVuelo();
+      const { rerender } = await monta();
+      expect(pasada.pregunta()).toBe('m-9');
+
+      rutaActual = '/player/groups/m-9/scoring';
+      await act(async () => {
+        rerender();
+      });
+      expect(pasada.pregunta()).toBe('m-9');
+      await pasada.termina(limpioCon(2, ['m-9']));
+
+      await avanza(3_600_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C14: y si se SALE de ella antes de que acabe la pasada, sí vuelve a mirar', async () => {
+      // Lo que se dejó por la ruta ya no tiene pantalla que lo vacíe, y el
+      // cerrojo que ella soltó no es el que se vio: sigue vivo el de otra
+      vi.useFakeTimers();
+      rutaActual = '/player/groups/m-9/scoring';
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      const pasada = pasadaEnVuelo();
+      const { rerender } = await monta();
+
+      rutaActual = '/dashboard';
+      await act(async () => {
+        rerender();
+      });
+      expect(pasada.pregunta()).toBe('m-9');
+      await pasada.termina(limpioCon(2, ['m-9']));
+
+      await avanza(30_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(2);
+    });
+
+    it('C15: lo que se dejó por la partida de ESTA pantalla no pasa a ser de otra por salir de ella', async () => {
+      // Sin cerrojo ajeno de por medio no hay nada que caduque: como antes,
+      // lo vacía la siguiente señal
+      vi.useFakeTimers();
+      rutaActual = '/player/groups/m-9/scoring';
+      const pasada = pasadaEnVuelo();
+      const { rerender } = await monta();
+      expect(pasada.pregunta()).toBe('m-9');
+
+      rutaActual = '/dashboard';
+      await act(async () => {
+        rerender();
+      });
+      await pasada.termina(limpioCon(2, ['m-9']));
+
+      await avanza(3_600_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C11: la vuelta de la red cancela la mirada que estaba armada por el cerrojo', async () => {
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2)));
+      await monta();
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+
+      cerrojo.partidaConSesionViva.mockReturnValue(null);
+      vaciaLaColaEntera.mockImplementation(
+        queTermina({
+          enviadas: 2,
+          descartadas: 0,
+          pendientes: 0,
+          saltadas: [],
+        }),
+      );
+      await act(async () => {
+        window.dispatchEvent(new globalThis.Event('online'));
+      });
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(2);
+
+      await avanza(3_600_000);
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(2);
+    });
+
+    it('C12: desmontar con la mirada armada la cancela', async () => {
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2)));
+      const { unmount } = await monta();
+
+      unmount();
+      await avanza(3_600_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C6: sin cerrojo de por medio, una vuelta limpia con cola no reintenta', async () => {
+      // Lo que queda son partidas rápidas, que esperan a su pantalla (FE #528)
+      vi.useFakeTimers();
+      vaciaLaColaEntera.mockImplementation(queTermina(limpioCon(2)));
+
+      await monta();
+      await avanza(3_600_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(1);
+    });
+
+    it('C7: lo que mandó de otras partidas no tapa la que se saltó', async () => {
+      vi.useFakeTimers();
+      cerrojo.partidaConSesionViva.mockReturnValue('m-9');
+      vaciaLaColaEntera.mockImplementation(
+        queTermina({
+          enviadas: 3,
+          descartadas: 0,
+          pendientes: 2,
+          paroPor: null,
+          saltadas: ['m-9'],
+        }),
+      );
+
+      await monta();
+      await avanza(30_000);
+
+      expect(vaciaLaColaEntera).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('un fallo del vaciado no sube a la pantalla', async () => {
     // El rechazo llega en una microtarea POSTERIOR a montar, así que un
     // `expect(...).not.toThrow()` alrededor de `renderHook` pasa igual con
