@@ -901,9 +901,8 @@ const getHoleMapUseCase = new GetHoleMapUseCase({
   reportarFallo: (error, contexto) =>
     captureError(error, { tags: { modulo: 'mapa-de-hoyos' }, extra: contexto }),
 });
-// Las muestras de hoyo, anónimas (BE #532, marcado por par): a la cola del
-// móvil antes de nada y se envían cuando haya cobertura, sin decir nada al
-// jugador. Lo que el servidor no quiere es un fallo nuestro: a Sentry
+// Marcar una muestra de hoyo: su cola y su estado compartido vienen de
+// `./arranque`, que es quien la vacía al abrir la app
 const sendHoleSampleUseCase = new SendHoleSampleUseCase({
   golfCourseRepository: apiGolfCourseRepository,
   holeSampleStore,

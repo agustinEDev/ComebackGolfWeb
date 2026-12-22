@@ -4,8 +4,8 @@
  * la página para volver tras entrar. El transporte decide QUÉ pasa (qué cierre,
  * en qué orden, con qué espera); aquí se dice CÓMO se ve.
  *
- * Lo importan main.jsx el primero, `composition/index` y `composition/http`, para
- * que esté registrado antes de que nada pueda llamar a la API o cerrar la sesión.
+ * Lo importan main.jsx el primero, `composition/arranque` (lo que cablea el
+ * arranque), `composition/index` y `composition/http`, para que esté registrado antes de que nada pueda llamar a la API o cerrar la sesión.
  */
 import i18next from 'i18next';
 import {

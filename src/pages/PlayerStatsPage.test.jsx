@@ -21,7 +21,6 @@ vi.mock('../composition', () => ({
   getScoringBreakdownUseCase: {
     execute: (...args) => mockGetScoringBreakdown(...args),
   },
-  logoutUseCase: { execute: vi.fn() },
 }));
 
 // El objeto se crea una vez: devolver uno nuevo en cada render haria que

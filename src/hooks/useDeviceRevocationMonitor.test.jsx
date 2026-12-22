@@ -12,7 +12,7 @@ import { BrowserRouter } from 'react-router';
 import { useDeviceRevocationMonitor } from './useDeviceRevocationMonitor';
 import { checkDeviceStatusUseCase } from '../composition/arranque';
 
-// El hook pide la comprobación al caso de uso de la composition root (F2)
+// El hook pide la comprobación al caso de uso que cablea `composition/arranque` (F2)
 vi.mock('../composition/arranque', () => ({
   checkDeviceStatusUseCase: { execute: vi.fn() },
 }));

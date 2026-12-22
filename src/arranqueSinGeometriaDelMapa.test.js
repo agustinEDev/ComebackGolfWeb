@@ -6,12 +6,17 @@ import { parse } from 'espree';
 /**
  * La geometría del mapa del hoyo no va en el arranque.
  *
- * El arranque es todo lo que main.jsx importa sin `import()`, y la composición
+ * El arranque es todo lo que main.jsx importa sin `import()`. La composición
  * monta al cargar `GetCourseLocationUseCase`, que solo necesita saber si una
  * posición vale. Importándolo de `geometriaDelHoyo`, el trozo entero de la
  * geometría del mapa (~1 KB gzip) se cargaba al abrir la app, sin mapa a la
  * vista (20 nov 2026, con el arranque en su tope de 270 KB). La comprobación
  * vive en `posicionValida`; la geometría llega con el mapa.
+ *
+ * Desde el 22 dic 2026 la composición entera tampoco va en el arranque (abajo),
+ * así que ese caso de uso ya no está en su recorrido: se vigila por su lado,
+ * para que no vuelva a arrastrar la geometría el día que alguien lo necesite al
+ * arrancar.
  */
 const SRC = resolve(globalThis.process.cwd(), 'src');
 const EXTENSIONES = ['', '.js', '.jsx', '.ts', '.tsx', '/index.js'];
@@ -46,9 +51,10 @@ const importsEstaticos = (fichero) =>
     )
     .map((n) => n.source.value);
 
-const delArranque = () => {
+// Todo lo que `entrada` importa sin `import()`, ella incluida
+const alcanzadoDesde = (entrada) => {
   const vistos = new Set();
-  const pendientes = [resolve(SRC, 'main.jsx')];
+  const pendientes = [resolve(SRC, entrada)];
   while (pendientes.length) {
     const fichero = pendientes.pop();
     if (vistos.has(fichero)) continue;
@@ -61,6 +67,8 @@ const delArranque = () => {
   return [...vistos].map((f) => relative(SRC, f));
 };
 
+const delArranque = () => alcanzadoDesde('main.jsx');
+
 describe('El arranque sin la geometría del mapa', () => {
   it('main.jsx no llega a geometriaDelHoyo sin un import() por medio', () => {
     const arranque = delArranque();
@@ -72,6 +80,15 @@ describe('El arranque sin la geometría del mapa', () => {
       'application/use_cases/scoring/SubmitHoleScoreUseCase.js',
     );
     expect(arranque).not.toContain('domain/services/geometriaDelHoyo.js');
+  });
+
+  it('GetCourseLocationUseCase tampoco llega a ella: le basta posicionValida', () => {
+    const delCasoDeUso = alcanzadoDesde(
+      'application/use_cases/golf_course/GetCourseLocationUseCase.js',
+    );
+
+    expect(delCasoDeUso).toContain('domain/services/posicionValida.js');
+    expect(delCasoDeUso).not.toContain('domain/services/geometriaDelHoyo.js');
   });
 });
 
@@ -98,19 +115,34 @@ describe('El arranque sin todo el cableado', () => {
       resolve(SRC, 'composition/arranque.js'),
       'utf8',
     );
-    const creados = [
-      ...delArranqueDeLaApp.matchAll(/^export const (\w+) = new /gm),
-    ].map((m) => m[1]);
 
-    expect(creados.length).toBeGreaterThan(10);
     expect(importsEstaticos(resolve(SRC, 'composition/index.js'))).toContain(
       './arranque',
     );
-    // Ninguno se crea por segunda vez en el índice: dos repositorios o dos
-    // colas distintas mandarían dos veces lo mismo
-    const repetidos = creados.filter((nombre) =>
-      new RegExp(`^(export )?const ${nombre} = `, 'm').test(indice),
-    );
-    expect(repetidos).toEqual([]);
+
+    // Dos repositorios o dos colas distintas mandarían dos veces lo mismo: lo
+    // que el arranque crea con estado (repositorios y colas del móvil) no se
+    // crea otra vez en el índice, ni con otro nombre
+    const conEstado = [
+      ...delArranqueDeLaApp.matchAll(/new ((?:Api|LocalStorage)\w+)\(/g),
+    ].map((m) => m[1]);
+    expect(conEstado.length).toBeGreaterThanOrEqual(9);
+    expect(
+      conEstado.filter((clase) => new RegExp(`new ${clase}\\(`).test(indice)),
+    ).toEqual([]);
+
+    // Ni ninguno de sus nombres, sea lo que sea (un `Set`, una función)
+    const nombres = [
+      ...delArranqueDeLaApp.matchAll(/^export const (\w+) =/gm),
+    ].map((m) => m[1]);
+    expect(nombres.length).toBeGreaterThanOrEqual(22);
+    expect(
+      nombres.filter((nombre) =>
+        new RegExp(
+          `^(export )?(const|let|var|function) ${nombre}\\b`,
+          'm',
+        ).test(indice),
+      ),
+    ).toEqual([]);
   });
 });

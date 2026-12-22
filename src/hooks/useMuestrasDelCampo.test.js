@@ -32,7 +32,6 @@ const casos = vi.hoisted(() => ({
 vi.mock('../composition', () => ({
   getHoleSamplesUseCase: casos.muestras,
   sendHoleSampleUseCase: casos.enviar,
-  sendPendingHoleSamplesUseCase: {},
 }));
 
 const { useMuestrasDelCampo } = await import('./useMuestrasDelCampo');
