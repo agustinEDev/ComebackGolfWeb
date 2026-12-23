@@ -90,9 +90,19 @@ vi.doMock('../components/profile/HandicapRequestModal', () => ({
 }));
 
 vi.doMock('../components/profile/FichaFederativaModal', () => ({
-  default: ({ isOpen, onConfirmada, onClose, alRevisarElNombre }) =>
+  default: ({
+    isOpen,
+    onConfirmada,
+    onClose,
+    alRevisarElNombre,
+    alNoEstarFederado,
+    enviandoNoFederado,
+  }) =>
     isOpen ? (
-      <div data-testid="eres-tu">
+      <div data-testid="eres-tu" data-enviando={String(enviandoNoFederado)}>
+        <button type="button" onClick={alNoEstarFederado}>
+          no estoy federado
+        </button>
         <button type="button" onClick={onConfirmada}>
           soy yo
         </button>
@@ -111,20 +121,18 @@ vi.doMock('../components/dashboard/PendingActionsCard', () => ({
     handicapPending,
     fichaPendiente,
     onFichaAction,
-    onNotFederated,
-    notFederatedSending,
+    ...lo_demas
   }) => (
     <div
       data-testid="tarjeta"
       data-ficha={String(fichaPendiente)}
       data-handicap={String(handicapPending)}
-      data-enviando={String(notFederatedSending)}
+      data-de-mas={Object.keys(lo_demas)
+        .filter((k) => /federa/i.test(k))
+        .join(',')}
     >
       <button type="button" onClick={onFichaAction}>
         confirma tu ficha
-      </button>
-      <button type="button" onClick={onNotFederated}>
-        no estoy federado
       </button>
     </div>
   ),
@@ -234,14 +242,25 @@ describe('Dashboard · confirma tu ficha federativa', () => {
     expect(recargarUsuario).not.toHaveBeenCalled();
   });
 
-  it('I3: «No estoy federado» lo guarda y relee el usuario', async () => {
-    await entra({ rfeg_record_pending: true });
+  it('I3: «No estoy federado», dentro de «¿Eres tú?»: lo guarda, relee el usuario y el diálogo se cierra', async () => {
+    const tarjeta = await entra({ rfeg_record_pending: true });
+    // La tarjeta de Inicio ya no lleva nada de «No estoy federado»
+    expect(tarjeta).toHaveAttribute('data-de-mas', '');
+    expect(screen.queryByText('no estoy federado')).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByText('confirma tu ficha'));
+    expect(screen.getByTestId('eres-tu')).toHaveAttribute(
+      'data-enviando',
+      'false',
+    );
     fireEvent.click(screen.getByText('no estoy federado'));
 
     await waitFor(() => expect(recargarUsuario).toHaveBeenCalledTimes(1));
     expect(declara).toHaveBeenCalledTimes(1);
     expect(mockToast.error).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.queryByTestId('eres-tu')).not.toBeInTheDocument(),
+    );
   });
 
   it('I4: sin confirmar (sin red) la tarjeta recibe null, y pulsar ni abre ni manda nada', async () => {
@@ -252,11 +271,10 @@ describe('Dashboard · confirma tu ficha federativa', () => {
     expect(tarjeta).toHaveAttribute('data-ficha', 'null');
 
     fireEvent.click(screen.getByText('confirma tu ficha'));
-    fireEvent.click(screen.getByText('no estoy federado'));
 
     expect(screen.queryByTestId('eres-tu')).not.toBeInTheDocument();
     expect(declara).not.toHaveBeenCalled();
-    expect(mockToast.error).toHaveBeenCalledTimes(2);
+    expect(mockToast.error).toHaveBeenCalledTimes(1);
   });
 
   it('I5: «Revisar mi nombre» lleva a los datos del perfil', async () => {

@@ -12,12 +12,18 @@ import FichasFederativas from './FichasFederativas';
  * @param {() => void} props.onClose
  * @param {() => void} props.onConfirmada
  * @param {(() => void)|null} [props.alRevisarElNombre]
+ * @param {(() => void)|null} [props.alNoEstarFederado] - Desde el aviso de
+ *   Inicio: quien no tiene licencia lo dice aquí y deja de recibir el aviso
+ *   (Agustín, 23 dic 2026: el botón suelto bajo la fila de Inicio no quedaba bien)
+ * @param {boolean} [props.enviandoNoFederado]
  */
 const FichaFederativaModal = ({
   isOpen,
   onClose,
   onConfirmada,
   alRevisarElNombre = null,
+  alNoEstarFederado = null,
+  enviandoNoFederado = false,
 }) => {
   const { t } = useTranslation('profile');
   if (!isOpen) return null;
@@ -49,6 +55,26 @@ const FichaFederativaModal = ({
         onConfirmada={onConfirmada}
         alRevisarElNombre={alRevisarElNombre}
       />
+      {alNoEstarFederado && (
+        // Fuera de la lista: vale salga lo que salga (fichas, ninguna o la
+        // RFEG caída)
+        <div
+          data-testid="ficha-no-federado"
+          className="mt-4 space-y-2 border-t border-linea pt-3"
+        >
+          <p className="text-sm text-tinta-suave">
+            {t('rfegRecord.notFederatedHelp')}
+          </p>
+          <button
+            type="button"
+            onClick={alNoEstarFederado}
+            disabled={enviandoNoFederado}
+            className="w-full min-h-11 rounded-boton border border-linea px-4 py-2 text-sm font-semibold text-tinta disabled:opacity-50"
+          >
+            {t('rfegRecord.notFederated')}
+          </button>
+        </div>
+      )}
     </ModalShell>
   );
 };

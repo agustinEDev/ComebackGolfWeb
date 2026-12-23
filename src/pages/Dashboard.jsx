@@ -812,6 +812,8 @@ const Dashboard = () => {
         onClose={ficha.cierra}
         onConfirmada={fichaConfirmada}
         alRevisarElNombre={revisaElNombre}
+        alNoEstarFederado={abreSiHayRed(ficha.noEstoyFederado)}
+        enviandoNoFederado={ficha.enviando}
       />
       {showQuickMatchModal && (
         <CreateQuickMatchModal
@@ -901,8 +903,6 @@ const Dashboard = () => {
               onHandicapLater={handicapLater}
               fichaPendiente={ficha.pendiente}
               onFichaAction={abreSiHayRed(ficha.abre)}
-              onNotFederated={abreSiHayRed(ficha.noEstoyFederado)}
-              notFederatedSending={ficha.enviando}
               onHandicapAction={abreSiHayRed(() => {
                 // Desde el recordatorio no hay resultado de refresco a mano: el
                 // modal tiene que saber si ya hay un hándicap guardado (FE #677)
