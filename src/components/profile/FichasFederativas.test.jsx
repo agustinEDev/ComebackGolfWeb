@@ -136,6 +136,49 @@ describe('FichasFederativas', () => {
     );
   });
 
+  it('L3b: bloqueada (se está mandando «No estoy federado») no se confirma ninguna', async () => {
+    render(<FichasFederativas onConfirmada={() => {}} bloqueada />);
+    const suya = await screen.findByTestId('ficha-0');
+
+    for (const boton of screen.getAllByRole('button'))
+      expect(boton).toBeDisabled();
+    const boton = suya.querySelector('button');
+    fireEvent.click(boton);
+
+    expect(mockConfirma).not.toHaveBeenCalled();
+    // Y sigue diciendo «Soy yo»: no es que se esté confirmando
+    expect(boton).toHaveTextContent('rfegRecord.itsMe');
+  });
+
+  it('L3c: avisa a quien la enseña de que hay una confirmación en curso, y de que ha acabado', async () => {
+    let suelta;
+    mockConfirma.mockReturnValue(
+      new Promise((resolve) => {
+        suelta = resolve;
+      }),
+    );
+    const alCambiarElEnvio = vi.fn();
+    render(
+      <FichasFederativas
+        onConfirmada={() => {}}
+        alCambiarElEnvio={alCambiarElEnvio}
+      />,
+    );
+    const suya = await screen.findByTestId('ficha-0');
+    expect(alCambiarElEnvio.mock.calls).toEqual([[false]]);
+
+    fireEvent.click(suya.querySelector('button'));
+    await waitFor(() =>
+      expect(alCambiarElEnvio).toHaveBeenLastCalledWith(true),
+    );
+
+    suelta({});
+    await waitFor(() =>
+      expect(alCambiarElEnvio).toHaveBeenLastCalledWith(false),
+    );
+    expect(alCambiarElEnvio).toHaveBeenCalledTimes(3);
+  });
+
   it('L4: sin ninguna compatible lo dice, y ofrece revisar el nombre si hay a dónde', async () => {
     mockLista.mockResolvedValue([]);
     const alRevisar = vi.fn();

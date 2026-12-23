@@ -277,6 +277,25 @@ describe('Dashboard · confirma tu ficha federativa', () => {
     expect(mockToast.error).toHaveBeenCalledTimes(1);
   });
 
+  it('I4b: con el diálogo abierto, si la sesión deja de estar confirmada, «No estoy federado» tampoco manda nada', async () => {
+    sesion = {
+      user: usuarioCon({ rfeg_record_pending: true }),
+      loading: false,
+      refetch: (...args) => recargarUsuario(...args),
+    };
+    const { rerender } = render(<Dashboard />);
+    await screen.findByTestId('tarjeta');
+    fireEvent.click(screen.getByText('confirma tu ficha'));
+    expect(screen.getByTestId('eres-tu')).toBeInTheDocument();
+
+    sesion = { ...sesion, sinConfirmar: true };
+    rerender(<Dashboard />);
+    fireEvent.click(screen.getByText('no estoy federado'));
+
+    expect(declara).not.toHaveBeenCalled();
+    expect(mockToast.error).toHaveBeenCalledTimes(1);
+  });
+
   it('I5: «Revisar mi nombre» lleva a los datos del perfil', async () => {
     await entra({ rfeg_record_pending: true });
     fireEvent.click(screen.getByText('confirma tu ficha'));

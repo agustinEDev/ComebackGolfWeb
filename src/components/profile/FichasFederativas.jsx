@@ -34,13 +34,26 @@ const TEXTO_DEL_FALLO = {
  * @param {() => void} props.onConfirmada - Ya hay ficha: quien la enseña relee el usuario
  * @param {(() => void)|null} [props.alRevisarElNombre] - Sin fichas, a dónde ir a
  *   corregir el nombre. Sin él no se ofrece (ya se está en esa pantalla)
+ * @param {boolean} [props.bloqueada] - Quien la enseña está mandando otra cosa
+ *   sobre la ficha («No estoy federado»): mientras, no se confirma ninguna
+ * @param {((confirmando: boolean) => void)|null} [props.alCambiarElEnvio] - Para
+ *   que quien la enseña sepa que se está confirmando una y no mande lo suyo
  */
-const FichasFederativas = ({ onConfirmada, alRevisarElNombre = null }) => {
+const FichasFederativas = ({
+  onConfirmada,
+  alRevisarElNombre = null,
+  bloqueada = false,
+  alCambiarElEnvio = null,
+}) => {
   const { t, i18n } = useTranslation('profile');
   const [estado, setEstado] = useState({ fase: 'cargando', fichas: [] });
   const [intento, setIntento] = useState(0);
   // La licencia que se está confirmando: mientras, no se confirma otra
   const [confirmando, setConfirmando] = useState(null);
+  const hayEnvio = confirmando !== null;
+  useEffect(() => {
+    alCambiarElEnvio?.(hayEnvio);
+  }, [hayEnvio, alCambiarElEnvio]);
   const montada = useRef(true);
   useEffect(() => {
     montada.current = true;
@@ -197,7 +210,7 @@ const FichasFederativas = ({ onConfirmada, alRevisarElNombre = null }) => {
             <button
               type="button"
               onClick={() => confirma(ficha)}
-              disabled={confirmando !== null}
+              disabled={hayEnvio || bloqueada}
               className="min-h-11 shrink-0 rounded-boton bg-contraste px-4 py-2 text-sm font-bold text-sobre-contraste disabled:opacity-50"
             >
               {confirmando === ficha.licence

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import FichaFederativaModal from './FichaFederativaModal';
 
 vi.mock('react-i18next', () => ({
@@ -52,6 +52,8 @@ describe('FichaFederativaModal (23 dic 2026)', () => {
     expect(mockLista).toHaveBeenCalledWith({
       onConfirmada,
       alRevisarElNombre: alRevisar,
+      bloqueada: false,
+      alCambiarElEnvio: expect.any(Function),
     });
   });
 
@@ -145,5 +147,41 @@ describe('FichaFederativaModal (23 dic 2026)', () => {
     );
 
     expect(screen.queryByTestId('ficha-no-federado')).not.toBeInTheDocument();
+  });
+
+  it('D8: mientras se manda «No estoy federado», la lista queda bloqueada: no se confirma una ficha a la vez', () => {
+    render(
+      <FichaFederativaModal
+        isOpen
+        onClose={() => {}}
+        onConfirmada={() => {}}
+        alNoEstarFederado={() => {}}
+        enviandoNoFederado
+      />,
+    );
+
+    expect(mockLista.mock.lastCall[0].bloqueada).toBe(true);
+  });
+
+  it('D9: mientras se confirma una ficha, «No estoy federado» no se puede pulsar; al acabar, sí', () => {
+    const alNoEstar = vi.fn();
+    render(
+      <FichaFederativaModal
+        isOpen
+        onClose={() => {}}
+        onConfirmada={() => {}}
+        alNoEstarFederado={alNoEstar}
+      />,
+    );
+    const boton = () =>
+      screen.getByRole('button', { name: 'rfegRecord.notFederated' });
+
+    act(() => mockLista.mock.lastCall[0].alCambiarElEnvio(true));
+    expect(boton()).toBeDisabled();
+    fireEvent.click(boton());
+    expect(alNoEstar).not.toHaveBeenCalled();
+
+    act(() => mockLista.mock.lastCall[0].alCambiarElEnvio(false));
+    expect(boton()).toBeEnabled();
   });
 });

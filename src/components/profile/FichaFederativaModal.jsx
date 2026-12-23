@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ModalShell from '../ui/ModalShell';
@@ -26,6 +27,9 @@ const FichaFederativaModal = ({
   enviandoNoFederado = false,
 }) => {
   const { t } = useTranslation('profile');
+  // «Soy yo» y «No estoy federado» conviven aquí: mientras se manda uno, el
+  // otro no se puede pulsar, o ganaría el que contestara el último (/code-review)
+  const [confirmando, setConfirmando] = useState(false);
   if (!isOpen) return null;
   return (
     <ModalShell
@@ -54,6 +58,8 @@ const FichaFederativaModal = ({
       <FichasFederativas
         onConfirmada={onConfirmada}
         alRevisarElNombre={alRevisarElNombre}
+        bloqueada={enviandoNoFederado}
+        alCambiarElEnvio={setConfirmando}
       />
       {alNoEstarFederado && (
         // Fuera de la lista: vale salga lo que salga (fichas, ninguna o la
@@ -68,7 +74,7 @@ const FichaFederativaModal = ({
           <button
             type="button"
             onClick={alNoEstarFederado}
-            disabled={enviandoNoFederado}
+            disabled={enviandoNoFederado || confirmando}
             className="w-full min-h-11 rounded-boton border border-linea px-4 py-2 text-sm font-semibold text-tinta disabled:opacity-50"
           >
             {t('rfegRecord.notFederated')}
