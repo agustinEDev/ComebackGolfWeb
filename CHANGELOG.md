@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The scoring screen releases its lock when the page goes away** (tab or app closed, reload)
+  and takes it again if the page comes back from the back/forward cache. Until now the lock
+  stayed alive for two minutes and the background queue skipped that match when the app was
+  reopened. Sending the app to the background does not release it.
+
 - **Strokes scored without coverage no longer wait in the phone when the network comes back
   right after the app was closed on the scoring screen**: a scoring screen that dies without
   releasing its lock (iOS kills the app, the tab is closed) leaves it alive for up to two
