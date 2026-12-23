@@ -26,6 +26,10 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'es' },
   }),
 }));
+const mockRegistra = vi.fn();
+vi.mock('../../utils/registraElFallo', () => ({
+  registraElFallo: (...a) => mockRegistra(...a),
+}));
 vi.mock('../../utils/toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
@@ -64,21 +68,30 @@ describe('FichasFederativas', () => {
     render(<FichasFederativas onConfirmada={() => {}} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('rfegRecord.loading');
-    const suya = await screen.findByTestId('ficha-GC01234567');
+    const suya = await screen.findByTestId('ficha-0');
     expect(suya).toHaveTextContent('LUCAS MATEO PRADO TORRES CALVO');
     expect(suya).toHaveTextContent('rfegRecord.licence GC01234567');
     expect(suya).toHaveTextContent('rfegRecord.handicap 14,2');
     expect(suya).toHaveTextContent('CLUB DE PRUEBA · CANARIAS');
-    const otra = screen.getByTestId('ficha-CM07654321');
+    const otra = screen.getByTestId('ficha-1');
     expect(otra).toHaveTextContent('rfegRecord.noHandicap');
     expect(otra).not.toHaveTextContent('·  ·');
     expect(mockLista).toHaveBeenCalledTimes(1);
   });
 
+  it('L1b: la licencia no va en ningún atributo: los atributos llegan a la grabación de errores', async () => {
+    const { container } = render(<FichasFederativas onConfirmada={() => {}} />);
+    await screen.findByTestId('ficha-0');
+
+    for (const nodo of container.querySelectorAll('*'))
+      for (const atributo of nodo.attributes)
+        expect(atributo.value).not.toMatch(/GC01234567|CM07654321/);
+  });
+
   it('L2: al elegir una, se confirma por su licencia y se avisa', async () => {
     const onConfirmada = vi.fn();
     render(<FichasFederativas onConfirmada={onConfirmada} />);
-    const suya = await screen.findByTestId('ficha-GC01234567');
+    const suya = await screen.findByTestId('ficha-0');
 
     fireEvent.click(suya.querySelector('button'));
 
@@ -98,7 +111,7 @@ describe('FichasFederativas', () => {
       }),
     );
     render(<FichasFederativas onConfirmada={() => {}} />);
-    const suya = await screen.findByTestId('ficha-GC01234567');
+    const suya = await screen.findByTestId('ficha-0');
 
     fireEvent.click(suya.querySelector('button'));
 
@@ -149,10 +162,12 @@ describe('FichasFederativas', () => {
 
       expect(await screen.findByTestId(testId)).toBeInTheDocument();
       expect(screen.getByRole('alert')).toHaveTextContent(texto);
+      // La RFEG caída es una respuesta esperada; lo demás deja rastro
+      expect(mockRegistra).toHaveBeenCalledTimes(status === 503 ? 0 : 1);
 
       fireEvent.click(screen.getByText('rfegRecord.retry'));
 
-      expect(await screen.findByTestId('ficha-GC01234567')).toBeInTheDocument();
+      expect(await screen.findByTestId('ficha-0')).toBeInTheDocument();
       expect(mockLista).toHaveBeenCalledTimes(2);
     },
   );
@@ -166,6 +181,7 @@ describe('FichasFederativas', () => {
       'rfegRecord.rateLimited',
     );
     expect(screen.queryByText('rfegRecord.retry')).not.toBeInTheDocument();
+    expect(mockRegistra).not.toHaveBeenCalled();
   });
 
   it('L8: si la ficha ya no vale (400) lo dice y vuelve a cargar la lista', async () => {
@@ -173,7 +189,7 @@ describe('FichasFederativas', () => {
     mockLista.mockResolvedValueOnce([SUYA, OTRA]).mockResolvedValueOnce([OTRA]);
     const onConfirmada = vi.fn();
     render(<FichasFederativas onConfirmada={onConfirmada} />);
-    const suya = await screen.findByTestId('ficha-GC01234567');
+    const suya = await screen.findByTestId('ficha-0');
 
     fireEvent.click(suya.querySelector('button'));
 
@@ -183,9 +199,11 @@ describe('FichasFederativas', () => {
       ),
     );
     await waitFor(() =>
-      expect(screen.queryByTestId('ficha-GC01234567')).not.toBeInTheDocument(),
+      expect(
+        screen.queryByText('LUCAS MATEO PRADO TORRES CALVO'),
+      ).not.toBeInTheDocument(),
     );
-    expect(screen.getByTestId('ficha-CM07654321')).toBeInTheDocument();
+    expect(screen.getByText('LUCAS PRADO TORRES CALVO')).toBeInTheDocument();
     expect(mockLista).toHaveBeenCalledTimes(2);
     expect(onConfirmada).not.toHaveBeenCalled();
     expect(customToast.success).not.toHaveBeenCalled();
@@ -202,7 +220,7 @@ describe('FichasFederativas', () => {
       mockConfirma.mockRejectedValue(fallo(status));
       const onConfirmada = vi.fn();
       render(<FichasFederativas onConfirmada={onConfirmada} />);
-      const suya = await screen.findByTestId('ficha-GC01234567');
+      const suya = await screen.findByTestId('ficha-0');
 
       fireEvent.click(suya.querySelector('button'));
 
@@ -210,6 +228,9 @@ describe('FichasFederativas', () => {
         expect(customToast.error).toHaveBeenCalledWith(texto),
       );
       expect(customToast.error).toHaveBeenCalledTimes(1);
+      expect(mockRegistra).toHaveBeenCalledTimes(
+        status === 429 || status === 503 ? 0 : 1,
+      );
       expect(mockLista).toHaveBeenCalledTimes(1);
       expect(onConfirmada).not.toHaveBeenCalled();
       await waitFor(() =>

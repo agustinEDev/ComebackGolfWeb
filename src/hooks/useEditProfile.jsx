@@ -41,6 +41,7 @@ import { useIdaAlProveedor } from './useIdaAlProveedor';
 
 import { useAuth } from './useAuth';
 import { mensajeDelError } from '../utils/mensajeDelError';
+import { esQueNoLeEncuentra } from '../utils/rfegNoLeEncuentra';
 import { registraElFallo } from '../utils/registraElFallo';
 
 // La API dice que el código pedido ya no sirve: mal, caducado o anulado, o la
@@ -248,7 +249,7 @@ export const useEditProfile = () => {
       // La RFEG no le encuentra por su nombre (404) y no tiene ficha confirmada:
       // no es un fallo, es el momento de enseñarle las fichas que pueden ser la
       // suya (23 dic 2026). El servidor acaba de encender su aviso: se relee
-      if (error?.status === 404 && !user.rfeg_licence) {
+      if (esQueNoLeEncuentra(error) && !user.rfeg_licence) {
         await refetchUser().catch(() => {});
         return true;
       }

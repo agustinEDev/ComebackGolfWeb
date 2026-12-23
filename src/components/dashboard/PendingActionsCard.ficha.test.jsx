@@ -12,8 +12,8 @@ import { olvidaTodo } from '../../services/loUltimoConocido';
  *   C1 la ficha está pendiente                        | sale la fila, con «No estoy federado» al lado
  *   C1b pulsar la fila / el botón                     | cada uno llama a lo suyo, no al otro
  *   C2 no está pendiente                              | no sale; sin nada más, la tarjeta tampoco
- *   C3 pendiente y además sin hándicap                | solo la de la ficha: cuentan una vez
- *   C4 deja de estar pendiente                        | la fila se va y vuelve la del hándicap
+ *   C3 pendiente y además sin hándicap                | las dos filas: la del hándicap es el camino para ponerlo a mano
+ *   C4 deja de estar pendiente                        | la fila se va y la del hándicap sigue
  *   C5 sin red (null) tras haberla visto              | se enseña lo recordado
  *   C5b sin red (null) sin haberla visto nunca        | no sale
  *   C5c sin red tras apagarse el aviso                | no sale: lo recordado es lo último
@@ -185,18 +185,16 @@ describe('PendingActionsCard · confirma tu ficha federativa', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('C3: pendiente y sin hándicap, solo la fila de la ficha (cuentan una vez)', async () => {
+  it('C3: pendiente y sin hándicap, las dos filas: sin fichas, la del hándicap es el camino para ponerlo a mano', async () => {
     render(tarjeta({ fichaPendiente: true, handicapPending: true }));
 
     expect(
       await screen.findByTestId('rfeg-record-pending-action'),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId('handicap-pending-action'),
-    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('handicap-pending-action')).toBeInTheDocument();
   });
 
-  it('C4: al apagarse el aviso se va la fila y vuelve la del hándicap', async () => {
+  it('C4: al apagarse el aviso se va su fila y la del hándicap sigue', async () => {
     const { rerender } = render(
       tarjeta({ fichaPendiente: true, handicapPending: true }),
     );
@@ -307,8 +305,7 @@ describe('PendingActionsCard · confirma tu ficha federativa', () => {
       }),
     );
 
-    // Cargada la de la nueva cuenta (mientras carga no se pinta ninguna fila):
-    // sale la del hándicap, que la ficha heredada habría tapado
+    // Cargada la de la nueva cuenta (mientras carga no se pinta ninguna fila)
     expect(
       await screen.findByTestId('handicap-pending-action'),
     ).toBeInTheDocument();

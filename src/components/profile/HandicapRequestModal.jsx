@@ -21,6 +21,7 @@ import {
 import CampoDeHandicap from '../ui/CampoDeHandicap';
 import { formatoDeIndice } from '../../utils/formatoDeHandicap';
 import FichasFederativas from './FichasFederativas';
+import { esQueNoLeEncuentra } from '../../utils/rfegNoLeEncuentra';
 
 /**
  * @param {number|null} [handicapActual] - El hándicap guardado cuando se abre.
@@ -81,7 +82,7 @@ const HandicapRequestModalContent = ({
       customToast.success(t('toasts.handicapUpdatedRFEG'));
       onSaved();
     } catch (error) {
-      if (error?.status === 404 && !user?.rfeg_licence) {
+      if (esQueNoLeEncuentra(error) && !user?.rfeg_licence) {
         setVerFichas(true);
         onNoEncontrado?.();
       } else {
@@ -182,7 +183,13 @@ const HandicapRequestModalContent = ({
             )}
 
             {/* RFEG tab */}
-            <PanelDePestana id="rfeg" className="space-y-4">
+            {/* Con las fichas a la vista sigue montado al pasar a «Manual»: volver
+                no repite la consulta a la RFEG, que tiene tope por hora */}
+            <PanelDePestana
+              id="rfeg"
+              className="space-y-4"
+              montadoSiempre={verFichas}
+            >
               {verFichas ? (
                 <FichasFederativas
                   onConfirmada={onSaved}

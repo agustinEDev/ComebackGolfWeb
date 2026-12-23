@@ -106,7 +106,7 @@ describe('EnrollmentRequestModal · el hándicap (FE #824)', () => {
     );
     expect(
       screen.getByRole('link', { name: 'competitions:enrollment.addHandicap' }),
-    ).toHaveAttribute('href', '/profile/edit');
+    ).toHaveAttribute('href', '/profile/edit?seccion=handicap');
     expect(screen.getByText('competitions:enrollment.confirm')).toBeDisabled();
   });
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import customToast from '../../utils/toast';
 import { formatoDeIndice } from '../../utils/formatoDeHandicap';
+import { registraElFallo } from '../../utils/registraElFallo';
 import {
   listRfegCandidatesUseCase,
   confirmRfegRecordUseCase,
@@ -57,7 +58,15 @@ const FichasFederativas = ({ onConfirmada, alRevisarElNombre = null }) => {
       })
       .catch((error) => {
         if (cancelado) return;
-        setEstado({ fase: faseDelFallo(error), fichas: [] });
+        const fase = faseDelFallo(error);
+        // El límite y la RFEG caída son respuestas esperadas; lo demás, no
+        if (fase === 'fallo')
+          registraElFallo(
+            'FichasFederativas.loading-the-rfeg-candidates',
+            'Error loading the RFEG candidates:',
+            error,
+          );
+        setEstado({ fase, fichas: [] });
       });
     return () => {
       cancelado = true;
@@ -86,6 +95,11 @@ const FichasFederativas = ({ onConfirmada, alRevisarElNombre = null }) => {
       } else if (error?.status === 503) {
         customToast.error(t('rfegRecord.unavailable'));
       } else {
+        registraElFallo(
+          'FichasFederativas.confirming-the-rfeg-record',
+          'Error confirming the RFEG record:',
+          error,
+        );
         customToast.error(t('rfegRecord.confirmFailed'));
       }
     } finally {
@@ -144,10 +158,12 @@ const FichasFederativas = ({ onConfirmada, alRevisarElNombre = null }) => {
     <div className="space-y-3">
       <p className="text-sm text-tinta-suave">{t('rfegRecord.intro')}</p>
       <ul className="space-y-2">
-        {estado.fichas.map((ficha) => (
+        {estado.fichas.map((ficha, i) => (
           <li
             key={ficha.licence}
-            data-testid={`ficha-${ficha.licence}`}
+            // Con el puesto y no con la licencia: los atributos llegan a la
+            // grabación de errores, que solo tapa el texto (revisión de seguridad)
+            data-testid={`ficha-${i}`}
             className="flex items-center justify-between gap-3 rounded-xl border border-linea bg-fondo p-3"
           >
             <div className="min-w-0">

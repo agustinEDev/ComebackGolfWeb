@@ -108,6 +108,7 @@ vi.doMock('../components/profile/FichaFederativaModal', () => ({
 
 vi.doMock('../components/dashboard/PendingActionsCard', () => ({
   default: ({
+    handicapPending,
     fichaPendiente,
     onFichaAction,
     onNotFederated,
@@ -116,6 +117,7 @@ vi.doMock('../components/dashboard/PendingActionsCard', () => ({
     <div
       data-testid="tarjeta"
       data-ficha={String(fichaPendiente)}
+      data-handicap={String(handicapPending)}
       data-enviando={String(notFederatedSending)}
     >
       <button type="button" onClick={onFichaAction}>
@@ -158,6 +160,8 @@ vi.stubGlobal('localStorage', {
 const Dashboard = (await import('./Dashboard')).default;
 const { reiniciaElRefrescoDeHandicap } =
   await import('../services/refrescoDeHandicap');
+const { RECORDATORIO_HANDICAP } =
+  await import('../services/refrescoDeHandicapApuntes');
 
 const entra = (extra, resto = {}) => {
   sesion = {
@@ -201,6 +205,22 @@ describe('Dashboard · confirma tu ficha federativa', () => {
 
     await waitFor(() => expect(recargarUsuario).toHaveBeenCalledTimes(1));
     expect(screen.queryByTestId('eres-tu')).not.toBeInTheDocument();
+  });
+
+  it('I2c: al confirmar, el «Ahora no» de antes deja de pedir el hándicap', async () => {
+    localStorage.setItem(RECORDATORIO_HANDICAP, 'true');
+    const tarjeta = await entra({ rfeg_record_pending: true });
+    expect(tarjeta).toHaveAttribute('data-handicap', 'true');
+    fireEvent.click(screen.getByText('confirma tu ficha'));
+
+    fireEvent.click(screen.getByText('soy yo'));
+
+    await waitFor(() => expect(recargarUsuario).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('tarjeta')).toHaveAttribute(
+      'data-handicap',
+      'false',
+    );
+    expect(localStorage.getItem(RECORDATORIO_HANDICAP)).toBeNull();
   });
 
   it('I2b: cerrarlo sin confirmar no relee nada', async () => {

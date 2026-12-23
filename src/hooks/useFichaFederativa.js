@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import customToast from '../utils/toast';
 import { registraElFallo } from '../utils/registraElFallo';
 import { unlinkRfegRecordUseCase } from '../composition';
+import { quitaRecordatorioDeHandicap } from '../services/refrescoDeHandicapApuntes';
 
 /**
  * La ficha de la RFEG en el perfil (23 dic 2026): abrir y cerrar «¿Eres tú?» y
@@ -28,6 +29,8 @@ export const useFichaFederativa = ({ refetchUser }) => {
 
   const alConfirmar = useCallback(async () => {
     setAbierta(false);
+    // Con la ficha llega su hándicap: el «Ahora no» de Inicio ya no pinta nada
+    quitaRecordatorioDeHandicap();
     await refetchUser();
   }, [refetchUser]);
 

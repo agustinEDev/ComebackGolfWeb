@@ -55,7 +55,8 @@ vi.mock('../utils/toast', () => ({
   },
 }));
 
-const fallo = (status) => Object.assign(new Error('HTTP'), { status });
+const fallo = (status, deLaApi = true) =>
+  Object.assign(new Error('HTTP'), { status, deLaApi });
 
 describe('useEditProfile · la RFEG no le encuentra', () => {
   const mockUser = {
@@ -124,6 +125,21 @@ describe('useEditProfile · la RFEG no le encuentra', () => {
       expect(customToast.error).toHaveBeenCalledTimes(1);
       expect(refetch).not.toHaveBeenCalled();
       expect(result.current.isUpdatingRFEG).toBe(false);
+    },
+  );
+
+  it.each([[false], [undefined]])(
+    'G3b: un 404 que no contesta nuestra API (%s) es un fallo: error, sin abrir las fichas',
+    async (deLaApi) => {
+      composition.updateRfegHandicapUseCase.execute.mockRejectedValue(
+        Object.assign(new Error('HTTP'), { status: 404, deLaApi }),
+      );
+      const result = await monta();
+
+      expect(await actualiza(result)).toBe(false);
+
+      expect(customToast.error).toHaveBeenCalledTimes(1);
+      expect(refetch).not.toHaveBeenCalled();
     },
   );
 

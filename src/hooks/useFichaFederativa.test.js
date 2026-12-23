@@ -17,6 +17,11 @@ vi.mock('../composition', () => ({
   unlinkRfegRecordUseCase: { execute: (...a) => mockQuita(...a) },
 }));
 
+const mockQuitaRecordatorio = vi.fn();
+vi.mock('../services/refrescoDeHandicapApuntes', () => ({
+  quitaRecordatorioDeHandicap: () => mockQuitaRecordatorio(),
+}));
+
 const { useFichaFederativa } = await import('./useFichaFederativa');
 
 describe('useFichaFederativa (23 dic 2026)', () => {
@@ -37,6 +42,7 @@ describe('useFichaFederativa (23 dic 2026)', () => {
     act(() => result.current.cierra());
     expect(result.current.abierta).toBe(false);
     expect(refetchUser).not.toHaveBeenCalled();
+    expect(mockQuitaRecordatorio).not.toHaveBeenCalled();
   });
 
   it('F2: al confirmar se cierra y se relee el usuario', async () => {
@@ -47,6 +53,8 @@ describe('useFichaFederativa (23 dic 2026)', () => {
 
     expect(result.current.abierta).toBe(false);
     expect(refetchUser).toHaveBeenCalledTimes(1);
+    // Con la ficha llega su hándicap: el «Ahora no» de Inicio sobra
+    expect(mockQuitaRecordatorio).toHaveBeenCalledTimes(1);
   });
 
   it('F3: «No soy yo» quita la ficha, relee el usuario y lo dice', async () => {

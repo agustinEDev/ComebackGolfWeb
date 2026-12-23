@@ -136,7 +136,7 @@ const AppleCallback = () => {
           );
         }
         customToast.success(t('apple.linkSuccess'));
-        navigate('/profile/edit', { replace: true });
+        navigate('/profile/edit?seccion=cuentas', { replace: true });
         return;
       }
       trasEntrar(await appleLoginUseCase.execute({ ticket, nonce }), vuelta);
@@ -199,7 +199,7 @@ const AppleCallback = () => {
         texto={error}
       >
         <Link
-          to={flow === 'link' ? '/profile/edit' : '/login'}
+          to={flow === 'link' ? '/profile/edit?seccion=cuentas' : '/login'}
           className={ENLACE_PRINCIPAL}
         >
           {flow === 'link'

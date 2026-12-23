@@ -286,7 +286,8 @@ describe('HandicapRequestModal · «¿Eres tú?» cuando la RFEG no le encuentra
     );
     return { updateRfegHandicapUseCase, customToast, onSaved, onClose };
   };
-  const fallo = (status) => Object.assign(new Error('x'), { status });
+  const fallo = (status, deLaApi = true) =>
+    Object.assign(new Error('x'), { status, deLaApi });
 
   it('Q1: con un 404 salen las fichas en el mismo modal, sin mensaje de error, y se avisa a quien abre', async () => {
     const onNoEncontrado = vi.fn();
@@ -340,6 +341,34 @@ describe('HandicapRequestModal · «¿Eres tú?» cuando la RFEG no le encuentra
       expect(onNoEncontrado).not.toHaveBeenCalled();
     },
   );
+
+  it.each([[false], [undefined]])(
+    'Q3b: un 404 que no contesta nuestra API (%s) es un fallo, no «no te encuentra»',
+    async (deLaApi) => {
+      const { updateRfegHandicapUseCase, customToast } = await abrir();
+      updateRfegHandicapUseCase.execute.mockRejectedValue(
+        Object.assign(new Error('x'), { status: 404, deLaApi }),
+      );
+
+      fireEvent.click(screen.getByText('handicapModal.fetchRfeg'));
+
+      await waitFor(() => expect(customToast.error).toHaveBeenCalledTimes(1));
+      expect(screen.queryByTestId('las-fichas')).not.toBeInTheDocument();
+    },
+  );
+
+  it('Q6: con las fichas a la vista, ir a «Manual» y volver no las vuelve a montar (no repite la consulta)', async () => {
+    const { updateRfegHandicapUseCase } = await abrir();
+    updateRfegHandicapUseCase.execute.mockRejectedValue(fallo(404));
+    fireEvent.click(screen.getByText('handicapModal.fetchRfeg'));
+    const fichas = await screen.findByTestId('las-fichas');
+
+    fireEvent.click(screen.getByText('handicapModal.manualTab'));
+    fireEvent.click(screen.getByText('handicapModal.rfegTab'));
+
+    // El mismo nodo: no se desmontó
+    expect(screen.getByTestId('las-fichas')).toBe(fichas);
+  });
 
   it('Q4: con ficha confirmada, un 404 es que su ficha no aparece: error, no la lista', async () => {
     const { updateRfegHandicapUseCase, customToast } = await abrir(

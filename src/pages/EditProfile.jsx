@@ -85,7 +85,7 @@ const EditProfile = () => {
   } = useAvatar(user, refetchUser);
 
   const navigate = useNavigate();
-  // `?seccion=handicap`: el aviso de Inicio abre directamente ese bloque
+  // `?seccion=`: quien enlaza a un bloque (hándicap, cuentas, seguridad) lo abre
   const [parametros] = useSearchParams();
   const seccionInicial = parametros.get('seccion') ?? 'datos';
   const ficha = useFichaFederativa({ refetchUser });

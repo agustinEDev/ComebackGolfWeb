@@ -376,9 +376,6 @@ const PendingActionsCard = ({
       recuerdaLasAccionesPendientes({ ...ultimoAplicado.current }, user.id);
   }, [user?.id, fichaPendiente]);
   const hayFichaPendiente = fichaPendiente ?? fichaRecordada;
-  // La ficha y el hándicap cuentan una vez, como en el número del icono: con
-  // la ficha pendiente, su fila es la que lleva a arreglarlo
-  const pideElHandicap = handicapPending && !hayFichaPendiente;
 
   // El día y la franja, con el idioma de la aplicación. `Intl` revienta con un
   // RangeError si la fecha no se puede leer, y esto vive dentro de la tarjeta
@@ -444,7 +441,7 @@ const PendingActionsCard = ({
     pendingInvitations +
     pendingEnrollments.length +
     (upcomingMatches > 0 ? 1 : 0) +
-    (pideElHandicap ? 1 : 0) +
+    (handicapPending ? 1 : 0) +
     (hayFichaPendiente ? 1 : 0) +
     (pendingFriendRequests > 0 ? 1 : 0) +
     activeQuickMatches.length +
@@ -838,7 +835,7 @@ const PendingActionsCard = ({
             </div>
           )}
 
-          {pideElHandicap && (
+          {handicapPending && (
             // «Más tarde» al lado, no dentro: un botón dentro de otro no vale
             // (B, 5 dic 2026: la esconde 7 días a esta cuenta en este móvil)
             <div className="flex items-stretch gap-2">

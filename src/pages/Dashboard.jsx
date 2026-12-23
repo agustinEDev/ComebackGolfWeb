@@ -291,6 +291,14 @@ const Dashboard = () => {
 
   // «Confirma tu ficha federativa» (23 dic 2026)
   const ficha = useFichaPendiente({ user, sinConfirmar, refetchUser });
+  // Con la ficha llega su hándicap: el recordatorio de un «Ahora no» anterior
+  // sobra, o su fila saldría justo después de confirmarla (revisión)
+  const { alConfirmar: releeTrasLaFicha } = ficha;
+  const fichaConfirmada = useCallback(async () => {
+    setHandicapPending(false);
+    quitaRecordatorioDeHandicap();
+    await releeTrasLaFicha();
+  }, [releeTrasLaFicha]);
   const revisaElNombre = useCallback(
     () => navigate('/profile/edit?seccion=datos'),
     [navigate],
@@ -802,7 +810,7 @@ const Dashboard = () => {
       <FichaFederativaModal
         isOpen={ficha.abierta}
         onClose={ficha.cierra}
-        onConfirmada={ficha.alConfirmar}
+        onConfirmada={fichaConfirmada}
         alRevisarElNombre={revisaElNombre}
       />
       {showQuickMatchModal && (
