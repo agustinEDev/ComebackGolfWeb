@@ -13,6 +13,10 @@ vi.mock('../utils/registraElFallo', () => ({
   registraElFallo: (...a) => mockRegistra(...a),
 }));
 const mockQuita = vi.fn();
+const mockCorrige = vi.fn();
+vi.mock('../services/sesionCompartida', () => ({
+  corrigeLaFichaEnLaSesion: (...a) => mockCorrige(...a),
+}));
 vi.mock('../composition', () => ({
   unlinkRfegRecordUseCase: { execute: (...a) => mockQuita(...a) },
 }));
@@ -60,9 +64,17 @@ describe('useFichaFederativa (23 dic 2026)', () => {
   it('F3: «No soy yo» quita la ficha, relee el usuario y lo dice', async () => {
     const { result } = renderHook(() => useFichaFederativa({ refetchUser }));
 
+    const respuesta = { id: 'u-1', rfegLicence: null };
+    mockQuita.mockResolvedValue(respuesta);
+    // Antes de releer: si la relectura falla, la licencia no sigue a la vista
+    refetchUser.mockImplementation(async () => {
+      expect(mockCorrige).toHaveBeenCalledWith(respuesta);
+    });
+
     await act(() => result.current.noSoyYo());
 
     expect(mockQuita).toHaveBeenCalledTimes(1);
+    expect(mockCorrige).toHaveBeenCalledTimes(1);
     expect(refetchUser).toHaveBeenCalledTimes(1);
     expect(customToast.success).toHaveBeenCalledWith('rfegRecord.removed');
     expect(customToast.error).not.toHaveBeenCalled();

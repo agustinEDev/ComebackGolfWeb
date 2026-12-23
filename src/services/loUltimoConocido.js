@@ -409,6 +409,9 @@ const camposDe = ({ clave, tipos }) => [clave, ...Object.keys(tipos)];
 /** Lo que se enseñó, en valores sueltos y solo lo que se pinta. */
 const pendientesEnPlano = (p) => ({
   ...Object.fromEntries(CIFRAS_DE_PENDIENTES.map((c) => [c, p[c]])),
+  // El aviso de la ficha de la RFEG (23 dic 2026): solo el sí o el no, nunca la
+  // licencia. Sin él, abrir la app sin red perdía la fila (CodeRabbit)
+  fichaPendiente: p.fichaPendiente === true,
   ...Object.fromEntries(
     Object.entries(LISTAS_DE_PENDIENTES).map(([lista, forma]) => [
       lista,
@@ -429,6 +432,8 @@ const pendientesValidas = (p) =>
             Number.isFinite(p[c]) ? p[c] : 0,
           ]),
         ),
+        // Un panel guardado antes de existir el aviso no lo trae: vale «no»
+        fichaPendiente: p.fichaPendiente === true,
         ...Object.fromEntries(
           Object.entries(LISTAS_DE_PENDIENTES).map(([lista, forma]) => [
             lista,

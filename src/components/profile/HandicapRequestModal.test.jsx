@@ -357,6 +357,19 @@ describe('HandicapRequestModal · «¿Eres tú?» cuando la RFEG no le encuentra
     },
   );
 
+  it('Q7: con las fichas dentro el fondo se desplaza (caben más de las que entran en un móvil); sin ellas, centrado como siempre', async () => {
+    const { updateRfegHandicapUseCase } = await abrir();
+    updateRfegHandicapUseCase.execute.mockRejectedValue(fallo(404));
+    expect(screen.getByRole('dialog').className).not.toContain(
+      'overflow-y-auto',
+    );
+
+    fireEvent.click(screen.getByText('handicapModal.fetchRfeg'));
+    await screen.findByTestId('las-fichas');
+
+    expect(screen.getByRole('dialog').className).toContain('overflow-y-auto');
+  });
+
   it('Q6: con las fichas a la vista, ir a «Manual» y volver no las vuelve a montar (no repite la consulta)', async () => {
     const { updateRfegHandicapUseCase } = await abrir();
     updateRfegHandicapUseCase.execute.mockRejectedValue(fallo(404));

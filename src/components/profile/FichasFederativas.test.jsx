@@ -36,11 +36,16 @@ vi.mock('../../utils/toast', () => ({
 
 const mockLista = vi.fn();
 const mockConfirma = vi.fn();
+const mockCorrige = vi.fn();
+vi.mock('../../services/sesionCompartida', () => ({
+  corrigeLaFichaEnLaSesion: (...a) => mockCorrige(...a),
+}));
 vi.mock('../../composition', () => ({
   listRfegCandidatesUseCase: { execute: (...a) => mockLista(...a) },
   confirmRfegRecordUseCase: { execute: (...a) => mockConfirma(...a) },
 }));
 
+const CONFIRMADO = { id: 'u-1', rfegLicence: 'GC01234567' };
 const SUYA = {
   licence: 'GC01234567',
   fullName: 'LUCAS MATEO PRADO TORRES CALVO',
@@ -61,7 +66,7 @@ describe('FichasFederativas', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockLista.mockResolvedValue([SUYA, OTRA]);
-    mockConfirma.mockResolvedValue({});
+    mockConfirma.mockResolvedValue(CONFIRMADO);
   });
 
   it('L1: enseña cada ficha con su nombre, licencia, hándicap, club y federación', async () => {
@@ -97,6 +102,8 @@ describe('FichasFederativas', () => {
 
     await waitFor(() => expect(onConfirmada).toHaveBeenCalledTimes(1));
     expect(mockConfirma).toHaveBeenCalledWith({ licence: 'GC01234567' });
+    // Lo que devolvió el servidor va a la sesión sin esperar a la relectura
+    expect(mockCorrige).toHaveBeenCalledWith(CONFIRMADO);
     expect(customToast.success).toHaveBeenCalledWith(
       'rfegRecord.confirmedToast',
     );

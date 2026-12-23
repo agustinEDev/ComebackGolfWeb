@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import customToast from '../../utils/toast';
 import { formatoDeIndice } from '../../utils/formatoDeHandicap';
 import { registraElFallo } from '../../utils/registraElFallo';
+import { corrigeLaFichaEnLaSesion } from '../../services/sesionCompartida';
 import {
   listRfegCandidatesUseCase,
   confirmRfegRecordUseCase,
@@ -82,7 +83,11 @@ const FichasFederativas = ({ onConfirmada, alRevisarElNombre = null }) => {
     if (confirmando) return;
     setConfirmando(ficha.licence);
     try {
-      await confirmRfegRecordUseCase.execute({ licence: ficha.licence });
+      const usuario = await confirmRfegRecordUseCase.execute({
+        licence: ficha.licence,
+      });
+      // Ya, sin esperar a la relectura de quien la enseña, que puede fallar
+      corrigeLaFichaEnLaSesion(usuario);
       customToast.success(t('rfegRecord.confirmedToast'));
       onConfirmada();
     } catch (error) {

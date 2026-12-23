@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import customToast from '../utils/toast';
 import { registraElFallo } from '../utils/registraElFallo';
 import { unlinkRfegRecordUseCase } from '../composition';
+import { corrigeLaFichaEnLaSesion } from '../services/sesionCompartida';
 import { quitaRecordatorioDeHandicap } from '../services/refrescoDeHandicapApuntes';
 
 /**
@@ -37,7 +38,8 @@ export const useFichaFederativa = ({ refetchUser }) => {
   const noSoyYo = useCallback(async () => {
     setQuitando(true);
     try {
-      await unlinkRfegRecordUseCase.execute();
+      // Ya en la sesión: si la relectura falla, la licencia no sigue a la vista
+      corrigeLaFichaEnLaSesion(await unlinkRfegRecordUseCase.execute());
       await refetchUser();
       customToast.success(t('rfegRecord.removed'));
     } catch (error) {

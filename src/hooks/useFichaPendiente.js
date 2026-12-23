@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import customToast from '../utils/toast';
 import { registraElFallo } from '../utils/registraElFallo';
 import { declareNotFederatedUseCase } from '../composition';
+import { corrigeLaFichaEnLaSesion } from '../services/sesionCompartida';
 
 /**
  * El aviso «Confirma tu ficha federativa» de Inicio (23 dic 2026): si está
@@ -44,7 +45,8 @@ export const useFichaPendiente = ({ user, sinConfirmar, refetchUser }) => {
     if (enviando) return;
     setEnviando(true);
     try {
-      await declareNotFederatedUseCase.execute();
+      // Ya en la sesión: si la relectura falla, la fila no se queda en Inicio
+      corrigeLaFichaEnLaSesion(await declareNotFederatedUseCase.execute());
       await refetchUser();
     } catch (error) {
       registraElFallo(

@@ -69,6 +69,8 @@ describe('accionesPendientes, en el móvil', () => {
       { competitionId: 'c-1', competitionName: 'Liga', count: 2 },
     ],
     rfegNoEncontrado: [{ competitionId: 'c-2', competitionName: 'Medal' }],
+    // El aviso de la ficha de la RFEG (23 dic 2026): el sí o el no
+    fichaPendiente: true,
   });
 
   it('A1: al abrir de cero vuelve lo que se enseñó, desde el móvil', () => {

@@ -29,6 +29,7 @@ const EditProfile = () => {
   const {
     user,
     refetchUser,
+    releeLaSesion,
     formData,
     aliasError,
     isLoading,
@@ -88,7 +89,7 @@ const EditProfile = () => {
   // `?seccion=`: quien enlaza a un bloque (hándicap, cuentas, seguridad) lo abre
   const [parametros] = useSearchParams();
   const seccionInicial = parametros.get('seccion') ?? 'datos';
-  const ficha = useFichaFederativa({ refetchUser });
+  const ficha = useFichaFederativa({ refetchUser: releeLaSesion });
   // Si la RFEG no le encuentra por su nombre, en vez de solo el error se le
   // enseñan las fichas que pueden ser la suya (caso 14, 23 dic 2026)
   const actualizaDesdeLaRfeg = async () => {

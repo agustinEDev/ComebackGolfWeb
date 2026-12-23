@@ -123,6 +123,9 @@ const HandicapRequestModalContent = ({
       closeOnEscape={!isSubmitting}
       busy={isSubmitting}
       boxClassName={CAJA_PROPIA}
+      // Con las fichas dentro puede no caber en un móvil pequeño: el fondo se
+      // desplaza, o las de abajo no se alcanzarían (CodeRabbit)
+      scrollableBackdrop={verFichas}
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}

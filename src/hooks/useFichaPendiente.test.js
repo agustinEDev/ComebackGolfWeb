@@ -13,6 +13,10 @@ vi.mock('../utils/registraElFallo', () => ({
   registraElFallo: (...a) => mockRegistra(...a),
 }));
 const mockDeclara = vi.fn();
+const mockCorrige = vi.fn();
+vi.mock('../services/sesionCompartida', () => ({
+  corrigeLaFichaEnLaSesion: (...a) => mockCorrige(...a),
+}));
 vi.mock('../composition', () => ({
   declareNotFederatedUseCase: { execute: (...a) => mockDeclara(...a) },
 }));
@@ -59,9 +63,17 @@ describe('useFichaPendiente (23 dic 2026)', () => {
   it('A3: «No estoy federado» lo guarda y relee el usuario, sin mensajes', async () => {
     const { result } = monta({ rfeg_record_pending: true });
 
+    const respuesta = { id: 'u-1', rfegRecordPending: false };
+    mockDeclara.mockResolvedValue(respuesta);
+    // Antes de releer: si la relectura falla, la fila no se queda en Inicio
+    refetchUser.mockImplementation(async () => {
+      expect(mockCorrige).toHaveBeenCalledWith(respuesta);
+    });
+
     await act(() => result.current.noEstoyFederado());
 
     expect(mockDeclara).toHaveBeenCalledTimes(1);
+    expect(mockCorrige).toHaveBeenCalledTimes(1);
     expect(refetchUser).toHaveBeenCalledTimes(1);
     expect(customToast.error).not.toHaveBeenCalled();
     expect(result.current.enviando).toBe(false);

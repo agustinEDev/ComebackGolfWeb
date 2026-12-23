@@ -52,10 +52,12 @@ vi.mock('../hooks/useFichaFederativa', () => ({
 let usuario;
 const actualizaRfeg = vi.fn();
 const refetchUser = vi.fn();
+const releeLaSesion = vi.fn();
 vi.mock('../hooks/useEditProfile', () => ({
   useEditProfile: () => ({
     user: usuario,
     refetchUser,
+    releeLaSesion,
     sinConfirmar: false,
     formData: {
       firstName: '',
@@ -201,7 +203,8 @@ describe('EditProfile · un bloque cada vez y la ficha federativa', () => {
     ficha.abierta = true;
     pintar();
 
-    expect(mockUseFicha).toHaveBeenCalledWith({ refetchUser });
+    // Con la relectura que no se lleva lo escrito en los otros bloques
+    expect(mockUseFicha).toHaveBeenCalledWith({ refetchUser: releeLaSesion });
     expect(mockModal).toHaveBeenLastCalledWith({
       isOpen: true,
       onClose: ficha.cierra,
