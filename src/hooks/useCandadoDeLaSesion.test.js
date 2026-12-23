@@ -23,13 +23,12 @@ import { renderHook, act } from '@testing-library/react';
  *   La página que se va (23 dic 2026): sin soltarlo, el candado seguía vivo dos
  *   minutos y el vaciado de fondo se saltaba esa partida al reabrir la app
  *   T4-50  jugador de A; la página se va (`pagehide`)                   | suelta su candado
- *   T4-51  vuelve de la caché de atrás/adelante (`pageshow` persistida)  | lo vuelve a coger; no bloqueado
- *   T4-52  vuelve, pero otra sesión lo cogió entretanto                 | bloqueado
- *   T4-53  `pageshow` de una carga normal (no persistida)               | nada: ya lo cogió al montar
+ *   T4-51  tomó la sesión a la fuerza; la página se va                  | suelta ese mismo candado
+ *   T4-52  la página vuelve (`pageshow`, persistida o no)               | nada: `App` recarga y el montaje lo coge
  *   T4-54  no anota (no juega o se retiró); la página se va             | nada que soltar
- *   T4-55  desmontado; la página se va o vuelve                         | nada: ya no escucha
+ *   T4-55  desmontado; la página se va                                  | nada: ya no escucha
  *   T4-56  la app pasa al fondo (`visibilitychange` a oculta)           | NO lo suelta: sigue siendo su pantalla
- *   T4-57  pasó a B; la página se va y vuelve                           | suelta y coge el de B, no el de A
+ *   T4-57  pasó a B; la página se va                                    | suelta una vez, con B ya en pantalla
  */
 
 const lock = vi.hoisted(() => ({
@@ -311,69 +310,57 @@ describe('useCandadoDeLaSesion (T4)', () => {
       expect(lock.release).toHaveBeenCalledWith(MIA, 'u1');
     });
 
-    it('T4-51: al volver de la caché de atrás/adelante lo vuelve a coger y no está bloqueado', () => {
-      const { result } = monta();
+    it('T4-51: tras tomar la sesión a la fuerza, al irse suelta ese mismo candado', () => {
+      const { result } = bloqueado();
+      act(() => result.current.takeOverSession());
+      lock.release.mockClear();
+
       seVa();
-      lock.acquire.mockClear();
 
-      vuelve(true);
-
-      expect(lock.acquire).toHaveBeenCalledTimes(1);
-      expect(lock.acquire).toHaveBeenCalledWith('A', MIA, 'u1');
-      expect(result.current.isSessionBlocked).toBe(false);
+      expect(lock.release).toHaveBeenCalledTimes(1);
+      expect(lock.release).toHaveBeenCalledWith(MIA, 'u1');
     });
 
-    it('T4-52: si al volver otra sesión lo cogió entretanto, queda bloqueado', () => {
-      const { result } = monta();
-      seVa();
-      lock.acquire.mockReturnValue(false);
+    it.each([
+      ['de la caché de atrás/adelante', true],
+      ['de una carga normal', false],
+    ])(
+      'T4-52: al volver (%s) no hace nada: lo coge el montaje',
+      (_, persisted) => {
+        // `App` recarga la página que vuelve de la caché; cogerlo aquí también
+        // lo tomaba, lo soltaba y lo volvía a tomar
+        const { result } = monta();
+        lock.acquire.mockClear();
+        lock.acquire.mockReturnValue(false);
 
-      vuelve(true);
+        vuelve(persisted);
 
-      expect(result.current.isSessionBlocked).toBe(true);
-    });
-
-    it('T4-53: el `pageshow` de una carga normal no hace nada: ya lo cogió al montar', () => {
-      const { result } = monta();
-      lock.acquire.mockClear();
-      lock.acquire.mockReturnValue(false);
-
-      vuelve(false);
-
-      expect(lock.acquire).not.toHaveBeenCalled();
-      expect(result.current.isSessionBlocked).toBe(false);
-    });
+        expect(lock.acquire).not.toHaveBeenCalled();
+        expect(result.current.isSessionBlocked).toBe(false);
+      },
+    );
 
     it.each([
       ['no juega el partido', { isMatchPlayer: false }],
       ['se retiró', { isWithdrawn: true }],
       ['falta el usuario', { currentUserId: null }],
-    ])(
-      'T4-54: quien no anota (%s) no tiene nada que soltar ni que coger',
-      (_, props) => {
-        monta(props);
-        lock.release.mockClear();
-        lock.acquire.mockClear();
+    ])('T4-54: quien no anota (%s) no tiene nada que soltar', (_, props) => {
+      monta(props);
+      lock.release.mockClear();
 
-        seVa();
-        vuelve(true);
+      seVa();
 
-        expect(lock.release).not.toHaveBeenCalled();
-        expect(lock.acquire).not.toHaveBeenCalled();
-      },
-    );
+      expect(lock.release).not.toHaveBeenCalled();
+    });
 
     it('T4-55: desmontado, ya no escucha', () => {
       const { unmount } = monta();
       unmount();
       lock.release.mockClear();
-      lock.acquire.mockClear();
 
       seVa();
-      vuelve(true);
 
       expect(lock.release).not.toHaveBeenCalled();
-      expect(lock.acquire).not.toHaveBeenCalled();
     });
 
     it('T4-56: que la app pase al fondo NO lo suelta: sigue siendo su pantalla', () => {
@@ -384,29 +371,27 @@ describe('useCandadoDeLaSesion (T4)', () => {
         configurable: true,
       });
 
-      act(() =>
-        document.dispatchEvent(new globalThis.Event('visibilitychange')),
-      );
+      try {
+        act(() =>
+          document.dispatchEvent(new globalThis.Event('visibilitychange')),
+        );
 
-      expect(lock.release).not.toHaveBeenCalled();
-      Object.defineProperty(document, 'visibilityState', {
-        value: 'visible',
-        configurable: true,
-      });
+        expect(lock.release).not.toHaveBeenCalled();
+      } finally {
+        // La propia del documento, fuera: vuelve a mandar la del prototipo
+        delete document.visibilityState;
+      }
     });
 
-    it('T4-57: tras pasar a B, suelta y vuelve a coger el de B, no el de A', () => {
+    it('T4-57: tras pasar a B, suelta una sola vez: el oyente de A ya no está', () => {
       const { rerender } = monta();
       rerender({ ...JUGADOR, matchId: 'B' });
       lock.release.mockClear();
-      lock.acquire.mockClear();
 
       seVa();
-      vuelve(true);
 
       expect(lock.release).toHaveBeenCalledTimes(1);
-      expect(lock.acquire).toHaveBeenCalledTimes(1);
-      expect(lock.acquire).toHaveBeenCalledWith('B', MIA, 'u1');
+      expect(lock.release).toHaveBeenCalledWith(MIA, 'u1');
     });
   });
 });

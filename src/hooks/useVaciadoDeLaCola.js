@@ -50,7 +50,7 @@ const partidaQueSeEstaAnotando = (pathname) => {
  * La partida que se está anotando se deja fuera: la vacía su propia pantalla,
  * que además sabe resolver los desacuerdos con otro anotador (FE #528). Si se
  * dejó fuera por el cerrojo de otra pantalla (otra pestaña, o la de anotar que
- * murió sin soltarlo: app matada, pestaña cerrada) y queda cola suya, se vuelve
+ * murió sin soltarlo: la app que iOS mata en el fondo no avisa) y queda cola suya, se vuelve
  * a mirar con la escalera de reintentos: ese cerrojo caduca solo a los dos
  * minutos.
  */
@@ -108,8 +108,8 @@ export const useVaciadoDeLaCola = ({ activo, userId = null }) => {
     if (globalThis.navigator?.onLine === false) return;
     // Las partidas que esta pasada pide saltar por el cerrojo de OTRA pantalla,
     // y no por la que el jugador tiene delante. Ese cerrojo se suelta al salir
-    // de la pantalla de anotar, pero si esta muere sin soltarlo —iOS mata la
-    // app, se cierra la pestaña— sigue vivo hasta dos minutos. Con la red de
+    // de la pantalla de anotar y al irse la página, pero si esta muere sin
+    // avisar —iOS mata la app en el fondo— sigue vivo hasta dos minutos. Con la red de
     // vuelta en ese rato y la app abierta de nuevo en el panel, la pasada
     // termina limpia con la cola llena, y sin volver a mirar los golpes
     // esperaban, con cobertura, a la siguiente señal (22 dic 2026)

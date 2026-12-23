@@ -131,28 +131,24 @@ export const useCandadoDeLaSesion = ({
     // La página que se va (se cierra la pestaña o la app, se recarga) no pasa
     // por la limpieza de abajo: sin soltarlo aquí, el candado seguía vivo dos
     // minutos, y al reabrir la app en el panel el vaciado de fondo se saltaba
-    // esta partida creyéndola abierta en otra pantalla (23 dic 2026). Pasar la
-    // app al fondo NO es irse (`visibilitychange`): la pantalla sigue siendo
-    // esta. Lo que iOS mata en el fondo no avisa; eso lo cubre el reintento
-    // del vaciado
+    // esta partida creyéndola abierta en otra pantalla (23 dic 2026).
+    //
+    // - Pasar la app al fondo NO es irse (`visibilitychange`): la pantalla
+    //   sigue siendo esta. Lo que iOS mata en el fondo no avisa; eso lo cubre
+    //   el reintento del vaciado.
+    // - `pagehide` solo llega al descargar el documento: después la página
+    //   muere, o vuelve de la caché de atrás/adelante y `App` la recarga
+    //   (`useRecargaAlVolverDeLaCache`), con lo que este efecto se monta de
+    //   nuevo y lo vuelve a coger. No hay página viva que siga anotando sin él.
+    // - En una recarga la partida queda sin candado hasta ese montaje. Si en
+    //   ese instante otra pestaña vacía la cola, puede mandar lo mismo que esta
+    //   al montar: el servidor guarda el golpe que le llega, y el mismo dos
+    //   veces deja lo mismo.
     const alIrse = () => sessionLock.release(currentSessionId, currentUserId);
-    // Y si vuelve tal cual de la caché de atrás/adelante, sin montar de nuevo,
-    // lo vuelve a coger; si entretanto lo cogió otra sesión, está tomada
-    const alVolver = (evento) => {
-      if (!evento.persisted) return;
-      const cogido = sessionLock.acquire(
-        matchId,
-        currentSessionId,
-        currentUserId,
-      );
-      bloquearSiSigue(!cogido);
-    };
     globalThis.addEventListener('pagehide', alIrse);
-    globalThis.addEventListener('pageshow', alVolver);
 
     return () => {
       globalThis.removeEventListener('pagehide', alIrse);
-      globalThis.removeEventListener('pageshow', alVolver);
       cleanup();
       sessionLock.release(currentSessionId, currentUserId);
       if (currentRefreshTimer) {
