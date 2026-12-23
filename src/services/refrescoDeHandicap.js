@@ -105,6 +105,9 @@ const haceMenosDe = (clave, ms) => {
  * @param {number|null} [opciones.handicapDeAntes] - El que tenía el usuario al
  *   lanzarlo: solo si cambia merece la pena recargar la sesión, que relanza las
  *   peticiones de la pantalla abierta.
+ * @param {boolean|null} [opciones.avisoDeAntes] - Si tenía pendiente confirmar su
+ *   ficha de la RFEG al lanzarlo (23 dic 2026): si la respuesta dice otra cosa, se
+ *   relee la sesión, que es de donde el panel pinta el aviso. null, no se sabe.
  * @param {boolean} [opciones.alAbrir] - Lanzado al abrir la app con la sesión ya
  *   abierta, sin entrar: el modal solo se pide para quien no tiene hándicap y no
  *   lo descartó, o saldría cada día.
@@ -112,6 +115,7 @@ const haceMenosDe = (clave, ms) => {
  */
 export const lanzaElRefrescoDeHandicap = ({
   handicapDeAntes = null,
+  avisoDeAntes = null,
   alAbrir = false,
 } = {}) => {
   const generacion = generacionDelRefresco();
@@ -125,11 +129,18 @@ export const lanzaElRefrescoDeHandicap = ({
 
   const peticion = refreshOwnHandicapUseCase
     .execute()
-    .then(({ needsHandicap, handicap }) => {
+    .then(({ needsHandicap, handicap, rfegRecordPending = null }) => {
       if (esDeOtraCuenta()) return;
       apuntaElDia();
       olvida(APUNTE_DEL_FALLO);
       localStorage.removeItem(APUNTE_REFRESCAR);
+      // El aviso de la ficha ha cambiado (la RFEG ya no le encuentra, o vuelve a
+      // encontrarle): la fila de «Requiere tu atención» sale del usuario
+      const cambiaElAviso =
+        typeof rfegRecordPending === 'boolean' &&
+        typeof avisoDeAntes === 'boolean' &&
+        rfegRecordPending !== avisoDeAntes;
+      if (cambiaElAviso) consultaLaSesion({ forzar: true });
       // Al abrir, quien ya tiene uno (fuera de España, o la RFEG no lo da) o
       // dijo «Ahora no» no ve el modal: le queda «Requiere tu atención». Lo que
       // dejara pendiente un login y el panel aún no recogió no se toca: el panel
@@ -153,7 +164,7 @@ export const lanzaElRefrescoDeHandicap = ({
         // sobra, también si el panel está abierto
         quitaRecordatorioDeHandicap();
         globalThis.dispatchEvent(new globalThis.Event(EVENTO_HANDICAP_AL_DIA));
-        if (handicap !== (handicapDeAntes ?? null))
+        if (!cambiaElAviso && handicap !== (handicapDeAntes ?? null))
           consultaLaSesion({ forzar: true });
       }
     })
@@ -220,13 +231,18 @@ export const queRefrescoToca = () => {
  *
  * @param {Object} opciones
  * @param {number|null} opciones.handicapDeAntes - El del usuario confirmado.
+ * @param {boolean|null} [opciones.avisoDeAntes] - Si tenía la ficha pendiente.
  * @returns {Promise<void>} Resuelve siempre, como el de entrar.
  */
-export const lanzaElRefrescoAlAbrir = ({ handicapDeAntes }) => {
+export const lanzaElRefrescoAlAbrir = ({
+  handicapDeAntes,
+  avisoDeAntes = null,
+}) => {
   const toca = queRefrescoToca();
   if (toca === null) return Promise.resolve();
   return lanzaElRefrescoDeHandicap({
     handicapDeAntes,
+    avisoDeAntes,
     alAbrir: toca === 'dia',
   });
 };

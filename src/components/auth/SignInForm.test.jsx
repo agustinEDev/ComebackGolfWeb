@@ -432,9 +432,38 @@ describe('SignInForm', () => {
     enviar();
 
     await waitFor(() => expect(navegar).toHaveBeenCalled());
-    expect(lanzarRefresco).toHaveBeenCalledWith({ handicapDeAntes: 12.4 });
+    // Con el aviso de la ficha de antes (23 dic 2026): sin él, si el refresco
+    // lo enciende o lo apaga, la sesión no se releía y la fila no cambiaba
+    expect(lanzarRefresco).toHaveBeenCalledWith({
+      handicapDeAntes: 12.4,
+      avisoDeAntes: false,
+    });
     expect(window.localStorage.getItem('refrescar_handicap')).toBe('true');
     expect(window.localStorage.getItem('needs_handicap')).toBeNull();
+  });
+
+  it('S1b: quien entra con la ficha pendiente de confirmar lo dice al lanzar el refresco', async () => {
+    lanzarRefresco.mockReturnValue(new Promise(() => {}));
+    ejecutarLogin.mockResolvedValue({
+      user: {
+        firstName: 'Lucas',
+        emailVerified: true,
+        handicap: 12.4,
+        rfegRecordPending: true,
+      },
+      csrfToken: 'tok',
+    });
+    pintar();
+
+    escribir(campoCorreo(), 'alguien@ejemplo.com');
+    escribir(campoContrasena(), 'secreta');
+    enviar();
+
+    await waitFor(() => expect(navegar).toHaveBeenCalled());
+    expect(lanzarRefresco).toHaveBeenCalledWith({
+      handicapDeAntes: 12.4,
+      avisoDeAntes: true,
+    });
   });
 
   // QA (FE #865-12): con el formulario rellenado por el gestor de contraseñas,

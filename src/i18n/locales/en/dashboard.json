@@ -60,7 +60,11 @@
     "placeAssignedOkFailed": "Could not mark it as seen. Try again.",
     "handicapsNotUpdated_one": "{{count}} player not updated with the RFEG in {{competition}}",
     "handicapsNotUpdated_other": "{{count}} players not updated with the RFEG in {{competition}}",
-    "rfegHandicapNotFound": "We couldn't find your handicap with the RFEG for {{competition}}. Check that the first and last names in your profile match your licence, and request it again from your profile."
+    "rfegHandicapNotFound": "We couldn't find your handicap with the RFEG for {{competition}}. Check that the first and last names in your profile match your licence, and request it again from your profile.",
+    "rfegRecord": "Confirm your federation record",
+    "rfegRecordDesc": "The RFEG cannot find you: tell us which record is yours",
+    "notFederated": "I'm not federated",
+    "notFederatedFailed": "It could not be saved. Please try again."
   },
   "upcomingMatches": {
     "title": "My Upcoming Matches",

@@ -142,6 +142,8 @@ const SignInForm = () => {
       apuntaElRefrescoAlEntrar();
       lanzaElRefrescoDeHandicap({
         handicapDeAntes: authenticatedUser.handicap ?? null,
+        // Si el refresco enciende o apaga el aviso de la ficha, se relee la sesión
+        avisoDeAntes: authenticatedUser.rfegRecordPending === true,
       });
 
       resetRateLimit('login');

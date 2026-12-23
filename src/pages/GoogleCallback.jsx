@@ -136,7 +136,7 @@ const GoogleCallback = () => {
           desdeLaApp: deLaApp === true,
         });
         customToast.success(t('google.linkSuccess'));
-        navigate('/profile/edit', { replace: true });
+        navigate('/profile/edit?seccion=cuentas', { replace: true });
       } else {
         // Login/register flow. La vuelta ya se recogió arriba
         // `deLaApp` con un state valido: el nonce guardado lleva la marca, asi
@@ -284,7 +284,7 @@ const GoogleCallback = () => {
         texto={error}
       >
         <Link
-          to={flow === 'link' ? '/profile/edit' : '/login'}
+          to={flow === 'link' ? '/profile/edit?seccion=cuentas' : '/login'}
           className={ENLACE_PRINCIPAL}
         >
           {flow === 'link'

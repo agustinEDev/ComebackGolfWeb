@@ -274,4 +274,44 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
     fireEvent.keyDown(carril, { key: 'ArrowRight' });
     expect(marcado()).toBe(1);
   });
+
+  it('K11: las flechas sobre un botón o un enlace de dentro no pasan de tarjeta (los formularios del perfil)', () => {
+    const conBotones = [
+      {
+        ...TARJETAS[0],
+        contenido: (
+          <div>
+            <button type="button">guardar</button>
+            <a href="#ayuda">ayuda</a>
+          </div>
+        ),
+      },
+      ...TARJETAS.slice(1),
+    ];
+    render(<CarruselDeTarjetas tarjetas={conBotones} />);
+    const carril = conAncho(320);
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'guardar' }), {
+      key: 'ArrowRight',
+    });
+    fireEvent.keyDown(screen.getByRole('link', { name: 'ayuda' }), {
+      key: 'ArrowRight',
+    });
+    expect(marcado()).toBe(0);
+    fireEvent.keyDown(carril, { key: 'ArrowRight' });
+    expect(marcado()).toBe(1);
+  });
+
+  it('K12: solo la tarjeta que se ve recibe el foco y la leen los lectores; al pasar, cambia', () => {
+    render(<CarruselDeTarjetas tarjetas={TARJETAS} />);
+    const carril = conAncho(320);
+    const inertes = () =>
+      [...carril.children].map((tarjeta) => tarjeta.hasAttribute('inert'));
+
+    expect(inertes()).toEqual(TARJETAS.map((_, i) => i !== 0));
+
+    fireEvent.keyDown(carril, { key: 'ArrowRight' });
+
+    expect(inertes()).toEqual(TARJETAS.map((_, i) => i !== 1));
+  });
 });

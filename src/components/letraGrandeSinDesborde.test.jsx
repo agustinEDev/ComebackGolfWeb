@@ -175,8 +175,10 @@ describe('letra grande: nada se sale', () => {
     expect(fuente).toMatch(
       /data-testid="cuenta-de-google"\s+className="flex flex-wrap items-center justify-between/,
     );
-    expect(fuente).toContain(
-      'data-testid="accion-de-google" className="ml-auto"',
+    // Con cualquier salto entre los atributos: el formateador los parte según
+    // lo dentro que quede la fila (23 dic 2026, los bloques en carrusel)
+    expect(fuente).toMatch(
+      /data-testid="accion-de-google"\s+className="ml-auto"/,
     );
   });
 

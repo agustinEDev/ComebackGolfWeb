@@ -169,6 +169,8 @@ const TRAMOS_FIJOS = new Set([
   'me',
   'name-preference',
   'native',
+  // La ficha de la RFEG (23 dic 2026)
+  'not-federated',
   'order',
   'participants',
   'pending',
@@ -206,6 +208,8 @@ const TRAMOS_FIJOS = new Set([
   'reveal',
   'revert-status',
   'revert-to-in-progress',
+  'rfeg-candidates',
+  'rfeg-record',
   'roles',
   'rotate',
   'rounds',

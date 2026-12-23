@@ -53,7 +53,23 @@ describe('useRefrescoDelHandicapAlAbrir', () => {
     renderHook(() => useRefrescoDelHandicapAlAbrir());
 
     expect(lanza).toHaveBeenCalledTimes(1);
-    expect(lanza).toHaveBeenCalledWith({ handicapDeAntes: 18 });
+    expect(lanza).toHaveBeenCalledWith({
+      handicapDeAntes: 18,
+      avisoDeAntes: false,
+    });
+  });
+
+  it('H1c: con la ficha pendiente de confirmar, lo dice al lanzarlo (23 dic 2026)', () => {
+    sesion = {
+      user: { id: 'u-1', handicap: 18, rfeg_record_pending: true },
+      sinConfirmar: false,
+    };
+    renderHook(() => useRefrescoDelHandicapAlAbrir());
+
+    expect(lanza).toHaveBeenCalledWith({
+      handicapDeAntes: 18,
+      avisoDeAntes: true,
+    });
   });
 
   it('H1b: sin hándicap, «antes» es null', () => {
@@ -61,7 +77,10 @@ describe('useRefrescoDelHandicapAlAbrir', () => {
 
     renderHook(() => useRefrescoDelHandicapAlAbrir());
 
-    expect(lanza).toHaveBeenCalledWith({ handicapDeAntes: null });
+    expect(lanza).toHaveBeenCalledWith({
+      handicapDeAntes: null,
+      avisoDeAntes: false,
+    });
   });
 
   it('H1c: el del día espera un retardo al azar (hasta 20 s)', () => {
@@ -94,7 +113,10 @@ describe('useRefrescoDelHandicapAlAbrir', () => {
     rerender();
 
     expect(lanza).toHaveBeenCalledTimes(1);
-    expect(lanza).toHaveBeenCalledWith({ handicapDeAntes: 18 });
+    expect(lanza).toHaveBeenCalledWith({
+      handicapDeAntes: 18,
+      avisoDeAntes: false,
+    });
   });
 
   it('H3: sin cuenta no lo lanza', () => {
@@ -119,7 +141,10 @@ describe('useRefrescoDelHandicapAlAbrir', () => {
     rerender();
 
     expect(lanza).toHaveBeenCalledTimes(2);
-    expect(lanza).toHaveBeenLastCalledWith({ handicapDeAntes: 30 });
+    expect(lanza).toHaveBeenLastCalledWith({
+      handicapDeAntes: 30,
+      avisoDeAntes: false,
+    });
   });
 
   it('H7: al volver a la app sin remontar, lo intenta otra vez', () => {

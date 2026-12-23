@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { loQueHayQueMandar, queLePasaAlAlias } from '../utils/alias';
 import customToast from '../utils/toast';
@@ -41,6 +41,7 @@ import { useIdaAlProveedor } from './useIdaAlProveedor';
 
 import { useAuth } from './useAuth';
 import { mensajeDelError } from '../utils/mensajeDelError';
+import { esQueNoLeEncuentra } from '../utils/rfegNoLeEncuentra';
 import { registraElFallo } from '../utils/registraElFallo';
 
 // La API dice que el código pedido ya no sirve: mal, caducado o anulado, o la
@@ -61,7 +62,16 @@ const CONFLICTO = 409;
 
 export const useEditProfile = () => {
   const { t } = useTranslation(['profile', 'auth']);
-  const { user: authUser, refetch: refetchUser, sinConfirmar } = useAuth();
+  const { user: authUser, refetch: releeLaSesion, sinConfirmar } = useAuth();
+  // Lo último que se puso en el formulario desde el servidor, para saber qué
+  // campos ha tocado; y si la próxima relectura viene de guardar aquí
+  const loCargado = useRef(null);
+  const tomarTodo = useRef(false);
+  // Tras guardar, el formulario enseña lo que quedó en el servidor
+  const refetchUser = useCallback(() => {
+    tomarTodo.current = true;
+    return releeLaSesion();
+  }, [releeLaSesion]);
 
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -100,6 +110,7 @@ export const useEditProfile = () => {
         // todo lo de esta pantalla necesita red y un formulario con huecos invitaba a
         // guardar datos falsos. Al confirmarse cambia `authUser` y se rellena
         if (!authUser || sinConfirmar) {
+          loCargado.current = null;
           setUser(null);
           setIsLoading(false);
           return;
@@ -107,7 +118,7 @@ export const useEditProfile = () => {
 
         setUser(authUser);
 
-        setFormData({
+        const delServidor = {
           firstName: authUser.first_name || '',
           lastName: authUser.last_name || '',
           alias: authUser.alias || '',
@@ -121,7 +132,29 @@ export const useEditProfile = () => {
               : authUser.handicap.toString(),
           countryCode: authUser.country_code || '',
           gender: authUser.gender || '',
-        });
+        };
+        // Una relectura que NO viene de guardar aquí (el refresco del hándicap
+        // que cambia el aviso de la ficha, la RFEG que no le encuentra, volver a
+        // la aplicación) no se lleva lo que tiene a medio escribir: cada campo
+        // tocado se queda, y los demás reciben lo del servidor (CodeRabbit, 23
+        // dic 2026). Tras guardar, o con otra cuenta, manda el servidor entero
+        const antes = loCargado.current;
+        const conservar =
+          antes !== null && antes.id === authUser.id && !tomarTodo.current;
+        tomarTodo.current = false;
+        loCargado.current = { id: authUser.id, campos: delServidor };
+        setFormData((escrito) =>
+          conservar
+            ? Object.fromEntries(
+                Object.entries(delServidor).map(([campo, valor]) => [
+                  campo,
+                  escrito[campo] === antes.campos[campo]
+                    ? valor
+                    : escrito[campo],
+                ]),
+              )
+            : delServidor,
+        );
       } catch (error) {
         registraElFallo(
           'useEditProfile.fetching-user-data',
@@ -245,6 +278,14 @@ export const useEditProfile = () => {
 
       customToast.success(t('toasts.handicapUpdatedRFEG'));
     } catch (error) {
+      // La RFEG no le encuentra por su nombre (404) y no tiene ficha confirmada:
+      // no es un fallo, es el momento de enseñarle las fichas que pueden ser la
+      // suya (23 dic 2026). El servidor acaba de encender su aviso: se relee
+      if (esQueNoLeEncuentra(error) && !user.rfeg_licence) {
+        // Sin guardar nada: lo escrito en los otros bloques se queda
+        await releeLaSesion().catch(() => {});
+        return true;
+      }
       registraElFallo(
         'useEditProfile.error-updating-handicap-from-rfeg',
         'Error updating handicap from RFEG:',
@@ -256,6 +297,7 @@ export const useEditProfile = () => {
     } finally {
       setIsUpdatingRFEG(false);
     }
+    return false;
   };
 
   const handleUpdateProfile = async (e) => {
@@ -961,6 +1003,8 @@ export const useEditProfile = () => {
     // Public state
     user,
     refetchUser,
+    // La misma relectura, sin llevarse lo que haya a medio escribir
+    releeLaSesion,
     formData,
     isLoading,
     isSaving,

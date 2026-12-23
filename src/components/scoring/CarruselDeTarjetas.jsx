@@ -68,7 +68,12 @@ const CarruselDeTarjetas = ({ tarjetas, inicial }) => {
   const alTeclear = (e) => {
     // Las de un diálogo abierto dentro de una tarjeta (la hoja de compartir) son
     // suyas, y las de un desplegable o un campo (el corrector del organizador)
-    if (e.target?.closest?.('[role="dialog"], select, input, textarea')) return;
+    // Tampoco las de un botón o un enlace de dentro (los formularios del
+    // perfil, 23 dic 2026): pasaría de tarjeta con el foco en la que ya no se ve
+    if (
+      e.target?.closest?.('[role="dialog"], select, input, textarea, button, a')
+    )
+      return;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       ir(actual + 1);
@@ -117,11 +122,14 @@ const CarruselDeTarjetas = ({ tarjetas, inicial }) => {
         onKeyDown={varias ? alTeclear : undefined}
         className="relative flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta rounded-xl"
       >
-        {tarjetas.map((tarjeta) => (
+        {tarjetas.map((tarjeta, i) => (
           <div
             key={tarjeta.clave}
             id={`tarjeta-${tarjeta.clave}`}
             role="tabpanel"
+            // La que no se ve no recibe el foco ni la leen los lectores: con
+            // formularios dentro, el tabulador recorría los de todas
+            inert={i !== actual}
             // Sin nombres arriba (una sola tarjeta), se nombra a sí misma
             aria-labelledby={varias ? idDelNombre(tarjeta.clave) : undefined}
             aria-label={varias ? undefined : tarjeta.nombre}

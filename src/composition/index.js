@@ -69,6 +69,10 @@ import ApiHandicapRepository from '../infrastructure/repositories/ApiHandicapRep
 import UpdateManualHandicapUseCase from '../application/use_cases/handicap/UpdateManualHandicapUseCase';
 import UpdateRfegHandicapUseCase from '../application/use_cases/handicap/UpdateRfegHandicapUseCase';
 import RefreshOwnHandicapUseCase from '../application/use_cases/handicap/RefreshOwnHandicapUseCase';
+import ListRfegCandidatesUseCase from '../application/use_cases/handicap/ListRfegCandidatesUseCase';
+import ConfirmRfegRecordUseCase from '../application/use_cases/handicap/ConfirmRfegRecordUseCase';
+import UnlinkRfegRecordUseCase from '../application/use_cases/handicap/UnlinkRfegRecordUseCase';
+import DeclareNotFederatedUseCase from '../application/use_cases/handicap/DeclareNotFederatedUseCase';
 
 // Country Use Cases
 import ApiCountryRepository from '../infrastructure/repositories/ApiCountryRepository';
@@ -345,6 +349,19 @@ const updateRfegHandicapUseCase = new UpdateRfegHandicapUseCase({
   userRepository: apiUserRepository,
 });
 const refreshOwnHandicapUseCase = new RefreshOwnHandicapUseCase({
+  handicapRepository: apiHandicapRepository,
+});
+// La ficha de la RFEG: «¿Eres tú?», «No soy yo» y «No estoy federado» (23 dic 2026)
+const listRfegCandidatesUseCase = new ListRfegCandidatesUseCase({
+  handicapRepository: apiHandicapRepository,
+});
+const confirmRfegRecordUseCase = new ConfirmRfegRecordUseCase({
+  handicapRepository: apiHandicapRepository,
+});
+const unlinkRfegRecordUseCase = new UnlinkRfegRecordUseCase({
+  handicapRepository: apiHandicapRepository,
+});
+const declareNotFederatedUseCase = new DeclareNotFederatedUseCase({
   handicapRepository: apiHandicapRepository,
 });
 const loginUseCase = new LoginUseCase({ authRepository: apiAuthRepository });
@@ -988,6 +1005,10 @@ export {
   updateManualHandicapUseCase,
   updateRfegHandicapUseCase,
   refreshOwnHandicapUseCase,
+  listRfegCandidatesUseCase,
+  confirmRfegRecordUseCase,
+  unlinkRfegRecordUseCase,
+  declareNotFederatedUseCase,
   loginUseCase,
   registerUseCase,
   verifyEmailUseCase,

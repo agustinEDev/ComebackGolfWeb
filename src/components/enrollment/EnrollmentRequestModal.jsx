@@ -205,7 +205,10 @@ const EnrollmentRequestModalContent = ({
               className="rounded-lg border border-aviso bg-aviso-suave p-3 text-sm text-aviso"
             >
               {t('competitions:enrollment.needsHandicap')}{' '}
-              <Link to="/profile/edit" className="font-semibold underline">
+              <Link
+                to="/profile/edit?seccion=handicap"
+                className="font-semibold underline"
+              >
                 {t('competitions:enrollment.addHandicap')}
               </Link>
             </p>

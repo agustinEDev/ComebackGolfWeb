@@ -596,6 +596,39 @@ export const corrigeElNombreEnLaSesion = ({ firstName, lastName }) => {
 };
 
 /**
+ * La ficha de la RFEG recién cambiada (confirmada, quitada o «no estoy
+ * federado»), solo en la sesión en memoria (23 dic 2026): si la relectura de
+ * después falla, la pantalla no se queda enseñando lo de antes con el aviso de
+ * «hecho» delante (CodeRabbit). Como con el nombre: no se escribe la copia del
+ * dispositivo —la licencia no se guarda en el móvil— y la próxima consulta trae
+ * lo de verdad.
+ *
+ * @param {{id?: string, rfegLicence?: string|null, rfegRecordPending?: boolean,
+ *   handicap?: number|null, handicapUpdatedAt?: unknown}|null|undefined} usuario
+ *   Lo que devolvió el servidor, ya como entidad
+ */
+export const corrigeLaFichaEnLaSesion = (usuario) => {
+  if (!instantanea.user || !usuario) return;
+  // De otra cuenta (se cambió de sesión con la petición en vuelo): no es suya
+  if (usuario.id !== instantanea.user.id) return;
+  anota({
+    user: {
+      ...instantanea.user,
+      rfeg_licence: usuario.rfegLicence ?? null,
+      rfeg_record_pending: usuario.rfegRecordPending === true,
+      // Con la ficha llega su hándicap; sin número en la respuesta, el de antes
+      ...(typeof usuario.handicap === 'number'
+        ? {
+            handicap: usuario.handicap,
+            handicap_updated_at:
+              usuario.handicapUpdatedAt ?? instantanea.user.handicap_updated_at,
+          }
+        : {}),
+    },
+  });
+};
+
+/**
  * La sesión se acabó: al salir, porque el servidor la dio por caducada o porque
  * otra pestaña lo dijo.
  * Sin esto, lo que quedara guardado aquí sobreviviría al cierre de sesión.

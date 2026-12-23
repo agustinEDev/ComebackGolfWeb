@@ -117,7 +117,8 @@
       "rfegHelp": "Esto buscará tu hándicap usando tu nombre registrado en la base de datos RFEG. Si no se encuentra, puedes proporcionar un valor manual arriba.",
       "rfegOnlySpanish": "Actualizaciones RFEG solo disponibles para jugadores españoles",
       "rfegInfoWithNationality": "Tu nacionalidad está configurada como {{countryCode}}. Solo los jugadores con nacionalidad española pueden actualizar su hándicap desde RFEG.",
-      "rfegInfoNoNationality": "Para habilitar actualizaciones de hándicap RFEG, por favor establece tu nacionalidad como España en tu perfil."
+      "rfegInfoNoNationality": "Para habilitar actualizaciones de hándicap RFEG, por favor establece tu nacionalidad como España en tu perfil.",
+      "rfegHelpWithRecord": "Esto consultará el hándicap de tu ficha confirmada, por su número de licencia."
     },
     "cancel": "Cancelar",
     "linkedAccounts": {
@@ -170,6 +171,12 @@
       "reauthExpiredCode": "La confirmación ha caducado. Pide otro código y vuelve a probar.",
       "codeSpent": "Este código ya se ha usado. Pide otro.",
       "codeAlreadyConfirmed": "Ya has confirmado que eres tú hace un momento: puedes continuar sin otro código."
+    },
+    "sections": {
+      "personal": "Datos",
+      "security": "Seguridad",
+      "handicap": "Hándicap",
+      "accounts": "Cuentas"
     }
   },
   "toasts": {
@@ -304,5 +311,34 @@
     "denegados": "Desactivados en los ajustes del móvil. Tócalo para abrirlos.",
     "fallo": "No se han podido activar los avisos. Inténtalo más tarde.",
     "falloAlApagar": "No se han podido desactivar los avisos. Inténtalo más tarde."
+  },
+  "rfegRecord": {
+    "title": "Ficha federativa",
+    "licence": "Licencia {{licence}}",
+    "confirmed": "Tu hándicap se consulta en la RFEG con esta licencia.",
+    "notMe": "No soy yo",
+    "removing": "Quitando...",
+    "removed": "Ficha quitada. Tu hándicap se conserva.",
+    "removeFailed": "No se ha podido quitar la ficha. Inténtalo de nuevo.",
+    "find": "Buscar mi ficha",
+    "findHelp": "Si la RFEG no te encuentra por tu nombre, dinos cuál es tu ficha y tu hándicap se consultará por tu licencia.",
+    "modalTitle": "¿Eres tú?",
+    "intro": "Estas son las fichas de la RFEG que coinciden con tu nombre. Elige la tuya.",
+    "loading": "Buscando tu ficha en la RFEG...",
+    "itsMe": "Soy yo",
+    "confirming": "Confirmando...",
+    "handicap": "Hándicap {{handicap}}",
+    "noHandicap": "Sin hándicap",
+    "empty": "No hemos encontrado ninguna ficha con tu nombre.",
+    "emptyHelp": "Escribe tu nombre y apellidos como aparecen en tu licencia y vuelve a buscar. Mientras tanto puedes poner tu hándicap a mano.",
+    "reviewName": "Revisar mi nombre",
+    "unavailable": "La RFEG no responde ahora mismo. Inténtalo más tarde.",
+    "retry": "Reintentar",
+    "rateLimited": "Has hecho demasiados intentos. Inténtalo más tarde.",
+    "loadFailed": "No se han podido cargar las fichas.",
+    "confirmedToast": "Ficha confirmada. Tu hándicap se consulta ya por tu licencia.",
+    "noLongerValid": "Esa ficha ya no coincide con tu nombre. Vuelve a elegir.",
+    "confirmFailed": "No se ha podido confirmar la ficha. Inténtalo de nuevo.",
+    "close": "Cerrar"
   }
 }
