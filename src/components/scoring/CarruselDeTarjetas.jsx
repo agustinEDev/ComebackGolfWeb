@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Team } from '../../domain/value_objects/Team';
 
 // La elegida, en el color macizo de su equipo: con un tinte suave no se
@@ -7,6 +7,17 @@ const COLOR_DEL_NOMBRE = {
   [Team.A]: 'border-l-team-a aria-selected:bg-team-a aria-selected:text-fondo',
   [Team.B]: 'border-l-team-b aria-selected:bg-team-b aria-selected:text-fondo',
 };
+
+// Lo que separa un nombre del siguiente (`gap-1.5`)
+const SEPARACION_PX = 6;
+
+// Cuánto puede faltar para dar por hecha una llegada (el encaje no cae siempre
+// en el píxel exacto), en anchos de tarjeta
+const HOLGURA = 0.02;
+
+// El ancho de verdad, con sus décimas: `offsetWidth` redondea, y 328,4 px
+// contra 328 daba «cabe» con el último nombre ya partido abajo
+const ancho = (nodo) => nodo.getBoundingClientRect().width;
 
 const sinMovimiento = () =>
   typeof window.matchMedia === 'function' &&
@@ -54,6 +65,11 @@ const CarruselDeTarjetas = ({
     ),
   );
   const [actual, setActual] = useState(desde);
+  // Las tarjetas cuyo alto cuenta: la que se ve y, mientras se pasa de una a
+  // otra, también la que entra. En texto («0» o «0,1»): igual texto, sin repintar
+  const [aLaVista, setALaVista] = useState(() => String(desde));
+  // A cuál se va cuando el viaje lo lanza un nombre o una flecha
+  const viaje = useRef(null);
 
   // Arranca en la suya sin que se vea el viaje desde la primera. `desde` no
   // cambia nunca: corre solo al montar
@@ -72,7 +88,21 @@ const CarruselDeTarjetas = ({
     const caja = cajaDeNombres.current;
     const fila = regla.current;
     if (!caja || !fila) return undefined;
-    const mide = () => setEnDosFilas(fila.offsetWidth > caja.clientWidth);
+    const mide = () => {
+      const hueco = ancho(caja);
+      // En dos filas cada columna mide lo que su nombre más ancho. Si ni así
+      // caben (letra grande del sistema, nombres largos), se parten como
+      // siempre: una rejilla no se parte sola y se saldría de la pantalla
+      const anchos = [...fila.children].map(ancho);
+      const columnas = Math.ceil(anchos.length / 2);
+      const enDos = anchos
+        .slice(0, columnas)
+        .reduce(
+          (suma, ancho, i) => suma + Math.max(ancho, anchos[i + columnas] ?? 0),
+          SEPARACION_PX * (columnas - 1),
+        );
+      setEnDosFilas(ancho(fila) > hueco && enDos <= hueco);
+    };
     mide();
     const ojo = new globalThis.ResizeObserver(mide);
     ojo.observe(caja);
@@ -80,21 +110,37 @@ const CarruselDeTarjetas = ({
     return () => ojo.disconnect();
   }, [pestanasRepartidas, cuantas]);
 
-  // El alto de la que se ve, y otra vez si cambia (un desplegable que se abre)
+  // El alto de lo que se ve, y otra vez si cambia (un desplegable que se abre).
+  // Mientras se pasa de una a otra manda la más alta de las dos: la que entra
+  // no se ve cortada y lo de debajo no salta a mitad del gesto
   useLayoutEffect(() => {
     if (!altoDeLaVisible || typeof globalThis.ResizeObserver === 'undefined')
       return undefined;
-    const visible = carril.current?.children[actual];
-    if (!visible) return undefined;
-    const mide = () => setAlto(visible.offsetHeight);
+    const el = carril.current;
+    const bloques = aLaVista
+      .split(',')
+      .map((i) => el?.children[Number(i)])
+      .filter(Boolean);
+    if (!bloques.length) return undefined;
+    const mide = () => {
+      setAlto(Math.max(...bloques.map((bloque) => bloque.offsetHeight)));
+      // Lo que queda bajo el corte no se desplaza: si un foco lo movió, vuelve
+      el.scrollTop = 0;
+    };
     mide();
     const ojo = new globalThis.ResizeObserver(mide);
-    ojo.observe(visible);
+    bloques.forEach((bloque) => ojo.observe(bloque));
     return () => ojo.disconnect();
-  }, [altoDeLaVisible, actual, cuantas]);
+  }, [altoDeLaVisible, aLaVista, cuantas]);
 
   const ir = (indice) => {
     const destino = Math.min(Math.max(indice, 0), tarjetas.length - 1);
+    if (altoDeLaVisible && destino !== actual) {
+      // De «Datos» a «Cuentas» se pasa por las de en medio: sus altos no
+      // cuentan, solo el de salida y el de llegada
+      viaje.current = destino;
+      setALaVista(`${actual},${destino}`);
+    }
     setActual(destino);
     const el = carril.current;
     el?.scrollTo?.({
@@ -106,9 +152,37 @@ const CarruselDeTarjetas = ({
   const alDeslizar = () => {
     const el = carril.current;
     if (!el?.clientWidth) return;
-    const llegada = Math.round(el.scrollLeft / el.clientWidth);
+    const posicion = el.scrollLeft / el.clientWidth;
+    const llegada = Math.round(posicion);
     if (llegada !== actual) setActual(llegada);
+    if (!altoDeLaVisible) return;
+    if (viaje.current !== null) {
+      if (Math.abs(posicion - viaje.current) > HOLGURA) return;
+      viaje.current = null;
+    }
+    const una = Math.floor(posicion + HOLGURA);
+    const otra = Math.ceil(posicion - HOLGURA);
+    setALaVista(una === otra ? String(una) : `${una},${otra}`);
   };
+
+  // Quien pone el dedo o la rueda manda: el viaje programado se da por dejado
+  const sueltaElViaje = () => {
+    viaje.current = null;
+  };
+
+  // Parado: cuenta solo la que ha quedado, llegara o no adonde iba. Donde el
+  // navegador no avisa de que ha parado, basta con lo de arriba
+  useEffect(() => {
+    const el = carril.current;
+    if (!altoDeLaVisible || !el) return undefined;
+    const alAsentarse = () => {
+      if (!el.clientWidth) return;
+      viaje.current = null;
+      setALaVista(String(Math.round(el.scrollLeft / el.clientWidth)));
+    };
+    el.addEventListener('scrollend', alAsentarse);
+    return () => el.removeEventListener('scrollend', alAsentarse);
+  }, [altoDeLaVisible]);
 
   const alTeclear = (e) => {
     // Las de un diálogo abierto dentro de una tarjeta (la hoja de compartir) son
@@ -133,23 +207,29 @@ const CarruselDeTarjetas = ({
   return (
     <div data-testid="carrusel-de-tarjetas" className="space-y-2">
       {varias && (
-        <div ref={cajaDeNombres} className="relative">
+        <div ref={cajaDeNombres}>
           {pestanasRepartidas && (
-            // La regla: la fila entera sin partir, invisible, solo para medirla
-            <div
-              ref={regla}
-              data-testid="regla-de-nombres"
-              aria-hidden="true"
-              className="pointer-events-none invisible absolute left-0 top-0 flex w-max gap-1.5"
-            >
-              {tarjetas.map((tarjeta) => (
-                <span
-                  key={tarjeta.clave}
-                  className="whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold"
-                >
-                  {tarjeta.nombre}
-                </span>
-              ))}
+            // La regla: la fila entera sin partir, solo para medirla. En una
+            // caja sin alto que la recorta: invisible y todo, más ancha que la
+            // pantalla la haría desplazarse de lado (/code-review)
+            <div className="h-0 overflow-hidden" aria-hidden="true">
+              <div
+                ref={regla}
+                data-testid="regla-de-nombres"
+                className="pointer-events-none invisible flex w-max gap-1.5"
+              >
+                {tarjetas.map((tarjeta) => (
+                  <span
+                    key={tarjeta.clave}
+                    // Lo que da ancho a un nombre, y nada más
+                    className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${
+                      tarjeta.equipo ? 'border-l-4' : ''
+                    }`}
+                  >
+                    {tarjeta.nombre}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
           <div
@@ -198,6 +278,8 @@ const CarruselDeTarjetas = ({
         data-testid="carril-de-tarjetas"
         tabIndex={varias ? 0 : undefined}
         onScroll={alDeslizar}
+        onTouchStart={altoDeLaVisible ? sueltaElViaje : undefined}
+        onWheel={altoDeLaVisible ? sueltaElViaje : undefined}
         onKeyDown={varias ? alTeclear : undefined}
         // Con el alto de la que se ve, las demás no lo estiran ni asoman por
         // debajo: cada una mide lo suyo y lo que sobra no se desplaza
