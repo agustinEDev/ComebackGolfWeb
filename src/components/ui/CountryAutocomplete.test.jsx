@@ -85,6 +85,25 @@ const Controlled = ({ onChange }) => {
 };
 
 describe('CountryAutocomplete', () => {
+  it('la lista flota sobre lo de debajo, como siempre', () => {
+    renderSelect();
+    open();
+
+    const lista = screen.getByTestId('country-autocomplete-desplegable');
+    expect(lista.className).toContain('absolute');
+    expect(lista.className).not.toContain('relative');
+  });
+
+  it('dentro de algo que recorta (el carrusel del perfil) va en el flujo y empuja lo de debajo', () => {
+    renderSelect({ desplegableEnElFlujo: true });
+    open();
+
+    const lista = screen.getByTestId('country-autocomplete-desplegable');
+    expect(lista.className).toContain('relative');
+    expect(lista.className).not.toContain('absolute');
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
   it('no despliega nada hasta que se abre', () => {
     renderSelect();
 

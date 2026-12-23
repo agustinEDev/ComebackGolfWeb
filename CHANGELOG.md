@@ -29,6 +29,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `lucide-react` 1.93.0 → 1.94.0. Sentry's 504 B extra in the startup fit now that the composition
   root is out of it (259,608 B, 27,112 B of margin).
 
+### Fixed
+
+- **«Confirm your federation record» offline**: the row no longer disappears a few seconds after
+  opening the app without coverage (the device copy does not hold the notice; it now counts as
+  unknown, not as «no»).
+- **«Confirm your federation record» at 360 px**: «I'm not federated» sits under the row instead
+  of beside it, where it squeezed the title to one word per line.
+- **Edit profile**: the country list is no longer cut off at the bottom of the carousel.
+
+
 ## [2.114.0] - 2026-12-23
 
 ### Fixed

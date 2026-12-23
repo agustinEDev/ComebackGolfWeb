@@ -11,7 +11,7 @@ import {
  * «Confirma tu ficha federativa» en Inicio (23 dic 2026): el panel le pasa a la
  * tarjeta lo que dice el usuario de la sesión y abre «¿Eres tú?».
  *
- *   I1 el usuario la tiene pendiente / no / no lo dice | la tarjeta recibe true / false / false
+ *   I1 el usuario la tiene pendiente / no / no lo dice | la tarjeta recibe true / false / null
  *   I2 pulsar la fila                                  | se abre «¿Eres tú?»; al confirmar se cierra y se relee
  *   I3 «No estoy federado»                             | se guarda y se relee el usuario
  *   I4 sin confirmar (sin red)                         | la tarjeta recibe null y pulsar no abre ni manda nada
@@ -188,7 +188,8 @@ describe('Dashboard · confirma tu ficha federativa', () => {
   it.each([
     [{ rfeg_record_pending: true }, 'true'],
     [{ rfeg_record_pending: false }, 'false'],
-    [{}, 'false'],
+    // Sin el campo no se sabe (la copia del dispositivo no lo guarda)
+    [{}, 'null'],
   ])('I1: con %j la tarjeta recibe %s', async (extra, esperado) => {
     expect(await entra(extra)).toHaveAttribute('data-ficha', esperado);
   });
