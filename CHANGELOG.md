@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Dependencies**: `@sentry/react` 11.22.0 → 11.27.0, `framer-motion` 15.0.2 → 15.0.3 and
+  `lucide-react` 1.93.0 → 1.94.0. Sentry's 504 B extra in the startup fit now that the composition
+  root is out of it (259,608 B, 27,112 B of margin).
+
+## [2.114.0] - 2026-12-23
+
 ### Fixed
 
 - **Strokes scored without coverage no longer wait in the phone when the network comes back
@@ -18,10 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (30 s, 2 min, 5 min) and stops if the other screen is really open.
 
 ### Changed
-
-- **Dependencies**: `@sentry/react` 11.22.0 → 11.27.0, `framer-motion` 15.0.2 → 15.0.3 and
-  `lucide-react` 1.93.0 → 1.94.0. Sentry's 504 B extra in the startup fit now that the composition
-  root is out of it (259,608 B, 27,112 B of margin).
 
 - **The app opens with 27 KB less to download** (startup from 286,347 B to 259,104 B gzip, 9.5 %
   less): the composition root creates more than two hundred use cases and was downloaded whole
