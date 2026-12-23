@@ -7,13 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.115.0] - 2026-12-23
+
 ### Added
 
 - **Confirm your RFEG record** (API #215, ADR-070): a Spanish player the federation cannot find
   by name now sees «Confirm your federation record» in «Needs your attention». It opens «Is this
   you?», the records compatible with the account's name (name, licence, club, federation and
   handicap); choosing one stores its licence and the handicap is looked up by licence from then
-  on. «I'm not federated» turns the notice off. The same list opens from the profile («Find my
+  on. «I am not federated», at the foot of that dialog, turns the notice off. The same list opens from the profile («Find my
   record»), when «Update from RFEG» does not find the player, and inside the handicap dialog. A
   confirmed record shows its licence and «Not me» in the profile, also for players who are no
   longer in Spain. The notice and the missing handicap count once, as in the app icon number. The
@@ -27,12 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the upload open in a dialog, and the carousel is as tall as the block on screen. Tapping a
   section swaps the block in place, from blurred to sharp; swiping blurs and dims the block that
   leaves and the one that arrives until they settle.
-- **«I am not federated» lives in the «Is this you?» dialog**: it was a loose button under the
-  home row; now the home row only opens the dialog, which offers it below the list.
 - **Personal details, one block at a time**: the four blocks of the edit-profile screen
   (details, security, handicap, linked accounts) are now swiped sideways like the scorecards of
   a match, instead of one long scroll. `?seccion=` opens a given block.
-
 - **Dependencies**: `@sentry/react` 11.22.0 → 11.27.0, `framer-motion` 15.0.2 → 15.0.3 and
   `lucide-react` 1.93.0 → 1.94.0. Sentry's 504 B extra in the startup fit now that the composition
   root is out of it (259,608 B, 27,112 B of margin).
@@ -42,8 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **«Confirm your federation record» offline**: the row no longer disappears a few seconds after
   opening the app without coverage (the device copy does not hold the notice; it now counts as
   unknown, not as «no»).
-- **«Confirm your federation record» at 360 px**: «I'm not federated» sits under the row instead
-  of beside it, where it squeezed the title to one word per line.
 - **Edit profile**: the country list is no longer cut off at the bottom of the carousel.
 
 
