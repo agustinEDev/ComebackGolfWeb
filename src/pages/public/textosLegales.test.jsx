@@ -264,12 +264,13 @@ describe('Política de Privacidad', () => {
   // Privacidad y Términos: eliminar la cuenta la anonimiza, salvo con algo en juego.
   // Y el 3 dic 2026, Privacidad y Cookies: entrar con Apple (ADR-016). Y el 5 dic
   // 2026, Privacidad: los avisos del móvil, el idioma y la zona horaria (ADR-018).
-  // Y el 8 dic 2026, Cookies: el «Ahora no» de la pantalla al abrir (ADR-019)
+  // Y el 8 dic 2026, Cookies: el «Ahora no» de la pantalla al abrir (ADR-019).
+  // Y el 23 dic 2026, Privacidad: la licencia de la ficha confirmada de la RFEG
   it.each([
     [
       'es',
       es,
-      '5 de diciembre de 2026',
+      '23 de diciembre de 2026',
       '2 de diciembre de 2026',
       '8 de diciembre de 2026',
       '1 de diciembre de 2026',
@@ -277,7 +278,7 @@ describe('Política de Privacidad', () => {
     [
       'en',
       en,
-      '5 December 2026',
+      '23 December 2026',
       '2 December 2026',
       '8 December 2026',
       '1 December 2026',
@@ -536,6 +537,46 @@ describe('cuándo se consulta la RFEG (M3)', () => {
       // Ni una promesa que el código no cumple: el límite es «no actualizado ese
       // día», no «una consulta al día» (revisión, 1 dic 2026)
       expect(texto).not.toMatch(/una vez al día|once a day/i);
+    },
+  );
+});
+
+// La ficha confirmada de la RFEG (23 dic 2026): se guarda su licencia y se
+// busca por ella; se quita desde el perfil y se conserva al cambiar de país
+describe('la licencia de la ficha federativa (privacidad)', () => {
+  it.each([
+    [
+      'es',
+      es,
+      /número de tu licencia federativa/i,
+      [
+        /número de licencia, si has confirmado tu ficha/i,
+        /ninguna se asigna sin que la confirmes/i,
+        /guardamos su número de licencia/i,
+        /No soy yo/,
+        /cambias de país la conservamos/i,
+        /no estás federado/i,
+      ],
+    ],
+    [
+      'en',
+      en,
+      /your federation licence number/i,
+      [
+        /licence number, if you have confirmed your record/i,
+        /none is assigned unless you confirm it/i,
+        /we store its licence number/i,
+        /Not me/,
+        /change country we keep it/i,
+        /not federated/i,
+      ],
+    ],
+  ])(
+    '%s: qué se guarda y cómo se quita',
+    (_i, textos, enLosDatos, patrones) => {
+      expect(textos.privacy.section2.content).toMatch(enLosDatos);
+      for (const patron of patrones)
+        expect(textos.privacy.section4.content).toMatch(patron);
     },
   );
 });

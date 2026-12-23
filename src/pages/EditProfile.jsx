@@ -19,6 +19,9 @@ import LogoDeApple from '../components/ui/LogoDeApple';
 import DesvincularBloqueado from '../components/profile/DesvincularBloqueado';
 import { Gender } from '../domain/value_objects/Gender';
 import CarruselDeTarjetas from '../components/scoring/CarruselDeTarjetas';
+import FichaFederativaDelPerfil from '../components/profile/FichaFederativaDelPerfil';
+import FichaFederativaModal from '../components/profile/FichaFederativaModal';
+import { useFichaFederativa } from '../hooks/useFichaFederativa';
 
 const EditProfile = () => {
   const { t, i18n } = useTranslation('profile');
@@ -82,9 +85,16 @@ const EditProfile = () => {
   } = useAvatar(user, refetchUser);
 
   const navigate = useNavigate();
-  // `?seccion=handicap` abre directamente ese bloque
+  // `?seccion=handicap`: el aviso de Inicio abre directamente ese bloque
   const [parametros] = useSearchParams();
   const seccionInicial = parametros.get('seccion') ?? 'datos';
+  const ficha = useFichaFederativa({ refetchUser });
+  // Si la RFEG no le encuentra por su nombre, en vez de solo el error se le
+  // enseñan las fichas que pueden ser la suya (caso 14, 23 dic 2026)
+  const actualizaDesdeLaRfeg = async () => {
+    const noLeEncontro = await handleUpdateHandicapRFEG();
+    if (noLeEncontro) ficha.abre();
+  };
 
   // --- LÓGICA DE RENDERIZADO ---
   // (Esta parte no cambia, pero ahora es más fácil de razonar sobre ella)
@@ -648,7 +658,7 @@ const EditProfile = () => {
                             </p>
                             <button
                               type="button"
-                              onClick={handleUpdateHandicapRFEG}
+                              onClick={actualizaDesdeLaRfeg}
                               disabled={isUpdatingRFEG}
                               className="w-full bg-contraste text-sobre-contraste font-bold py-2 px-4 rounded-boton transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
@@ -657,7 +667,9 @@ const EditProfile = () => {
                                 : t('edit.handicap.updateFromRFEG')}
                             </button>
                             <p className="text-xs text-tinta-suave mt-2">
-                              {t('edit.handicap.rfegHelp')}
+                              {user.rfeg_licence
+                                ? t('edit.handicap.rfegHelpWithRecord')
+                                : t('edit.handicap.rfegHelp')}
                             </p>
                             {/* De dónde sale el hándicap que se trae (auditoría legal, F4) */}
                             <FuenteRfeg variante="handicap" className="mt-1" />
@@ -694,6 +706,13 @@ const EditProfile = () => {
                             </div>
                           </div>
                         )}
+                        <FichaFederativaDelPerfil
+                          licencia={user.rfeg_licence ?? null}
+                          puedeBuscar={canUseRFEG(user)}
+                          onBuscar={ficha.abre}
+                          onNoSoyYo={ficha.noSoyYo}
+                          quitando={ficha.quitando}
+                        />
                       </div>
                     ),
                   },
@@ -873,6 +892,11 @@ const EditProfile = () => {
           </div>
         </div>
       </div>
+      <FichaFederativaModal
+        isOpen={ficha.abierta}
+        onClose={ficha.cierra}
+        onConfirmada={ficha.alConfirmar}
+      />
       <ContrasenaParaGoogleModal
         isOpen={isGooglePasswordOpen}
         onClose={cierraContrasenaParaGoogle}

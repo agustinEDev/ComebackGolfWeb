@@ -245,6 +245,13 @@ export const useEditProfile = () => {
 
       customToast.success(t('toasts.handicapUpdatedRFEG'));
     } catch (error) {
+      // La RFEG no le encuentra por su nombre (404) y no tiene ficha confirmada:
+      // no es un fallo, es el momento de enseñarle las fichas que pueden ser la
+      // suya (23 dic 2026). El servidor acaba de encender su aviso: se relee
+      if (error?.status === 404 && !user.rfeg_licence) {
+        await refetchUser().catch(() => {});
+        return true;
+      }
       registraElFallo(
         'useEditProfile.error-updating-handicap-from-rfeg',
         'Error updating handicap from RFEG:',
@@ -256,6 +263,7 @@ export const useEditProfile = () => {
     } finally {
       setIsUpdatingRFEG(false);
     }
+    return false;
   };
 
   const handleUpdateProfile = async (e) => {

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Confirm your RFEG record** (API #215, ADR-070): a Spanish player the federation cannot find
+  by name now sees «Confirm your federation record» in «Needs your attention». It opens «Is this
+  you?», the records compatible with the account's name (name, licence, club, federation and
+  handicap); choosing one stores its licence and the handicap is looked up by licence from then
+  on. «I'm not federated» turns the notice off. The same list opens from the profile («Find my
+  record»), when «Update from RFEG» does not find the player, and inside the handicap dialog. A
+  confirmed record shows its licence and «Not me» in the profile, also for players who are no
+  longer in Spain. The notice and the missing handicap count once, as in the app icon number. The
+  privacy policy names the licence number.
+
 ### Changed
 
 - **Personal details, one block at a time**: the four blocks of the edit-profile screen

@@ -20,6 +20,14 @@ vi.mock('../../composition', () => ({
   updateManualHandicapUseCase: { execute: vi.fn() },
 }));
 
+const mockFichas = vi.fn();
+vi.mock('./FichasFederativas', () => ({
+  default: (props) => {
+    mockFichas(props);
+    return <div data-testid="las-fichas" />;
+  },
+}));
+
 vi.mock('../../utils/toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
@@ -250,5 +258,112 @@ describe('HandicapRequestModal · el «+» del hándicap a mano', () => {
         handicap: 1,
       }),
     );
+  });
+});
+
+/**
+ * La RFEG no le encuentra por su nombre (23 dic 2026): en vez de solo el error,
+ * las fichas que pueden ser la suya, dentro del mismo modal.
+ */
+describe('HandicapRequestModal · «¿Eres tú?» cuando la RFEG no le encuentra', () => {
+  const abrir = async (
+    props = {},
+    user = { id: 'u-1', country_code: 'ES' },
+  ) => {
+    const { updateRfegHandicapUseCase } = await import('../../composition');
+    const customToast = (await import('../../utils/toast')).default;
+    vi.clearAllMocks();
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <HandicapRequestModal
+        isOpen
+        user={user}
+        onClose={onClose}
+        onSaved={onSaved}
+        {...props}
+      />,
+    );
+    return { updateRfegHandicapUseCase, customToast, onSaved, onClose };
+  };
+  const fallo = (status) => Object.assign(new Error('x'), { status });
+
+  it('Q1: con un 404 salen las fichas en el mismo modal, sin mensaje de error, y se avisa a quien abre', async () => {
+    const onNoEncontrado = vi.fn();
+    const alRevisarElNombre = vi.fn();
+    const { updateRfegHandicapUseCase, customToast, onSaved, onClose } =
+      await abrir({ onNoEncontrado, alRevisarElNombre });
+    updateRfegHandicapUseCase.execute.mockRejectedValue(fallo(404));
+
+    fireEvent.click(screen.getByText('handicapModal.fetchRfeg'));
+
+    expect(await screen.findByTestId('las-fichas')).toBeInTheDocument();
+    expect(
+      screen.queryByText('handicapModal.fetchRfeg'),
+    ).not.toBeInTheDocument();
+    expect(customToast.error).not.toHaveBeenCalled();
+    expect(onNoEncontrado).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    // Confirmar una ficha es guardar: se cierra como al traer el hándicap
+    expect(mockFichas).toHaveBeenLastCalledWith({
+      onConfirmada: onSaved,
+      alRevisarElNombre,
+    });
+  });
+
+  it('Q2: sin a quién avisar también salen las fichas', async () => {
+    const { updateRfegHandicapUseCase } = await abrir();
+    updateRfegHandicapUseCase.execute.mockRejectedValue(fallo(404));
+
+    fireEvent.click(screen.getByText('handicapModal.fetchRfeg'));
+
+    expect(await screen.findByTestId('las-fichas')).toBeInTheDocument();
+  });
+
+  it.each([[503], [429], [500], [undefined]])(
+    'Q3: otro fallo (%s) es el error de siempre, sin fichas',
+    async (status) => {
+      const onNoEncontrado = vi.fn();
+      const { updateRfegHandicapUseCase, customToast } = await abrir({
+        onNoEncontrado,
+      });
+      updateRfegHandicapUseCase.execute.mockRejectedValue(fallo(status));
+
+      fireEvent.click(screen.getByText('handicapModal.fetchRfeg'));
+
+      await waitFor(() =>
+        expect(customToast.error).toHaveBeenCalledWith(
+          'toasts.failedToUpdateHandicapRFEG',
+        ),
+      );
+      expect(screen.queryByTestId('las-fichas')).not.toBeInTheDocument();
+      expect(onNoEncontrado).not.toHaveBeenCalled();
+    },
+  );
+
+  it('Q4: con ficha confirmada, un 404 es que su ficha no aparece: error, no la lista', async () => {
+    const { updateRfegHandicapUseCase, customToast } = await abrir(
+      {},
+      { id: 'u-1', country_code: 'ES', rfeg_licence: 'GC01234567' },
+    );
+    updateRfegHandicapUseCase.execute.mockRejectedValue(fallo(404));
+
+    fireEvent.click(screen.getByText('handicapModal.fetchRfeg'));
+
+    await waitFor(() => expect(customToast.error).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('las-fichas')).not.toBeInTheDocument();
+  });
+
+  it('Q5: si la encuentra, todo como siempre', async () => {
+    const { updateRfegHandicapUseCase, customToast, onSaved } = await abrir();
+    updateRfegHandicapUseCase.execute.mockResolvedValue({});
+
+    fireEvent.click(screen.getByText('handicapModal.fetchRfeg'));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(customToast.success).toHaveBeenCalledWith(
+      'toasts.handicapUpdatedRFEG',
+    );
+    expect(screen.queryByTestId('las-fichas')).not.toBeInTheDocument();
   });
 });
