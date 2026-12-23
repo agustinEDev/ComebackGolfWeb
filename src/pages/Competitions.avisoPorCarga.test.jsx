@@ -10,7 +10,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
  *   T2-19  carga fallida y luego cambia el idioma        | no sale un segundo aviso
  */
 const mockList = vi.fn();
-vi.mock('../composition', () => ({
+vi.mock('../composition/arranque', () => ({
   listUserCompetitionsUseCase: { execute: (...a) => mockList(...a) },
 }));
 const sesion = vi.hoisted(() => ({

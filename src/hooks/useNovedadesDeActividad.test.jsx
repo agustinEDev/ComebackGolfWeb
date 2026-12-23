@@ -10,7 +10,7 @@ import {
 import InsigniaDeNovedades from '../components/feed/InsigniaDeNovedades';
 
 const contar = vi.fn();
-vi.mock('../composition', () => ({
+vi.mock('../composition/arranque', () => ({
   getFeedUnseenCountUseCase: { execute: (...args) => contar(...args) },
 }));
 

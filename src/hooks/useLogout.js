@@ -10,7 +10,7 @@ import {
 } from '../utils/vueltaTrasEntrar';
 import { olvidaLaEntradaPorEnlace } from '../utils/entradaPorEnlace';
 import { broadcastLogout } from '../utils/broadcastAuth';
-import { logoutUseCase } from '../composition';
+import { logoutUseCase } from '../composition/arranque';
 import { laPaginaSeVa } from '../services/sesionCompartida';
 import { olvidaLasNovedades } from './useNovedadesDeActividad';
 import { esRutaPublica } from '../utils/rutasPublicas';

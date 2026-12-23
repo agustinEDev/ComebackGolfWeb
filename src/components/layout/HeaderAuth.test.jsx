@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import HeaderAuth from './HeaderAuth';
-import { logoutUseCase } from '../../composition';
+import { logoutUseCase } from '../../composition/arranque';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -27,7 +27,7 @@ vi.mock('../ui/LanguageSwitcher', () => ({
   ),
 }));
 
-vi.mock('../../composition', () => ({
+vi.mock('../../composition/arranque', () => ({
   logoutUseCase: { execute: vi.fn() },
 }));
 

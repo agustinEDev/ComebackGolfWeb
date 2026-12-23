@@ -1,4 +1,4 @@
-import { listUserCompetitionsUseCase } from '../composition';
+import { listUserCompetitionsUseCase } from '../composition/arranque';
 import {
   cargaDeLaPantalla,
   soloSiSePideOtraVez,

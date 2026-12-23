@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.114.0] - 2026-12-23
+
+### Fixed
+
+- **Strokes scored without coverage no longer wait in the phone when the network comes back
+  right after the app was closed on the scoring screen**: a scoring screen that dies without
+  releasing its lock (iOS kills the app, the tab is closed) leaves it alive for up to two
+  minutes, and a queue pass in that window skipped the match and never looked again until the
+  next signal (opening another screen, coming back to the app). A clean pass that left strokes
+  of a match because of another screen's lock now looks again with the usual retry ladder
+  (30 s, 2 min, 5 min) and stops if the other screen is really open.
+
+### Changed
+
+- **The app opens with 27 KB less to download** (startup from 286,347 B to 259,104 B gzip, 9.5 %
+  less): the composition root creates more than two hundred use cases and was downloaded whole
+  on startup to use eight. Those eight, with their repositories and offline queues, now live in
+  `composition/arranque`, which the composition root reuses, so there is one copy of each; the
+  rest arrives with the screen that needs it. The startup budget had 373 B left and now has
+  27,616 B. A test keeps the startup from importing the whole composition root again.
+
 ## [2.113.0] - 2026-12-22
 
 ### Changed

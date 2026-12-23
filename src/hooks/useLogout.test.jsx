@@ -12,7 +12,7 @@ import { renderHook, act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { AuthProvider } from '../contexts/AuthContext';
 import { useLogout } from './useLogout';
-import { logoutUseCase } from '../composition';
+import { logoutUseCase } from '../composition/arranque';
 import { broadcastLogout } from '../utils/broadcastAuth';
 import {
   reiniciaLaSesionCompartida,
@@ -24,7 +24,7 @@ import {
   rutaDeLaEntradaPorEnlace,
 } from '../utils/entradaPorEnlace';
 
-vi.mock('../composition', () => ({
+vi.mock('../composition/arranque', () => ({
   logoutUseCase: { execute: vi.fn() },
 }));
 
