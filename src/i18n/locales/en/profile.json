@@ -170,6 +170,12 @@
       "reauthExpiredCode": "The confirmation has expired. Ask for another code and try again.",
       "codeSpent": "This code has already been used. Ask for another one.",
       "codeAlreadyConfirmed": "You confirmed it's you a moment ago: you can continue without another code."
+    },
+    "sections": {
+      "personal": "Details",
+      "security": "Security",
+      "handicap": "Handicap",
+      "accounts": "Accounts"
     }
   },
   "toasts": {

@@ -170,6 +170,12 @@
       "reauthExpiredCode": "La confirmación ha caducado. Pide otro código y vuelve a probar.",
       "codeSpent": "Este código ya se ha usado. Pide otro.",
       "codeAlreadyConfirmed": "Ya has confirmado que eres tú hace un momento: puedes continuar sin otro código."
+    },
+    "sections": {
+      "personal": "Datos",
+      "security": "Seguridad",
+      "handicap": "Hándicap",
+      "accounts": "Cuentas"
     }
   },
   "toasts": {

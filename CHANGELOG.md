@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Personal details, one block at a time**: the four blocks of the edit-profile screen
+  (details, security, handicap, linked accounts) are now swiped sideways like the scorecards of
+  a match, instead of one long scroll. `?seccion=` opens a given block.
+
 - **Dependencies**: `@sentry/react` 11.22.0 → 11.27.0, `framer-motion` 15.0.2 → 15.0.3 and
   `lucide-react` 1.93.0 → 1.94.0. Sentry's 504 B extra in the startup fit now that the composition
   root is out of it (259,608 B, 27,112 B of margin).
