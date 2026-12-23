@@ -55,7 +55,10 @@
       "uploading": "Uploading...",
       "historyLabel": "Your uploaded photos",
       "remove": "Remove photo",
-      "removing": "Removing..."
+      "removing": "Removing...",
+      "change": "Change photo",
+      "close": "Close",
+      "federated": "RFEG"
     },
     "personalInfo": {
       "title": "Personal Information",
@@ -117,7 +120,8 @@
       "rfegHelp": "This will look up your handicap using your registered name in the RFEG database. If not found, you can provide a manual fallback above.",
       "rfegOnlySpanish": "RFEG updates only available for Spanish players",
       "rfegInfoWithNationality": "Your nationality is set to {{countryCode}}. Only players with Spanish nationality can update their handicap from RFEG.",
-      "rfegInfoNoNationality": "To enable RFEG handicap updates, please set your nationality to Spain in your profile."
+      "rfegInfoNoNationality": "To enable RFEG handicap updates, please set your nationality to Spain in your profile.",
+      "rfegHelpWithRecord": "This will look up the handicap of your confirmed record, by its licence number."
     },
     "cancel": "Cancel",
     "linkedAccounts": {
@@ -170,6 +174,12 @@
       "reauthExpiredCode": "The confirmation has expired. Ask for another code and try again.",
       "codeSpent": "This code has already been used. Ask for another one.",
       "codeAlreadyConfirmed": "You confirmed it's you a moment ago: you can continue without another code."
+    },
+    "sections": {
+      "personal": "Details",
+      "security": "Security",
+      "handicap": "Handicap",
+      "accounts": "Accounts"
     }
   },
   "toasts": {
@@ -304,5 +314,36 @@
     "denegados": "Turned off in your phone's settings. Tap to open them.",
     "fallo": "Notifications could not be turned on. Please try again later.",
     "falloAlApagar": "Notifications could not be turned off. Please try again later."
+  },
+  "rfegRecord": {
+    "title": "Federation record",
+    "licence": "Licence {{licence}}",
+    "confirmed": "Your handicap is looked up in the RFEG with this licence.",
+    "notMe": "Not me",
+    "removing": "Removing...",
+    "removed": "Record removed. Your handicap is kept.",
+    "removeFailed": "The record could not be removed. Please try again.",
+    "find": "Find my record",
+    "findHelp": "If the RFEG cannot find you by your name, tell us which record is yours and your handicap will be looked up by your licence.",
+    "modalTitle": "Is this you?",
+    "intro": "These are the RFEG records that match your name. Choose yours.",
+    "loading": "Looking for your record in the RFEG...",
+    "itsMe": "That's me",
+    "confirming": "Confirming...",
+    "handicap": "Handicap {{handicap}}",
+    "noHandicap": "No handicap",
+    "empty": "We have not found any record with your name.",
+    "emptyHelp": "Write your first and last names as they appear on your licence and search again. In the meantime you can enter your handicap manually.",
+    "reviewName": "Review my name",
+    "unavailable": "The RFEG is not responding right now. Please try again later.",
+    "retry": "Try again",
+    "rateLimited": "Too many attempts. Please try again later.",
+    "loadFailed": "The records could not be loaded.",
+    "confirmedToast": "Record confirmed. Your handicap is now looked up by your licence.",
+    "noLongerValid": "That record no longer matches your name. Please choose again.",
+    "confirmFailed": "The record could not be confirmed. Please try again.",
+    "close": "Close",
+    "notFederated": "I am not federated",
+    "notFederatedHelp": "No golf licence? Tell us and we will stop reminding you."
   }
 }

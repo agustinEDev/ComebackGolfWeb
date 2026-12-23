@@ -53,6 +53,10 @@ const CountryAutocomplete = ({
   labelClassName = 'block text-sm font-medium text-gray-700 mb-1',
   required = false,
   emptyMessage,
+  // Dentro de algo que recorta lo que sobresale (el carrusel del perfil, que
+  // se desplaza de lado): la lista empuja lo de debajo en vez de flotar
+  // encima, o se quedaba cortada por abajo (prueba en el navegador, 23 dic 2026)
+  desplegableEnElFlujo = false,
 }) => {
   const { t, i18n } = useTranslation('common');
   const [isOpen, setIsOpen] = useState(false);
@@ -349,7 +353,13 @@ const CountryAutocomplete = ({
       </div>
 
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
+        <div
+          data-testid="country-autocomplete-desplegable"
+          className={`${
+            // En el flujo, sin sombra: lo que la recorta la cortaría también
+            desplegableEnElFlujo ? 'relative' : 'absolute z-50 shadow-lg'
+          } w-full mt-1 bg-white border border-gray-200 rounded-lg overflow-hidden`}
+        >
           <div className="p-2 border-b border-gray-200">
             <div className="relative">
               <Search

@@ -426,7 +426,9 @@ const DeviceManagement = () => {
                     <p>
                       {t('security.description')}{' '}
                       <button
-                        onClick={() => navigate('/profile/edit')}
+                        onClick={() =>
+                          navigate('/profile/edit?seccion=seguridad')
+                        }
                         className="underline font-medium"
                       >
                         {t('security.profileSettings')}

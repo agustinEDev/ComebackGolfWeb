@@ -12,6 +12,8 @@ import { useMarcadorDeLaCompeticion } from '../hooks/useMarcadorDeLaCompeticion'
 import { competicionEnJuego } from '../utils/competicionEnJuego';
 import customToast from '../utils/toast';
 import HandicapRequestModal from '../components/profile/HandicapRequestModal';
+import FichaFederativaModal from '../components/profile/FichaFederativaModal';
+import { useFichaPendiente } from '../hooks/useFichaPendiente';
 import EmailVerificationBanner from '../components/EmailVerificationBanner';
 import GolpesSinEnviar from '../components/dashboard/GolpesSinEnviar';
 import PendingActionsCard from '../components/dashboard/PendingActionsCard';
@@ -241,7 +243,10 @@ const Dashboard = () => {
     // Sin red la copia del dispositivo no trae el hándicap (fase 3): el «antes» sería
     // inventado. Se lanza cuando el servidor confirme la sesión (cambia `user`)
     if (hayRefrescoPendiente() && !sinConfirmar) {
-      lanzaElRefrescoDeHandicap({ handicapDeAntes: user.handicap ?? null });
+      lanzaElRefrescoDeHandicap({
+        handicapDeAntes: user.handicap ?? null,
+        avisoDeAntes: user.rfeg_record_pending === true,
+      });
     }
     return () => {
       window.removeEventListener(
@@ -283,6 +288,21 @@ const Dashboard = () => {
     quitaRecordatorioDeHandicap();
     await refetchUser();
   }, [refetchUser]);
+
+  // «Confirma tu ficha federativa» (23 dic 2026)
+  const ficha = useFichaPendiente({ user, sinConfirmar, refetchUser });
+  // Con la ficha llega su hándicap: el recordatorio de un «Ahora no» anterior
+  // sobra, o su fila saldría justo después de confirmarla (revisión)
+  const { alConfirmar: releeTrasLaFicha } = ficha;
+  const fichaConfirmada = useCallback(async () => {
+    setHandicapPending(false);
+    quitaRecordatorioDeHandicap();
+    await releeTrasLaFicha();
+  }, [releeTrasLaFicha]);
+  const revisaElNombre = useCallback(
+    () => navigate('/profile/edit?seccion=datos'),
+    [navigate],
+  );
 
   const handleHandicapDismiss = useCallback(() => {
     setShowHandicapModal(false);
@@ -784,6 +804,16 @@ const Dashboard = () => {
         handicapActual={handicapAlAbrir}
         onClose={handleHandicapDismiss}
         onSaved={handleHandicapSaved}
+        onNoEncontrado={refetchUser}
+        alRevisarElNombre={revisaElNombre}
+      />
+      <FichaFederativaModal
+        isOpen={ficha.abierta}
+        onClose={ficha.cierra}
+        onConfirmada={fichaConfirmada}
+        alRevisarElNombre={revisaElNombre}
+        alNoEstarFederado={abreSiHayRed(ficha.noEstoyFederado)}
+        enviandoNoFederado={ficha.enviando}
       />
       {showQuickMatchModal && (
         <CreateQuickMatchModal
@@ -871,6 +901,8 @@ const Dashboard = () => {
                 !filaDelHandicapAplazada
               }
               onHandicapLater={handicapLater}
+              fichaPendiente={ficha.pendiente}
+              onFichaAction={abreSiHayRed(ficha.abre)}
               onHandicapAction={abreSiHayRed(() => {
                 // Desde el recordatorio no hay resultado de refresco a mano: el
                 // modal tiene que saber si ya hay un hándicap guardado (FE #677)

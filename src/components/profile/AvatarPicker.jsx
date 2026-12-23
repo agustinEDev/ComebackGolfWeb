@@ -24,6 +24,9 @@ const AvatarPicker = ({
   onUpload,
   onActivateUpload,
   onRemove,
+  // Dentro del diálogo de «Cambiar foto» (23 dic 2026): el marco y el título
+  // los pone el diálogo
+  enDialogo = false,
 }) => {
   const { t } = useTranslation('profile');
   const fileInputRef = useRef(null);
@@ -41,10 +44,17 @@ const AvatarPicker = ({
   };
 
   return (
-    <div className="border rounded-tarjeta border-contorno bg-tarjeta p-5">
-      <h3 className="text-tinta font-bold text-lg mb-1">
-        {t('edit.avatar.title')}
-      </h3>
+    <div
+      data-testid="selector-de-foto"
+      className={
+        enDialogo ? '' : 'border rounded-tarjeta border-contorno bg-tarjeta p-5'
+      }
+    >
+      {!enDialogo && (
+        <h3 className="text-tinta font-bold text-lg mb-1">
+          {t('edit.avatar.title')}
+        </h3>
+      )}
       <p className="text-sm text-tinta-suave mb-4">
         {t('edit.avatar.subtitle')}
       </p>

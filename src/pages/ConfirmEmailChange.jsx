@@ -134,7 +134,7 @@ const ConfirmEmailChange = () => {
           )}
           {!confirmando && (
             <Link
-              to="/profile/edit"
+              to="/profile/edit?seccion=seguridad"
               className={
                 estado.clave === FALLO ? ENLACE_SECUNDARIO : ENLACE_PRINCIPAL
               }

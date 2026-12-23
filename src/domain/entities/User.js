@@ -28,6 +28,10 @@ class User {
     // a la aceptación), que NO es lo mismo que «no aceptados»
     terms_accepted = null,
     terms_version_required = null,
+    // La ficha de la RFEG que confirmó (23 dic 2026) y si tiene pendiente
+    // confirmarla: la federación no le encuentra por su nombre
+    rfeg_licence = null,
+    rfeg_record_pending = false,
     domain_events = [], // Array vacío por defecto para List
   }) {
     // Validaciones básicas de la entidad. El nombre y los apellidos tienen que
@@ -82,6 +86,8 @@ class User {
     this.hasPassword = has_password;
     this.termsAccepted = terms_accepted;
     this.termsVersionRequired = terms_version_required;
+    this.rfegLicence = rfeg_licence;
+    this.rfegRecordPending = rfeg_record_pending === true;
     this.domainEvents = domain_events;
   }
 
@@ -137,6 +143,7 @@ class User {
       has_password: this.hasPassword,
       terms_accepted: this.termsAccepted,
       terms_version_required: this.termsVersionRequired,
+      // La licencia federativa NO va: es un dato que no se guarda en el dispositivo
       // domain_events no se persistirían directamente
     };
   }

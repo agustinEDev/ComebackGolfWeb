@@ -28,7 +28,11 @@ export const useRefrescoDelHandicapAlAbrir = () => {
   const confirmada = !sinConfirmar;
   // El hándicap del momento en que se lanza, sin que cambiarlo lo relance
   const lanza = useEffectEvent(() =>
-    lanzaElRefrescoAlAbrir({ handicapDeAntes: user?.handicap ?? null }),
+    lanzaElRefrescoAlAbrir({
+      handicapDeAntes: user?.handicap ?? null,
+      // Con la sesión confirmada (solo entonces se lanza) el usuario lo trae
+      avisoDeAntes: user?.rfeg_record_pending === true,
+    }),
   );
   useEffect(() => {
     if (!cuenta || !confirmada) return undefined;

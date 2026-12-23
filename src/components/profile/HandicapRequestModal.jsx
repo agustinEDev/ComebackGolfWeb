@@ -20,11 +20,16 @@ import {
 } from '../../composition';
 import CampoDeHandicap from '../ui/CampoDeHandicap';
 import { formatoDeIndice } from '../../utils/formatoDeHandicap';
+import FichasFederativas from './FichasFederativas';
+import { esQueNoLeEncuentra } from '../../utils/rfegNoLeEncuentra';
 
 /**
  * @param {number|null} [handicapActual] - El hándicap guardado cuando se abre.
  *   Con uno, el modal no dice que falta: dice cuál es y que hoy no se ha podido
  *   actualizar (FE #677). Antes decía «no tienes hándicap» en los dos casos.
+ * @param {(() => void)|null} [onNoEncontrado] - La RFEG no le encuentra por su
+ *   nombre: el servidor acaba de encender su aviso y quien abre relee el usuario.
+ * @param {(() => void)|null} [alRevisarElNombre] - Sin fichas, a corregir el nombre.
  */
 const HandicapRequestModal = ({
   isOpen,
@@ -32,6 +37,8 @@ const HandicapRequestModal = ({
   handicapActual = null,
   onClose,
   onSaved,
+  onNoEncontrado = null,
+  alRevisarElNombre = null,
 }) => {
   if (!isOpen) return null;
   return (
@@ -40,6 +47,8 @@ const HandicapRequestModal = ({
       handicapActual={handicapActual}
       onClose={onClose}
       onSaved={onSaved}
+      onNoEncontrado={onNoEncontrado}
+      alRevisarElNombre={alRevisarElNombre}
     />
   );
 };
@@ -49,6 +58,8 @@ const HandicapRequestModalContent = ({
   handicapActual,
   onClose,
   onSaved,
+  onNoEncontrado,
+  alRevisarElNombre,
 }) => {
   const { t } = useTranslation('profile');
 
@@ -56,6 +67,9 @@ const HandicapRequestModalContent = ({
   const [activeTab, setActiveTab] = useState(isSpanish ? 'rfeg' : 'manual');
   const [manualValue, setManualValue] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // La RFEG no le encuentra por su nombre: en vez del botón, las fichas que
+  // pueden ser la suya, sin cerrar el modal (caso 16, 23 dic 2026)
+  const [verFichas, setVerFichas] = useState(false);
 
   const handleDismiss = () => {
     onClose();
@@ -67,8 +81,13 @@ const HandicapRequestModalContent = ({
       await updateRfegHandicapUseCase.execute({ userId: user.id });
       customToast.success(t('toasts.handicapUpdatedRFEG'));
       onSaved();
-    } catch {
-      customToast.error(t('toasts.failedToUpdateHandicapRFEG'));
+    } catch (error) {
+      if (esQueNoLeEncuentra(error) && !user?.rfeg_licence) {
+        setVerFichas(true);
+        onNoEncontrado?.();
+      } else {
+        customToast.error(t('toasts.failedToUpdateHandicapRFEG'));
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -103,6 +122,9 @@ const HandicapRequestModalContent = ({
       labelledBy="pedir-handicap-titulo"
       closeOnEscape={!isSubmitting}
       busy={isSubmitting}
+      // Con las fichas dentro puede no caber en un móvil pequeño: el fondo se
+      // desplaza, o las de abajo no se alcanzarían (CodeRabbit)
+      scrollableBackdrop={verFichas}
       boxClassName={CAJA_PROPIA}
     >
       <motion.div
@@ -164,21 +186,36 @@ const HandicapRequestModalContent = ({
             )}
 
             {/* RFEG tab */}
-            <PanelDePestana id="rfeg" className="space-y-4">
-              <p className="text-sm text-tinta-suave">
-                {t('edit.handicap.rfegHelp')}
-              </p>
-              <button
-                onClick={handleRfegFetch}
-                disabled={isSubmitting}
-                className="w-full py-2.5 bg-contraste text-sobre-contraste rounded-boton font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
-              >
-                {isSubmitting
-                  ? t('edit.handicap.updatingFromRFEG')
-                  : t('handicapModal.fetchRfeg')}
-              </button>
-              {/* De dónde sale el hándicap que se trae (auditoría legal, F4) */}
-              <FuenteRfeg variante="handicap" />
+            {/* Con las fichas a la vista sigue montado al pasar a «Manual»: volver
+                no repite la consulta a la RFEG, que tiene tope por hora */}
+            <PanelDePestana
+              id="rfeg"
+              className="space-y-4"
+              montadoSiempre={verFichas}
+            >
+              {verFichas ? (
+                <FichasFederativas
+                  onConfirmada={onSaved}
+                  alRevisarElNombre={alRevisarElNombre}
+                />
+              ) : (
+                <>
+                  <p className="text-sm text-tinta-suave">
+                    {t('edit.handicap.rfegHelp')}
+                  </p>
+                  <button
+                    onClick={handleRfegFetch}
+                    disabled={isSubmitting}
+                    className="w-full py-2.5 bg-contraste text-sobre-contraste rounded-boton font-medium transition-opacity hover:opacity-90 disabled:opacity-50"
+                  >
+                    {isSubmitting
+                      ? t('edit.handicap.updatingFromRFEG')
+                      : t('handicapModal.fetchRfeg')}
+                  </button>
+                  {/* De dónde sale el hándicap que se trae (auditoría legal, F4) */}
+                  <FuenteRfeg variante="handicap" />
+                </>
+              )}
             </PanelDePestana>
 
             {/* Manual tab */}
