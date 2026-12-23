@@ -609,9 +609,15 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       expect(dos.style.opacity).toBe('0.4');
       expect(dos.style.filter).toBe('blur(7.5px)');
       expect(dos.style.transform).toBe('scale(0.955)');
-      // Los de más allá, apagados del todo (no más)
-      expect(Number(tres.style.opacity)).toBeCloseTo(0.2);
-      expect(tres.style.filter).toBe('blur(10px)');
+      // El que no asoma, sin nada puesto
+      expect(tres.style.opacity).toBe('');
+      expect(tres.style.filter).toBe('');
+      expect(tres.style.transform).toBe('');
+      // A un pelo de dejar de asomar, casi apagado del todo
+      deslizaA(carril, 1.99);
+      expect(dos.style.filter).toBe('blur(9.9px)');
+      expect(Number(dos.style.opacity)).toBeCloseTo(0.208);
+      deslizaA(carril, 0.25);
 
       // Hacia atrás desde el segundo cuenta igual
       deslizaA(carril, 0.75);
@@ -622,10 +628,31 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       expect(dos.style.opacity).toBe('');
       expect(dos.style.filter).toBe('');
       expect(dos.style.transform).toBe('');
-      expect(uno.style.filter).toBe('blur(10px)');
+      expect(uno.style.filter).toBe('');
       // Algo más allá, ya se nota
       deslizaA(carril, 1.03);
       expect(dos.style.filter).not.toBe('');
+    });
+
+    it('P6s2: tras deslizar a medias, tocar un nombre no deja ningún bloque difuminado', () => {
+      render(
+        <CarruselDeTarjetas
+          tarjetas={CUATRO}
+          altoDeLaVisible
+          cambioConFundido
+        />,
+      );
+      const carril = conAncho(320);
+      deslizaA(carril, 0.5);
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Cuentas' }));
+      deslizaA(carril, 3);
+
+      for (const bloque of carril.children) {
+        expect(bloque.style.opacity).toBe('');
+        expect(bloque.style.filter).toBe('');
+        expect(bloque.style.transform).toBe('');
+      }
     });
 
     it('P6t: quien pide menos movimiento ve el difuminado, pero sin el encogido', () => {
@@ -854,11 +881,18 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       fireEvent.touchStart(carril);
       carril.scrollTo.mockClear();
 
-      fireEvent.touchEnd(carril, { touches: [{ identifier: 1 }] });
+      fireEvent.touchEnd(carril, {
+        touches: [{ identifier: 1 }],
+        targetTouches: [{ identifier: 1 }],
+      });
       llegaA(carril, 0.4);
       expect(carril.scrollTo).not.toHaveBeenCalled();
 
-      fireEvent.touchEnd(carril, { touches: [] });
+      // Queda un dedo, pero fuera del carril: aquí ya está suelto
+      fireEvent.touchEnd(carril, {
+        touches: [{ identifier: 2 }],
+        targetTouches: [],
+      });
       para(carril);
       expect(carril.scrollTo).toHaveBeenCalledTimes(1);
     });

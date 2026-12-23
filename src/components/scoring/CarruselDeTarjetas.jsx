@@ -176,8 +176,10 @@ const CarruselDeTarjetas = ({
     // igual, sin el encogido
     const sinEncoger = sinMovimiento();
     [...el.children].forEach((bloque, i) => {
-      const lejos = Math.min(1, Math.abs(posicion - i));
-      const nitido = lejos < HOLGURA;
+      const lejos = Math.abs(posicion - i);
+      // En su sitio, nítido; y el que no asoma, sin nada puesto: un desenfoque
+      // en lo que no se ve es trabajo de más para el móvil (revisor)
+      const nitido = lejos < HOLGURA || lejos >= 1;
       bloque.style.opacity = nitido ? '' : String(1 - APAGADO * lejos);
       bloque.style.filter = nitido ? '' : `blur(${DESENFOQUE_PX * lejos}px)`;
       bloque.style.transform =
@@ -214,8 +216,9 @@ const CarruselDeTarjetas = ({
     corregido.current = false;
   };
   const alQuitarElDedo = (e) => {
-    // Con dos dedos, hasta que no se levanta el último sigue sujeto
-    if (e.touches?.length > 0) return;
+    // Con dos dedos en el carril, hasta que no se levanta el último sigue
+    // sujeto. Los de fuera no cuentan: su final no llegaría aquí (revisor)
+    if (e.targetTouches?.length > 0) return;
     dedo.current = false;
     asientaEnUnRato();
   };
