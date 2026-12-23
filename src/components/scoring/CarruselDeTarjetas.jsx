@@ -177,7 +177,8 @@ const CarruselDeTarjetas = ({
               : 'flex flex-wrap gap-1.5'
           }
           // A partes iguales y en una fila, quepa lo que quepa: el nombre que
-          // no entre en su parte se corta, no empuja a los demás
+          // no entre en su parte se corta, no empuja a los demás. Sin margen a
+          // los lados dentro de cada parte: a 320 px «Seguridad» se cortaba
           style={
             pestanasEnBarra
               ? { gridTemplateColumns: `repeat(${cuantas}, minmax(0, 1fr))` }
@@ -197,7 +198,7 @@ const CarruselDeTarjetas = ({
                 onClick={() => ir(i)}
                 className={`${
                   pestanasEnBarra
-                    ? 'flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-transparent px-1 py-1.5'
+                    ? 'flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-transparent py-1.5'
                     : 'rounded-full border border-contorno bg-tarjeta px-3 py-1'
                 } text-xs font-semibold text-tinta-suave ${
                   tarjeta.equipo
