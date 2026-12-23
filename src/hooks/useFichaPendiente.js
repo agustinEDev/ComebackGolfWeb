@@ -7,7 +7,7 @@ import { corrigeLaFichaEnLaSesion } from '../services/sesionCompartida';
 
 /**
  * El aviso «Confirma tu ficha federativa» de Inicio (23 dic 2026): si está
- * pendiente, el diálogo de «¿Eres tú?» y «No estoy federado».
+ * pendiente, el diálogo de «¿Eres tú?», que lleva dentro «No estoy federado».
  *
  * Lo pendiente lo dice el usuario que confirma el servidor. Sin confirmar (sin
  * red) no se sabe: `null`, y la tarjeta enseña lo último que recordaba.
@@ -53,6 +53,8 @@ export const useFichaPendiente = ({ user, sinConfirmar, refetchUser }) => {
     try {
       // Ya en la sesión: si la relectura falla, la fila no se queda en Inicio
       corrigeLaFichaEnLaSesion(await declareNotFederatedUseCase.execute());
+      // Se dice dentro del diálogo de «¿Eres tú?»: dicho, se cierra
+      if (montada.current) setAbierta(false);
       await refetchUser();
     } catch (error) {
       registraElFallo(

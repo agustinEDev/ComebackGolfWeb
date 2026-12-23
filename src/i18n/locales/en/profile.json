@@ -57,7 +57,8 @@
       "remove": "Remove photo",
       "removing": "Removing...",
       "change": "Change photo",
-      "close": "Close"
+      "close": "Close",
+      "federated": "RFEG"
     },
     "personalInfo": {
       "title": "Personal Information",
@@ -341,6 +342,8 @@
     "confirmedToast": "Record confirmed. Your handicap is now looked up by your licence.",
     "noLongerValid": "That record no longer matches your name. Please choose again.",
     "confirmFailed": "The record could not be confirmed. Please try again.",
-    "close": "Close"
+    "close": "Close",
+    "notFederated": "I am not federated",
+    "notFederatedHelp": "No golf licence? Tell us and we will stop reminding you."
   }
 }

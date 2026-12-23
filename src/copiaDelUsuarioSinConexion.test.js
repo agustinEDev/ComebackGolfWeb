@@ -147,6 +147,11 @@ const AUDITADOS = {
   // que acaba de contestar el servidor, no de la copia del dispositivo
   '/src/services/sesionCompartida.js':
     'otro origen: la respuesta del servidor al cambiar la ficha',
+  // La cabecera de «Editar perfil» (23 dic 2026): la etiqueta del hándicap solo
+  // sale si el campo es un número y el correo solo si lo hay; sin red no están
+  // y no se pintan
+  '/src/components/profile/CabeceraDelPerfil.jsx':
+    'contempla la ausencia: sin el hándicap o el correo no los pinta',
 };
 
 describe('Todos los lectores de los campos quitados están auditados (revisión fase 3)', () => {

@@ -63,7 +63,6 @@
     "rfegHandicapNotFound": "No hemos encontrado tu hándicap en la RFEG para {{competition}}. Revisa que tu nombre y apellidos en tu perfil sean los de tu licencia, y vuelve a pedirlo desde tu perfil.",
     "rfegRecord": "Confirma tu ficha federativa",
     "rfegRecordDesc": "La RFEG no te encuentra: dinos cuál es tu ficha",
-    "notFederated": "No estoy federado",
     "notFederatedFailed": "No se ha podido guardar. Inténtalo de nuevo."
   },
   "upcomingMatches": {

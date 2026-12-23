@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import FichaFederativaModal from './FichaFederativaModal';
 
 vi.mock('react-i18next', () => ({
@@ -52,6 +52,8 @@ describe('FichaFederativaModal (23 dic 2026)', () => {
     expect(mockLista).toHaveBeenCalledWith({
       onConfirmada,
       alRevisarElNombre: alRevisar,
+      bloqueada: false,
+      alCambiarElEnvio: expect.any(Function),
     });
   });
 
@@ -67,5 +69,119 @@ describe('FichaFederativaModal (23 dic 2026)', () => {
     expect(mockLista).toHaveBeenCalledWith(
       expect.objectContaining({ alRevisarElNombre: null }),
     );
+  });
+
+  it('D4: sin «No estoy federado» que ofrecer (el perfil) no sale', () => {
+    render(
+      <FichaFederativaModal
+        isOpen
+        onClose={() => {}}
+        onConfirmada={() => {}}
+      />,
+    );
+
+    expect(screen.queryByTestId('ficha-no-federado')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('rfegRecord.notFederated'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('D5: desde Inicio lleva «No estoy federado» DEBAJO de la lista, con su explicación y alto para el dedo', () => {
+    const alNoEstar = vi.fn();
+    render(
+      <FichaFederativaModal
+        isOpen
+        onClose={() => {}}
+        onConfirmada={() => {}}
+        alNoEstarFederado={alNoEstar}
+      />,
+    );
+
+    const pie = screen.getByTestId('ficha-no-federado');
+    expect(pie).toHaveTextContent('rfegRecord.notFederatedHelp');
+    expect(
+      screen.getByTestId('la-lista').compareDocumentPosition(pie) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const boton = screen.getByRole('button', {
+      name: 'rfegRecord.notFederated',
+    });
+    expect(boton.className).toContain('min-h-11');
+    expect(boton).toBeEnabled();
+    // No se lo lleva la lista: es del diálogo
+    expect(mockLista.mock.lastCall[0]).not.toHaveProperty('alNoEstarFederado');
+
+    fireEvent.click(boton);
+
+    expect(alNoEstar).toHaveBeenCalledTimes(1);
+  });
+
+  it('D6: mientras se manda, no se puede pulsar', () => {
+    const alNoEstar = vi.fn();
+    render(
+      <FichaFederativaModal
+        isOpen
+        onClose={() => {}}
+        onConfirmada={() => {}}
+        alNoEstarFederado={alNoEstar}
+        enviandoNoFederado
+      />,
+    );
+
+    const boton = screen.getByRole('button', {
+      name: 'rfegRecord.notFederated',
+    });
+    expect(boton).toBeDisabled();
+    fireEvent.click(boton);
+    expect(alNoEstar).not.toHaveBeenCalled();
+  });
+
+  it('D7: cerrado tampoco sale', () => {
+    render(
+      <FichaFederativaModal
+        isOpen={false}
+        onClose={() => {}}
+        onConfirmada={() => {}}
+        alNoEstarFederado={() => {}}
+      />,
+    );
+
+    expect(screen.queryByTestId('ficha-no-federado')).not.toBeInTheDocument();
+  });
+
+  it('D8: mientras se manda «No estoy federado», la lista queda bloqueada: no se confirma una ficha a la vez', () => {
+    render(
+      <FichaFederativaModal
+        isOpen
+        onClose={() => {}}
+        onConfirmada={() => {}}
+        alNoEstarFederado={() => {}}
+        enviandoNoFederado
+      />,
+    );
+
+    expect(mockLista.mock.lastCall[0].bloqueada).toBe(true);
+  });
+
+  it('D9: mientras se confirma una ficha, «No estoy federado» no se puede pulsar; al acabar, sí', () => {
+    const alNoEstar = vi.fn();
+    render(
+      <FichaFederativaModal
+        isOpen
+        onClose={() => {}}
+        onConfirmada={() => {}}
+        alNoEstarFederado={alNoEstar}
+      />,
+    );
+    const boton = () =>
+      screen.getByRole('button', { name: 'rfegRecord.notFederated' });
+
+    act(() => mockLista.mock.lastCall[0].alCambiarElEnvio(true));
+    expect(boton()).toBeDisabled();
+    fireEvent.click(boton());
+    expect(alNoEstar).not.toHaveBeenCalled();
+
+    act(() => mockLista.mock.lastCall[0].alCambiarElEnvio(false));
+    expect(boton()).toBeEnabled();
   });
 });

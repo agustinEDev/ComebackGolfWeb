@@ -57,7 +57,8 @@
       "remove": "Quitar foto",
       "removing": "Quitando...",
       "change": "Cambiar foto",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "federated": "RFEG"
     },
     "personalInfo": {
       "title": "Información Personal",
@@ -341,6 +342,8 @@
     "confirmedToast": "Ficha confirmada. Tu hándicap se consulta ya por tu licencia.",
     "noLongerValid": "Esa ficha ya no coincide con tu nombre. Vuelve a elegir.",
     "confirmFailed": "No se ha podido confirmar la ficha. Inténtalo de nuevo.",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "notFederated": "No estoy federado",
+    "notFederatedHelp": "¿No tienes licencia de golf? Dínoslo y dejaremos de avisarte."
   }
 }

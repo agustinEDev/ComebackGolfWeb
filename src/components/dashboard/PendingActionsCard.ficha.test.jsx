@@ -9,7 +9,7 @@ import { olvidaTodo } from '../../services/loUltimoConocido';
  *
  *   caso                                              | qué pasa
  *   --------------------------------------------------|-------------------------------------------
- *   C1 la ficha está pendiente                        | sale la fila, con «No estoy federado» debajo
+ *   C1 la ficha está pendiente                        | sale la fila, sola («No estoy federado» va en el diálogo)
  *   C1b pulsar la fila / el botón                     | cada uno llama a lo suyo, no al otro
  *   C2 no está pendiente                              | no sale; sin nada más, la tarjeta tampoco
  *   C3 pendiente y además sin hándicap                | las dos filas: la del hándicap es el camino para ponerlo a mano
@@ -18,8 +18,6 @@ import { olvidaTodo } from '../../services/loUltimoConocido';
  *   C5b sin red (null) sin haberla visto nunca        | no sale
  *   C5c sin red tras apagarse el aviso                | no sale: lo recordado es lo último
  *   C5d se pierde la red con la tarjeta ya montada    | la fila sigue; y sigue sin salir si no estaba
- *   C6 mientras se manda «No estoy federado»          | el botón no se puede pulsar
- *   C7 sin a quién avisar                             | la fila sale sin el botón
  *   C8 otra cuenta en la misma tarjeta                | no hereda la fila de la anterior
  */
 
@@ -150,30 +148,19 @@ describe('PendingActionsCard · confirma tu ficha federativa', () => {
     });
   });
 
-  it('C1: con la ficha pendiente sale la fila y «No estoy federado»; cada uno llama a lo suyo', async () => {
+  it('C1: con la ficha pendiente sale la fila, sola: «No estoy federado» va dentro del diálogo que abre', async () => {
     const onFichaAction = vi.fn();
-    const onNotFederated = vi.fn();
-    render(tarjeta({ fichaPendiente: true, onFichaAction, onNotFederated }));
+    render(tarjeta({ fichaPendiente: true, onFichaAction }));
 
     const fila = await screen.findByTestId('rfeg-record-pending-action');
     expect(fila).toHaveTextContent('pendingActions.rfegRecord');
     expect(fila).toHaveTextContent('pendingActions.rfegRecordDesc');
-    const boton = screen.getByTestId('rfeg-not-federated-action');
-    expect(boton).toHaveTextContent('pendingActions.notFederated');
-    // Hermanos: un botón dentro de otro no vale
-    expect(fila.contains(boton)).toBe(false);
-    // Y debajo, no al lado: a 360 px aplastaba el título de la fila
-    expect(fila.parentElement).toBe(boton.parentElement);
-    expect(fila.parentElement.className).toContain('flex-col');
-    expect(fila.className).not.toContain('flex-1');
-    // Con alto para el dedo (44 px): escribe en la cuenta
-    expect(boton.className).toContain('min-h-11');
+    expect(
+      screen.queryByTestId('rfeg-not-federated-action'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/notFederated/)).not.toBeInTheDocument();
 
     fireEvent.click(fila);
-    expect(onFichaAction).toHaveBeenCalledTimes(1);
-    expect(onNotFederated).not.toHaveBeenCalled();
-    fireEvent.click(boton);
-    expect(onNotFederated).toHaveBeenCalledTimes(1);
     expect(onFichaAction).toHaveBeenCalledTimes(1);
   });
 
@@ -272,29 +259,6 @@ describe('PendingActionsCard · confirma tu ficha federativa', () => {
     sinFicha.rerender(tarjeta({ fichaPendiente: null, handicapPending: true }));
     expect(
       screen.queryByTestId('rfeg-record-pending-action'),
-    ).not.toBeInTheDocument();
-  });
-
-  it('C6: mientras se manda, «No estoy federado» no se puede pulsar', async () => {
-    render(
-      tarjeta({
-        fichaPendiente: true,
-        onNotFederated: vi.fn(),
-        notFederatedSending: true,
-      }),
-    );
-
-    expect(
-      await screen.findByTestId('rfeg-not-federated-action'),
-    ).toBeDisabled();
-  });
-
-  it('C7: sin a quién avisar, la fila sale sin el botón', async () => {
-    render(tarjeta({ fichaPendiente: true }));
-
-    await screen.findByTestId('rfeg-record-pending-action');
-    expect(
-      screen.queryByTestId('rfeg-not-federated-action'),
     ).not.toBeInTheDocument();
   });
 

@@ -63,7 +63,6 @@
     "rfegHandicapNotFound": "We couldn't find your handicap with the RFEG for {{competition}}. Check that the first and last names in your profile match your licence, and request it again from your profile.",
     "rfegRecord": "Confirm your federation record",
     "rfegRecordDesc": "The RFEG cannot find you: tell us which record is yours",
-    "notFederated": "I'm not federated",
     "notFederatedFailed": "It could not be saved. Please try again."
   },
   "upcomingMatches": {

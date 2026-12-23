@@ -67,8 +67,10 @@ describe('useFichaPendiente (23 dic 2026)', () => {
     expect(refetchUser).toHaveBeenCalledTimes(1);
   });
 
-  it('A3: «No estoy federado» lo guarda y relee el usuario, sin mensajes', async () => {
+  it('A3: «No estoy federado» lo guarda, cierra el diálogo y relee el usuario, sin mensajes', async () => {
     const { result } = monta({ rfeg_record_pending: true });
+    act(() => result.current.abre());
+    expect(result.current.abierta).toBe(true);
 
     const respuesta = { id: 'u-1', rfegRecordPending: false };
     mockDeclara.mockResolvedValue(respuesta);
@@ -84,6 +86,7 @@ describe('useFichaPendiente (23 dic 2026)', () => {
     expect(refetchUser).toHaveBeenCalledTimes(1);
     expect(customToast.error).not.toHaveBeenCalled();
     expect(result.current.enviando).toBe(false);
+    expect(result.current.abierta).toBe(false);
   });
 
   it('A4: un doble toque no lo manda dos veces', async () => {
@@ -115,11 +118,14 @@ describe('useFichaPendiente (23 dic 2026)', () => {
     mockDeclara.mockRejectedValue(fallo);
     const { result } = monta({ rfeg_record_pending: true });
 
+    act(() => result.current.abre());
     await act(() => result.current.noEstoyFederado());
 
     expect(customToast.error).toHaveBeenCalledWith(
       'pendingActions.notFederatedFailed',
     );
+    // Y el diálogo sigue abierto, para reintentarlo
+    expect(result.current.abierta).toBe(true);
     expect(refetchUser).not.toHaveBeenCalled();
     expect(mockRegistra).toHaveBeenCalledWith(
       'useFichaPendiente.declaring-not-federated',

@@ -1,4 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Team } from '../../domain/value_objects/Team';
 
 // La elegida, en el color macizo de su equipo: con un tinte suave no se
@@ -8,16 +15,20 @@ const COLOR_DEL_NOMBRE = {
   [Team.B]: 'border-l-team-b aria-selected:bg-team-b aria-selected:text-fondo',
 };
 
-// Lo que separa un nombre del siguiente (`gap-1.5`)
-const SEPARACION_PX = 6;
-
 // Cuánto puede faltar para dar por hecha una llegada (el encaje no cae siempre
 // en el píxel exacto), en anchos de tarjeta
 const HOLGURA = 0.02;
 
-// El ancho de verdad, con sus décimas: `offsetWidth` redondea, y 328,4 px
-// contra 328 daba «cabe» con el último nombre ya partido abajo
-const ancho = (nodo) => nodo.getBoundingClientRect().width;
+// Cuánto sin moverse para darlo por parado, donde el navegador no lo avisa
+const QUIETO_MS = 150;
+// Cuánto se apaga, se desenfoca y se encoge un bloque del todo fuera de su
+// sitio; a mitad de camino, la mitad
+const APAGADO = 0.8;
+const DESENFOQUE_PX = 10;
+const ENCOGIDO = 0.06;
+// Lo que puede faltar para estar en su sitio: el navegador descansa a veces
+// en una posición con décimas
+const MARGEN_PX = 2;
 
 const sinMovimiento = () =>
   typeof window.matchMedia === 'function' &&
@@ -34,24 +45,24 @@ const sinMovimiento = () =>
  * El deslizamiento lo hace el navegador; aquí solo se lee a qué tarjeta se ha
  * llegado para marcarla, y se mueve el carril cuando se toca un nombre.
  *
- * @param {Array<{clave: string, nombre: string, equipo?: 'A'|'B', contenido: ReactNode}>} tarjetas
+ * @param {Array<{clave: string, nombre: string, equipo?: 'A'|'B', icono?: ComponentType, contenido: ReactNode}>} tarjetas
  * @param {string} [inicial] - La clave de la tarjeta con la que arranca
- * @param {boolean} [pestanasRepartidas] - Si los nombres no caben en una fila,
- *   van en dos con la mitad en cada una (4 → 2 y 2), en vez de dejar uno suelto
- *   abajo. Para los bloques del perfil (Agustín, 23 dic 2026)
+ * @param {boolean} [pestanasEnBarra] - Los nombres, en una barra de una sola
+ *   fila a partes iguales, cada uno con su `icono` encima (el de su tarjeta).
+ *   Para las secciones del perfil (Agustín, 23 dic 2026)
+ * @param {boolean} [cambioConFundido] - Tocar un nombre cambia el bloque en su
+ *   sitio, con un fundido corto, en vez de viajar de lado
  * @param {boolean} [altoDeLaVisible] - El carril mide lo que la tarjeta que se
  *   ve, no lo que la más alta: bajo un bloque corto del perfil quedaba un hueco
  */
 const CarruselDeTarjetas = ({
   tarjetas,
   inicial,
-  pestanasRepartidas = false,
+  pestanasEnBarra = false,
   altoDeLaVisible = false,
+  cambioConFundido = false,
 }) => {
   const carril = useRef(null);
-  const cajaDeNombres = useRef(null);
-  const regla = useRef(null);
-  const [enDosFilas, setEnDosFilas] = useState(false);
   const [alto, setAlto] = useState(null);
   // Los ids de los nombres, para que cada tarjeta se nombre con el suyo (FE #658)
   const base = useId();
@@ -68,8 +79,13 @@ const CarruselDeTarjetas = ({
   // Las tarjetas cuyo alto cuenta: la que se ve y, mientras se pasa de una a
   // otra, también la que entra. En texto («0» o «0,1»): igual texto, sin repintar
   const [aLaVista, setALaVista] = useState(() => String(desde));
-  // A cuál se va cuando el viaje lo lanza un nombre o una flecha
-  const viaje = useRef(null);
+  const dedo = useRef(false);
+  // Si ya se recolocó en esta parada, y la espera en marcha
+  const corregido = useRef(false);
+  const espera = useRef(null);
+  // El bloque al que se acaba de llegar tocando su nombre: aparece con un
+  // fundido corto. Solo por un toque: al entrar en la pantalla, nada
+  const [fundido, setFundido] = useState(null);
 
   // Arranca en la suya sin que se vea el viaje desde la primera. `desde` no
   // cambia nunca: corre solo al montar
@@ -78,37 +94,7 @@ const CarruselDeTarjetas = ({
     if (el && desde > 0) el.scrollLeft = desde * el.clientWidth;
   }, [desde]);
 
-  // ¿Caben los nombres en una fila? Se mide una copia invisible de la fila
-  // entera contra el ancho disponible, y otra vez si cambia cualquiera de los
-  // dos (girar el móvil, la letra que termina de cargar)
   const cuantas = tarjetas.length;
-  useLayoutEffect(() => {
-    if (!pestanasRepartidas || typeof globalThis.ResizeObserver === 'undefined')
-      return undefined;
-    const caja = cajaDeNombres.current;
-    const fila = regla.current;
-    if (!caja || !fila) return undefined;
-    const mide = () => {
-      const hueco = ancho(caja);
-      // En dos filas cada columna mide lo que su nombre más ancho. Si ni así
-      // caben (letra grande del sistema, nombres largos), se parten como
-      // siempre: una rejilla no se parte sola y se saldría de la pantalla
-      const anchos = [...fila.children].map(ancho);
-      const columnas = Math.ceil(anchos.length / 2);
-      const enDos = anchos
-        .slice(0, columnas)
-        .reduce(
-          (suma, ancho, i) => suma + Math.max(ancho, anchos[i + columnas] ?? 0),
-          SEPARACION_PX * (columnas - 1),
-        );
-      setEnDosFilas(ancho(fila) > hueco && enDos <= hueco);
-    };
-    mide();
-    const ojo = new globalThis.ResizeObserver(mide);
-    ojo.observe(caja);
-    ojo.observe(fila);
-    return () => ojo.disconnect();
-  }, [pestanasRepartidas, cuantas]);
 
   // El alto de lo que se ve, y otra vez si cambia (un desplegable que se abre).
   // Mientras se pasa de una a otra manda la más alta de las dos: la que entra
@@ -124,8 +110,10 @@ const CarruselDeTarjetas = ({
     if (!bloques.length) return undefined;
     const mide = () => {
       setAlto(Math.max(...bloques.map((bloque) => bloque.offsetHeight)));
-      // Lo que queda bajo el corte no se desplaza: si un foco lo movió, vuelve
-      el.scrollTop = 0;
+      // Lo que queda bajo el corte no se desplaza: si un foco lo movió, vuelve.
+      // Solo si se movió: escribirlo siempre cancelaba el deslizamiento suave
+      // recién lanzado por un nombre, y el carril no llegaba a su bloque
+      if (el.scrollTop !== 0) el.scrollTop = 0;
     };
     mide();
     const ojo = new globalThis.ResizeObserver(mide);
@@ -133,19 +121,69 @@ const CarruselDeTarjetas = ({
     return () => ojo.disconnect();
   }, [altoDeLaVisible, aLaVista, cuantas]);
 
+  const asienta = useCallback(() => {
+    const el = carril.current;
+    // Con el dedo puesto no ha parado: lo sujeta él
+    if (!el?.clientWidth || dedo.current) return;
+    const posicion = el.scrollLeft / el.clientWidth;
+    const destino = Math.round(posicion);
+    if (Math.abs(posicion - destino) * el.clientWidth <= MARGEN_PX) {
+      corregido.current = false;
+    } else if (!corregido.current) {
+      // Se quedó a medias: a su sitio, sin animar. Una sola vez por parada: si
+      // el navegador descansa donde quiere (anchos con décimas), no se insiste
+      corregido.current = true;
+      el.scrollTo?.({ left: destino * el.clientWidth, behavior: 'auto' });
+    }
+    setALaVista(String(destino));
+  }, []);
+  const asientaEnUnRato = () => {
+    clearTimeout(espera.current);
+    espera.current = setTimeout(asienta, QUIETO_MS);
+  };
+
+  // En el perfil, tocar un nombre cambia el bloque EN SU SITIO, sin viaje de
+  // lado: a mitad de camino se veían los dos bloques pegados, y en el iPhone el
+  // cambio de alto cortaba la animación y dejaba el bloque a medias (Agustín,
+  // 23 dic 2026). Deslizar con el dedo sigue pasando de bloque
+  const enSuSitio = altoDeLaVisible || cambioConFundido;
+
   const ir = (indice) => {
     const destino = Math.min(Math.max(indice, 0), tarjetas.length - 1);
-    if (altoDeLaVisible && destino !== actual) {
-      // De «Datos» a «Cuentas» se pasa por las de en medio: sus altos no
-      // cuentan, solo el de salida y el de llegada
-      viaje.current = destino;
-      setALaVista(`${actual},${destino}`);
+    if (enSuSitio) {
+      // Quien toca un nombre no tiene el dedo en el carril, aunque el final
+      // de su toque anterior no llegara (lo tocado se quitó de la pantalla)
+      dedo.current = false;
+      corregido.current = false;
+      setALaVista(String(destino));
+      if (cambioConFundido && destino !== actual) setFundido(destino);
     }
     setActual(destino);
     const el = carril.current;
     el?.scrollTo?.({
       left: destino * el.clientWidth,
-      behavior: sinMovimiento() ? 'auto' : 'smooth',
+      behavior: enSuSitio || sinMovimiento() ? 'auto' : 'smooth',
+    });
+  };
+
+  // Al pasar de un bloque a otro con el dedo, el que se va y el que llega se
+  // difuminan y se apagan según lo lejos que están de su sitio, y se aclaran al
+  // llegar (Agustín, 23 dic 2026: se veían los dos enteros, pegados). Se escribe
+  // en el propio bloque, sin repintar: solo opacidad, desenfoque y escala, que
+  // no mueven la maqueta ni cortan el deslizamiento
+  const difumina = (el, posicion) => {
+    // Apagarse y desenfocarse no es moverse: quien pide menos movimiento lo ve
+    // igual, sin el encogido
+    const sinEncoger = sinMovimiento();
+    [...el.children].forEach((bloque, i) => {
+      const lejos = Math.abs(posicion - i);
+      // En su sitio, nítido; y el que no asoma, sin nada puesto: un desenfoque
+      // en lo que no se ve es trabajo de más para el móvil (revisor)
+      const nitido = lejos < HOLGURA || lejos >= 1;
+      bloque.style.opacity = nitido ? '' : String(1 - APAGADO * lejos);
+      bloque.style.filter = nitido ? '' : `blur(${DESENFOQUE_PX * lejos}px)`;
+      bloque.style.transform =
+        nitido || sinEncoger ? '' : `scale(${1 - ENCOGIDO * lejos})`;
     });
   };
 
@@ -154,35 +192,48 @@ const CarruselDeTarjetas = ({
     if (!el?.clientWidth) return;
     const posicion = el.scrollLeft / el.clientWidth;
     const llegada = Math.round(posicion);
-    if (llegada !== actual) setActual(llegada);
-    if (!altoDeLaVisible) return;
-    if (viaje.current !== null) {
-      if (Math.abs(posicion - viaje.current) > HOLGURA) return;
-      viaje.current = null;
+    if (llegada !== actual) {
+      setActual(llegada);
+      // Pasado a otro deslizando, el efecto del toque anterior se quita: así
+      // vuelve a salir la próxima vez que se toque el mismo nombre (/code-review)
+      setFundido(null);
     }
+    if (cambioConFundido) difumina(el, posicion);
+    if (!altoDeLaVisible) return;
+    asientaEnUnRato();
     const una = Math.floor(posicion + HOLGURA);
     const otra = Math.ceil(posicion - HOLGURA);
-    setALaVista(una === otra ? String(una) : `${una},${otra}`);
+    // Entre dos, cuentan las dos ya (el alto sube); con una sola, cuando pare
+    if (una !== otra) setALaVista(`${una},${otra}`);
   };
 
-  // Quien pone el dedo o la rueda manda: el viaje programado se da por dejado
-  const sueltaElViaje = () => {
-    viaje.current = null;
+  // Un gesto nuevo: si vuelve a quedar a medias, se vuelve a colocar
+  const alMoverLaRueda = () => {
+    corregido.current = false;
+  };
+  const alPonerElDedo = () => {
+    dedo.current = true;
+    corregido.current = false;
+  };
+  const alQuitarElDedo = (e) => {
+    // Con dos dedos en el carril, hasta que no se levanta el último sigue
+    // sujeto. Los de fuera no cuentan: su final no llegaría aquí (revisor)
+    if (e.targetTouches?.length > 0) return;
+    dedo.current = false;
+    asientaEnUnRato();
   };
 
-  // Parado: cuenta solo la que ha quedado, llegara o no adonde iba. Donde el
-  // navegador no avisa de que ha parado, basta con lo de arriba
+  // El navegador que avisa de que ha parado (`scrollend`) ahorra la espera; el
+  // que no (Safari hasta hace poco), la espera de arriba
   useEffect(() => {
     const el = carril.current;
     if (!altoDeLaVisible || !el) return undefined;
-    const alAsentarse = () => {
-      if (!el.clientWidth) return;
-      viaje.current = null;
-      setALaVista(String(Math.round(el.scrollLeft / el.clientWidth)));
+    el.addEventListener('scrollend', asienta);
+    return () => {
+      el.removeEventListener('scrollend', asienta);
+      clearTimeout(espera.current);
     };
-    el.addEventListener('scrollend', alAsentarse);
-    return () => el.removeEventListener('scrollend', alAsentarse);
-  }, [altoDeLaVisible]);
+  }, [altoDeLaVisible, asienta]);
 
   const alTeclear = (e) => {
     // Las de un diálogo abierto dentro de una tarjeta (la hoja de compartir) son
@@ -207,47 +258,25 @@ const CarruselDeTarjetas = ({
   return (
     <div data-testid="carrusel-de-tarjetas" className="space-y-2">
       {varias && (
-        <div ref={cajaDeNombres}>
-          {pestanasRepartidas && (
-            // La regla: la fila entera sin partir, solo para medirla. En una
-            // caja sin alto que la recorta: invisible y todo, más ancha que la
-            // pantalla la haría desplazarse de lado (/code-review)
-            <div className="h-0 overflow-hidden" aria-hidden="true">
-              <div
-                ref={regla}
-                data-testid="regla-de-nombres"
-                className="pointer-events-none invisible flex w-max gap-1.5"
-              >
-                {tarjetas.map((tarjeta) => (
-                  <span
-                    key={tarjeta.clave}
-                    // Lo que da ancho a un nombre, y nada más
-                    className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${
-                      tarjeta.equipo ? 'border-l-4' : ''
-                    }`}
-                  >
-                    {tarjeta.nombre}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-          <div
-            role="tablist"
-            className={
-              enDosFilas
-                ? 'grid justify-start gap-1.5'
-                : 'flex flex-wrap gap-1.5'
-            }
-            style={
-              enDosFilas
-                ? {
-                    gridTemplateColumns: `repeat(${Math.ceil(cuantas / 2)}, max-content)`,
-                  }
-                : undefined
-            }
-          >
-            {tarjetas.map((tarjeta, i) => (
+        <div
+          role="tablist"
+          className={
+            pestanasEnBarra
+              ? 'grid gap-1 rounded-tarjeta border border-contorno bg-tarjeta p-1'
+              : 'flex flex-wrap gap-1.5'
+          }
+          // A partes iguales y en una fila, quepa lo que quepa: el nombre que
+          // no entre en su parte se corta, no empuja a los demás. Sin margen a
+          // los lados dentro de cada parte: a 320 px «Seguridad» se cortaba
+          style={
+            pestanasEnBarra
+              ? { gridTemplateColumns: `repeat(${cuantas}, minmax(0, 1fr))` }
+              : undefined
+          }
+        >
+          {tarjetas.map((tarjeta, i) => {
+            const Icono = pestanasEnBarra ? tarjeta.icono : null;
+            return (
               <button
                 key={tarjeta.clave}
                 type="button"
@@ -256,17 +285,28 @@ const CarruselDeTarjetas = ({
                 aria-selected={i === actual}
                 aria-controls={`tarjeta-${tarjeta.clave}`}
                 onClick={() => ir(i)}
-                className={`rounded-full border border-contorno bg-tarjeta px-3 py-1 text-xs font-semibold text-tinta-suave ${
+                className={`${
+                  pestanasEnBarra
+                    ? 'flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-transparent py-1.5'
+                    : 'rounded-full border border-contorno bg-tarjeta px-3 py-1'
+                } text-xs font-semibold text-tinta-suave ${
                   tarjeta.equipo
                     ? `border-l-4 ${COLOR_DEL_NOMBRE[tarjeta.equipo]}`
                     : // Lo elegido, con la variante del propio atributo
                       'aria-selected:border-forest aria-selected:bg-lime aria-selected:text-forest'
                 } focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta`}
               >
-                {tarjeta.nombre}
+                {Icono && (
+                  <Icono className="h-[18px] w-[18px]" aria-hidden="true" />
+                )}
+                {pestanasEnBarra ? (
+                  <span className="max-w-full truncate">{tarjeta.nombre}</span>
+                ) : (
+                  tarjeta.nombre
+                )}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
       )}
 
@@ -278,8 +318,10 @@ const CarruselDeTarjetas = ({
         data-testid="carril-de-tarjetas"
         tabIndex={varias ? 0 : undefined}
         onScroll={alDeslizar}
-        onTouchStart={altoDeLaVisible ? sueltaElViaje : undefined}
-        onWheel={altoDeLaVisible ? sueltaElViaje : undefined}
+        onTouchStart={altoDeLaVisible ? alPonerElDedo : undefined}
+        onTouchEnd={altoDeLaVisible ? alQuitarElDedo : undefined}
+        onTouchCancel={altoDeLaVisible ? alQuitarElDedo : undefined}
+        onWheel={altoDeLaVisible ? alMoverLaRueda : undefined}
         onKeyDown={varias ? alTeclear : undefined}
         // Con el alto de la que se ve, las demás no lo estiran ni asoman por
         // debajo: cada una mide lo suyo y lo que sobra no se desplaza
@@ -300,7 +342,9 @@ const CarruselDeTarjetas = ({
             // Sin nombres arriba (una sola tarjeta), se nombra a sí misma
             aria-labelledby={varias ? idDelNombre(tarjeta.clave) : undefined}
             aria-label={varias ? undefined : tarjeta.nombre}
-            className="w-full flex-none snap-center"
+            className={`w-full flex-none snap-center ${
+              fundido === i ? 'bloque-que-aparece' : ''
+            }`}
           >
             {tarjeta.contenido}
           </div>

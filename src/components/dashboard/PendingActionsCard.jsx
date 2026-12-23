@@ -74,8 +74,6 @@ const PendingActionsCard = ({
   // lo ha dicho; null sin red, y entonces se enseña lo último recordado
   fichaPendiente = null,
   onFichaAction = null,
-  onNotFederated = null,
-  notFederatedSending = false,
 }) => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation('dashboard');
@@ -798,43 +796,29 @@ const PendingActionsCard = ({
           )}
 
           {hayFichaPendiente && (
-            // «No estoy federado» fuera del botón de la fila (uno dentro de otro
-            // no vale) y DEBAJO: al lado, a 360 px, dejaba el título con una
-            // palabra por línea (prueba en el navegador, 23 dic 2026)
-            <div className="flex flex-col gap-1.5">
-              <button
-                type="button"
-                onClick={onFichaAction ?? undefined}
-                className="flex min-w-0 items-center justify-between p-3 bg-fondo border border-linea rounded-xl hover:border-tinta transition-colors group"
-                data-testid="rfeg-record-pending-action"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="shrink-0 p-2 bg-tarjeta rounded-lg">
-                    <IdCard className="w-4 h-4 text-tinta" />
-                  </div>
-                  <div className="min-w-0 text-left">
-                    <p className="text-sm font-semibold text-tinta">
-                      {t('pendingActions.rfegRecord')}
-                    </p>
-                    <p className="text-xs text-tinta-suave">
-                      {t('pendingActions.rfegRecordDesc')}
-                    </p>
-                  </div>
+            // «No estoy federado» va dentro del diálogo que abre la fila
+            // (Agustín, 23 dic 2026): suelto debajo no quedaba bien
+            <button
+              type="button"
+              onClick={onFichaAction ?? undefined}
+              className="flex min-w-0 items-center justify-between p-3 bg-fondo border border-linea rounded-xl hover:border-tinta transition-colors group"
+              data-testid="rfeg-record-pending-action"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="shrink-0 p-2 bg-tarjeta rounded-lg">
+                  <IdCard className="w-4 h-4 text-tinta" />
                 </div>
-                <ChevronRight className="w-4 h-4 shrink-0 text-tinta-suave group-hover:text-tinta transition-colors" />
-              </button>
-              {onNotFederated && (
-                <button
-                  type="button"
-                  onClick={onNotFederated}
-                  disabled={notFederatedSending}
-                  data-testid="rfeg-not-federated-action"
-                  className="self-end min-h-11 rounded-xl border border-linea px-4 text-xs font-medium text-tinta-suave hover:border-tinta hover:text-tinta disabled:opacity-50"
-                >
-                  {t('pendingActions.notFederated')}
-                </button>
-              )}
-            </div>
+                <div className="min-w-0 text-left">
+                  <p className="text-sm font-semibold text-tinta">
+                    {t('pendingActions.rfegRecord')}
+                  </p>
+                  <p className="text-xs text-tinta-suave">
+                    {t('pendingActions.rfegRecordDesc')}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 shrink-0 text-tinta-suave group-hover:text-tinta transition-colors" />
+            </button>
           )}
 
           {handicapPending && (
