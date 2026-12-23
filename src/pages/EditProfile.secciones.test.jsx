@@ -246,9 +246,11 @@ describe('EditProfile · un bloque cada vez y la ficha federativa', () => {
     screen
       .getAllByRole('tab')
       .forEach((nombre) => expect(nombre.querySelector('svg')).not.toBeNull());
-    expect(screen.getByTestId('carril-de-tarjetas').className).toContain(
-      'items-start',
-    );
+    const carril = screen.getByTestId('carril-de-tarjetas');
+    expect(carril.className).toContain('items-start');
+    // Y al tocar otra sección, el bloque aparece con su fundido
+    fireEvent.click(screen.getAllByRole('tab')[2]);
+    expect(carril.children[2].className).toContain('bloque-que-aparece');
   });
 
   it('S7: el diálogo sale del hook, que relee el usuario de esta pantalla', () => {

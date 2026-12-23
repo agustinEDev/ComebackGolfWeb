@@ -951,6 +951,42 @@
 
 /* La barra fina de arriba mientras la pantalla siguiente espera sus datos
    (BarraDeCarga, FE #647 fase 3): un tramo que cruza de lado a lado */
+/* El bloque del perfil al que se llega tocando su sección (Agustín, 23 dic
+   2026): aparece en su sitio, de difuminado a nítido. No arranca de invisible del
+   todo, para que no haya un instante en blanco, y solo lo pone un toque: al
+   entrar en la pantalla no hay fundido */
+@keyframes aparece-el-bloque {
+  from {
+    opacity: 0.15;
+    filter: blur(10px);
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+  }
+}
+.bloque-que-aparece {
+  animation: aparece-el-bloque 320ms ease-out;
+}
+/* Apagarse y desenfocarse no es moverse: con menos movimiento, sin el encogido */
+@keyframes aparece-el-bloque-quieto {
+  from {
+    opacity: 0.15;
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bloque-que-aparece {
+    animation-name: aparece-el-bloque-quieto;
+  }
+}
+
 @keyframes barra-de-carga {
   from {
     transform: translateX(-100%);

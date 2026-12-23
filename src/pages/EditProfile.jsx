@@ -201,6 +201,7 @@ const EditProfile = () => {
                 // Los nombres, en una barra con su icono; y el alto, el del
                 // bloque que se ve (23 dic 2026)
                 pestanasEnBarra
+                cambioConFundido
                 altoDeLaVisible
                 tarjetas={[
                   {
