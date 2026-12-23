@@ -143,6 +143,10 @@ const AUDITADOS = {
   '/src/infrastructure/mappers/EnrollmentMapper.js': 'otro usuario',
   '/src/application/use_cases/handicap/UpdateRfegHandicapUseCase.js':
     'otro usuario: la entidad del repositorio',
+  // La ficha de la RFEG recién cambiada (23 dic 2026): el hándicap sale de lo
+  // que acaba de contestar el servidor, no de la copia del dispositivo
+  '/src/services/sesionCompartida.js':
+    'otro origen: la respuesta del servidor al cambiar la ficha',
 };
 
 describe('Todos los lectores de los campos quitados están auditados (revisión fase 3)', () => {
