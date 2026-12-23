@@ -457,7 +457,16 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
         conMedida(carril.children[i], 'offsetHeight', alto),
       );
 
-    it('P6: el carril mide lo que el bloque que se ve, y cambia al llegar a otro', () => {
+    // El navegador avisa de que el deslizamiento ha parado
+    const para = (carril) =>
+      fireEvent(carril, new globalThis.Event('scrollend'));
+    // Deslizar hasta un bloque y parar en él
+    const llegaA = (carril, posicion) => {
+      deslizaA(carril, posicion);
+      para(carril);
+    };
+
+    it('P6: el carril mide lo que el bloque que se ve, y cambia al PARAR en otro, no antes', () => {
       render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
       const carril = conAncho(320);
       conAltos(carril, [900, 400, 300, 200]);
@@ -468,7 +477,12 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       expect(carril.className).toContain('overflow-y-hidden');
 
       fireEvent.click(screen.getByRole('tab', { name: 'Seguridad' }));
+      // Ya en su sitio pero aún sin parar: cambiar el alto ahora cortaba el
+      // deslizamiento en el iPhone y el bloque quedaba con el vecino asomando
       deslizaA(carril, 1);
+      expect(carril.style.height).toBe('900px');
+
+      para(carril);
 
       expect(carril.style.height).toBe('400px');
     });
@@ -488,7 +502,7 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       expect(carril.style.height).toBe('300px');
     });
 
-    it('P6c: al deslizar con el dedo manda el más alto de los dos: el que entra no se ve cortado', () => {
+    it('P6c: al deslizar con el dedo manda el más alto de los dos: el que entra no se ve cortado; al parar, lo suyo', () => {
       render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
       const carril = conAncho(320);
       conAltos(carril, [400, 900, 300, 200]);
@@ -503,29 +517,41 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       deslizaA(carril, 1.6);
       expect(carril.style.height).toBe('900px');
 
-      // Asentado en el tercero, lo suyo
+      // En el tercero pero sin parar, el alto no baja todavía
       deslizaA(carril, 2);
+      expect(carril.style.height).toBe('900px');
+
+      para(carril);
       expect(carril.style.height).toBe('300px');
     });
 
-    it('P6d: el encaje no cae siempre en el píxel exacto: casi llegado es llegado', () => {
+    it('P6d: a un pelo de un bloque (el encaje no cae en el píxel exacto) no cuenta el vecino', () => {
       render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
       const carril = conAncho(320);
       conAltos(carril, [400, 900, 300, 700]);
       dispara();
 
+      // Un pelo más allá del primero: el segundo (más alto) no cuenta
+      deslizaA(carril, 0.01);
+      expect(carril.style.height).toBe('400px');
+      // Algo más, ya asoma
+      deslizaA(carril, 0.03);
+      expect(carril.style.height).toBe('900px');
+
+      llegaA(carril, 2);
+      expect(carril.style.height).toBe('300px');
+      // Un pelo antes y un pelo después del tercero: ni el segundo ni el cuarto
       deslizaA(carril, 1.99);
       expect(carril.style.height).toBe('300px');
       deslizaA(carril, 2.01);
       expect(carril.style.height).toBe('300px');
-      // Algo más allá ya asoma la vecina
       deslizaA(carril, 2.03);
       expect(carril.style.height).toBe('700px');
       deslizaA(carril, 1.97);
       expect(carril.style.height).toBe('900px');
     });
 
-    it('P6e: al pulsar un nombre lejano el alto no baila por los de en medio: salida y llegada', () => {
+    it('P6e: al pulsar un nombre lejano el alto no baila por los de en medio: salida y llegada, y al parar, la llegada', () => {
       render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
       const carril = conAncho(320);
       conAltos(carril, [500, 900, 800, 200]);
@@ -536,14 +562,12 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       expect(carril.style.height).toBe('500px');
 
       // El viaje pasa por «Seguridad» (900) y «Hándicap» (800): no cuentan
-      deslizaA(carril, 0.8);
-      expect(carril.style.height).toBe('500px');
-      deslizaA(carril, 1.5);
-      expect(carril.style.height).toBe('500px');
-      deslizaA(carril, 2.4);
-      expect(carril.style.height).toBe('500px');
+      for (const posicion of [0.8, 1.5, 2.4, 2.99, 3]) {
+        deslizaA(carril, posicion);
+        expect(carril.style.height).toBe('500px');
+      }
 
-      deslizaA(carril, 3);
+      para(carril);
       expect(carril.style.height).toBe('200px');
 
       // Llegado, el viaje ha terminado: lo siguiente lo decide quien desliza
@@ -584,26 +608,161 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
         deslizaA(carril, 0.8);
 
         interrumpe(carril);
-        deslizaA(carril, 1);
+        deslizaA(carril, 1.5);
 
         expect(carril.style.height).toBe('900px');
       },
     );
 
-    it('P6h: al pararse cuenta la que ha quedado, llegara o no adonde iba', () => {
+    it('P6h: si el viaje se queda a medias (el iPhone lo corta), al parar se coloca en su bloque, sin animar', () => {
       render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
       const carril = conAncho(320);
       conAltos(carril, [500, 900, 800, 200]);
       dispara();
       fireEvent.click(screen.getByRole('tab', { name: 'Cuentas' }));
-      carril.scrollLeft = 2 * 320;
+      carril.scrollTo.mockClear();
 
-      fireEvent(carril, new globalThis.Event('scrollend'));
+      // Parado en «Hándicap», a medio camino de «Cuentas»: va adonde iba, no
+      // al más cercano
+      llegaA(carril, 2.3);
 
-      expect(carril.style.height).toBe('800px');
-      // Y el viaje se da por dejado: lo siguiente lo decide quien desliza
-      deslizaA(carril, 1);
+      expect(carril.scrollTo).toHaveBeenCalledWith({
+        left: 960,
+        behavior: 'auto',
+      });
+      // El alto, cuando esté en su sitio: todavía no
+      expect(carril.style.height).toBe('500px');
+
+      // Ese desplazamiento avisa, y ya colocado se queda con lo suyo
+      carril.scrollTo.mockClear();
+      llegaA(carril, 3);
+      expect(carril.scrollTo).not.toHaveBeenCalled();
+      expect(carril.style.height).toBe('200px');
+    });
+
+    it('P6h2: soltado con el dedo y parado a medias, se coloca en el bloque más cercano', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
+      const carril = conAncho(320);
+      conAltos(carril, [500, 900, 800, 200]);
+      dispara();
+      fireEvent.touchStart(carril);
+      deslizaA(carril, 1.4);
+      fireEvent.touchEnd(carril);
+      carril.scrollTo.mockClear();
+
+      para(carril);
+
+      expect(carril.scrollTo).toHaveBeenCalledWith({
+        left: 320,
+        behavior: 'auto',
+      });
+    });
+
+    it('P6h3: medio píxel de más o de menos no es estar a medias: no se recoloca', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
+      const carril = conAncho(320);
+      conAltos(carril, [500, 900, 800, 200]);
+      dispara();
+      carril.scrollTo.mockClear();
+
+      llegaA(carril, 1 + 0.4 / 320);
+
+      expect(carril.scrollTo).not.toHaveBeenCalled();
       expect(carril.style.height).toBe('900px');
+
+      llegaA(carril, 1 + 0.6 / 320);
+      expect(carril.scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    it('P6h4: con el dedo puesto no ha parado, aunque el navegador lo diga: ni se recoloca ni baja el alto', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
+      const carril = conAncho(320);
+      conAltos(carril, [500, 900, 800, 200]);
+      dispara();
+      carril.scrollTo.mockClear();
+
+      fireEvent.touchStart(carril);
+      llegaA(carril, 0.4);
+
+      expect(carril.scrollTo).not.toHaveBeenCalled();
+      expect(carril.style.height).toBe('900px');
+
+      // Al soltar (o si el sistema se lleva el gesto), sí
+      fireEvent.touchCancel(carril);
+      para(carril);
+      expect(carril.scrollTo).toHaveBeenCalledWith({
+        left: 0,
+        behavior: 'auto',
+      });
+    });
+
+    describe('donde el navegador no avisa de que ha parado (Safari)', () => {
+      beforeEach(() => vi.useFakeTimers());
+      afterEach(() => vi.useRealTimers());
+
+      it('P6j: se da por parado tras un rato sin moverse', () => {
+        render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
+        const carril = conAncho(320);
+        conAltos(carril, [900, 400, 300, 200]);
+        dispara();
+        fireEvent.click(screen.getByRole('tab', { name: 'Seguridad' }));
+
+        deslizaA(carril, 0.5);
+        act(() => vi.advanceTimersByTime(140));
+        // Sigue moviéndose: la cuenta empieza otra vez
+        deslizaA(carril, 1);
+        act(() => vi.advanceTimersByTime(140));
+        expect(carril.style.height).toBe('900px');
+
+        act(() => vi.advanceTimersByTime(10));
+        expect(carril.style.height).toBe('400px');
+      });
+
+      it('P6k: al soltar el dedo sin que se mueva nada más, también se asienta', () => {
+        render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
+        const carril = conAncho(320);
+        conAltos(carril, [900, 400, 300, 200]);
+        dispara();
+        fireEvent.touchStart(carril);
+        deslizaA(carril, 1);
+        act(() => vi.advanceTimersByTime(500));
+        // Con el dedo puesto, nada
+        expect(carril.style.height).toBe('900px');
+
+        fireEvent.touchEnd(carril);
+        act(() => vi.advanceTimersByTime(150));
+
+        expect(carril.style.height).toBe('400px');
+      });
+
+      it('P6l: desmontado con la espera en marcha, no hace nada después', () => {
+        const { unmount } = render(
+          <CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />,
+        );
+        const carril = conAncho(320);
+        deslizaA(carril, 0.4);
+        carril.scrollTo.mockClear();
+
+        unmount();
+        // La espera se suelta con el componente
+        expect(vi.getTimerCount()).toBe(0);
+        vi.advanceTimersByTime(1000);
+
+        expect(carril.scrollTo).not.toHaveBeenCalled();
+      });
+
+      it('P6m: sin pedir el alto no se espera nada (las tarjetas de una partida)', () => {
+        render(<CarruselDeTarjetas tarjetas={TARJETAS} />);
+        const carril = conAncho(320);
+        deslizaA(carril, 0.4);
+        fireEvent.touchEnd(carril);
+        carril.scrollTo.mockClear();
+
+        vi.advanceTimersByTime(1000);
+
+        expect(vi.getTimerCount()).toBe(0);
+        expect(carril.scrollTo).not.toHaveBeenCalled();
+      });
     });
 
     it('P6i: pulsar el nombre del bloque en el que ya se está no deja nada a medias', () => {
@@ -613,7 +772,7 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       dispara();
 
       fireEvent.click(screen.getByRole('tab', { name: 'Datos' }));
-      deslizaA(carril, 1);
+      deslizaA(carril, 0.5);
 
       expect(carril.style.height).toBe('900px');
     });
@@ -669,7 +828,7 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       expect(carril.style.height).toBe('');
     });
 
-    it('P9: al llegar a otro bloque se deja de mirar el anterior', () => {
+    it('P9: al parar en otro bloque se deja de mirar el anterior', () => {
       render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
       const carril = conAncho(320);
       const [primero] = ojos;
@@ -682,7 +841,7 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
         carril.children[3],
       ]);
 
-      deslizaA(carril, 3);
+      llegaA(carril, 3);
 
       const vivos = ojos.filter((o) => !o.suelto);
       expect(vivos).toHaveLength(1);

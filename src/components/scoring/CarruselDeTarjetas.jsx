@@ -1,4 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Team } from '../../domain/value_objects/Team';
 
 // La elegida, en el color macizo de su equipo: con un tinte suave no se
@@ -11,6 +18,9 @@ const COLOR_DEL_NOMBRE = {
 // Cuánto puede faltar para dar por hecha una llegada (el encaje no cae siempre
 // en el píxel exacto), en anchos de tarjeta
 const HOLGURA = 0.02;
+
+// Cuánto sin moverse para darlo por parado, donde el navegador no lo avisa
+const QUIETO_MS = 150;
 
 const sinMovimiento = () =>
   typeof window.matchMedia === 'function' &&
@@ -60,6 +70,7 @@ const CarruselDeTarjetas = ({
   const [aLaVista, setALaVista] = useState(() => String(desde));
   // A cuál se va cuando el viaje lo lanza un nombre o una flecha
   const viaje = useRef(null);
+  const dedo = useRef(false);
 
   // Arranca en la suya sin que se vea el viaje desde la primera. `desde` no
   // cambia nunca: corre solo al montar
@@ -111,6 +122,31 @@ const CarruselDeTarjetas = ({
     });
   };
 
+  // Parado: cuenta solo la que ha quedado, y a su sitio exacto. Hasta entonces
+  // el alto no baja: cambiarlo cuando al deslizamiento le faltaba un pelo lo
+  // cortaba en el iPhone, y el bloque quedaba con el borde del vecino asomando
+  // (Agustín, 23 dic 2026)
+  const asienta = useCallback(() => {
+    const el = carril.current;
+    // Con el dedo puesto no ha parado: lo sujeta él
+    if (!el?.clientWidth || dedo.current) return;
+    const posicion = el.scrollLeft / el.clientWidth;
+    const destino = viaje.current ?? Math.round(posicion);
+    viaje.current = null;
+    if (Math.abs(posicion - destino) * el.clientWidth > 0.5) {
+      // Se quedó a medias: a su sitio, sin animar; el aviso de ese
+      // desplazamiento vuelve a pasar por aquí, ya colocado
+      el.scrollTo?.({ left: destino * el.clientWidth, behavior: 'auto' });
+      return;
+    }
+    setALaVista(String(destino));
+  }, []);
+  const espera = useRef(null);
+  const asientaEnUnRato = () => {
+    clearTimeout(espera.current);
+    espera.current = setTimeout(asienta, QUIETO_MS);
+  };
+
   const alDeslizar = () => {
     const el = carril.current;
     if (!el?.clientWidth) return;
@@ -118,33 +154,39 @@ const CarruselDeTarjetas = ({
     const llegada = Math.round(posicion);
     if (llegada !== actual) setActual(llegada);
     if (!altoDeLaVisible) return;
-    if (viaje.current !== null) {
-      if (Math.abs(posicion - viaje.current) > HOLGURA) return;
-      viaje.current = null;
-    }
+    asientaEnUnRato();
+    // De viaje a una lejana, las de en medio no cuentan
+    if (viaje.current !== null) return;
     const una = Math.floor(posicion + HOLGURA);
     const otra = Math.ceil(posicion - HOLGURA);
-    setALaVista(una === otra ? String(una) : `${una},${otra}`);
+    // Entre dos, cuentan las dos ya (el alto sube); con una sola, cuando pare
+    if (una !== otra) setALaVista(`${una},${otra}`);
   };
 
   // Quien pone el dedo o la rueda manda: el viaje programado se da por dejado
   const sueltaElViaje = () => {
     viaje.current = null;
   };
+  const alPonerElDedo = () => {
+    dedo.current = true;
+    sueltaElViaje();
+  };
+  const alQuitarElDedo = () => {
+    dedo.current = false;
+    asientaEnUnRato();
+  };
 
-  // Parado: cuenta solo la que ha quedado, llegara o no adonde iba. Donde el
-  // navegador no avisa de que ha parado, basta con lo de arriba
+  // El navegador que avisa de que ha parado (`scrollend`) ahorra la espera; el
+  // que no (Safari hasta hace poco), la espera de arriba
   useEffect(() => {
     const el = carril.current;
     if (!altoDeLaVisible || !el) return undefined;
-    const alAsentarse = () => {
-      if (!el.clientWidth) return;
-      viaje.current = null;
-      setALaVista(String(Math.round(el.scrollLeft / el.clientWidth)));
+    el.addEventListener('scrollend', asienta);
+    return () => {
+      el.removeEventListener('scrollend', asienta);
+      clearTimeout(espera.current);
     };
-    el.addEventListener('scrollend', alAsentarse);
-    return () => el.removeEventListener('scrollend', alAsentarse);
-  }, [altoDeLaVisible]);
+  }, [altoDeLaVisible, asienta]);
 
   const alTeclear = (e) => {
     // Las de un diálogo abierto dentro de una tarjeta (la hoja de compartir) son
@@ -229,7 +271,9 @@ const CarruselDeTarjetas = ({
         data-testid="carril-de-tarjetas"
         tabIndex={varias ? 0 : undefined}
         onScroll={alDeslizar}
-        onTouchStart={altoDeLaVisible ? sueltaElViaje : undefined}
+        onTouchStart={altoDeLaVisible ? alPonerElDedo : undefined}
+        onTouchEnd={altoDeLaVisible ? alQuitarElDedo : undefined}
+        onTouchCancel={altoDeLaVisible ? alQuitarElDedo : undefined}
         onWheel={altoDeLaVisible ? sueltaElViaje : undefined}
         onKeyDown={varias ? alTeclear : undefined}
         // Con el alto de la que se ve, las demás no lo estiran ni asoman por
