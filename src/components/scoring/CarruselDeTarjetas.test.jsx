@@ -528,6 +528,29 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       expect(conFundido()).toEqual([true, false, false, false]);
     });
 
+    it('P6n2: tras deslizar a otro bloque, volver a tocar el mismo nombre repite el efecto', () => {
+      render(
+        <CarruselDeTarjetas
+          tarjetas={CUATRO}
+          altoDeLaVisible
+          cambioConFundido
+        />,
+      );
+      const carril = conAncho(320);
+      const bloque = carril.children[2];
+      fireEvent.click(screen.getByRole('tab', { name: 'Hándicap' }));
+      // El desplazamiento del propio toque no lo quita
+      deslizaA(carril, 2);
+      expect(bloque.className).toContain('bloque-que-aparece');
+
+      // Si no se quitara, la clase seguiría puesta y no volvería a animarse
+      deslizaA(carril, 0);
+      expect(bloque.className).not.toContain('bloque-que-aparece');
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Hándicap' }));
+      expect(bloque.className).toContain('bloque-que-aparece');
+    });
+
     it('P6o: tocar el nombre del bloque en el que ya se está no lo funde', () => {
       render(
         <CarruselDeTarjetas

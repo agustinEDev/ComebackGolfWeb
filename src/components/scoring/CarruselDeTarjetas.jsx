@@ -190,7 +190,12 @@ const CarruselDeTarjetas = ({
     if (!el?.clientWidth) return;
     const posicion = el.scrollLeft / el.clientWidth;
     const llegada = Math.round(posicion);
-    if (llegada !== actual) setActual(llegada);
+    if (llegada !== actual) {
+      setActual(llegada);
+      // Pasado a otro deslizando, el efecto del toque anterior se quita: así
+      // vuelve a salir la próxima vez que se toque el mismo nombre (/code-review)
+      setFundido(null);
+    }
     if (cambioConFundido) difumina(el, posicion);
     if (!altoDeLaVisible) return;
     asientaEnUnRato();
