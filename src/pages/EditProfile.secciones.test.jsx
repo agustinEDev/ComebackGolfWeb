@@ -26,8 +26,12 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('../components/layout/HeaderAuth', () => ({ default: () => null }));
 vi.mock('../components/profile/AvatarPicker', () => ({ default: () => null }));
+const mockPais = vi.fn();
 vi.mock('../components/ui/CountryAutocomplete', () => ({
-  default: () => null,
+  default: (props) => {
+    mockPais(props);
+    return null;
+  },
 }));
 vi.mock('../components/ui/FullScreenLoader', () => ({ default: () => null }));
 vi.mock('../hooks/useAvatar', () => ({ useAvatar: () => ({}) }));
@@ -197,6 +201,13 @@ describe('EditProfile · un bloque cada vez y la ficha federativa', () => {
     await waitFor(() => expect(actualizaRfeg).toHaveBeenCalledTimes(1));
     await Promise.resolve();
     expect(ficha.abre).not.toHaveBeenCalled();
+  });
+
+  it('S9: el desplegable de país va en el flujo: el carrusel recorta lo que sobresale', () => {
+    pintar();
+
+    expect(mockPais).toHaveBeenCalled();
+    expect(mockPais.mock.lastCall[0].desplegableEnElFlujo).toBe(true);
   });
 
   it('S7: el diálogo sale del hook, que relee el usuario de esta pantalla', () => {

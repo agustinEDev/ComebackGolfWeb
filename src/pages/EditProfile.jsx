@@ -345,6 +345,8 @@ const EditProfile = () => {
                             {/* Evento sintético para no saltarse handleInputChange,
                         que es quien además limpia el error del campo */}
                             <CountryAutocomplete
+                              // El carrusel recorta lo que sobresale
+                              desplegableEnElFlujo
                               id="countryCode"
                               countries={countries}
                               /* Dentro del componente y no como <label htmlFor>

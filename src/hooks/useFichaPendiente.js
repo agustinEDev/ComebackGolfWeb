@@ -30,8 +30,14 @@ export const useFichaPendiente = ({ user, sinConfirmar, refetchUser }) => {
   }, []);
 
   /** @type {boolean|null} */
+  // Sin el campo tampoco se sabe: la copia del dispositivo no lo guarda, y sin
+  // red la sesión pasa por confirmada al segundo reintento fallido. Darlo por
+  // «no» quitaba la fila a los pocos segundos de abrir sin cobertura y lo
+  // dejaba guardado así (prueba en el navegador, 23 dic 2026)
   const pendiente =
-    !user || sinConfirmar ? null : user.rfeg_record_pending === true;
+    !user || sinConfirmar || typeof user.rfeg_record_pending !== 'boolean'
+      ? null
+      : user.rfeg_record_pending;
 
   const abre = useCallback(() => setAbierta(true), []);
   const cierra = useCallback(() => setAbierta(false), []);

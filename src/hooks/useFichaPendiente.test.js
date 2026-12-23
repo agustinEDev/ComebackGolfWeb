@@ -39,8 +39,15 @@ describe('useFichaPendiente (23 dic 2026)', () => {
     ['sin confirmar (sin red)', { rfeg_record_pending: true }, true, null],
     ['pendiente', { rfeg_record_pending: true }, false, true],
     ['no pendiente', { rfeg_record_pending: false }, false, false],
-    ['una API que no lo dice', {}, false, false],
-    ['un valor que no es true', { rfeg_record_pending: 'true' }, false, false],
+    // La copia del dispositivo, sin red: no trae el campo y no se sabe
+    ['sin el campo (la copia del dispositivo)', { id: 'u-1' }, false, null],
+    [
+      'un valor que no es booleano',
+      { rfeg_record_pending: 'true' },
+      false,
+      null,
+    ],
+    ['un null', { rfeg_record_pending: null }, false, null],
   ])('A1 (%s): lo pendiente', (_caso, user, sinConfirmar, esperado) => {
     expect(monta(user, sinConfirmar).result.current.pendiente).toBe(esperado);
   });

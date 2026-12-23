@@ -798,12 +798,14 @@ const PendingActionsCard = ({
           )}
 
           {hayFichaPendiente && (
-            // «No estoy federado» al lado, no dentro, como «Más tarde»
-            <div className="flex items-stretch gap-2">
+            // «No estoy federado» fuera del botón de la fila (uno dentro de otro
+            // no vale) y DEBAJO: al lado, a 360 px, dejaba el título con una
+            // palabra por línea (prueba en el navegador, 23 dic 2026)
+            <div className="flex flex-col gap-1.5">
               <button
                 type="button"
                 onClick={onFichaAction ?? undefined}
-                className="flex min-w-0 flex-1 items-center justify-between p-3 bg-fondo border border-linea rounded-xl hover:border-tinta transition-colors group"
+                className="flex min-w-0 items-center justify-between p-3 bg-fondo border border-linea rounded-xl hover:border-tinta transition-colors group"
                 data-testid="rfeg-record-pending-action"
               >
                 <div className="flex min-w-0 items-center gap-3">
@@ -827,7 +829,7 @@ const PendingActionsCard = ({
                   onClick={onNotFederated}
                   disabled={notFederatedSending}
                   data-testid="rfeg-not-federated-action"
-                  className="shrink-0 rounded-xl border border-linea px-3 text-xs font-medium text-tinta-suave hover:border-tinta hover:text-tinta disabled:opacity-50"
+                  className="self-end min-h-11 rounded-xl border border-linea px-4 text-xs font-medium text-tinta-suave hover:border-tinta hover:text-tinta disabled:opacity-50"
                 >
                   {t('pendingActions.notFederated')}
                 </button>

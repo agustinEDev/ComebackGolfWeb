@@ -9,7 +9,7 @@ import { olvidaTodo } from '../../services/loUltimoConocido';
  *
  *   caso                                              | qué pasa
  *   --------------------------------------------------|-------------------------------------------
- *   C1 la ficha está pendiente                        | sale la fila, con «No estoy federado» al lado
+ *   C1 la ficha está pendiente                        | sale la fila, con «No estoy federado» debajo
  *   C1b pulsar la fila / el botón                     | cada uno llama a lo suyo, no al otro
  *   C2 no está pendiente                              | no sale; sin nada más, la tarjeta tampoco
  *   C3 pendiente y además sin hándicap                | las dos filas: la del hándicap es el camino para ponerlo a mano
@@ -162,6 +162,12 @@ describe('PendingActionsCard · confirma tu ficha federativa', () => {
     expect(boton).toHaveTextContent('pendingActions.notFederated');
     // Hermanos: un botón dentro de otro no vale
     expect(fila.contains(boton)).toBe(false);
+    // Y debajo, no al lado: a 360 px aplastaba el título de la fila
+    expect(fila.parentElement).toBe(boton.parentElement);
+    expect(fila.parentElement.className).toContain('flex-col');
+    expect(fila.className).not.toContain('flex-1');
+    // Con alto para el dedo (44 px): escribe en la cuenta
+    expect(boton.className).toContain('min-h-11');
 
     fireEvent.click(fila);
     expect(onFichaAction).toHaveBeenCalledTimes(1);
