@@ -21,10 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- **Edit profile, the photo in a low strip**: the profile photo is shown small with «Change
-  photo», which opens the gallery and the upload in a dialog; the full card took a whole screen
-  and pushed the profile blocks one scroll away. When the block names do not fit in one row they
-  go in two rows with half in each, and the carousel is as tall as the block on screen.
+- **Edit profile, a header and a section bar**: the screen opens with a header (photo with a
+  camera to change it, name, email, handicap and whether the RFEG record is confirmed) and one
+  bar with the four sections, each with its icon, always in a single row. The photo gallery and
+  the upload open in a dialog, and the carousel is as tall as the block on screen.
+- **«I am not federated» lives in the «Is this you?» dialog**: it was a loose button under the
+  home row; now the home row only opens the dialog, which offers it below the list.
 - **Personal details, one block at a time**: the four blocks of the edit-profile screen
   (details, security, handicap, linked accounts) are now swiped sideways like the scorecards of
   a match, instead of one long scroll. `?seccion=` opens a given block.

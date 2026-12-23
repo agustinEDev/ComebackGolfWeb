@@ -24,7 +24,9 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (clave) => clave, i18n: { language: 'es' } }),
 }));
 vi.mock('../components/layout/HeaderAuth', () => ({ default: () => null }));
-vi.mock('../components/profile/FotoDelPerfil', () => ({ default: () => null }));
+vi.mock('../components/profile/CabeceraDelPerfil', () => ({
+  default: () => null,
+}));
 vi.mock('../components/ui/CountryAutocomplete', () => ({
   default: () => null,
 }));

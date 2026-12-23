@@ -26,7 +26,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('../components/layout/HeaderAuth', () => ({ default: () => null }));
 const mockFoto = vi.fn();
-vi.mock('../components/profile/FotoDelPerfil', () => ({
+vi.mock('../components/profile/CabeceraDelPerfil', () => ({
   default: (props) => {
     mockFoto(props);
     return <div data-testid="la-foto" />;
@@ -216,7 +216,7 @@ describe('EditProfile · un bloque cada vez y la ficha federativa', () => {
     expect(mockPais.mock.lastCall[0].desplegableEnElFlujo).toBe(true);
   });
 
-  it('S10: la foto va en su franja ENCIMA de las pestañas, con lo del selector', () => {
+  it('S10: la cabecera (foto y de quién es la cuenta) va ENCIMA de las secciones, con lo del selector', () => {
     pintar();
 
     const foto = screen.getByTestId('la-foto');
@@ -238,11 +238,14 @@ describe('EditProfile · un bloque cada vez y la ficha federativa', () => {
     );
   });
 
-  it('S11: el carrusel del perfil reparte las pestañas y mide lo que el bloque que se ve', () => {
+  it('S11: las secciones van en una barra, cada una con su icono, y el carrusel mide lo que el bloque que se ve', () => {
     pintar();
 
-    // La regla solo existe con las pestañas repartidas
-    expect(screen.getByTestId('regla-de-nombres')).toBeInTheDocument();
+    const lista = screen.getByRole('tablist');
+    expect(lista.style.gridTemplateColumns).toBe('repeat(4, minmax(0px, 1fr))');
+    screen
+      .getAllByRole('tab')
+      .forEach((nombre) => expect(nombre.querySelector('svg')).not.toBeNull());
     expect(screen.getByTestId('carril-de-tarjetas').className).toContain(
       'items-start',
     );

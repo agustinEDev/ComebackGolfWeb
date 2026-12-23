@@ -10,6 +10,8 @@ import {
 const SIZE_CLASSES = {
   sm: 'w-8 h-8',
   md: 'w-12 h-12',
+  // La cabecera de «Editar perfil»
+  perfil: 'w-20 h-20',
   lg: 'w-24 h-24',
   xl: 'w-32 h-32',
 };
@@ -17,6 +19,7 @@ const SIZE_CLASSES = {
 const ICON_SIZE_CLASSES = {
   sm: 'w-4 h-4',
   md: 'w-6 h-6',
+  perfil: 'w-10 h-10',
   lg: 'w-12 h-12',
   xl: 'w-16 h-16',
 };
@@ -31,7 +34,7 @@ const ICON_SIZE_CLASSES = {
  * show (no avatar, unknown user, a user who blocked you; BE #793), or the network failed.
  *
  * @param {string} userId - UUID of the user whose avatar to display
- * @param {'sm'|'md'|'lg'|'xl'} size - Preset size (default 'md')
+ * @param {'sm'|'md'|'perfil'|'lg'|'xl'} size - Preset size (default 'md')
  * @param {string} className - Extra classes merged onto the container
  * @param {string|number} version - Optional cache-busting value (e.g. user.updated_at)
  */

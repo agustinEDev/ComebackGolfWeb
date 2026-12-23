@@ -352,165 +352,95 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
     });
     afterEach(() => vi.unstubAllGlobals());
 
-    // `fila`: lo que mide la fila entera; cada nombre, lo mismo salvo que se
-    // digan sus anchos
-    const mideLosNombres = (fila, disponible, anchos) => {
-      const regla = screen.getByTestId('regla-de-nombres');
-      const nombres = [...regla.children];
-      const conAnchoDeVerdad = (nodo, width) => {
-        nodo.getBoundingClientRect = () => ({ width });
-      };
-      conAnchoDeVerdad(regla, fila);
-      nombres.forEach((nombre, i) =>
-        conAnchoDeVerdad(
-          nombre,
-          anchos?.[i] ?? (fila - 6 * (nombres.length - 1)) / nombres.length,
-        ),
-      );
-      conAnchoDeVerdad(screen.getByRole('tablist').parentElement, disponible);
-      dispara();
-    };
+    const Icono = (props) => <svg data-testid="icono" {...props} />;
+    const CON_ICONO = CUATRO.map((t) => ({ ...t, icono: Icono }));
 
-    it('P1: si los nombres caben, van en una fila', () => {
-      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
-      mideLosNombres(300, 328);
+    it('P1: en barra, los nombres van en una sola fila a partes iguales, cada uno con su icono encima', () => {
+      render(<CarruselDeTarjetas tarjetas={CON_ICONO} pestanasEnBarra />);
 
       const lista = screen.getByRole('tablist');
-      expect(lista.className).toContain('flex');
-      expect(lista.className).not.toContain('grid');
-      expect(lista.style.gridTemplateColumns).toBe('');
+      expect(lista.className).toContain('grid');
+      expect(lista.className).not.toContain('flex-wrap');
+      expect(lista.style.gridTemplateColumns).toBe(
+        'repeat(4, minmax(0px, 1fr))',
+      );
+      const nombres = screen.getAllByRole('tab');
+      expect(nombres).toHaveLength(4);
+      nombres.forEach((nombre) => {
+        expect(nombre.className).toContain('flex-col');
+        // El dedo: 44 px de alto como poco
+        expect(nombre.className).toContain('min-h-11');
+        expect(nombre.className).not.toContain('rounded-full');
+        const icono = nombre.querySelector('[data-testid="icono"]');
+        expect(icono).toHaveAttribute('aria-hidden', 'true');
+        // El icono, antes que el nombre
+        expect(nombre.firstElementChild).toBe(icono);
+      });
     });
 
-    it('P1b: justo lo que hay, también cabe', () => {
-      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
-      mideLosNombres(328, 328);
+    it.each([2, 3, 5])('P1b: con %i tarjetas, tantas partes', (cuantas) => {
+      const tarjetas = Array.from({ length: cuantas }, (_, i) => ({
+        clave: `b${i}`,
+        nombre: `Bloque ${i}`,
+        contenido: <p>bloque {i}</p>,
+      }));
+      render(<CarruselDeTarjetas tarjetas={tarjetas} pestanasEnBarra />);
 
-      expect(screen.getByRole('tablist').className).not.toContain('grid');
-    });
-
-    it.each([
-      [4, 2],
-      [5, 3],
-      [3, 2],
-      [2, 1],
-    ])(
-      'P2: si no caben, %i nombres van en dos filas de %i columnas (la mitad en cada una)',
-      (cuantos, columnas) => {
-        const tarjetas = Array.from({ length: cuantos }, (_, i) => ({
-          clave: `b${i}`,
-          nombre: `Bloque ${i}`,
-          contenido: <p>bloque {i}</p>,
-        }));
-        render(<CarruselDeTarjetas tarjetas={tarjetas} pestanasRepartidas />);
-        mideLosNombres(400, 328);
-
-        const lista = screen.getByRole('tablist');
-        expect(lista.className).toContain('grid');
-        expect(lista.className).not.toContain('flex-wrap');
-        expect(lista.style.gridTemplateColumns).toBe(
-          `repeat(${columnas}, max-content)`,
-        );
-        expect(screen.getAllByRole('tab')).toHaveLength(cuantos);
-      },
-    );
-
-    it('P2b: en dos filas cada columna mide lo que su nombre más ancho: justo lo que hay, caben', () => {
-      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
-      // Columnas: max(60, 150) y max(120, 70) → 150 + 120 + 6 de separación
-      mideLosNombres(418, 276, [60, 120, 150, 70]);
-
-      expect(screen.getByRole('tablist').className).toContain('grid');
-    });
-
-    it('P2c: si ni la mitad cabe en una fila (letra grande, nombres largos), se parten como siempre', () => {
-      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
-      mideLosNombres(418, 275, [60, 120, 150, 70]);
-
-      const lista = screen.getByRole('tablist');
-      expect(lista.className).toContain('flex-wrap');
-      expect(lista.className).not.toContain('grid');
-      expect(lista.style.gridTemplateColumns).toBe('');
-    });
-
-    it('P2d: con un número impar, la columna sin pareja mide lo suyo', () => {
-      const tres = CUATRO.slice(0, 3);
-      render(<CarruselDeTarjetas tarjetas={tres} pestanasRepartidas />);
-      // Columnas: max(100, 90) y 200 → 100 + 200 + 6
-      mideLosNombres(402, 306, [100, 200, 90]);
-      expect(screen.getByRole('tablist').className).toContain('grid');
-
-      mideLosNombres(402, 305, [100, 200, 90]);
-      expect(screen.getByRole('tablist').className).not.toContain('grid');
-    });
-
-    it('P2e: las décimas cuentan: 328,4 px en 328 no caben', () => {
-      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
-      mideLosNombres(328.4, 328);
-
-      expect(screen.getByRole('tablist').className).toContain('grid');
-    });
-
-    it('P2f: la regla mide los nombres con la franja de su equipo, como los de verdad', () => {
-      render(<CarruselDeTarjetas tarjetas={TARJETAS} pestanasRepartidas />);
-
-      const nombres = [...screen.getByTestId('regla-de-nombres').children];
-      expect(nombres.every((n) => n.className.includes('border-l-4'))).toBe(
-        true,
+      expect(screen.getByRole('tablist').style.gridTemplateColumns).toBe(
+        `repeat(${cuantas}, minmax(0px, 1fr))`,
       );
     });
 
-    it('P2g: sin equipo, sin franja', () => {
-      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
+    it('P2: el nombre que no entra en su parte se corta: no empuja a los demás ni ensancha la página', () => {
+      render(<CarruselDeTarjetas tarjetas={CON_ICONO} pestanasEnBarra />);
 
-      const nombres = [...screen.getByTestId('regla-de-nombres').children];
-      expect(nombres.some((n) => n.className.includes('border-l-4'))).toBe(
-        false,
+      screen.getAllByRole('tab').forEach((nombre) => {
+        expect(nombre.className).toContain('min-w-0');
+        const texto = nombre.querySelector('span');
+        expect(texto.className).toContain('truncate');
+        expect(texto.className).toContain('max-w-full');
+      });
+      // Y se sigue llamando por su nombre
+      expect(screen.getByRole('tab', { name: 'Hándicap' })).toBeInTheDocument();
+    });
+
+    it('P3: en barra la elegida se marca igual y al tocar otra se pasa a su bloque', () => {
+      render(<CarruselDeTarjetas tarjetas={CON_ICONO} pestanasEnBarra />);
+      const carril = conAncho(320);
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Hándicap' }));
+
+      expect(marcado()).toBe(2);
+      expect(carril.scrollTo).toHaveBeenCalledWith(
+        expect.objectContaining({ left: 640 }),
+      );
+      expect(screen.getByRole('tab', { name: 'Hándicap' }).className).toContain(
+        'aria-selected:bg-lime',
       );
     });
 
-    it('P3: al ensancharse la pantalla vuelven a una fila', () => {
-      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
-      mideLosNombres(400, 328);
-      expect(screen.getByRole('tablist').className).toContain('grid');
+    it('P4: en barra, una tarjeta sin icono va solo con su nombre', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasEnBarra />);
 
-      mideLosNombres(400, 700);
-
-      expect(screen.getByRole('tablist').className).not.toContain('grid');
-    });
-
-    it('P3b: se miran la regla y el hueco: cambia el resultado si cambia cualquiera (la letra que termina de cargar)', () => {
-      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
-
-      const regla = screen.getByTestId('regla-de-nombres');
-      expect(ojos).toHaveLength(1);
-      expect(ojos[0].vistos).toEqual([
-        screen.getByRole('tablist').parentElement,
-        regla,
-      ]);
-    });
-
-    it('P4: la regla es invisible, no se lee ni se toca, y repite los nombres', () => {
-      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
-
-      const regla = screen.getByTestId('regla-de-nombres');
-      // Su caja no ocupa alto, la recorta (más ancha que la pantalla no la
-      // desplaza de lado) y no la leen los lectores
-      expect(regla.parentElement).toHaveAttribute('aria-hidden', 'true');
-      expect(regla.parentElement.className).toContain('h-0');
-      expect(regla.parentElement.className).toContain('overflow-hidden');
-      expect(regla.className).toContain('invisible');
-      expect(regla.className).not.toContain('absolute');
-      expect(regla.className).toContain('pointer-events-none');
-      expect(regla.className).toContain('w-max');
-      expect(regla).toHaveTextContent('DatosSeguridadHándicapCuentas');
-      // Y no añade pestañas
+      expect(screen.queryByTestId('icono')).not.toBeInTheDocument();
       expect(screen.getAllByRole('tab')).toHaveLength(4);
     });
 
-    it('P5: sin pedirlo (las tarjetas de una partida) no hay regla ni se mide nada', () => {
-      render(<CarruselDeTarjetas tarjetas={TARJETAS} />);
+    it('P5: sin pedirlo (las tarjetas de una partida) los nombres van como siempre: sin barra, sin icono y sin medir nada', () => {
+      render(
+        <CarruselDeTarjetas
+          tarjetas={TARJETAS.map((t) => ({ ...t, icono: Icono }))}
+        />,
+      );
 
-      expect(screen.queryByTestId('regla-de-nombres')).not.toBeInTheDocument();
+      const lista = screen.getByRole('tablist');
+      expect(lista.className).toBe('flex flex-wrap gap-1.5');
+      expect(lista.style.gridTemplateColumns).toBe('');
+      expect(screen.queryByTestId('icono')).not.toBeInTheDocument();
+      const nombre = screen.getAllByRole('tab')[0];
+      expect(nombre.className).toContain('rounded-full');
+      expect(nombre.className).not.toContain('flex-col');
+      expect(nombre.querySelector('span')).toBeNull();
       expect(ojos).toHaveLength(0);
       const carril = screen.getByTestId('carril-de-tarjetas');
       expect(carril.style.height).toBe('');
@@ -761,13 +691,9 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
 
     it('P9b: al desmontar se sueltan todos', () => {
       const { unmount } = render(
-        <CarruselDeTarjetas
-          tarjetas={CUATRO}
-          pestanasRepartidas
-          altoDeLaVisible
-        />,
+        <CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />,
       );
-      expect(ojos).toHaveLength(2);
+      expect(ojos).toHaveLength(1);
       const carril = screen.getByTestId('carril-de-tarjetas');
       const quita = vi.spyOn(carril, 'removeEventListener');
 
@@ -788,19 +714,12 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       expect(carril.style.height).toBe('');
     });
 
-    it('P10: en un navegador sin ResizeObserver no revienta: una fila que se parte y el alto de siempre', () => {
+    it('P10: en un navegador sin ResizeObserver no revienta: el alto de siempre', () => {
       vi.unstubAllGlobals();
       vi.stubGlobal('ResizeObserver', undefined);
 
-      render(
-        <CarruselDeTarjetas
-          tarjetas={CUATRO}
-          pestanasRepartidas
-          altoDeLaVisible
-        />,
-      );
+      render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
 
-      expect(screen.getByRole('tablist').className).toContain('flex-wrap');
       expect(screen.getByTestId('carril-de-tarjetas').style.height).toBe('');
     });
   });
