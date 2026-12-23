@@ -2,7 +2,7 @@ import { AL_PASAR } from '../components/ui/clasesDeComportamiento';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import HeaderAuth from '../components/layout/HeaderAuth';
-import AvatarPicker from '../components/profile/AvatarPicker';
+import FotoDelPerfil from '../components/profile/FotoDelPerfil';
 import { useEditProfile } from '../hooks/useEditProfile'; // <- ¡NUEVA IMPORTACIÓN!
 import { useAvatar } from '../hooks/useAvatar';
 import { ALIAS_MAX_LENGTH } from '../utils/alias';
@@ -176,8 +176,8 @@ const EditProfile = () => {
               </button>
             </div>
 
-            <div className="px-4 mb-6">
-              <AvatarPicker
+            <div className="px-4 mb-4">
+              <FotoDelPerfil
                 user={user}
                 presets={avatarPresets}
                 uploads={avatarUploads}
@@ -197,6 +197,10 @@ const EditProfile = () => {
     (Agustín, 23 dic 2026): los cuatro seguidos eran un scroll muy largo */}
               <CarruselDeTarjetas
                 inicial={seccionInicial}
+                // Si los nombres no caben en una fila, dos filas con la mitad
+                // en cada una; y el alto, el del bloque que se ve (23 dic 2026)
+                pestanasRepartidas
+                altoDeLaVisible
                 tarjetas={[
                   {
                     clave: 'datos',

@@ -55,7 +55,9 @@
       "uploading": "Uploading...",
       "historyLabel": "Your uploaded photos",
       "remove": "Remove photo",
-      "removing": "Removing..."
+      "removing": "Removing...",
+      "change": "Change photo",
+      "close": "Close"
     },
     "personalInfo": {
       "title": "Personal Information",

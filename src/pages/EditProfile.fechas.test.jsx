@@ -17,7 +17,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('../components/layout/HeaderAuth', () => ({ default: () => null }));
-vi.mock('../components/profile/AvatarPicker', () => ({ default: () => null }));
+vi.mock('../components/profile/FotoDelPerfil', () => ({ default: () => null }));
 vi.mock('../components/ui/CountryAutocomplete', () => ({
   default: () => null,
 }));

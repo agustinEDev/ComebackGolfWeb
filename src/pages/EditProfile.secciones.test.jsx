@@ -25,7 +25,13 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('../components/layout/HeaderAuth', () => ({ default: () => null }));
-vi.mock('../components/profile/AvatarPicker', () => ({ default: () => null }));
+const mockFoto = vi.fn();
+vi.mock('../components/profile/FotoDelPerfil', () => ({
+  default: (props) => {
+    mockFoto(props);
+    return <div data-testid="la-foto" />;
+  },
+}));
 const mockPais = vi.fn();
 vi.mock('../components/ui/CountryAutocomplete', () => ({
   default: (props) => {
@@ -208,6 +214,38 @@ describe('EditProfile · un bloque cada vez y la ficha federativa', () => {
 
     expect(mockPais).toHaveBeenCalled();
     expect(mockPais.mock.lastCall[0].desplegableEnElFlujo).toBe(true);
+  });
+
+  it('S10: la foto va en su franja ENCIMA de las pestañas, con lo del selector', () => {
+    pintar();
+
+    const foto = screen.getByTestId('la-foto');
+    const pestana = screen.getAllByRole('tab')[0];
+    expect(
+      foto.compareDocumentPosition(pestana) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(mockFoto.mock.lastCall[0]).toHaveProperty('user');
+    expect(Object.keys(mockFoto.mock.lastCall[0])).toEqual(
+      expect.arrayContaining([
+        'presets',
+        'uploads',
+        'onSelectPreset',
+        'onUpload',
+        'onActivateUpload',
+        'onRemove',
+      ]),
+    );
+  });
+
+  it('S11: el carrusel del perfil reparte las pestañas y mide lo que el bloque que se ve', () => {
+    pintar();
+
+    // La regla solo existe con las pestañas repartidas
+    expect(screen.getByTestId('regla-de-nombres')).toBeInTheDocument();
+    expect(screen.getByTestId('carril-de-tarjetas').className).toContain(
+      'items-start',
+    );
   });
 
   it('S7: el diálogo sale del hook, que relee el usuario de esta pantalla', () => {

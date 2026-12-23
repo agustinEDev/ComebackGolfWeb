@@ -25,9 +25,23 @@ const sinMovimiento = () =>
  *
  * @param {Array<{clave: string, nombre: string, equipo?: 'A'|'B', contenido: ReactNode}>} tarjetas
  * @param {string} [inicial] - La clave de la tarjeta con la que arranca
+ * @param {boolean} [pestanasRepartidas] - Si los nombres no caben en una fila,
+ *   van en dos con la mitad en cada una (4 → 2 y 2), en vez de dejar uno suelto
+ *   abajo. Para los bloques del perfil (Agustín, 23 dic 2026)
+ * @param {boolean} [altoDeLaVisible] - El carril mide lo que la tarjeta que se
+ *   ve, no lo que la más alta: bajo un bloque corto del perfil quedaba un hueco
  */
-const CarruselDeTarjetas = ({ tarjetas, inicial }) => {
+const CarruselDeTarjetas = ({
+  tarjetas,
+  inicial,
+  pestanasRepartidas = false,
+  altoDeLaVisible = false,
+}) => {
   const carril = useRef(null);
+  const cajaDeNombres = useRef(null);
+  const regla = useRef(null);
+  const [enDosFilas, setEnDosFilas] = useState(false);
+  const [alto, setAlto] = useState(null);
   // Los ids de los nombres, para que cada tarjeta se nombre con el suyo (FE #658)
   const base = useId();
   const idDelNombre = (clave) => `${base}-nombre-${clave}`;
@@ -47,6 +61,37 @@ const CarruselDeTarjetas = ({ tarjetas, inicial }) => {
     const el = carril.current;
     if (el && desde > 0) el.scrollLeft = desde * el.clientWidth;
   }, [desde]);
+
+  // ¿Caben los nombres en una fila? Se mide una copia invisible de la fila
+  // entera contra el ancho disponible, y otra vez si cambia cualquiera de los
+  // dos (girar el móvil, la letra que termina de cargar)
+  const cuantas = tarjetas.length;
+  useLayoutEffect(() => {
+    if (!pestanasRepartidas || typeof globalThis.ResizeObserver === 'undefined')
+      return undefined;
+    const caja = cajaDeNombres.current;
+    const fila = regla.current;
+    if (!caja || !fila) return undefined;
+    const mide = () => setEnDosFilas(fila.offsetWidth > caja.clientWidth);
+    mide();
+    const ojo = new globalThis.ResizeObserver(mide);
+    ojo.observe(caja);
+    ojo.observe(fila);
+    return () => ojo.disconnect();
+  }, [pestanasRepartidas, cuantas]);
+
+  // El alto de la que se ve, y otra vez si cambia (un desplegable que se abre)
+  useLayoutEffect(() => {
+    if (!altoDeLaVisible || typeof globalThis.ResizeObserver === 'undefined')
+      return undefined;
+    const visible = carril.current?.children[actual];
+    if (!visible) return undefined;
+    const mide = () => setAlto(visible.offsetHeight);
+    mide();
+    const ojo = new globalThis.ResizeObserver(mide);
+    ojo.observe(visible);
+    return () => ojo.disconnect();
+  }, [altoDeLaVisible, actual, cuantas]);
 
   const ir = (indice) => {
     const destino = Math.min(Math.max(indice, 0), tarjetas.length - 1);
@@ -88,26 +133,60 @@ const CarruselDeTarjetas = ({ tarjetas, inicial }) => {
   return (
     <div data-testid="carrusel-de-tarjetas" className="space-y-2">
       {varias && (
-        <div role="tablist" className="flex flex-wrap gap-1.5">
-          {tarjetas.map((tarjeta, i) => (
-            <button
-              key={tarjeta.clave}
-              type="button"
-              role="tab"
-              id={idDelNombre(tarjeta.clave)}
-              aria-selected={i === actual}
-              aria-controls={`tarjeta-${tarjeta.clave}`}
-              onClick={() => ir(i)}
-              className={`rounded-full border border-contorno bg-tarjeta px-3 py-1 text-xs font-semibold text-tinta-suave ${
-                tarjeta.equipo
-                  ? `border-l-4 ${COLOR_DEL_NOMBRE[tarjeta.equipo]}`
-                  : // Lo elegido, con la variante del propio atributo
-                    'aria-selected:border-forest aria-selected:bg-lime aria-selected:text-forest'
-              } focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta`}
+        <div ref={cajaDeNombres} className="relative">
+          {pestanasRepartidas && (
+            // La regla: la fila entera sin partir, invisible, solo para medirla
+            <div
+              ref={regla}
+              data-testid="regla-de-nombres"
+              aria-hidden="true"
+              className="pointer-events-none invisible absolute left-0 top-0 flex w-max gap-1.5"
             >
-              {tarjeta.nombre}
-            </button>
-          ))}
+              {tarjetas.map((tarjeta) => (
+                <span
+                  key={tarjeta.clave}
+                  className="whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold"
+                >
+                  {tarjeta.nombre}
+                </span>
+              ))}
+            </div>
+          )}
+          <div
+            role="tablist"
+            className={
+              enDosFilas
+                ? 'grid justify-start gap-1.5'
+                : 'flex flex-wrap gap-1.5'
+            }
+            style={
+              enDosFilas
+                ? {
+                    gridTemplateColumns: `repeat(${Math.ceil(cuantas / 2)}, max-content)`,
+                  }
+                : undefined
+            }
+          >
+            {tarjetas.map((tarjeta, i) => (
+              <button
+                key={tarjeta.clave}
+                type="button"
+                role="tab"
+                id={idDelNombre(tarjeta.clave)}
+                aria-selected={i === actual}
+                aria-controls={`tarjeta-${tarjeta.clave}`}
+                onClick={() => ir(i)}
+                className={`rounded-full border border-contorno bg-tarjeta px-3 py-1 text-xs font-semibold text-tinta-suave ${
+                  tarjeta.equipo
+                    ? `border-l-4 ${COLOR_DEL_NOMBRE[tarjeta.equipo]}`
+                    : // Lo elegido, con la variante del propio atributo
+                      'aria-selected:border-forest aria-selected:bg-lime aria-selected:text-forest'
+                } focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta`}
+              >
+                {tarjeta.nombre}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -120,7 +199,13 @@ const CarruselDeTarjetas = ({ tarjetas, inicial }) => {
         tabIndex={varias ? 0 : undefined}
         onScroll={alDeslizar}
         onKeyDown={varias ? alTeclear : undefined}
-        className="relative flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta rounded-xl"
+        // Con el alto de la que se ve, las demás no lo estiran ni asoman por
+        // debajo: cada una mide lo suyo y lo que sobra no se desplaza
+        // Sin medida (0) no se fija nada: dejaría el carril cerrado
+        style={altoDeLaVisible && alto ? { height: alto } : undefined}
+        className={`relative flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-tinta rounded-xl ${
+          altoDeLaVisible ? 'items-start overflow-y-hidden' : ''
+        }`}
       >
         {tarjetas.map((tarjeta, i) => (
           <div

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import CarruselDeTarjetas from './CarruselDeTarjetas';
 
 /**
@@ -313,5 +313,204 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
     fireEvent.keyDown(carril, { key: 'ArrowRight' });
 
     expect(inertes()).toEqual(TARJETAS.map((_, i) => i !== 1));
+  });
+
+  describe('los bloques del perfil (23 dic 2026)', () => {
+    // jsdom no maqueta ni trae ResizeObserver: uno de mentira que se puede disparar
+    let ojos;
+    const dispara = () => act(() => ojos.forEach((o) => o.avisa()));
+    const conMedida = (nodo, propiedad, valor) =>
+      Object.defineProperty(nodo, propiedad, {
+        configurable: true,
+        value: valor,
+      });
+    const CUATRO = ['Datos', 'Seguridad', 'Hándicap', 'Cuentas'].map((n) => ({
+      clave: n.toLowerCase(),
+      nombre: n,
+      contenido: <p>bloque de {n}</p>,
+    }));
+
+    beforeEach(() => {
+      ojos = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(avisa) {
+            this.avisa = avisa;
+            this.vistos = [];
+            this.suelto = false;
+            ojos.push(this);
+          }
+          observe(nodo) {
+            this.vistos.push(nodo);
+          }
+          disconnect() {
+            this.suelto = true;
+          }
+        },
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const mideLosNombres = (fila, disponible) => {
+      const regla = screen.getByTestId('regla-de-nombres');
+      conMedida(regla, 'offsetWidth', fila);
+      conMedida(regla.parentElement, 'clientWidth', disponible);
+      dispara();
+    };
+
+    it('P1: si los nombres caben, van en una fila', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
+      mideLosNombres(300, 328);
+
+      const lista = screen.getByRole('tablist');
+      expect(lista.className).toContain('flex');
+      expect(lista.className).not.toContain('grid');
+      expect(lista.style.gridTemplateColumns).toBe('');
+    });
+
+    it('P1b: justo lo que hay, también cabe', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
+      mideLosNombres(328, 328);
+
+      expect(screen.getByRole('tablist').className).not.toContain('grid');
+    });
+
+    it.each([
+      [4, 2],
+      [5, 3],
+      [3, 2],
+      [2, 1],
+    ])(
+      'P2: si no caben, %i nombres van en dos filas de %i columnas (la mitad en cada una)',
+      (cuantos, columnas) => {
+        const tarjetas = Array.from({ length: cuantos }, (_, i) => ({
+          clave: `b${i}`,
+          nombre: `Bloque ${i}`,
+          contenido: <p>bloque {i}</p>,
+        }));
+        render(<CarruselDeTarjetas tarjetas={tarjetas} pestanasRepartidas />);
+        mideLosNombres(400, 328);
+
+        const lista = screen.getByRole('tablist');
+        expect(lista.className).toContain('grid');
+        expect(lista.className).not.toContain('flex-wrap');
+        expect(lista.style.gridTemplateColumns).toBe(
+          `repeat(${columnas}, max-content)`,
+        );
+        expect(screen.getAllByRole('tab')).toHaveLength(cuantos);
+      },
+    );
+
+    it('P3: al ensancharse la pantalla vuelven a una fila', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
+      mideLosNombres(400, 328);
+      expect(screen.getByRole('tablist').className).toContain('grid');
+
+      mideLosNombres(400, 700);
+
+      expect(screen.getByRole('tablist').className).not.toContain('grid');
+    });
+
+    it('P3b: se miran la regla y el hueco: cambia el resultado si cambia cualquiera (la letra que termina de cargar)', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
+
+      const regla = screen.getByTestId('regla-de-nombres');
+      expect(ojos).toHaveLength(1);
+      expect(ojos[0].vistos).toEqual([regla.parentElement, regla]);
+    });
+
+    it('P4: la regla es invisible, no se lee ni se toca, y repite los nombres', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} pestanasRepartidas />);
+
+      const regla = screen.getByTestId('regla-de-nombres');
+      expect(regla).toHaveAttribute('aria-hidden', 'true');
+      expect(regla.className).toContain('invisible');
+      expect(regla.className).toContain('pointer-events-none');
+      expect(regla.className).toContain('w-max');
+      expect(regla).toHaveTextContent('DatosSeguridadHándicapCuentas');
+      // Y no añade pestañas
+      expect(screen.getAllByRole('tab')).toHaveLength(4);
+    });
+
+    it('P5: sin pedirlo (las tarjetas de una partida) no hay regla ni se mide nada', () => {
+      render(<CarruselDeTarjetas tarjetas={TARJETAS} />);
+
+      expect(screen.queryByTestId('regla-de-nombres')).not.toBeInTheDocument();
+      expect(ojos).toHaveLength(0);
+      const carril = screen.getByTestId('carril-de-tarjetas');
+      expect(carril.style.height).toBe('');
+      expect(carril.className).not.toContain('items-start');
+    });
+
+    it('P6: el carril mide lo que el bloque que se ve, y cambia al pasar a otro', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
+      const carril = conAncho(320);
+      const [datos, seguridad] = carril.children;
+      conMedida(datos, 'offsetHeight', 900);
+      conMedida(seguridad, 'offsetHeight', 400);
+      dispara();
+
+      expect(carril.style.height).toBe('900px');
+      expect(carril.className).toContain('items-start');
+      expect(carril.className).toContain('overflow-y-hidden');
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Seguridad' }));
+
+      expect(carril.style.height).toBe('400px');
+    });
+
+    it('P7: si el bloque que se ve crece (un desplegable que se abre), el carril también', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
+      const carril = conAncho(320);
+      conMedida(carril.children[0], 'offsetHeight', 500);
+      dispara();
+      expect(carril.style.height).toBe('500px');
+
+      conMedida(carril.children[0], 'offsetHeight', 880);
+      dispara();
+
+      expect(carril.style.height).toBe('880px');
+    });
+
+    it('P8: sin medida (0) no se fija el alto: dejaría el carril cerrado', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
+      const carril = conAncho(320);
+      conMedida(carril.children[0], 'offsetHeight', 0);
+      dispara();
+
+      expect(carril.style.height).toBe('');
+    });
+
+    it('P9: al pasar de bloque se deja de mirar el anterior', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
+      conAncho(320);
+      const [primero] = ojos;
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Cuentas' }));
+
+      expect(primero.suelto).toBe(true);
+      const vivos = ojos.filter((o) => !o.suelto);
+      expect(vivos).toHaveLength(1);
+      expect(vivos[0].vistos).toEqual([
+        screen.getByTestId('carril-de-tarjetas').children[3],
+      ]);
+    });
+
+    it('P10: en un navegador sin ResizeObserver no revienta: una fila que se parte y el alto de siempre', () => {
+      vi.unstubAllGlobals();
+      vi.stubGlobal('ResizeObserver', undefined);
+
+      render(
+        <CarruselDeTarjetas
+          tarjetas={CUATRO}
+          pestanasRepartidas
+          altoDeLaVisible
+        />,
+      );
+
+      expect(screen.getByRole('tablist').className).toContain('flex-wrap');
+      expect(screen.getByTestId('carril-de-tarjetas').style.height).toBe('');
+    });
   });
 });
