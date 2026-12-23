@@ -174,4 +174,24 @@ describe('AvatarPicker', () => {
       screen.getAllByRole('button').filter((b) => b.querySelector('img')),
     ).toHaveLength(2);
   });
+
+  it('en la pantalla lleva su marco y su título', () => {
+    render(<AvatarPicker {...baseProps} />);
+
+    expect(screen.getByTestId('selector-de-foto').className).toContain(
+      'border',
+    );
+    expect(screen.getByText('edit.avatar.title')).toBeInTheDocument();
+  });
+
+  it('dentro del diálogo de «Cambiar foto» va sin marco ni título (los pone el diálogo), con todo lo demás', () => {
+    render(<AvatarPicker {...baseProps} enDialogo />);
+
+    expect(screen.getByTestId('selector-de-foto').className).toBe('');
+    expect(screen.queryByText('edit.avatar.title')).not.toBeInTheDocument();
+    expect(screen.getByText('edit.avatar.subtitle')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /uploadButton/i }),
+    ).toBeInTheDocument();
+  });
 });

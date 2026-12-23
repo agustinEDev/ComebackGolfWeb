@@ -55,7 +55,9 @@
       "uploading": "Subiendo...",
       "historyLabel": "Tus fotos subidas",
       "remove": "Quitar foto",
-      "removing": "Quitando..."
+      "removing": "Quitando...",
+      "change": "Cambiar foto",
+      "close": "Cerrar"
     },
     "personalInfo": {
       "title": "Información Personal",

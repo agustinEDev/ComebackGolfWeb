@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Edit profile, the photo in a low strip**: the profile photo is shown small with «Change
+  photo», which opens the gallery and the upload in a dialog; the full card took a whole screen
+  and pushed the profile blocks one scroll away. When the block names do not fit in one row they
+  go in two rows with half in each, and the carousel is as tall as the block on screen.
 - **Personal details, one block at a time**: the four blocks of the edit-profile screen
   (details, security, handicap, linked accounts) are now swiped sideways like the scorecards of
   a match, instead of one long scroll. `?seccion=` opens a given block.
