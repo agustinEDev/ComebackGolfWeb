@@ -712,6 +712,24 @@ describe('CarruselDeTarjetas · con un desplegable dentro', () => {
       expect(carril.scrollTop).toBe(0);
     });
 
+    it('P7c: si no se ha movido no se toca: escribirlo cancelaría el deslizamiento que lanza un nombre', () => {
+      render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
+      const carril = conAncho(320);
+      const escrito = vi.fn();
+      Object.defineProperty(carril, 'scrollTop', {
+        configurable: true,
+        get: () => 0,
+        set: escrito,
+      });
+      conMedida(carril.children[0], 'offsetHeight', 500);
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Cuentas' }));
+      dispara();
+
+      expect(carril.style.height).toBe('500px');
+      expect(escrito).not.toHaveBeenCalled();
+    });
+
     it('P8: sin medida (0) no se fija el alto: dejaría el carril cerrado', () => {
       render(<CarruselDeTarjetas tarjetas={CUATRO} altoDeLaVisible />);
       const carril = conAncho(320);

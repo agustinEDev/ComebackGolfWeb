@@ -124,8 +124,10 @@ const CarruselDeTarjetas = ({
     if (!bloques.length) return undefined;
     const mide = () => {
       setAlto(Math.max(...bloques.map((bloque) => bloque.offsetHeight)));
-      // Lo que queda bajo el corte no se desplaza: si un foco lo movió, vuelve
-      el.scrollTop = 0;
+      // Lo que queda bajo el corte no se desplaza: si un foco lo movió, vuelve.
+      // Solo si se movió: escribirlo siempre cancelaba el deslizamiento suave
+      // recién lanzado por un nombre, y el carril no llegaba a su bloque
+      if (el.scrollTop !== 0) el.scrollTop = 0;
     };
     mide();
     const ojo = new globalThis.ResizeObserver(mide);
