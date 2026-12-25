@@ -550,14 +550,23 @@ describe('SharePage', () => {
     },
   );
 
-  it('E9: dentro de la app, un fallo no trae tiendas', async () => {
-    tiendas.android = true;
-    tiendas.app = true;
-    casos.ver.mockRejectedValueOnce(new Error('500'));
-    abrir();
-    await screen.findByRole('heading', { level: 1, name: 'share.error.title' });
-    expect(screen.queryByRole('link', { name: /badgeAlt/ })).toBeNull();
-  });
+  it.each([
+    ['la de iPhone', false],
+    ['la de Android', true],
+  ])(
+    'E9: dentro de la app (%s), un fallo no trae tiendas',
+    async (_, android) => {
+      tiendas.android = android;
+      tiendas.app = true;
+      casos.ver.mockRejectedValueOnce(new Error('500'));
+      abrir();
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'share.error.title',
+      });
+      expect(screen.queryByRole('link', { name: /badgeAlt/ })).toBeNull();
+    },
+  );
 
   it('E8: dentro de la app de Android, sin la insignia de Google Play', async () => {
     tiendas.android = true;
