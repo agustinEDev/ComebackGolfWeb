@@ -1174,6 +1174,31 @@ describe('InviteLinkPage', () => {
       ).toBeNull();
     });
 
+    it('P8: dentro de la app de Android, sin la insignia: ya la tiene', async () => {
+      const antes = Object.getOwnPropertyDescriptor(
+        globalThis.navigator,
+        'userAgent',
+      );
+      Object.defineProperty(globalThis.navigator, 'userAgent', {
+        value: 'Mozilla/5.0 (Linux; Android 15; wv) ComebackGolfApp/1.3',
+        configurable: true,
+      });
+      dispositivo.app = true;
+      try {
+        personal();
+        abrir();
+        await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana');
+        expect(
+          screen.queryByRole('link', { name: 'googlePlay.badgeAlt' }),
+        ).toBeNull();
+      } finally {
+        dispositivo.app = false;
+        if (antes)
+          Object.defineProperty(globalThis.navigator, 'userAgent', antes);
+        else delete globalThis.navigator.userAgent;
+      }
+    });
+
     it('P8: en Android, la insignia de Google Play arriba, antes de la ficha', async () => {
       const antes = Object.getOwnPropertyDescriptor(
         globalThis.navigator,

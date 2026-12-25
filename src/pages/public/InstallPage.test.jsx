@@ -285,7 +285,7 @@ describe('Android', () => {
       // Grande: más que los 40 px del mínimo
       const imagen = dePlay().querySelector('img');
       expect(Number(imagen.getAttribute('height'))).toBeGreaterThan(40);
-      expect(screen.getByText('installPage.ios.body')).toBeInTheDocument();
+      expect(screen.getByText('installPage.android.body')).toBeInTheDocument();
       expect(insignia()).toBeNull();
       expect(botonDeInstalar()).toBeNull();
       expect(pasos()).toBeNull();

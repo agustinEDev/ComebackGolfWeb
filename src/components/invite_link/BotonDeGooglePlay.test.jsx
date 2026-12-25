@@ -36,6 +36,36 @@ describe('BotonDeGooglePlay', () => {
     expect(enlace.querySelector('img')).toHaveAttribute('height', '52');
   });
 
+  it('dentro de la app de la tienda: nada, ya la tiene', () => {
+    render(<BotonDeGooglePlay url={FICHA} enAndroid enLaApp />);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('sin decirlo, mira si es la app de la tienda por su marca', () => {
+    const antes = Object.getOwnPropertyDescriptor(
+      globalThis.navigator,
+      'userAgent',
+    );
+    const como = (value) =>
+      Object.defineProperty(globalThis.navigator, 'userAgent', {
+        value,
+        configurable: true,
+      });
+    try {
+      como('Mozilla/5.0 (Linux; Android 15; wv) ComebackGolfApp/1.3');
+      const { unmount } = render(<BotonDeGooglePlay url={FICHA} />);
+      expect(screen.queryByRole('link')).toBeNull();
+      unmount();
+      como('Mozilla/5.0 (Linux; Android 15) Chrome/150.0.0.0');
+      render(<BotonDeGooglePlay url={FICHA} />);
+      expect(screen.getByRole('link')).toBeInTheDocument();
+    } finally {
+      if (antes)
+        Object.defineProperty(globalThis.navigator, 'userAgent', antes);
+      else delete globalThis.navigator.userAgent;
+    }
+  });
+
   it('fuera de Android: nada (en iPhone, la App Store)', () => {
     render(<BotonDeGooglePlay url={FICHA} enAndroid={false} />);
     expect(screen.queryByRole('link')).toBeNull();

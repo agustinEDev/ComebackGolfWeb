@@ -11,9 +11,9 @@ import {
 } from '../../components/ui/clasesDeBoton';
 import { useAuth } from '../../hooks/useAuth';
 // Las utilidades del arranque llegan por prop (`delArranque`), no se importan: desde
-// aquí el empaquetador las sacaría a ficheros propios del arranque. `esAndroid` y
+// aquí el empaquetador las sacaría a ficheros propios del arranque. `enAndroidAhora` y
 // `useAuth` sí: sus trozos no cambian por importarlos desde esta página
-import { esAndroid } from '../../utils/tiendaDeApple';
+import { enAndroidAhora } from '../../utils/tiendaDeGooglePlay';
 
 // Si no se sabe aún si hay sesión, cuánto se espera antes de ofrecer entrar, como
 // en `/c/`: que nunca se quede sin salida, y que con sesión no parpadeen los botones
@@ -30,9 +30,7 @@ const TOPE_DE_LA_SESION_MS = 3000;
 const queSeOfrece = ({ enLaApp, esIOS }) => {
   if (enLaApp()) return 'instalada';
   if (esIOS()) return 'ios';
-  if (esAndroid(navigator.userAgent, navigator.userAgentData?.platform)) {
-    return 'android';
-  }
+  if (enAndroidAhora()) return 'android';
   return 'ordenador';
 };
 
@@ -61,7 +59,7 @@ const ParaAndroid = ({ t }) => (
       <InsigniaDeGooglePlay alto={56} />
     </div>
     <p className="mt-4 text-center font-semibold text-tinta">
-      {t('installPage.ios.body')}
+      {t('installPage.android.body')}
     </p>
   </>
 );
@@ -110,7 +108,7 @@ const ParaOrdenador = ({ t }) => (
     </h2>
     <div className="mt-3 flex flex-col items-start gap-2">
       <InsigniaDeGooglePlay alto={48} />
-      <p className="font-medium text-tinta">{t('installPage.ios.body')}</p>
+      <p className="font-medium text-tinta">{t('installPage.android.body')}</p>
     </div>
   </>
 );

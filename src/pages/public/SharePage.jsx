@@ -54,7 +54,7 @@ const Logo = () => (
   />
 );
 
-/** Las tiendas: la App Store (no en Android) y Google Play. */
+/** Las tiendas: la App Store (no en Android) y Google Play (solo en Android). */
 const Tiendas = () => (
   <div className="mt-6 grid justify-items-center gap-3">
     {seOfreceLaAppStore(false) && <InsigniaDeLaAppStore alto={52} />}

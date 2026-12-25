@@ -21,7 +21,7 @@
     "eyebrowBoth": "App para iPhone y Android",
     "title": "Llévala en el bolsillo",
     "description": "Avisos cuando te toca, el número en el icono y la tarjeta a mano aunque no haya cobertura.",
-    "imageAlt": "La pantalla de Actividad de Comeback Golf en un iPhone"
+    "imageAlt": "La pantalla de Actividad de Comeback Golf en un móvil"
   },
   "features": {
     "title": "Todo lo que Necesitas para tu Torneo",
@@ -127,7 +127,8 @@
       "body": "Ábrela y crea tu cuenta."
     },
     "android": {
-      "title": "Descarga Comeback Golf"
+      "title": "Descarga Comeback Golf",
+      "body": "Ábrela y crea tu cuenta."
     },
     "installed": {
       "title": "Ya la tienes instalada",

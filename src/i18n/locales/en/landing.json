@@ -21,7 +21,7 @@
     "eyebrowBoth": "iPhone and Android app",
     "title": "Keep it in your pocket",
     "description": "Alerts when it is your turn, the count on the icon and your scorecard at hand even without signal.",
-    "imageAlt": "The Comeback Golf Activity screen on an iPhone"
+    "imageAlt": "The Comeback Golf Activity screen on a phone"
   },
   "features": {
     "title": "Everything You Need to Run Your Tournament",
@@ -127,7 +127,8 @@
       "body": "Open it and create your account."
     },
     "android": {
-      "title": "Get Comeback Golf"
+      "title": "Get Comeback Golf",
+      "body": "Open it and create your account."
     },
     "installed": {
       "title": "You already have it installed",

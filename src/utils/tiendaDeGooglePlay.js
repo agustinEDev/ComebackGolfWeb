@@ -15,9 +15,9 @@ export const enAndroidAhora = () =>
   );
 
 /**
- * Si se ofrece Google Play como LA tienda de este dispositivo: en Android y
- * con la app publicada. Es lo que miran el aviso de abajo y las páginas de un
- * enlace (`/c/`, `/i/`).
+ * Si se ofrece Google Play como LA tienda de este dispositivo: en Android. Es
+ * lo que miran el aviso de abajo y las páginas de un enlace (`/c/`, `/i/`). Sin
+ * ficha no se ofrece (solo en las pruebas: la app está publicada).
  * @param {string|null} [url]
  * @param {boolean} [enAndroid]
  * @returns {boolean}

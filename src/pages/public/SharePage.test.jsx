@@ -54,9 +54,8 @@ import { PRINCIPAL, SECUNDARIO } from '../../components/ui/clasesDeBoton';
  *   L2  | entrar: al login, y vuelve a /c/<ref>       | también con otra cuenta
  *   L3  | crear cuenta: al registro, y vuelve         | también tras Google (sin `from`): la
  *       |                                             | vuelta queda apuntada como la de /i/
- *   L4  | sin tienda que ofrecer (Android)            | «Iniciar sesión» principal y «Crear
- *       |                                             | cuenta» secundario; con Google Play
- *       |                                             | publicado, los dos secundarios
+ *   L4  | Android (ofrece Google Play)                | los dos secundarios, como en L1
+ *   E8  | la app de Android                           | sin Google Play: ya la tiene
  *   L5  | dentro de la app, sin sesión                | los dos, en vez de «Ir a»
  *   L6  | con sesión                                  | ninguno; la vuelta apuntada se gasta
  *   L7  | mientras se sabe si hay sesión              | ninguno; si tarda más del tope, los dos
@@ -96,12 +95,12 @@ vi.mock('../../composition/compartidos', () => ({
 const tiendas = vi.hoisted(() => ({
   app: false,
   android: false,
-  play: false,
   ios: false,
 }));
 vi.mock('../../utils/tiendaDeGooglePlay', async (importOriginal) => ({
   ...(await importOriginal()),
-  seOfreceGooglePlay: () => tiendas.play,
+  // Android ⇒ Google Play: la app está publicada
+  seOfreceGooglePlay: () => tiendas.android,
 }));
 vi.mock('../../utils/standalone', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -188,7 +187,6 @@ beforeEach(() => {
   sessionStorage.clear();
   tiendas.app = false;
   tiendas.android = false;
-  tiendas.play = false;
   tiendas.ios = false;
   pantalla.tema = 'claro';
   casos.ver.mockResolvedValue(ficha());
@@ -518,6 +516,16 @@ describe('SharePage', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('E8: dentro de la app de Android, sin la insignia de Google Play', async () => {
+    tiendas.android = true;
+    tiendas.app = true;
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(
+      screen.queryByRole('link', { name: 'googlePlay.badgeAlt' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('E6: donde no se ofrece Google Play, sin su insignia', async () => {
     abrir();
     await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
@@ -528,7 +536,6 @@ describe('SharePage', () => {
 
   it('E6: en Android, la insignia de Google Play y sin la App Store', async () => {
     tiendas.android = true;
-    tiendas.play = true;
     abrir();
     await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
     expect(
@@ -664,20 +671,8 @@ describe('SharePage', () => {
     expect(screen.getByTestId('registro')).toHaveTextContent(`/c/${TOKEN}`);
   });
 
-  it('L4: sin tienda que ofrecer, «Iniciar sesión» principal', async () => {
+  it('L4: en Android, con Google Play, los dos secundarios', async () => {
     tiendas.android = true;
-    abrir();
-    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
-    expect(
-      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
-    ).not.toBeInTheDocument();
-    expect(entrar().className).toContain(PRINCIPAL);
-    expect(crearCuenta().className).toContain(SECUNDARIO);
-  });
-
-  it('L4b: en Android con Google Play publicado, los dos secundarios', async () => {
-    tiendas.android = true;
-    tiendas.play = true;
     abrir();
     await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
     expect(entrar().className).toContain(SECUNDARIO);
