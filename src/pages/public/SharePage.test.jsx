@@ -56,6 +56,8 @@ import { PRINCIPAL, SECUNDARIO } from '../../components/ui/clasesDeBoton';
  *       |                                             | vuelta queda apuntada como la de /i/
  *   L4  | Android (ofrece Google Play)                | los dos secundarios, como en L1
  *   E8  | la app de Android                           | sin Google Play: ya la tiene
+ *   E9  | falla al cargar (sin red u otro fallo)      | las tiendas siguen tras el aviso, fuera
+ *       |                                             | de él; dentro de la app, ninguna
  *   L5  | dentro de la app, sin sesión                | los dos, en vez de «Ir a»
  *   L6  | con sesión                                  | ninguno; la vuelta apuntada se gasta
  *   L7  | mientras se sabe si hay sesión              | ninguno; si tarda más del tope, los dos
@@ -514,6 +516,47 @@ describe('SharePage', () => {
     expect(
       screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
     ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'E3: sin red',
+      () => casos.ver.mockRejectedValueOnce(new CompartidoError('OFFLINE')),
+      'offline',
+    ],
+    [
+      'E4: otro fallo',
+      () => casos.ver.mockRejectedValueOnce(new CompartidoError('UNKNOWN')),
+      'error',
+    ],
+  ])(
+    'E9 (%s): en Android, Google Play sigue tras el aviso, fuera de él',
+    async (_, falla, clave) => {
+      tiendas.android = true;
+      falla();
+      abrir();
+      const titulo = await screen.findByRole('heading', {
+        level: 1,
+        name: `share.${clave}.title`,
+      });
+      const insignia = screen.getByRole('link', {
+        name: 'googlePlay.badgeAlt',
+      });
+      expect(titulo.closest('[role="alert"]')).not.toContainElement(insignia);
+      expect(
+        titulo.compareDocumentPosition(insignia) &
+          globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
+
+  it('E9: dentro de la app, un fallo no trae tiendas', async () => {
+    tiendas.android = true;
+    tiendas.app = true;
+    casos.ver.mockRejectedValueOnce(new Error('500'));
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.error.title' });
+    expect(screen.queryByRole('link', { name: /badgeAlt/ })).toBeNull();
   });
 
   it('E8: dentro de la app de Android, sin la insignia de Google Play', async () => {
