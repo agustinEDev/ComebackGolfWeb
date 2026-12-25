@@ -1165,11 +1165,112 @@ describe('InviteLinkPage', () => {
       }
     });
 
-    it('P8: sin Google Play publicada, ningún botón de Google Play', async () => {
+    it('P8: fuera de Android, sin la insignia de Google Play', async () => {
       personal();
       abrir();
       await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana');
-      expect(screen.queryByText('inviteLink.googlePlay')).toBeNull();
+      expect(
+        screen.queryByRole('link', { name: 'googlePlay.badgeAlt' }),
+      ).toBeNull();
+    });
+
+    it.each(['NOT_FOUND', 'OFFLINE'])(
+      'P8: en Android, si el enlace falla (%s), Google Play sigue bajo el aviso',
+      async (problema) => {
+        const antes = Object.getOwnPropertyDescriptor(
+          globalThis.navigator,
+          'userAgent',
+        );
+        Object.defineProperty(globalThis.navigator, 'userAgent', {
+          value: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/150.0.0.0',
+          configurable: true,
+        });
+        try {
+          casos.preview.mockRejectedValue(fallo(problema));
+          abrir();
+          const aviso = await screen.findByText(
+            `inviteLink.problems.${problema}`,
+          );
+          const insignia = screen.getByRole('link', {
+            name: 'googlePlay.badgeAlt',
+          });
+          expect(
+            aviso.compareDocumentPosition(insignia) &
+              globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+          ).toBeTruthy();
+        } finally {
+          if (antes)
+            Object.defineProperty(globalThis.navigator, 'userAgent', antes);
+          else delete globalThis.navigator.userAgent;
+        }
+      },
+    );
+
+    it('P8: fuera de Android, un enlace que falla no trae insignia', async () => {
+      casos.preview.mockRejectedValue(fallo('NOT_FOUND'));
+      abrir();
+      await screen.findByText('inviteLink.problems.NOT_FOUND');
+      expect(
+        screen.queryByRole('link', { name: 'googlePlay.badgeAlt' }),
+      ).toBeNull();
+    });
+
+    it('P8: dentro de la app de Android, sin la insignia: ya la tiene', async () => {
+      const antes = Object.getOwnPropertyDescriptor(
+        globalThis.navigator,
+        'userAgent',
+      );
+      Object.defineProperty(globalThis.navigator, 'userAgent', {
+        value: 'Mozilla/5.0 (Linux; Android 15; wv) ComebackGolfApp/1.3',
+        configurable: true,
+      });
+      dispositivo.app = true;
+      try {
+        personal();
+        abrir();
+        await screen.findByText('inviteLink.personal.by.QUICK_MATCH:Ana');
+        expect(
+          screen.queryByRole('link', { name: 'googlePlay.badgeAlt' }),
+        ).toBeNull();
+      } finally {
+        dispositivo.app = false;
+        if (antes)
+          Object.defineProperty(globalThis.navigator, 'userAgent', antes);
+        else delete globalThis.navigator.userAgent;
+      }
+    });
+
+    it('P8: en Android, la insignia de Google Play arriba, antes de la ficha', async () => {
+      const antes = Object.getOwnPropertyDescriptor(
+        globalThis.navigator,
+        'userAgent',
+      );
+      Object.defineProperty(globalThis.navigator, 'userAgent', {
+        value: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/150.0.0.0',
+        configurable: true,
+      });
+      try {
+        personal();
+        abrir();
+        const ficha = await screen.findByText(
+          'inviteLink.personal.by.QUICK_MATCH:Ana',
+        );
+        const insignia = screen.getByRole('link', {
+          name: 'googlePlay.badgeAlt',
+        });
+        expect(insignia).toHaveAttribute(
+          'href',
+          'https://play.google.com/store/apps/details?id=com.comebackgolf.app',
+        );
+        expect(
+          insignia.compareDocumentPosition(ficha) &
+            globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      } finally {
+        if (antes)
+          Object.defineProperty(globalThis.navigator, 'userAgent', antes);
+        else delete globalThis.navigator.userAgent;
+      }
     });
 
     // Al entrar, un solo aviso (2.ª pasada y PR #169)

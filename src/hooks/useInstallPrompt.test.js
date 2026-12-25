@@ -10,6 +10,9 @@ import {
 const ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Mobile Safari/537.36';
 
+const CHROME_ORDENADOR =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36';
+
 const IOS_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/150.0.7871.51 Mobile/15E148 Safari/604.1';
 
@@ -216,7 +219,7 @@ describe('useInstallPrompt en iOS', () => {
   it.each(['dismissed', 'accepted'])(
     'H7: once used (%s), the captured prompt is forgotten: a banner mounted later does not offer it again',
     async (outcome) => {
-      setUserAgent(ANDROID_UA);
+      setUserAgent(CHROME_ORDENADOR);
       window.matchMedia = () => ({ matches: false });
       resetInstallPromptCapture();
       startCapturingInstallPrompt();
@@ -239,4 +242,149 @@ describe('useInstallPrompt en iOS', () => {
       resetInstallPromptCapture();
     },
   );
+});
+
+/**
+ * En Android el aviso lleva a Google Play (Agustín, 25 dic 2026), como en iOS a
+ * la App Store.
+ *
+ *   #    qué pasa                                  | qué se espera
+ *   -----|-----------------------------------------|------------------------------
+ *   GP1  Android en el navegador                   | es Android y el aviso sale,
+ *                                                  | sin esperar al de Chrome
+ *   GP2  cerró el «Instalar» de antes              | sale igual: es otro aviso
+ *   GP3  cerrarlo                                  | 30 días fuera, con su clave;
+ *                                                  | ni la de «Instalar» ni la de
+ *                                                  | la App Store
+ *   GP4  a los 30 días                             | vuelve
+ *   GP5  la web instalada desde Chrome             | sale: no trae avisos
+ *   GP6  dentro de la app de la tienda             | ni Android ni aviso
+ *   GP7  llega el aviso de Chrome                  | no cambia nada: no se usa
+ *   GP8  «versión de escritorio» (sin «Android»    | sigue siendo Android, por
+ *        en el agente)                             | `userAgentData`
+ *   GP9  el ordenador y el iPhone                  | no son Android
+ */
+describe('useInstallPrompt en Android', () => {
+  const APP_DE_ANDROID = `${ANDROID_UA} ComebackGolfApp`;
+
+  const setPlataforma = (plataforma) => {
+    Object.defineProperty(navigator, 'userAgentData', {
+      value: plataforma ? { platform: plataforma } : undefined,
+      configurable: true,
+    });
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    setUserAgent(ANDROID_UA);
+    setStandalone(undefined);
+    setPlataforma(undefined);
+    window.matchMedia = () => ({ matches: false });
+    resetInstallPromptCapture();
+  });
+
+  it('GP1: en Android el aviso sale sin esperar al de Chrome', () => {
+    const { result } = renderHook(() => useInstallPrompt());
+
+    expect(result.current.isAndroid).toBe(true);
+    expect(result.current.isIOS).toBe(false);
+    expect(result.current.isDesktopSafari).toBe(false);
+    expect(result.current.canInstall).toBe(true);
+  });
+
+  it('GP2: haber cerrado el «Instalar» de antes no lo esconde', () => {
+    localStorage.setItem('pwa_install_dismissed', String(Date.now()));
+
+    expect(renderHook(() => useInstallPrompt()).result.current.canInstall).toBe(
+      true,
+    );
+  });
+
+  it('GP3: cerrarlo lo quita 30 días, con su propia clave', () => {
+    const { result, unmount } = renderHook(() => useInstallPrompt());
+
+    act(() => result.current.dismiss());
+
+    expect(result.current.canInstall).toBe(false);
+    expect(localStorage.getItem('google_play_notice_dismissed')).not.toBeNull();
+    expect(localStorage.getItem('pwa_install_dismissed')).toBeNull();
+    expect(localStorage.getItem('app_store_notice_dismissed')).toBeNull();
+    unmount();
+    expect(renderHook(() => useInstallPrompt()).result.current.canInstall).toBe(
+      false,
+    );
+  });
+
+  it('GP3: el cierre del aviso de la App Store no cuenta en Android', () => {
+    localStorage.setItem('app_store_notice_dismissed', String(Date.now()));
+
+    expect(renderHook(() => useInstallPrompt()).result.current.canInstall).toBe(
+      true,
+    );
+  });
+
+  it('GP4: a los 30 días vuelve', () => {
+    const hace31Dias = Date.now() - 31 * 24 * 60 * 60 * 1000;
+    localStorage.setItem('google_play_notice_dismissed', String(hace31Dias));
+
+    expect(renderHook(() => useInstallPrompt()).result.current.canInstall).toBe(
+      true,
+    );
+  });
+
+  it('GP5: en la web instalada desde Chrome, el aviso sale', () => {
+    window.matchMedia = (query) => ({
+      matches: query === '(display-mode: standalone)',
+    });
+
+    const { result } = renderHook(() => useInstallPrompt());
+
+    expect(result.current.isInstalled).toBe(true);
+    expect(result.current.isAndroid).toBe(true);
+    expect(result.current.canInstall).toBe(true);
+  });
+
+  it('GP6: dentro de la app de la tienda, ni Android ni aviso', () => {
+    setUserAgent(APP_DE_ANDROID);
+
+    const { result } = renderHook(() => useInstallPrompt());
+
+    expect(result.current.isAndroid).toBe(false);
+    expect(result.current.canInstall).toBe(false);
+  });
+
+  it('GP7: el aviso de Chrome no cambia nada: ni lo esconde al instalarse', () => {
+    startCapturingInstallPrompt();
+    const { result } = renderHook(() => useInstallPrompt());
+
+    act(() => {
+      window.dispatchEvent(new window.Event('appinstalled'));
+    });
+
+    expect(result.current.canInstall).toBe(true);
+    expect(result.current.isInstalled).toBe(false);
+  });
+
+  it('GP8: con la «versión de escritorio» sigue siendo Android', () => {
+    setUserAgent(
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36',
+    );
+    setPlataforma('Android');
+
+    const { result } = renderHook(() => useInstallPrompt());
+
+    expect(result.current.isAndroid).toBe(true);
+    expect(result.current.canInstall).toBe(true);
+  });
+
+  it.each([
+    ['el ordenador', CHROME_ORDENADOR],
+    ['el iPhone', IOS_UA],
+  ])('GP9: %s no es Android', (_nombre, ua) => {
+    setUserAgent(ua);
+
+    expect(renderHook(() => useInstallPrompt()).result.current.isAndroid).toBe(
+      false,
+    );
+  });
 });

@@ -5,7 +5,7 @@ import { useInstallPrompt } from '../../hooks/useInstallPrompt';
 import { cargarConReintento } from '../../utils/lazyWithRetry';
 import { AL_PULSAR_BOTON, PRINCIPAL } from './clasesDeBoton';
 import InsigniaDeLaAppStore from './InsigniaDeLaAppStore';
-import { seOfreceGooglePlay } from '../../utils/tiendaDeGooglePlay';
+import InsigniaDeGooglePlay from './InsigniaDeGooglePlay';
 
 // Fuera del arranque (presupuesto, 23 nov 2026): solo hace falta en Safari del
 // Mac, y allí se pide en cuanto sale el aviso, no al pulsar, así que al tocar
@@ -46,15 +46,15 @@ const CloseButton = ({ onClick, label }) => (
  *   inferior en móvil para que no se solapen (FE #306)
  * @param {boolean} [laPaginaOfreceSusTiendas] - En `/c/` e `/i/`: si lo que
  *   ofrecería el aviso es esa misma tienda (la App Store en iPhone y iPad; Google
- *   Play en Android, si está publicada), no sale (Agustín, 17 dic 2026). En
- *   Android sin Play y en el ordenador, «Instalar» la web sigue
+ *   Play en Android), no sale (Agustín, 17 dic 2026). En el ordenador,
+ *   «Instalar» la web sigue
  */
 const InstallBanner = ({
   aboveBottomNav = false,
   laPaginaOfreceSusTiendas = false,
 }) => {
   const { t } = useTranslation('common');
-  const { canInstall, isIOS, isDesktopSafari, install, dismiss } =
+  const { canInstall, isIOS, isAndroid, isDesktopSafari, install, dismiss } =
     useInstallPrompt();
   const [showInstructions, setShowInstructions] = useState(false);
   const [guia, setGuia] = useState(nuevaGuia);
@@ -81,7 +81,7 @@ const InstallBanner = ({
   }, []);
 
   if (!canInstall) return null;
-  if (laPaginaOfreceSusTiendas && (isIOS || seOfreceGooglePlay())) return null;
+  if (laPaginaOfreceSusTiendas && (isIOS || isAndroid)) return null;
 
   // Con nav inferior el banner no puede apoyarse en el borde: la nav ya ocupa
   // ese espacio (y su propio safe-area), así que se apila justo encima. Los
@@ -92,8 +92,8 @@ const InstallBanner = ({
 
   return (
     <>
-      {/* La guía solo existe para Safari en el Mac: en iOS el aviso lleva a la
-          App Store, y en los demás el navegador instala solo */}
+      {/* La guía solo existe para Safari en el Mac: en iOS y en Android el
+          aviso lleva a su tienda, y en los demás el navegador instala solo */}
       {isDesktopSafari && (
         <Suspense fallback={null}>
           <guia.Guia
@@ -120,6 +120,24 @@ const InstallBanner = ({
                     {t('installBanner.appStore')}
                   </p>
                   <InsigniaDeLaAppStore fondo="oscuro" />
+                </div>
+              </div>
+              <CloseButton
+                onClick={dismiss}
+                label={t('installBanner.dismiss')}
+              />
+            </>
+          ) : isAndroid ? (
+            // En Android, la app de Google Play (Agustín, 25 dic 2026), como la
+            // de la App Store en el iPhone: la web instalada no trae avisos
+            <>
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="text-xl shrink-0">⛳</span>
+                <div className="min-w-0 space-y-2">
+                  <p className="text-sm leading-snug">
+                    {t('installBanner.googlePlay')}
+                  </p>
+                  <InsigniaDeGooglePlay />
                 </div>
               </div>
               <CloseButton

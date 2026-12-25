@@ -43,7 +43,8 @@ import { PRINCIPAL, SECUNDARIO } from '../../components/ui/clasesDeBoton';
  *   E7  | «Reintentar»                                | quita el aviso y enseña la espera
  *   F1  | el pie                                      | por `t()`
  *   E5  | en Android, o dentro de la app              | sin la App Store
- *   E6  | Google Play sin publicar                    | sin su botón
+ *   E6  | Google Play                                 | su insignia solo donde se ofrece
+ *       |                                             | (Android); si no, nada
  *   N1  | mientras la página está montada             | noindex y no-referrer en el head; al
  *       |                                             | salir, se quitan
  *   S1  | de /c/A a /c/B en la misma pestaña          | nada de A
@@ -53,9 +54,10 @@ import { PRINCIPAL, SECUNDARIO } from '../../components/ui/clasesDeBoton';
  *   L2  | entrar: al login, y vuelve a /c/<ref>       | también con otra cuenta
  *   L3  | crear cuenta: al registro, y vuelve         | también tras Google (sin `from`): la
  *       |                                             | vuelta queda apuntada como la de /i/
- *   L4  | sin tienda que ofrecer (Android)            | «Iniciar sesión» principal y «Crear
- *       |                                             | cuenta» secundario; con Google Play
- *       |                                             | publicado, los dos secundarios
+ *   L4  | Android (ofrece Google Play)                | los dos secundarios, como en L1
+ *   E8  | la app de Android                           | sin Google Play: ya la tiene
+ *   E9  | falla al cargar (sin red u otro fallo)      | las tiendas siguen tras el aviso, fuera
+ *       |                                             | de él; dentro de la app, ninguna
  *   L5  | dentro de la app, sin sesión                | los dos, en vez de «Ir a»
  *   L6  | con sesión                                  | ninguno; la vuelta apuntada se gasta
  *   L7  | mientras se sabe si hay sesión              | ninguno; si tarda más del tope, los dos
@@ -95,12 +97,12 @@ vi.mock('../../composition/compartidos', () => ({
 const tiendas = vi.hoisted(() => ({
   app: false,
   android: false,
-  play: false,
   ios: false,
 }));
 vi.mock('../../utils/tiendaDeGooglePlay', async (importOriginal) => ({
   ...(await importOriginal()),
-  seOfreceGooglePlay: () => tiendas.play,
+  // Android ⇒ Google Play: la app está publicada
+  seOfreceGooglePlay: () => tiendas.android,
 }));
 vi.mock('../../utils/standalone', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -187,7 +189,6 @@ beforeEach(() => {
   sessionStorage.clear();
   tiendas.app = false;
   tiendas.android = false;
-  tiendas.play = false;
   tiendas.ios = false;
   pantalla.tema = 'claro';
   casos.ver.mockResolvedValue(ficha());
@@ -517,12 +518,86 @@ describe('SharePage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('E6: Google Play sin publicar, sin su botón', async () => {
+  it.each([
+    [
+      'E3: sin red',
+      () => casos.ver.mockRejectedValueOnce(new CompartidoError('OFFLINE')),
+      'offline',
+    ],
+    [
+      'E4: otro fallo',
+      () => casos.ver.mockRejectedValueOnce(new CompartidoError('UNKNOWN')),
+      'error',
+    ],
+  ])(
+    'E9 (%s): en Android, Google Play sigue tras el aviso, fuera de él',
+    async (_, falla, clave) => {
+      tiendas.android = true;
+      falla();
+      abrir();
+      const titulo = await screen.findByRole('heading', {
+        level: 1,
+        name: `share.${clave}.title`,
+      });
+      const insignia = screen.getByRole('link', {
+        name: 'googlePlay.badgeAlt',
+      });
+      expect(titulo.closest('[role="alert"]')).not.toContainElement(insignia);
+      expect(
+        titulo.compareDocumentPosition(insignia) &
+          globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
+
+  it.each([
+    ['la de iPhone', false],
+    ['la de Android', true],
+  ])(
+    'E9: dentro de la app (%s), un fallo no trae tiendas',
+    async (_, android) => {
+      tiendas.android = android;
+      tiendas.app = true;
+      casos.ver.mockRejectedValueOnce(new Error('500'));
+      abrir();
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'share.error.title',
+      });
+      expect(screen.queryByRole('link', { name: /badgeAlt/ })).toBeNull();
+    },
+  );
+
+  it('E8: dentro de la app de Android, sin la insignia de Google Play', async () => {
+    tiendas.android = true;
+    tiendas.app = true;
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(
+      screen.queryByRole('link', { name: 'googlePlay.badgeAlt' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('E6: donde no se ofrece Google Play, sin su insignia', async () => {
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(
+      screen.queryByRole('link', { name: 'googlePlay.badgeAlt' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('E6: en Android, la insignia de Google Play y sin la App Store', async () => {
     tiendas.android = true;
     abrir();
     await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
     expect(
-      screen.queryByRole('link', { name: 'inviteLink.googlePlay' }),
+      screen.getByRole('link', { name: 'googlePlay.badgeAlt' }),
+    ).toHaveAttribute(
+      'href',
+      'https://play.google.com/store/apps/details?id=com.comebackgolf.app',
+    );
+    expect(
+      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
     ).not.toBeInTheDocument();
   });
 
@@ -648,20 +723,8 @@ describe('SharePage', () => {
     expect(screen.getByTestId('registro')).toHaveTextContent(`/c/${TOKEN}`);
   });
 
-  it('L4: sin tienda que ofrecer, «Iniciar sesión» principal', async () => {
+  it('L4: en Android, con Google Play, los dos secundarios', async () => {
     tiendas.android = true;
-    abrir();
-    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
-    expect(
-      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
-    ).not.toBeInTheDocument();
-    expect(entrar().className).toContain(PRINCIPAL);
-    expect(crearCuenta().className).toContain(SECUNDARIO);
-  });
-
-  it('L4b: en Android con Google Play publicado, los dos secundarios', async () => {
-    tiendas.android = true;
-    tiendas.play = true;
     abrir();
     await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
     expect(entrar().className).toContain(SECUNDARIO);

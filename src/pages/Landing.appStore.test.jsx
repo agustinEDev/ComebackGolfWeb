@@ -4,23 +4,27 @@ import { MemoryRouter, Routes, Route } from 'react-router';
 import { DESDE_LA_PORTADA_DE_LAS_APPS } from '../utils/standalone';
 
 /**
- * La insignia de la App Store en la landing (Agustín, 9 dic 2026): en la
- * portada, bajo «Empezar», y en el bloque final. En iPhone y iPad sustituye a
- * «Instalar»: allí la app buena es la de la tienda, con avisos y número en el
- * icono.
+ * Las insignias de las tiendas en la landing (Agustín, 9 dic 2026 la de la
+ * App Store; 25 dic 2026 la de Google Play): en el bloque «Llévala en el
+ * bolsillo» y en el bloque final. En el móvil sustituyen a «Instalar»: allí la
+ * app buena es la de la tienda, con avisos y número en el icono.
  *
- *   #   dónde se abre                       | insignias | «Instalar»
- *   ----|-----------------------------------|-----------|-----------
- *   A1  iPhone o iPad, sin la app          | 2         | no
- *   A2  ordenador                          | 2         | sí
- *   A3  Android en el navegador            | 0         | sí
- *   A4  dentro de la app de la tienda      | 0         | no
- *   A5  Safari en el Mac                   | 2         | sí, y abre su guía
- *   A6  la web instalada en el iPhone      | 2         | no
+ *   #   dónde se abre                    | App Store | Google Play | «Instalar»
+ *   ----|--------------------------------|-----------|-------------|-----------
+ *   A1  iPhone o iPad, sin la app       | 2         | 0           | no
+ *   A2  ordenador                       | 2         | 2           | sí
+ *   A3  Android en el navegador         | 0         | 2           | no
+ *   A4  dentro de la app de la tienda   | 0         | 0           | no
+ *   A5  Safari en el Mac                | 2         | 2           | sí, y su guía
+ *   A6  la web instalada en el iPhone   | 2         | 0           | no
  *   A7  la tinta: arriba la de la página; en el bloque final, que se
- *       invierte con el tema, al revés
+ *       invierte con el tema, al revés (la de Google es una sola)
  *   A8  dónde: el bloque «Llévala en el bolsillo» justo tras la portada
- *       (que ya no la lleva) y el bloque final; nada en Android
+ *       (que ya no la lleva) y el bloque final
+ *   A9  de qué móvil habla el bloque: del que se tiene delante; en el
+ *       ordenador, de los dos
+ *   A10 la web instalada en Android: Google Play sí; «Instalar» no
+ *   A11 dentro de la app de Android, nada
  */
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1';
@@ -35,6 +39,7 @@ const ANDROID =
 
 let instalada = false;
 let esIOS = false;
+let esAndroid = false;
 let esSafariDelMac = false;
 
 vi.mock('../hooks/useRedirectIfAuthenticated', () => ({
@@ -48,6 +53,7 @@ vi.mock('../hooks/useInstallPrompt', () => ({
   useInstallPrompt: () => ({
     canInstall: true,
     isIOS: esIOS,
+    isAndroid: esAndroid,
     isDesktopSafari: esSafariDelMac,
     isInstalled: false,
     install: vi.fn(),
@@ -86,6 +92,8 @@ const abrir = async ({ agente, enLaApp = false }) => {
 
 const insignias = () =>
   screen.queryAllByRole('link', { name: 'appStore.badgeAlt' });
+const dePlay = () =>
+  screen.queryAllByRole('link', { name: 'googlePlay.badgeAlt' });
 const instalar = () =>
   screen.queryByRole('button', { name: /installBanner\.install/ });
 
@@ -93,6 +101,7 @@ describe('Landing · la insignia de la App Store', () => {
   beforeEach(() => {
     instalada = false;
     esIOS = false;
+    esAndroid = false;
     esSafariDelMac = false;
   });
   afterEach(() => {
@@ -105,21 +114,44 @@ describe('Landing · la insignia de la App Store', () => {
     await abrir({ agente: IPHONE });
 
     expect(insignias()).toHaveLength(2);
+    expect(dePlay()).toHaveLength(0);
     expect(instalar()).toBeNull();
+    expect(screen.getByText('appSection.eyebrow')).toBeInTheDocument();
   });
 
-  it('A2: en el ordenador, dos insignias y «Instalar» como siempre', async () => {
+  it('A2 y A9: en el ordenador, las dos tiendas, dos veces, e «Instalar» como siempre', async () => {
     await abrir({ agente: ORDENADOR });
 
     expect(insignias()).toHaveLength(2);
+    expect(dePlay()).toHaveLength(2);
     expect(instalar()).not.toBeNull();
+    expect(screen.getByText('appSection.eyebrowBoth')).toBeInTheDocument();
   });
 
-  it('A3: en Android, sin insignia y con «Instalar»', async () => {
+  it('A3 y A9: en Android, solo Google Play, dos veces, y sin «Instalar»', async () => {
+    esAndroid = true;
     await abrir({ agente: ANDROID });
 
     expect(insignias()).toHaveLength(0);
-    expect(instalar()).not.toBeNull();
+    expect(dePlay()).toHaveLength(2);
+    expect(instalar()).toBeNull();
+    expect(screen.getByText('appSection.eyebrowAndroid')).toBeInTheDocument();
+  });
+
+  it('A10: en la web instalada en Android, Google Play sí; «Instalar» no', async () => {
+    esAndroid = true;
+    await abrir({ agente: ANDROID, enLaApp: true });
+
+    expect(dePlay()).toHaveLength(2);
+    expect(instalar()).toBeNull();
+  });
+
+  it('A11: dentro de la app de Android, ni insignias ni «Instalar»', async () => {
+    await abrir({ agente: `${ANDROID} ComebackGolfApp`, enLaApp: true });
+
+    expect(insignias()).toHaveLength(0);
+    expect(dePlay()).toHaveLength(0);
+    expect(instalar()).toBeNull();
   });
 
   it('A4: dentro de la app de la tienda, ni insignia ni «Instalar»', async () => {
@@ -127,6 +159,7 @@ describe('Landing · la insignia de la App Store', () => {
 
     expect(screen.getByText('hero.subtitle')).toBeInTheDocument();
     expect(insignias()).toHaveLength(0);
+    expect(dePlay()).toHaveLength(0);
     expect(instalar()).toBeNull();
   });
 
@@ -135,6 +168,7 @@ describe('Landing · la insignia de la App Store', () => {
     await abrir({ agente: IPHONE, enLaApp: true });
 
     expect(insignias()).toHaveLength(2);
+    expect(dePlay()).toHaveLength(0);
     expect(instalar()).toBeNull();
   });
 
@@ -152,6 +186,7 @@ describe('Landing · la insignia de la App Store', () => {
     await abrir({ agente: SAFARI_MAC });
 
     expect(insignias()).toHaveLength(2);
+    expect(dePlay()).toHaveLength(2);
     fireEvent.click(instalar());
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
@@ -184,6 +219,9 @@ describe('Landing · la insignia de la App Store', () => {
     expect(
       bloque.querySelector('a[href*="apps.apple.com"] img'),
     ).toHaveAttribute('height', '52');
+    expect(
+      bloque.querySelector('a[href*="play.google.com"] img'),
+    ).toHaveAttribute('height', '52');
     // La de Actividad: la de inicio ya la enseña la portada en el ordenador
     expect(
       screen.getByRole('img', { name: 'appSection.imageAlt' }),
@@ -210,8 +248,35 @@ describe('Landing · la insignia de la App Store', () => {
     ).toBeTruthy();
   });
 
-  it('A8: en Android, sin el bloque', async () => {
+  it('A8: en Android, el bloque con Google Play y otra en el bloque final', async () => {
+    esAndroid = true;
     await abrir({ agente: ANDROID });
+
+    const bloque = screen
+      .getByRole('heading', { level: 2, name: 'appSection.title' })
+      .closest('section');
+    const [arriba, abajo] = dePlay();
+    expect(bloque).toContainElement(arriba);
+    expect(bloque).not.toContainElement(abajo);
+    expect(bloque.querySelector('a[href*="apps.apple.com"]')).toBeNull();
+  });
+
+  it('A8: en el ordenador, cada bloque lleva las dos, la de la App Store primero', async () => {
+    await abrir({ agente: ORDENADOR });
+
+    const [appStoreArriba, appStoreAbajo] = insignias();
+    const [playArriba, playAbajo] = dePlay();
+    const sigue = (a, b) =>
+      a.compareDocumentPosition(b) &
+      globalThis.Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(appStoreArriba.parentElement).toBe(playArriba.parentElement);
+    expect(appStoreAbajo.parentElement).toBe(playAbajo.parentElement);
+    expect(sigue(appStoreArriba, playArriba)).toBeTruthy();
+    expect(sigue(appStoreAbajo, playAbajo)).toBeTruthy();
+  });
+
+  it('A4: dentro de la app, sin el bloque', async () => {
+    await abrir({ agente: APP_DE_LA_TIENDA, enLaApp: true });
 
     expect(
       screen.queryByRole('heading', { level: 2, name: 'appSection.title' }),

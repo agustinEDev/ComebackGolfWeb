@@ -54,7 +54,7 @@ const Logo = () => (
   />
 );
 
-/** Las tiendas: la App Store (no en Android) y Google Play. */
+/** Las tiendas: la App Store (no en Android) y Google Play (solo en Android). */
 const Tiendas = () => (
   <div className="mt-6 grid justify-items-center gap-3">
     {seOfreceLaAppStore(false) && <InsigniaDeLaAppStore alto={52} />}
@@ -178,14 +178,20 @@ const PaginaDelCompartido = ({ token }) => {
       {t('share.retry')}
     </button>
   );
+  // Con las tiendas también: en `/c/` el aviso de abajo no sale en el móvil, y
+  // un fallo al cargar no puede dejarle sin dónde bajarla. Fuera del `alert`:
+  // no son parte de lo que se anuncia
   const aviso = (clave) => (
-    <section role="alert">
-      <h1 className="text-2xl font-black text-tinta">
-        {t(`share.${clave}.title`)}
-      </h1>
-      <p className="mt-3 text-tinta-suave">{t(`share.${clave}.body`)}</p>
-      {botonDeReintentar}
-    </section>
+    <>
+      <section role="alert">
+        <h1 className="text-2xl font-black text-tinta">
+          {t(`share.${clave}.title`)}
+        </h1>
+        <p className="mt-3 text-tinta-suave">{t(`share.${clave}.body`)}</p>
+        {botonDeReintentar}
+      </section>
+      {!enLaApp && <Tiendas />}
+    </>
   );
   // La salida a la aplicación: a la pantalla de lo compartido si la API la da; si
   // no, con sesión, a su panel

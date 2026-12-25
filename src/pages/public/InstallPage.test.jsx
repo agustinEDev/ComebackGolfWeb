@@ -6,17 +6,10 @@ import { resolve } from 'node:path';
 import QRCode from 'qrcode';
 import { violacionesDeAccesibilidad } from '../../pruebas/violacionesDeAccesibilidad';
 import {
-  getCapturedInstallPrompt,
-  onInstallPromptCaptured,
-  olvidaElAvisoCapturado,
   resetInstallPromptCapture,
   startCapturingInstallPrompt,
 } from '../../utils/installPromptCapture';
-import {
-  detectStandalone,
-  esDispositivoIOS,
-  esLaAppDeLasTiendas,
-} from '../../utils/standalone';
+import { esDispositivoIOS, esLaAppDeLasTiendas } from '../../utils/standalone';
 import InstallPage from './InstallPage';
 
 /**
@@ -32,18 +25,15 @@ import InstallPage from './InstallPage';
  *   D3  | iPhone con la web en la pantalla de inicio        | igual que D1
  *   D4  | dentro de la app de las tiendas                   | «Ya la tienes instalada» y «Entrar» a
  *       |                                                   | /start; sin insignia ni QR
- *   A1  | Android con el aviso del navegador ya capturado   | «Instalar Comeback Golf»
- *   A2  | Android, el aviso llega después de montar         | primero los pasos; al llegar, el botón
- *   A3  | pulsar «Instalar»                                 | `prompt()` una vez
- *   A4  | acepta                                            | «se está instalando»; sin botón
- *   A5  | lo rechaza                                        | sin botón; los pasos a mano
- *   A5b | `prompt()` falla (aviso ya gastado)               | los pasos a mano
- *   A6  | Android sin aviso                                 | los pasos a mano, sin botón
- *   A7  | Android usándola instalada (standalone)           | «Ya la tienes instalada» y «Entrar»
- *   A8  | Android con «versión de escritorio»               | se trata como Android
- *   A9  | cerró antes el aviso de abajo                     | sigue ofreciendo «Instalar»
- *   O1  | ordenador                                         | QR a /app con alt, la insignia y los
- *       |                                                   | pasos de Android
+ *   A1  | Android (pestaña)                                 | insignia de Google Play grande y
+ *       |                                                   | «Ábrela y crea tu cuenta»; sin QR,
+ *       |                                                   | sin App Store y sin «Instalar»
+ *   A2  | Android con el aviso de Chrome capturado          | igual que A1: no se usa
+ *   A7  | Android con la web instalada (standalone)         | igual que A1 (como D3 en el iPhone)
+ *   A8  | Android con «versión de escritorio»               | igual que A1
+ *   A9  | cerró antes el aviso de abajo                     | igual que A1
+ *   O1  | ordenador                                         | QR a /app con alt y las dos insignias:
+ *       |                                                   | App Store y Google Play, sin pasos
  *   O2  | en los dos temas                                  | el mismo QR normal (oscuro sobre
  *       |                                                   | claro) en un recuadro claro con su
  *       |                                                   | zona tranquila, también en oscuro
@@ -138,12 +128,8 @@ function lanzaElAvisoDelNavegador(outcome = 'accepted', { falla } = {}) {
 
 // Lo mismo que le pasa App.jsx: las piezas de verdad
 const DEL_ARRANQUE = {
-  avisoCapturado: getCapturedInstallPrompt,
-  alAviso: onInstallPromptCaptured,
-  olvidaElAviso: olvidaElAvisoCapturado,
   enLaApp: esLaAppDeLasTiendas,
   esIOS: esDispositivoIOS,
-  instalada: detectStandalone,
 };
 
 const pinta = () =>
@@ -164,9 +150,11 @@ const pinta = () =>
 
 const insignia = () =>
   screen.queryByRole('link', { name: 'appStore.badgeAlt' });
-const botonDeInstalar = () =>
-  screen.queryByRole('button', { name: 'installPage.android.install' });
-const pasos = () => screen.queryByTestId('pasos-de-android');
+const dePlay = () =>
+  screen.queryByRole('link', { name: 'googlePlay.badgeAlt' });
+// Nada de instalar la web: ni botón ni pasos a mano
+const botonDeInstalar = () => screen.queryByRole('button');
+const pasos = () => screen.queryByRole('list');
 const qr = () => screen.queryAllByAltText('installPage.desktop.qrAlt');
 
 beforeEach(() => {
@@ -203,6 +191,7 @@ describe('iPhone y iPad', () => {
     const imagen = insignia().querySelector('img');
     expect(Number(imagen.getAttribute('height'))).toBeGreaterThan(40);
     expect(screen.getByText('installPage.ios.body')).toBeInTheDocument();
+    expect(dePlay()).toBeNull();
     expect(botonDeInstalar()).toBeNull();
     expect(pasos()).toBeNull();
     expect(qr()).toHaveLength(0);
@@ -222,11 +211,6 @@ describe('ya instalada', () => {
       `${AGENTE.android} ComebackGolfApp/1.2`,
       {},
     ],
-    [
-      'A7: Android instalada desde la web',
-      AGENTE.android,
-      { displayStandalone: true },
-    ],
   ])(
     '%s: «Ya la tienes instalada» y «Entrar» a /start',
     (_, agente, opciones) => {
@@ -240,6 +224,7 @@ describe('ya instalada', () => {
         }),
       ).toBeInTheDocument();
       expect(insignia()).toBeNull();
+      expect(dePlay()).toBeNull();
       expect(botonDeInstalar()).toBeNull();
       expect(pasos()).toBeNull();
       expect(qr()).toHaveLength(0);
@@ -250,180 +235,78 @@ describe('ya instalada', () => {
       expect(screen.getByText('pantalla de arranque')).toBeInTheDocument();
     },
   );
-
-  it('A7: con el aviso del navegador capturado, sigue diciendo que ya la tiene', () => {
-    comoDispositivo(AGENTE.android, { displayStandalone: true });
-    lanzaElAvisoDelNavegador();
-    pinta();
-    expect(botonDeInstalar()).toBeNull();
-  });
 });
 
 describe('Android', () => {
-  it('A1: con el aviso ya capturado, «Instalar Comeback Golf» y sin pasos', () => {
-    comoDispositivo(AGENTE.android);
-    lanzaElAvisoDelNavegador();
-    pinta();
-
-    expect(botonDeInstalar()).toBeInTheDocument();
-    expect(pasos()).toBeNull();
-    expect(insignia()).toBeNull();
-    expect(qr()).toHaveLength(0);
-  });
-
-  it('A2: si el aviso llega después de montar, aparece el botón', () => {
-    comoDispositivo(AGENTE.android);
-    pinta();
-    expect(botonDeInstalar()).toBeNull();
-    expect(pasos()).toBeInTheDocument();
-
-    lanzaElAvisoDelNavegador();
-    expect(botonDeInstalar()).toBeInTheDocument();
-    expect(pasos()).toBeNull();
-  });
-
-  it('A3 y A4: al pulsar, el aviso del navegador una vez; si acepta, «se está instalando»', async () => {
-    comoDispositivo(AGENTE.android);
-    const evento = lanzaElAvisoDelNavegador('accepted');
-    pinta();
-
-    await act(async () => {
-      fireEvent.click(botonDeInstalar());
-    });
-
-    expect(evento.prompt).toHaveBeenCalledTimes(1);
-    expect(
-      screen.getByText('installPage.android.installing'),
-    ).toBeInTheDocument();
-    expect(botonDeInstalar()).toBeNull();
-    expect(pasos()).toBeNull();
-  });
-
-  it('A5: si lo rechaza, sin botón y con los pasos a mano', async () => {
-    comoDispositivo(AGENTE.android);
-    const evento = lanzaElAvisoDelNavegador('dismissed');
-    pinta();
-
-    await act(async () => {
-      fireEvent.click(botonDeInstalar());
-    });
-
-    expect(evento.prompt).toHaveBeenCalledTimes(1);
-    expect(botonDeInstalar()).toBeNull();
-    expect(pasos()).toBeInTheDocument();
-    expect(screen.queryByText('installPage.android.installing')).toBeNull();
-  });
-
-  it('A5b: si `prompt()` falla (el aviso ya se gastó), los pasos a mano', async () => {
-    comoDispositivo(AGENTE.android);
-    lanzaElAvisoDelNavegador('accepted', { falla: true });
-    pinta();
-
-    await act(async () => {
-      fireEvent.click(botonDeInstalar());
-    });
-
-    expect(botonDeInstalar()).toBeNull();
-    expect(pasos()).toBeInTheDocument();
-    expect(screen.queryByText('installPage.android.installing')).toBeNull();
-  });
-
-  it.each(['dismissed', 'accepted'])(
-    'A5c: tras usarlo (%s), volver a /app sin recargar no ofrece el aviso gastado',
-    async (outcome) => {
-      comoDispositivo(AGENTE.android);
-      lanzaElAvisoDelNavegador(outcome);
-      const { unmount } = pinta();
-      await act(async () => {
-        fireEvent.click(botonDeInstalar());
-      });
-      unmount();
-
-      pinta();
-
-      expect(getCapturedInstallPrompt()).toBeNull();
-      expect(botonDeInstalar()).toBeNull();
-      expect(pasos()).toBeInTheDocument();
-    },
-  );
+  const conElAvisoDeChrome = () => lanzaElAvisoDelNavegador();
+  const conElAvisoDeAbajoCerrado = () => {
+    localStorage.setItem('pwa_install_dismissed', String(Date.now()));
+    localStorage.setItem('google_play_notice_dismissed', String(Date.now()));
+  };
 
   it.each([
-    ['con el botón a la vista', 'aviso'],
-    ['tras aceptar el aviso', 'aceptado'],
-    ['con los pasos a mano', 'pasos'],
+    ['A1: Android', AGENTE.android, {}, null],
+    ['A2: con el aviso de Chrome', AGENTE.android, {}, conElAvisoDeChrome],
+    [
+      'A7: con la web instalada',
+      AGENTE.android,
+      { displayStandalone: true },
+      null,
+    ],
+    [
+      'A8: con la «versión de escritorio»',
+      AGENTE.androidEscritorio,
+      { plataforma: 'Android' },
+      null,
+    ],
+    [
+      'A9: con el aviso de abajo cerrado',
+      AGENTE.android,
+      {},
+      conElAvisoDeAbajoCerrado,
+    ],
   ])(
-    'A10: si Chrome dice que se ha instalado (%s), «Ya la tienes instalada» y «Entrar»',
-    async (_, punto) => {
-      comoDispositivo(AGENTE.android);
-      if (punto !== 'pasos') lanzaElAvisoDelNavegador('accepted');
+    '%s: Google Play y «Ábrela y crea tu cuenta»',
+    (_, agente, opciones, antes) => {
+      comoDispositivo(agente, opciones);
+      antes?.();
       pinta();
-      if (punto === 'aceptado') {
-        await act(async () => {
-          fireEvent.click(botonDeInstalar());
-        });
-      }
-
-      act(() => {
-        window.dispatchEvent(new globalThis.Event('appinstalled'));
-      });
 
       expect(
         screen.getByRole('heading', {
           level: 1,
-          name: 'installPage.installed.title',
+          name: 'installPage.android.title',
         }),
       ).toBeInTheDocument();
-      expect(
-        screen.getByRole('link', { name: 'installPage.installed.enter' }),
-      ).toHaveAttribute('href', '/start');
+      expect(dePlay()).toHaveAttribute(
+        'href',
+        'https://play.google.com/store/apps/details?id=com.comebackgolf.app',
+      );
+      // Grande: más que los 40 px del mínimo
+      const imagen = dePlay().querySelector('img');
+      expect(Number(imagen.getAttribute('height'))).toBeGreaterThan(40);
+      expect(screen.getByText('installPage.android.body')).toBeInTheDocument();
+      expect(insignia()).toBeNull();
       expect(botonDeInstalar()).toBeNull();
       expect(pasos()).toBeNull();
-      expect(screen.queryByText('installPage.android.installing')).toBeNull();
+      expect(qr()).toHaveLength(0);
+      expect(screen.queryByText('installPage.installed.title')).toBeNull();
     },
   );
 
-  it('A6: sin aviso, los pasos a mano: Chrome, menú ⋮, Instalar aplicación', () => {
+  it('A2: un aviso de Chrome que llega después no cambia nada', () => {
     comoDispositivo(AGENTE.android);
     pinta();
 
-    expect(botonDeInstalar()).toBeNull();
-    const lista = pasos();
-    expect(lista.querySelectorAll('li')).toHaveLength(3);
-    expect(lista).toHaveTextContent('installPage.android.steps.chrome');
-    expect(lista).toHaveTextContent('installPage.android.steps.menu');
-    expect(lista).toHaveTextContent('installPage.android.steps.install');
-    expect(insignia()).toBeNull();
-  });
-
-  it('A8: la «versión de escritorio» de Chrome en Android sigue siendo Android', () => {
-    comoDispositivo(AGENTE.androidEscritorio, { plataforma: 'Android' });
-    pinta();
-
-    expect(pasos()).toBeInTheDocument();
-    expect(insignia()).toBeNull();
-    expect(qr()).toHaveLength(0);
-  });
-
-  it('A9: aunque cerrara antes el aviso de abajo, la página ofrece instalar', () => {
-    localStorage.setItem('pwa_install_dismissed', String(Date.now()));
-    comoDispositivo(AGENTE.android);
     lanzaElAvisoDelNavegador();
-    pinta();
 
-    expect(botonDeInstalar()).toBeInTheDocument();
-  });
-
-  it('A3: al desmontar, deja de escuchar el aviso', () => {
-    comoDispositivo(AGENTE.android);
-    const { unmount } = pinta();
-    unmount();
-    // Sin suscripción viva, un aviso tardío no pinta nada ni falla
-    expect(() => lanzaElAvisoDelNavegador()).not.toThrow();
+    expect(dePlay()).toBeInTheDocument();
+    expect(botonDeInstalar()).toBeNull();
   });
 });
 
 describe('ordenador', () => {
-  it('O1: el QR a /app, la App Store y los pasos de Android', () => {
+  it('O1: el QR a /app y las dos tiendas, cada una bajo su móvil', () => {
     comoDispositivo(AGENTE.ordenador);
     pinta();
 
@@ -431,8 +314,22 @@ describe('ordenador', () => {
     expect(imagenes).toHaveLength(1);
     expect(imagenes[0].getAttribute('src')).toBe('/images/instalar/qr-app.svg');
     expect(insignia()).toBeInTheDocument();
-    expect(pasos()).toBeInTheDocument();
+    expect(dePlay()).toBeInTheDocument();
+    expect(pasos()).toBeNull();
     expect(botonDeInstalar()).toBeNull();
+    // Cada insignia, tras el título de su móvil
+    const sigue = (a, b) =>
+      a.compareDocumentPosition(b) &
+      globalThis.Node.DOCUMENT_POSITION_FOLLOWING;
+    const iphone = screen.getByRole('heading', {
+      name: 'installPage.desktop.iphone',
+    });
+    const android = screen.getByRole('heading', {
+      name: 'installPage.desktop.android',
+    });
+    expect(sigue(iphone, insignia())).toBeTruthy();
+    expect(sigue(insignia(), android)).toBeTruthy();
+    expect(sigue(android, dePlay())).toBeTruthy();
   });
 
   it('O2: el mismo QR en los dos temas, sin esconderlo según el tema', () => {

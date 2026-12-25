@@ -13,7 +13,9 @@ import { laPantallaEstaLista } from '../utils/cortinaDeArranque';
 import InstallInstructionsModal from '../components/ui/InstallInstructionsModal';
 import TituloDeLaPortada from '../components/landing/TituloDeLaPortada';
 import InsigniaDeLaAppStore from '../components/ui/InsigniaDeLaAppStore';
+import InsigniaDeGooglePlay from '../components/ui/InsigniaDeGooglePlay';
 import { seOfreceLaAppStore } from '../utils/tiendaDeApple';
+import { seEnsenaGooglePlay } from '../utils/tiendaDeGooglePlay';
 import { useEntryMotion } from '../hooks/useEntryMotion';
 import {
   fadeInUp,
@@ -31,6 +33,7 @@ import {
 import CapturaDeLaApp from '../components/ui/CapturaDeLaApp';
 import {
   DESDE_LA_PORTADA_DE_LAS_APPS,
+  esDispositivoIOS,
   esLaAppDeLasTiendas,
 } from '../utils/standalone';
 
@@ -38,8 +41,14 @@ const Landing = () => {
   const { t, ready: textosListos } = useTranslation('landing');
   const { t: tCommon, ready: textosComunesListos } = useTranslation('common');
   const navigate = useNavigate();
-  const { canInstall, isIOS, isDesktopSafari, isInstalled, install } =
-    useInstallPrompt();
+  const {
+    canInstall,
+    isIOS,
+    isAndroid,
+    isDesktopSafari,
+    isInstalled,
+    install,
+  } = useInstallPrompt();
   const esAplicacionInstalada = useStandalone();
   // La App Store (Agustín, 9 dic 2026): el bloque «Llévala en el bolsillo»
   // tras la portada y la insignia del bloque final. En iPhone y iPad sustituye
@@ -48,7 +57,22 @@ const Landing = () => {
   // web instalada en la pantalla de inicio, como el aviso: solo la app de la
   // tienda la tiene ya
   const ofreceLaAppStore = seOfreceLaAppStore(esLaAppDeLasTiendas());
-  const ofreceInstalar = !esAplicacionInstalada && !isIOS;
+  // Y Google Play (Agustín, 25 dic 2026), igual: en Android sustituye a
+  // «Instalar», y en el ordenador van las dos insignias
+  const ofreceGooglePlay = seEnsenaGooglePlay(
+    esLaAppDeLasTiendas(),
+    esDispositivoIOS(),
+  );
+  const hayTiendas = ofreceLaAppStore || ofreceGooglePlay;
+  // De qué móvil habla el bloque: del que se tiene delante o, en el ordenador,
+  // de los dos
+  let paraQueMovil = 'appSection.eyebrow';
+  if (ofreceGooglePlay) {
+    paraQueMovil = ofreceLaAppStore
+      ? 'appSection.eyebrowBoth'
+      : 'appSection.eyebrowAndroid';
+  }
+  const ofreceInstalar = !esAplicacionInstalada && !isIOS && !isAndroid;
   // Dentro de la app el inicio es siempre la portada de las apps, y a esta
   // pantalla solo se llega por su enlace «Qué es Comeback Golf» (Agustín, 1 dic
   // 2026). Cualquier otro camino —abrir la app en `/`, el logo de la cabecera
@@ -247,8 +271,8 @@ const Landing = () => {
 
                   {/* Dentro de la aplicacion no se ofrece instalarla otra vez: en la
                       de las tiendas el boton no llevaba a nada, y en la instalada
-                      desde la web solo decia que ya lo estaba. En iPhone y iPad
-                      tampoco: alli se ofrece la App Store, en el bloque de
+                      desde la web solo decia que ya lo estaba. En iPhone, iPad y
+                      Android tampoco: alli se ofrece su tienda, en el bloque de
                       justo despues */}
                   {ofreceInstalar && (
                     <div className="flex flex-col gap-2">
@@ -332,10 +356,10 @@ const Landing = () => {
           </div>
         </section>
 
-        {/* «Llévala en el bolsillo» (Agustín, 9 dic 2026): la app de la App
-            Store justo después de la portada, a la vista sin bajar mucho. En
+        {/* «Llévala en el bolsillo» (Agustín, 9 dic 2026): la app de las
+            tiendas justo después de la portada, a la vista sin bajar mucho. En
             el móvil, el texto y la insignia antes del teléfono */}
-        {ofreceLaAppStore && (
+        {hayTiendas && (
           <section className="py-16 md:py-24 px-4 md:px-8">
             {/* Sin fundido: está casi a la vista al entrar */}
             <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
@@ -344,7 +368,7 @@ const Landing = () => {
                   teléfono pasa a la izquierda solo con CSS */}
               <div className="space-y-5 text-center md:text-left">
                 <p className="text-sm font-semibold uppercase tracking-wider text-tinta-suave">
-                  {t('appSection.eyebrow')}
+                  {t(paraQueMovil)}
                 </p>
                 <h2 className="text-3xl md:text-4xl font-black text-gray-900 font-poppins">
                   {t('appSection.title')}
@@ -352,8 +376,9 @@ const Landing = () => {
                 <p className="text-lg text-gray-600">
                   {t('appSection.description')}
                 </p>
-                <div className="flex justify-center md:justify-start">
-                  <InsigniaDeLaAppStore alto={52} />
+                <div className="flex flex-wrap justify-center gap-3 md:justify-start">
+                  {ofreceLaAppStore && <InsigniaDeLaAppStore alto={52} />}
+                  {ofreceGooglePlay && <InsigniaDeGooglePlay alto={52} />}
                 </div>
               </div>
               {/* Actividad, que casa con los avisos: la de inicio ya la enseña
@@ -580,9 +605,12 @@ const Landing = () => {
                   {t('cta.learnMore')}
                 </button>
               </div>
-              {ofreceLaAppStore && (
-                <div className="mt-8 flex justify-center">
-                  <InsigniaDeLaAppStore fondo="invertido" />
+              {hayTiendas && (
+                <div className="mt-8 flex flex-wrap justify-center gap-3">
+                  {ofreceLaAppStore && (
+                    <InsigniaDeLaAppStore fondo="invertido" />
+                  )}
+                  {ofreceGooglePlay && <InsigniaDeGooglePlay />}
                 </div>
               )}
             </div>

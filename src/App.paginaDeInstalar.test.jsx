@@ -1,15 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import {
-  getCapturedInstallPrompt,
-  olvidaElAvisoCapturado,
-  onInstallPromptCaptured,
-} from './utils/installPromptCapture';
-import {
-  detectStandalone,
-  esDispositivoIOS,
-  esLaAppDeLasTiendas,
-} from './utils/standalone';
+import { esDispositivoIOS, esLaAppDeLasTiendas } from './utils/standalone';
 
 /**
  * La página de instalar, `/app`, en la aplicación:
@@ -19,7 +10,7 @@ import {
  *   P1   | `/app` y `/app/`, sin sesión                     | la página, sin el aviso de
  *        |                                                  | instalar de abajo (R5)
  *   P2   | lo que le pasa App.jsx (para no sacarlo del      | cada pieza, la suya: la
- *        | arranque a ficheros propios)                     | captura y la detección
+ *        | arranque a ficheros propios)                     | detección del dispositivo
  */
 const recibido = vi.hoisted(() => ({ delArranque: null }));
 vi.mock('./pages/public/InstallPage', () => ({
@@ -122,17 +113,13 @@ describe('App · la página de instalar', () => {
     },
   );
 
-  it('P2: le pasa la captura del aviso y la detección de verdad', async () => {
+  it('P2: le pasa la detección del dispositivo de verdad, y nada más', async () => {
     window.history.pushState({}, '', '/app');
     render(<App />);
     await screen.findByText('la página de instalar');
     expect(recibido.delArranque).toEqual({
-      avisoCapturado: getCapturedInstallPrompt,
-      alAviso: onInstallPromptCaptured,
-      olvidaElAviso: olvidaElAvisoCapturado,
       enLaApp: esLaAppDeLasTiendas,
       esIOS: esDispositivoIOS,
-      instalada: detectStandalone,
     });
   });
 });

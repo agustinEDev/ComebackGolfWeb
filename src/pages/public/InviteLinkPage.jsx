@@ -77,7 +77,7 @@ const destinoDe = ({ targetKind, targetId }) => {
  * terminar (`utils/entradaPorEnlace`); con sesión, «Entrar», que se pulsa
  * también al volver (no entra sola). Uno personal lleva a su sitio sin elegir
  * nada, con la barra que le guardaron a la vista. Sin la app, el banner de la
- * App Store (y Google Play cuando esté publicada), y en iOS su insignia; con
+ * App Store (y Google Play en Android), y en iOS su insignia; con
  * ella o en el iPhone, «Abrir en la app».
  */
 const PaginaDelEnlace = ({ token }) => {
@@ -264,28 +264,33 @@ const PaginaDelEnlace = ({ token }) => {
           {cargando && !vista ? (
             <BlockLoader texto={t('inviteLink.loading')} />
           ) : problemaAlVer ? (
-            <section className="rounded-tarjeta border border-contorno bg-tarjeta p-5">
-              <h1 className="text-xl font-bold text-tinta">
-                {t(`inviteLink.problems.${problemaAlVer}`)}
-              </h1>
-              {problemaAlVer === InviteLinkProblem.NOT_FOUND && (
-                <p className="mt-2 text-tinta-suave">
-                  {t('inviteLink.problems.NOT_FOUND_HINT')}
-                </p>
-              )}
-              {problemaAlVer === InviteLinkProblem.SESSION_EXPIRED &&
-                botonDeIniciarSesion}
-              {(problemaAlVer === InviteLinkProblem.UNKNOWN ||
-                problemaAlVer === InviteLinkProblem.OFFLINE) && (
-                <button
-                  type="button"
-                  onClick={() => recargar()}
-                  className={`mt-4 w-full px-5 py-3 ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
-                >
-                  {t('inviteLink.actions.retry')}
-                </button>
-              )}
-            </section>
+            // Con Google Play también aquí: en `/i/` el aviso de abajo no sale en
+            // Android, y un enlace que falla no puede dejarle sin dónde bajarla
+            <div className="grid gap-4">
+              <section className="rounded-tarjeta border border-contorno bg-tarjeta p-5">
+                <h1 className="text-xl font-bold text-tinta">
+                  {t(`inviteLink.problems.${problemaAlVer}`)}
+                </h1>
+                {problemaAlVer === InviteLinkProblem.NOT_FOUND && (
+                  <p className="mt-2 text-tinta-suave">
+                    {t('inviteLink.problems.NOT_FOUND_HINT')}
+                  </p>
+                )}
+                {problemaAlVer === InviteLinkProblem.SESSION_EXPIRED &&
+                  botonDeIniciarSesion}
+                {(problemaAlVer === InviteLinkProblem.UNKNOWN ||
+                  problemaAlVer === InviteLinkProblem.OFFLINE) && (
+                  <button
+                    type="button"
+                    onClick={() => recargar()}
+                    className={`mt-4 w-full px-5 py-3 ${SECUNDARIO} ${AL_PULSAR_BOTON}`}
+                  >
+                    {t('inviteLink.actions.retry')}
+                  </button>
+                )}
+              </section>
+              <BotonDeGooglePlay />
+            </div>
           ) : (
             <div className="grid gap-4">
               <BotonDeGooglePlay />

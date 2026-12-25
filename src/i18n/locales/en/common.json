@@ -5,6 +5,7 @@
     "install": "Install",
     "dismiss": "Close install banner",
     "appStore": "Get the Comeback Golf app on the App Store.",
+    "googlePlay": "Get the Comeback Golf app on Google Play.",
     "safariHint": "Install the app: File → Add to Dock…",
     "alreadyInstalled": "You already have the app installed.",
     "genericHint": "Your browser doesn't support installing it directly from here."
@@ -221,6 +222,9 @@
   },
   "appStore": {
     "badgeAlt": "Download on the App Store"
+  },
+  "googlePlay": {
+    "badgeAlt": "Get it on Google Play"
   },
   "share": {
     "button": "Share",
