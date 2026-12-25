@@ -1174,6 +1174,47 @@ describe('InviteLinkPage', () => {
       ).toBeNull();
     });
 
+    it.each(['NOT_FOUND', 'OFFLINE'])(
+      'P8: en Android, si el enlace falla (%s), Google Play sigue bajo el aviso',
+      async (problema) => {
+        const antes = Object.getOwnPropertyDescriptor(
+          globalThis.navigator,
+          'userAgent',
+        );
+        Object.defineProperty(globalThis.navigator, 'userAgent', {
+          value: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/150.0.0.0',
+          configurable: true,
+        });
+        try {
+          casos.preview.mockRejectedValue(fallo(problema));
+          abrir();
+          const aviso = await screen.findByText(
+            `inviteLink.problems.${problema}`,
+          );
+          const insignia = screen.getByRole('link', {
+            name: 'googlePlay.badgeAlt',
+          });
+          expect(
+            aviso.compareDocumentPosition(insignia) &
+              globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+          ).toBeTruthy();
+        } finally {
+          if (antes)
+            Object.defineProperty(globalThis.navigator, 'userAgent', antes);
+          else delete globalThis.navigator.userAgent;
+        }
+      },
+    );
+
+    it('P8: fuera de Android, un enlace que falla no trae insignia', async () => {
+      casos.preview.mockRejectedValue(fallo('NOT_FOUND'));
+      abrir();
+      await screen.findByText('inviteLink.problems.NOT_FOUND');
+      expect(
+        screen.queryByRole('link', { name: 'googlePlay.badgeAlt' }),
+      ).toBeNull();
+    });
+
     it('P8: dentro de la app de Android, sin la insignia: ya la tiene', async () => {
       const antes = Object.getOwnPropertyDescriptor(
         globalThis.navigator,
