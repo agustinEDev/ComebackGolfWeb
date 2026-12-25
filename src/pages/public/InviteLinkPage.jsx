@@ -77,7 +77,7 @@ const destinoDe = ({ targetKind, targetId }) => {
  * terminar (`utils/entradaPorEnlace`); con sesión, «Entrar», que se pulsa
  * también al volver (no entra sola). Uno personal lleva a su sitio sin elegir
  * nada, con la barra que le guardaron a la vista. Sin la app, el banner de la
- * App Store (y Google Play cuando esté publicada), y en iOS su insignia; con
+ * App Store (y Google Play en Android), y en iOS su insignia; con
  * ella o en el iPhone, «Abrir en la app».
  */
 const PaginaDelEnlace = ({ token }) => {

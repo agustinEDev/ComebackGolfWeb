@@ -53,16 +53,7 @@ import { useCortinaDeArranque } from './hooks/useCortinaDeArranque';
 import { useVolverArriba } from './hooks/useVolverArriba';
 import { useRecargaAlVolverDeLaCache } from './hooks/useRecargaAlVolverDeLaCache';
 import { lazyWithRetry } from './utils/lazyWithRetry';
-import {
-  getCapturedInstallPrompt,
-  olvidaElAvisoCapturado,
-  onInstallPromptCaptured,
-} from './utils/installPromptCapture';
-import {
-  detectStandalone,
-  esDispositivoIOS,
-  esLaAppDeLasTiendas,
-} from './utils/standalone';
+import { esDispositivoIOS, esLaAppDeLasTiendas } from './utils/standalone';
 import { esElDominioAntiguo } from './utils/mudanza';
 import { esRutaDeLaAnotacion } from './utils/rutasDeLaAplicacion';
 import SiFallaNada from './components/ui/SiFallaNada';
@@ -183,17 +174,12 @@ const InviteLinkPage = lazyWithRetry(
 const SharePage = lazyWithRetry(() => import('./pages/public/SharePage'));
 const InstallPage = lazyWithRetry(() => import('./pages/public/InstallPage'));
 // Lo que la página de instalar usa del arranque, pasado desde aquí: importado
-// desde su trozo diferido, el empaquetador sacaba la captura del aviso y la
-// detección del dispositivo a ficheros propios, y el arranque crecía 127 B gzip
-// más con el presupuesto a 279 B del tope (21 dic 2026). Claves cortas: van tal
-// cual en el arranque
+// desde su trozo diferido, el empaquetador sacaba la detección del dispositivo
+// a ficheros propios, y el arranque crecía con el presupuesto casi en el tope
+// (21 dic 2026). Claves cortas: van tal cual en el arranque
 const DEL_ARRANQUE = {
-  avisoCapturado: getCapturedInstallPrompt,
-  alAviso: onInstallPromptCaptured,
-  olvidaElAviso: olvidaElAvisoCapturado,
   enLaApp: esLaAppDeLasTiendas,
   esIOS: esDispositivoIOS,
-  instalada: detectStandalone,
 };
 const DraftRoomPage = lazyWithRetry(() => import('./pages/DraftRoomPage'));
 const EnvelopePage = lazyWithRetry(() => import('./pages/EnvelopePage'));
@@ -441,7 +427,7 @@ function AppContent() {
           <InstallBanner
             aboveBottomNav={showBottomNav}
             // En `/c/` e `/i/` la página ya ofrece sus tiendas: el aviso decide
-            // si sobra (la App Store en iPhone; Play, si está publicada)
+            // si sobra (la App Store en iPhone; Google Play en Android)
             laPaginaOfreceSusTiendas={ofreceSusTiendas(location.pathname)}
           />
         )}

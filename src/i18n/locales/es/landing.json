@@ -17,6 +17,8 @@
   },
   "appSection": {
     "eyebrow": "App para iPhone",
+    "eyebrowAndroid": "App para Android",
+    "eyebrowBoth": "App para iPhone y Android",
     "title": "Llévala en el bolsillo",
     "description": "Avisos cuando te toca, el número en el icono y la tarjeta a mano aunque no haya cobertura.",
     "imageAlt": "La pantalla de Actividad de Comeback Golf en un iPhone"
@@ -125,15 +127,7 @@
       "body": "Ábrela y crea tu cuenta."
     },
     "android": {
-      "title": "Instala Comeback Golf",
-      "install": "Instalar Comeback Golf",
-      "installing": "Se está instalando. Ábrela desde su icono en la pantalla de inicio.",
-      "stepsIntro": "Para instalarla:",
-      "steps": {
-        "chrome": "Abre esta página en Chrome.",
-        "menu": "Toca el menú ⋮ de arriba a la derecha.",
-        "install": "Elige «Instalar aplicación» (o «Añadir a pantalla de inicio»)."
-      }
+      "title": "Descarga Comeback Golf"
     },
     "installed": {
       "title": "Ya la tienes instalada",

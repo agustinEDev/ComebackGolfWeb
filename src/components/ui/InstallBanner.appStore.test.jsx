@@ -36,12 +36,16 @@ vi.mock('./InstallInstructionsModal', () => {
  *   B2  iOS                                | no descarga la guía: no le sirve
  *   B3  iOS: cerrarlo                      | se cierra, como siempre
  *   B4  Safari en el Mac                   | su guía de siempre
- *   B5  Android y Chrome en el ordenador   | su botón «Instalar» de siempre
+ *   B5  Chrome en el ordenador             | su botón «Instalar» de siempre
+ *   B6  Android (Agustín, 25 dic 2026)     | «descarga la app» y la insignia de
+ *       |                                  | Google Play; sin «Instalar» ni guía
+ *   B7  Android: cerrarlo                  | se cierra, como siempre
  */
 const estado = (cambios) => {
   hookState.current = {
     canInstall: true,
     isIOS: false,
+    isAndroid: false,
     isDesktopSafari: false,
     install: vi.fn(),
     dismiss: vi.fn(),
@@ -112,14 +116,44 @@ describe('InstallBanner · en iOS, la App Store', () => {
     ).toBeNull();
   });
 
-  it('B5: en Android o Chrome del ordenador, su botón «Instalar»', () => {
+  it('B5: en Chrome del ordenador, su botón «Instalar», sin tiendas', () => {
     render(<InstallBanner />);
 
     expect(
       screen.getByRole('button', { name: 'installBanner.install' }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('B6: en Android ofrece la app de Google Play, sin «Instalar» ni la guía', () => {
+    estado({ isAndroid: true });
+    const { container } = render(<InstallBanner />);
+
+    expect(screen.getByText('installBanner.googlePlay')).toBeInTheDocument();
     expect(
-      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
+      screen.getByRole('link', { name: 'googlePlay.badgeAlt' }),
+    ).toHaveAttribute(
+      'href',
+      'https://play.google.com/store/apps/details?id=com.comebackgolf.app',
+    );
+    expect(container.querySelectorAll('a')).toHaveLength(1);
+    expect(screen.queryByText('installBanner.appStore')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'installBanner.install' }),
     ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'installModal.howTo' }),
+    ).toBeNull();
+  });
+
+  it('B7: en Android se puede cerrar', () => {
+    estado({ isAndroid: true });
+    render(<InstallBanner />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'installBanner.dismiss' }),
+    );
+
+    expect(hookState.current.dismiss).toHaveBeenCalledTimes(1);
   });
 });

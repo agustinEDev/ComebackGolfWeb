@@ -43,7 +43,8 @@ import { PRINCIPAL, SECUNDARIO } from '../../components/ui/clasesDeBoton';
  *   E7  | «Reintentar»                                | quita el aviso y enseña la espera
  *   F1  | el pie                                      | por `t()`
  *   E5  | en Android, o dentro de la app              | sin la App Store
- *   E6  | Google Play sin publicar                    | sin su botón
+ *   E6  | Google Play                                 | su insignia solo donde se ofrece
+ *       |                                             | (Android); si no, nada
  *   N1  | mientras la página está montada             | noindex y no-referrer en el head; al
  *       |                                             | salir, se quitan
  *   S1  | de /c/A a /c/B en la misma pestaña          | nada de A
@@ -517,12 +518,27 @@ describe('SharePage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('E6: Google Play sin publicar, sin su botón', async () => {
-    tiendas.android = true;
+  it('E6: donde no se ofrece Google Play, sin su insignia', async () => {
     abrir();
     await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
     expect(
-      screen.queryByRole('link', { name: 'inviteLink.googlePlay' }),
+      screen.queryByRole('link', { name: 'googlePlay.badgeAlt' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('E6: en Android, la insignia de Google Play y sin la App Store', async () => {
+    tiendas.android = true;
+    tiendas.play = true;
+    abrir();
+    await screen.findByRole('heading', { level: 1, name: 'share.open.title' });
+    expect(
+      screen.getByRole('link', { name: 'googlePlay.badgeAlt' }),
+    ).toHaveAttribute(
+      'href',
+      'https://play.google.com/store/apps/details?id=com.comebackgolf.app',
+    );
+    expect(
+      screen.queryByRole('link', { name: 'appStore.badgeAlt' }),
     ).not.toBeInTheDocument();
   });
 
