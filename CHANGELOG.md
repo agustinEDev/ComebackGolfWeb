@@ -7,13 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.116.0] - 2026-12-26
+
 ### Added
 
 - **Google Play badge**: the Android app is on Google Play, and the web now offers it with
   Google's official badge. On Android, the «Keep it in your pocket» block and the closing block
   of the landing page, the notice at the bottom, `/app` and the share and invitation pages
   (`/c/`, `/i/`) lead to its listing. On a computer, the landing page and `/app` show both
-  badges, App Store and Google Play. Nothing is offered inside the store app.
+  badges, App Store and Google Play. Nothing is offered inside the store app. A share or
+  invitation link that fails to load still shows the store under its notice.
 
 ### Changed
 
