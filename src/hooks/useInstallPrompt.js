@@ -7,11 +7,14 @@ import {
   onInstallPromptCaptured,
   startCapturingInstallPrompt,
 } from '../utils/installPromptCapture';
+import { seOfreceGooglePlay } from '../utils/tiendaDeGooglePlay';
 
 const DISMISSED_KEY = 'pwa_install_dismissed';
 // El de la App Store guarda su propio cierre: quien cerró el viejo («Añadir a
 // pantalla de inicio») ve el nuevo una vez (Agustín, 9 dic 2026)
 const APP_STORE_DISMISSED_KEY = 'app_store_notice_dismissed';
+// Y el de Google Play, el suyo: quien cerró «Instalar» ve el nuevo una vez
+const GOOGLE_PLAY_DISMISSED_KEY = 'google_play_notice_dismissed';
 const DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 function isDismissed(key = DISMISSED_KEY) {
@@ -37,6 +40,21 @@ function detectIOS() {
   return esDispositivoIOS() && !esLaAppDeLasTiendas();
 }
 
+/**
+ * Android fuera de la app de las tiendas: en una pestaña o con la web instalada
+ * desde Chrome. A los dos se les ofrece Google Play, como la App Store en el
+ * iPhone (Agustín, 25 dic 2026); dentro de la app de la tienda, nada.
+ */
+function detectAndroid() {
+  return seOfreceGooglePlay() && !esLaAppDeLasTiendas();
+}
+
+// De qué cierre depende el aviso: el de su tienda o el de «Instalar»
+function claveDelCierre(isIOS, isAndroid) {
+  if (isIOS) return APP_STORE_DISMISSED_KEY;
+  return isAndroid ? GOOGLE_PLAY_DISMISSED_KEY : DISMISSED_KEY;
+}
+
 function detectDesktopSafari() {
   const ua = navigator.userAgent;
   const isSafari = /safari/i.test(ua) && !/chrome|chromium|android/i.test(ua);
@@ -50,19 +68,20 @@ export function useInstallPrompt() {
     getCapturedInstallPrompt(),
   );
   const [isIOS] = useState(() => detectIOS());
+  const [isAndroid] = useState(() => detectAndroid());
   const [isDesktopSafari] = useState(
     () => !detectIOS() && detectDesktopSafari(),
   );
   const [isInstalled, setIsInstalled] = useState(() => detectStandalone());
   const [canInstall, setCanInstall] = useState(() =>
-    detectIOS()
-      ? !isDismissed(APP_STORE_DISMISSED_KEY)
+    detectIOS() || detectAndroid()
+      ? !isDismissed(claveDelCierre(detectIOS(), detectAndroid()))
       : !isDismissed() &&
         (detectDesktopSafari() || getCapturedInstallPrompt() !== null),
   );
 
   useEffect(() => {
-    if (isDismissed() || isIOS || isDesktopSafari) return;
+    if (isDismissed() || isIOS || isAndroid || isDesktopSafari) return;
 
     // No hace nada si main.jsx ya la arranco; cubre el caso de que no
     startCapturingInstallPrompt();
@@ -76,7 +95,7 @@ export function useInstallPrompt() {
     });
 
     return unsubscribe;
-  }, [isIOS, isDesktopSafari]);
+  }, [isIOS, isAndroid, isDesktopSafari]);
 
   const install = async () => {
     if (!deferredPrompt) return;
@@ -97,7 +116,7 @@ export function useInstallPrompt() {
     setCanInstall(false);
     try {
       localStorage.setItem(
-        isIOS ? APP_STORE_DISMISSED_KEY : DISMISSED_KEY,
+        claveDelCierre(isIOS, isAndroid),
         String(Date.now()),
       );
     } catch {
@@ -108,6 +127,7 @@ export function useInstallPrompt() {
   return {
     canInstall,
     isIOS,
+    isAndroid,
     isDesktopSafari,
     isInstalled,
     install,

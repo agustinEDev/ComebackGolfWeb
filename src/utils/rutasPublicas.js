@@ -177,7 +177,8 @@ export const sinSesionEnRutaPublica = (ruta, hayUsuarioGuardado) => {
 /**
  * Las páginas que ya ofrecen sus tiendas: lo compartido por WhatsApp (`/c/`, sus
  * botones) y el enlace de invitación (`/i/`, el banner de Safari y Google Play).
- * Allí el aviso de abajo de la App Store sobraría (iPhone de Agustín, 17 dic 2026).
+ * Allí el aviso de abajo de la App Store o de Google Play sobraría (iPhone de
+ * Agustín, 17 dic 2026).
  */
 export const ofreceSusTiendas = (ruta) =>
   Boolean(
