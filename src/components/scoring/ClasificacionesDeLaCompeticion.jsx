@@ -85,6 +85,7 @@ const ClasificacionesDeLaCompeticion = ({
             centraEnMi="una"
             vacia="partida.noResultsYet"
             compartir={compartir}
+            competitionId={competitionId}
           />
         </PanelDePestana>
         <PanelDePestana id="scratch" montadoSiempre enfocable>
@@ -94,6 +95,7 @@ const ClasificacionesDeLaCompeticion = ({
             activa={pestana === 'scratch'}
             cada={cada}
             filtrable={false}
+            competitionId={competitionId}
             conRegla
             centraEnMi="una"
             vacia="partida.noResultsYet"

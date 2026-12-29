@@ -997,6 +997,8 @@ describe('GroupScoringPage (FE #824, PR 7)', () => {
     expect(llamadas.clasificacion).toMatchObject({
       roundId: 'r-1',
       userId: 'ana',
+      // Para abrir la tarjeta de un jugador desde su fila (29 dic 2026)
+      competitionId: 'c-1',
     });
 
     fireEvent.click(screen.getByTestId('tab-cards'));

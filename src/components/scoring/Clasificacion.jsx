@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import StablefordCalculator from '../../domain/services/StablefordCalculator';
 import { useLaMasNueva } from '../../hooks/useLaMasNueva';
@@ -7,7 +8,10 @@ import { useCentrarEnMiFila } from '../../hooks/useCentrarEnMiFila';
 import { conGenero } from '../../utils/genero';
 import { esDeUnaPrivada } from '../../utils/competicionPrivada';
 import { TournamentType } from '../../domain/value_objects/TournamentType';
+import { rutaDeSuTarjeta } from '../../utils/rutasDeUnAmigo';
+import { jornadaDe } from '../../utils/jornadaDeLaTarjeta';
 import BotonDeCompartir from '../share/BotonDeCompartir';
+import NombreQueAbreSuTarjeta from './NombreQueAbreSuTarjeta';
 
 const HOYOS = 18;
 
@@ -32,6 +36,10 @@ const HOYOS = 18;
  * @param {'una'|'alAbrir'} [props.centraEnMi] - Si participo, llevarme a mi fila
  * @param {{scope: string, targetId: string}} [props.compartir] - «Compartir» por
  *   WhatsApp (ADR-069), cuando alguien ya tiene puesto y no hay categoría filtrada
+ * @param {string} [props.competitionId] - Con ella, tocar a un jugador abre su
+ *   tarjeta (29 dic 2026): la fila trae en qué partidas tiene algo anotado y
+ *   quien mira puede verlo. Con varias jornadas, elige cuál. Sin ella, o sin
+ *   sesión, las filas no se tocan
  */
 const Clasificacion = ({
   pedir,
@@ -44,8 +52,11 @@ const Clasificacion = ({
   filtrable = true,
   centraEnMi = null,
   compartir = null,
+  competitionId = null,
 }) => {
-  const { t } = useTranslation('scoring');
+  const { t, i18n } = useTranslation('scoring');
+  // De quién está abierta la lista de jornadas (su fila): una cada vez
+  const [eligiendo, setEligiendo] = useState(null);
   const [clasificacion, setClasificacion] = useState(null);
   // Con qué pregunta (`pedir` y categoría) se leyó lo pintado: lo de otra
   // franja no se enseña mientras llega lo suyo, y lo de otra franja o
@@ -189,50 +200,95 @@ const Clasificacion = ({
     // Sin quien mira (un visitante), ninguna es la mía (revisor)
     const yo = userId != null && fila.userId === userId;
     const { texto, titulo } = thru(fila);
+    // Lo que se puede abrir de esta fila: solo sabiendo de qué competición y
+    // de quién (sin sesión llega sin id)
+    const tarjetas =
+      competitionId && fila.userId != null ? (fila.playedCards ?? []) : [];
+    const abierta = tarjetas.length > 1 && eligiendo === testId;
+    const listaId = `jornadas-${testId}`;
     return (
-      <tr
-        key={testId}
-        data-testid={testId}
-        data-yo={String(yo)}
-        // Enfocable a mano: al llevarme a ella, el foco viene con la vista
-        tabIndex={yo ? -1 : undefined}
-        className={yo ? 'bg-realce outline-none' : ''}
-      >
-        {/* «T22» no cabía en w-10 y se pegaba al nombre (QA del 11 oct 2026) */}
-        {/* La marca de mi fila, en su primera celda: Safari no pinta sombras
+      <Fragment key={testId}>
+        <tr
+          data-testid={testId}
+          data-abre={tarjetas.length > 0 ? 'true' : undefined}
+          data-yo={String(yo)}
+          // Enfocable a mano: al llevarme a ella, el foco viene con la vista
+          tabIndex={yo ? -1 : undefined}
+          className={yo ? 'bg-realce outline-none' : ''}
+        >
+          {/* «T22» no cabía en w-10 y se pegaba al nombre (QA del 11 oct 2026) */}
+          {/* La marca de mi fila, en su primera celda: Safari no pinta sombras
             en una fila de tabla (revisor) */}
-        <td
-          className={`w-12 py-2.5 pr-2 pl-3 text-xs font-medium text-tinta-suave tabular-nums ${
-            yo ? 'shadow-[inset_3px_0_0_var(--cbg-tinta)]' : ''
-          }`}
-        >
-          {puesto(fila)}
-        </td>
-        {/* El nombre entero, en dos líneas si no cabe: cortado a 360 px se leía
+          <td
+            className={`w-12 py-2.5 pr-2 pl-3 text-xs font-medium text-tinta-suave tabular-nums ${
+              yo ? 'shadow-[inset_3px_0_0_var(--cbg-tinta)]' : ''
+            }`}
+          >
+            {puesto(fila)}
+          </td>
+          {/* El nombre entero, en dos líneas si no cabe: cortado a 360 px se leía
             «Helena Pru…» (2.ª pasada del QA, 12 oct 2026) */}
-        <td
-          title={fila.name}
-          className={`break-words py-2.5 pr-2 leading-snug text-tinta ${yo ? 'font-semibold' : ''}`}
-        >
-          {fila.name}
-        </td>
-        <td className="w-12 py-2.5 text-right text-[15px] font-semibold text-tinta tabular-nums">
-          {valor(fila)}
-        </td>
-        <td
-          data-columna="thru"
-          className="w-12 py-2.5 pr-3 text-right text-[11px] text-tinta-suave tabular-nums"
-        >
-          {/* NR, NP: abreviatura con su nombre entero, que los lectores de pantalla sí dicen (revisor) */}
-          {titulo ? (
-            <abbr title={titulo} className="no-underline">
-              {texto}
-            </abbr>
-          ) : (
-            texto
-          )}
-        </td>
-      </tr>
+          <td
+            title={fila.name}
+            className={`break-words py-2.5 pr-2 leading-snug text-tinta ${yo ? 'font-semibold' : ''}`}
+          >
+            {tarjetas.length > 0 ? (
+              <NombreQueAbreSuTarjeta
+                fila={{ ...fila, playedCards: tarjetas }}
+                competitionId={competitionId}
+                eligiendo={abierta}
+                onElegir={() => setEligiendo(abierta ? null : testId)}
+                listaId={listaId}
+              />
+            ) : (
+              fila.name
+            )}
+          </td>
+          <td className="w-12 py-2.5 text-right text-[15px] font-semibold text-tinta tabular-nums">
+            {valor(fila)}
+          </td>
+          <td
+            data-columna="thru"
+            className="w-12 py-2.5 pr-3 text-right text-[11px] text-tinta-suave tabular-nums"
+          >
+            {/* NR, NP: abreviatura con su nombre entero, que los lectores de pantalla sí dicen (revisor) */}
+            {titulo ? (
+              <abbr title={titulo} className="no-underline">
+                {texto}
+              </abbr>
+            ) : (
+              texto
+            )}
+          </td>
+        </tr>
+        {/* Sus jornadas, para elegir cuál abrir (decidido con Agustín, 29 dic 2026) */}
+        {abierta && (
+          <tr data-testid={`jornadas-de-${fila.userId}`}>
+            <td colSpan={4} className="bg-realce px-3 pb-2">
+              <ul
+                id={listaId}
+                aria-label={t('partida.chooseRound', { nombre: fila.name })}
+                className="flex flex-wrap gap-2"
+              >
+                {tarjetas.map((tarjeta) => (
+                  <li key={tarjeta.groupId}>
+                    <Link
+                      to={rutaDeSuTarjeta(
+                        competitionId,
+                        tarjeta.groupId,
+                        fila.userId,
+                      )}
+                      className="inline-flex min-h-11 items-center rounded-lg border border-borde bg-fondo px-3 text-sm text-tinta"
+                    >
+                      {jornadaDe(tarjeta, t, i18n.language)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </td>
+          </tr>
+        )}
+      </Fragment>
     );
   };
 

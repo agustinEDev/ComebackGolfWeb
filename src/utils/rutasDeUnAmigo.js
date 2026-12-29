@@ -11,3 +11,10 @@ export const rutaEnSuFila = (competitionId, jugador) =>
     `/competitions/${encodeURIComponent(competitionId)}/leaderboard`,
     jugador,
   );
+
+/** La partida de un jugador, con su tarjeta la primera (29 dic 2026). */
+export const rutaDeSuTarjeta = (competitionId, groupId, jugador) =>
+  conJugador(
+    `/competitions/${encodeURIComponent(competitionId)}/groups/${encodeURIComponent(groupId)}`,
+    jugador,
+  );

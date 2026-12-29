@@ -357,6 +357,13 @@
       "RETIRADO": "R"
     },
     "standingsTable": "Standings",
+    "openCardOf": "See {{nombre}}'s scorecard",
+    "chooseRound": "{{nombre}}'s rounds",
+    "session": {
+      "MORNING": "Morning",
+      "AFTERNOON": "Afternoon",
+      "EVENING": "Evening"
+    },
     "none": "–",
     "noMarkerInPlay": "Nobody playing marks this player: you validate their holes.",
     "validateScored": "Validate what {{jugador}} scored",

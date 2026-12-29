@@ -163,6 +163,14 @@ class TeeGroupScoringMapper {
       retired: r.retired ?? false,
       // Para «No presentada» o «Retirada» (FE #856, BE #558)
       teeGender: r.tee_gender ?? null,
+      // Sus tarjetas que quien mira puede abrir, por calendario (29 dic 2026):
+      // vacía sin sesión, sin nada anotado o con una API anterior
+      playedCards: (r.played_cards ?? []).map((tarjeta) => ({
+        groupId: tarjeta.group_id,
+        roundId: tarjeta.round_id,
+        roundDate: tarjeta.round_date,
+        sessionType: tarjeta.session_type,
+      })),
     });
     return {
       tournamentType: api.tournament_type,

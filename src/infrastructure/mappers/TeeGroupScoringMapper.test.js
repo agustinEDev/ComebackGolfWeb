@@ -153,3 +153,63 @@ describe('TeeGroupScoringMapper.toScoringViewDTO', () => {
     ).toBeNull();
   });
 });
+
+describe('TeeGroupScoringMapper.toStandingsDTO · de la fila a la tarjeta (29 dic 2026)', () => {
+  const fila = (extra = {}) => ({
+    position: 1,
+    tied: false,
+    user_id: 'ana',
+    name: 'Ana',
+    category: null,
+    handicap: '10.0',
+    value: 36,
+    cards: 1,
+    thru: 18,
+    status: 'CLASIFICADO',
+    ...extra,
+  });
+  const tabla = (rows, me = null) => ({
+    tournament_type: 'STABLEFORD',
+    scale: 'NETA',
+    rule: 'ACCUMULATED',
+    category: null,
+    rows,
+    me,
+  });
+  const TARJETA = {
+    group_id: 'g-1',
+    round_id: 'r-1',
+    round_date: '2030-10-12',
+    session_type: 'MORNING',
+  };
+
+  it('cada fila trae sus tarjetas que se pueden abrir', () => {
+    const dto = TeeGroupScoringMapper.toStandingsDTO(
+      tabla([fila({ played_cards: [TARJETA] })]),
+    );
+
+    expect(dto.rows[0].playedCards).toEqual([
+      {
+        groupId: 'g-1',
+        roundId: 'r-1',
+        roundDate: '2030-10-12',
+        sessionType: 'MORNING',
+      },
+    ]);
+  });
+
+  it('con una API anterior, sin el campo, lista vacía', () => {
+    const dto = TeeGroupScoringMapper.toStandingsDTO(tabla([fila()]));
+
+    expect(dto.rows[0].playedCards).toEqual([]);
+  });
+
+  it('la fila propia fuera del corte también las trae', () => {
+    const dto = TeeGroupScoringMapper.toStandingsDTO(
+      tabla([fila()], fila({ user_id: 'yo', played_cards: [TARJETA] })),
+    );
+
+    expect(dto.me.playedCards).toHaveLength(1);
+    expect(dto.me.playedCards[0].groupId).toBe('g-1');
+  });
+});

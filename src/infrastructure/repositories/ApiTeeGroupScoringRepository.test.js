@@ -407,6 +407,8 @@ describe('ApiTeeGroupScoringRepository (FE #824, PR 7)', () => {
           status: 'CLASIFICADO',
           retired: true,
           teeGender: 'FEMALE',
+          // Sin el campo en la respuesta: nada que abrir (29 dic 2026)
+          playedCards: [],
         },
       ],
       me: null,
@@ -528,6 +530,7 @@ describe('ApiTeeGroupScoringRepository (FE #824, PR 7)', () => {
       status: 'NP',
       retired: false,
       teeGender: null,
+      playedCards: [],
     });
   });
 });

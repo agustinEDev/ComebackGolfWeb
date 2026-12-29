@@ -13,8 +13,14 @@ const CADA = 30000;
  * @param {string} props.roundId - La franja
  * @param {string} [props.userId] - Quién mira, destacado
  * @param {boolean} props.activa - Si la pestaña está abierta
+ * @param {string} [props.competitionId] - Para abrir la tarjeta de un jugador
  */
-const ClasificacionDeLaFranja = ({ roundId, userId, activa }) => {
+const ClasificacionDeLaFranja = ({
+  roundId,
+  userId,
+  activa,
+  competitionId = null,
+}) => {
   const pedir = useCallback(
     (categoria) => getTeeWindowStandingsUseCase.execute(roundId, categoria),
     [roundId],
@@ -28,6 +34,7 @@ const ClasificacionDeLaFranja = ({ roundId, userId, activa }) => {
       cada={CADA}
       centraEnMi="alAbrir"
       compartir={{ scope: 'ROUND', targetId: roundId }}
+      competitionId={competitionId}
     />
   );
 };

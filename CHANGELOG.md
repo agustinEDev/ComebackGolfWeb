@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **From a leaderboard row to the scorecard**: on a tournament leaderboard (overall, scratch
+  and the tee window tab of a tee group), the name of a player with something written now opens
+  that player's tee group, with their scorecard first. With several rounds, the name unfolds
+  the list of rounds to choose from. Rows stay as before without a session, with nothing
+  written, or when the viewer may not read that card (the API decides, `played_cards`).
+
 ## [2.116.0] - 2026-12-26
 
 ### Added

@@ -321,6 +321,7 @@ const GroupScoringPage = () => {
             organiza={organiza}
             activa={activa}
             onCambio={refetch}
+            competitionId={competitionId}
           />
         </GrupoDePestanas>
 
