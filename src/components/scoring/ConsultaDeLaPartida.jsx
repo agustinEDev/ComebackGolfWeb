@@ -30,6 +30,7 @@ const ConsultaDeLaPartida = ({
         userId={userId}
         activa={activa === 'standings'}
         competitionId={competitionId}
+        estaPartida={scoringView.matchId}
       />
     </PanelDePestana>
 

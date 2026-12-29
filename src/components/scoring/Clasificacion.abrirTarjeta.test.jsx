@@ -184,4 +184,73 @@ describe('Clasificacion · tocar a un jugador abre su tarjeta', () => {
       '/competitions/c1/groups/g-tarde?jugador=yo',
     );
   });
+
+  // Lo que salió de la revisión (29 dic 2026)
+  it('la partida desde la que miro no se enlaza: sus tarjetas ya están en su pestaña', async () => {
+    await pintar(
+      [
+        fila('ana', [MANANA]),
+        fila('luis', [TARDE], { position: 2 }),
+        fila('eva', [MANANA, TARDE], { position: 3 }),
+      ],
+      { estaPartida: 'g-manana' },
+    );
+
+    expect(screen.queryByTestId('abrir-tarjeta-ana')).toBeNull();
+    expect(screen.getByTestId('fila-ana')).not.toHaveAttribute('data-abre');
+    expect(screen.getByTestId('abrir-tarjeta-luis')).toBeInTheDocument();
+    // Con dos jornadas y una aquí mismo, queda la otra: enlace directo
+    expect(screen.getByTestId('abrir-tarjeta-eva')).toHaveAttribute(
+      'href',
+      '/competitions/c1/groups/g-tarde?jugador=eva',
+    );
+  });
+
+  it('con la lista cerrada no dice controlar nada', async () => {
+    await pintar([fila('ana', [MANANA, TARDE])]);
+
+    const boton = screen.getByTestId('elegir-tarjeta-ana');
+    expect(boton).not.toHaveAttribute('aria-controls');
+  });
+
+  it('el foco se ve: no se le quita el anillo', async () => {
+    await pintar([
+      fila('ana', [MANANA]),
+      fila('luis', [MANANA, TARDE], { position: 2 }),
+    ]);
+
+    for (const id of ['abrir-tarjeta-ana', 'elegir-tarjeta-luis']) {
+      expect(screen.getByTestId(id).className).not.toMatch(/outline-none/);
+    }
+  });
+
+  it('al filtrar por categoría, la lista abierta se cierra', async () => {
+    await pintar([
+      fila('ana', [MANANA, TARDE], { category: 1 }),
+      fila('luis', [MANANA], { category: 2, position: 2 }),
+    ]);
+    fireEvent.click(screen.getByTestId('elegir-tarjeta-ana'));
+    expect(screen.getByTestId('jornadas-de-ana')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('partida.category'), {
+      target: { value: '1' },
+    });
+    await screen.findByTestId('elegir-tarjeta-ana');
+
+    expect(screen.queryByTestId('jornadas-de-ana')).toBeNull();
+  });
+
+  it('la lista abierta sigue abierta tras una relectura', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await pintar([fila('ana', [MANANA, TARDE])], { cada: 1000 });
+      fireEvent.click(screen.getByTestId('elegir-tarjeta-ana'));
+
+      await vi.advanceTimersByTimeAsync(2500);
+
+      expect(screen.getByTestId('jornadas-de-ana')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -328,4 +328,35 @@ describe('ClasificacionDeLaFranja · me lleva a mi fila (14 oct 2026)', () => {
     await screen.findByTestId('fila-bea');
     expect(screen.queryByRole('link')).toBeNull();
   });
+
+  it('la partida desde la que miro no se enlaza (revisión, 29 dic 2026)', async () => {
+    mockLeer.mockResolvedValue(
+      clasificacion([
+        fila('bea', {
+          playedCards: [
+            {
+              groupId: 'g-2',
+              roundId: 'r-1',
+              roundDate: '2030-10-12',
+              sessionType: 'MORNING',
+            },
+          ],
+        }),
+      ]),
+    );
+    render(
+      <MemoryRouter>
+        <ClasificacionDeLaFranja
+          roundId="r-1"
+          userId="ana"
+          activa
+          competitionId="c-1"
+          estaPartida="g-2"
+        />
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('fila-bea');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
 });

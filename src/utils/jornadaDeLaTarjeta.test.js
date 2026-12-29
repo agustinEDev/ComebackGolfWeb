@@ -29,6 +29,24 @@ describe('jornadaDe', () => {
     },
   );
 
+  it('sin fecha o sin sesión conocida, dice lo que sabe, sin «null» ni claves', () => {
+    const sinTraducir = (clave, opciones) => opciones?.defaultValue ?? clave;
+
+    expect(
+      jornadaDe({ roundDate: null, sessionType: 'MORNING' }, t, 'es'),
+    ).toBe('partida.session.MORNING');
+    expect(
+      jornadaDe({ roundDate: '2030-10-12', sessionType: null }, t, 'es'),
+    ).toBe('sáb, 12 oct');
+    expect(
+      jornadaDe(
+        { roundDate: '2030-10-12', sessionType: 'NUEVA' },
+        sinTraducir,
+        'es',
+      ),
+    ).toBe('sáb, 12 oct');
+  });
+
   it('con una fecha que no entiende, la deja como llegó', () => {
     expect(
       jornadaDe({ roundDate: 'mal', sessionType: 'EVENING' }, t, 'es'),

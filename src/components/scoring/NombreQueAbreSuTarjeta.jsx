@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { rutaDeSuTarjeta } from '../../utils/rutasDeUnAmigo';
 
 const CLASE =
-  '-my-2.5 flex min-h-11 w-full items-center gap-1 py-2.5 text-left outline-none focus-visible:underline';
+  // El anillo de foco del proyecto, hacia dentro: el contenedor recorta lo que
+  // sobresale (WCAG 2.4.7; revisor)
+  '-my-2.5 flex min-h-11 w-full items-center gap-1 py-2.5 text-left focus-visible:-outline-offset-2';
 
 /**
  * El nombre de un jugador en la clasificación, que abre su tarjeta (29 dic
@@ -55,7 +57,8 @@ const NombreQueAbreSuTarjeta = ({
       onClick={onElegir}
       aria-label={etiqueta}
       aria-expanded={eligiendo}
-      aria-controls={listaId}
+      // Con la lista cerrada no hay nada que controlar (revisor)
+      aria-controls={eligiendo ? listaId : undefined}
       data-testid={`elegir-tarjeta-${fila.userId}`}
       className={`${CLASE} font-[inherit]`}
     >

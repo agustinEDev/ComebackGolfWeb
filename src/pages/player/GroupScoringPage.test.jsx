@@ -999,6 +999,8 @@ describe('GroupScoringPage (FE #824, PR 7)', () => {
       userId: 'ana',
       // Para abrir la tarjeta de un jugador desde su fila (29 dic 2026)
       competitionId: 'c-1',
+      // Y su propia partida, que no se enlaza a sí misma
+      estaPartida: 'g-1',
     });
 
     fireEvent.click(screen.getByTestId('tab-cards'));

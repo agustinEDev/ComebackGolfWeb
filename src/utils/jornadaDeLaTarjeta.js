@@ -11,5 +11,10 @@ export const jornadaDe = (tarjeta, t, idioma) => {
         month: 'short',
         timeZone: 'UTC',
       }).format(dia);
-  return `${fecha} · ${t(`partida.session.${tarjeta.sessionType}`)}`;
+  // Una sesión que no se conoce (o que no llega) no se pinta como clave cruda
+  const sesion = tarjeta.sessionType
+    ? t(`partida.session.${tarjeta.sessionType}`, { defaultValue: '' })
+    : '';
+  // Lo que falte (una fecha nula, una sesión sin nombre) no se pinta
+  return [fecha, sesion].filter(Boolean).join(' · ');
 };

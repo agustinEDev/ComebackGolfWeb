@@ -11,6 +11,7 @@ import { TournamentType } from '../../domain/value_objects/TournamentType';
 import { rutaDeSuTarjeta } from '../../utils/rutasDeUnAmigo';
 import { jornadaDe } from '../../utils/jornadaDeLaTarjeta';
 import BotonDeCompartir from '../share/BotonDeCompartir';
+import { AL_PASAR_EN_ENLACE } from '../ui/clasesDeComportamiento';
 import NombreQueAbreSuTarjeta from './NombreQueAbreSuTarjeta';
 
 const HOYOS = 18;
@@ -40,6 +41,8 @@ const HOYOS = 18;
  *   tarjeta (29 dic 2026): la fila trae en qué partidas tiene algo anotado y
  *   quien mira puede verlo. Con varias jornadas, elige cuál. Sin ella, o sin
  *   sesión, las filas no se tocan
+ * @param {string} [props.estaPartida] - La partida desde la que se mira (la
+ *   pestaña de la franja): sus tarjetas ya están en su pestaña y no se enlazan
  */
 const Clasificacion = ({
   pedir,
@@ -53,6 +56,7 @@ const Clasificacion = ({
   centraEnMi = null,
   compartir = null,
   competitionId = null,
+  estaPartida = null,
 }) => {
   const { t, i18n } = useTranslation('scoring');
   // De quién está abierta la lista de jornadas (su fila): una cada vez
@@ -202,8 +206,12 @@ const Clasificacion = ({
     const { texto, titulo } = thru(fila);
     // Lo que se puede abrir de esta fila: solo sabiendo de qué competición y
     // de quién (sin sesión llega sin id)
+    // La partida en la que ya estoy (su pestaña «Tarjetas») no se ofrece: la
+    // página de la tarjeta me devolvería aquí mismo (revisor)
     const tarjetas =
-      competitionId && fila.userId != null ? (fila.playedCards ?? []) : [];
+      competitionId && fila.userId != null
+        ? (fila.playedCards ?? []).filter((c) => c.groupId !== estaPartida)
+        : [];
     const abierta = tarjetas.length > 1 && eligiendo === testId;
     const listaId = `jornadas-${testId}`;
     return (
@@ -214,7 +222,8 @@ const Clasificacion = ({
           data-yo={String(yo)}
           // Enfocable a mano: al llevarme a ella, el foco viene con la vista
           tabIndex={yo ? -1 : undefined}
-          className={yo ? 'bg-realce outline-none' : ''}
+          // Con sus jornadas abiertas, sin la línea que las separaría de él
+          className={`${yo ? 'bg-realce outline-none' : ''} ${abierta ? 'border-b-0!' : ''}`}
         >
           {/* «T22» no cabía en w-10 y se pegaba al nombre (QA del 11 oct 2026) */}
           {/* La marca de mi fila, en su primera celda: Safari no pinta sombras
@@ -264,7 +273,7 @@ const Clasificacion = ({
         {/* Sus jornadas, para elegir cuál abrir (decidido con Agustín, 29 dic 2026) */}
         {abierta && (
           <tr data-testid={`jornadas-de-${fila.userId}`}>
-            <td colSpan={4} className="bg-realce px-3 pb-2">
+            <td colSpan={4} className="px-3 pb-2.5">
               <ul
                 id={listaId}
                 aria-label={t('partida.chooseRound', { nombre: fila.name })}
@@ -278,7 +287,7 @@ const Clasificacion = ({
                         tarjeta.groupId,
                         fila.userId,
                       )}
-                      className="inline-flex min-h-11 items-center rounded-lg border border-borde bg-fondo px-3 text-sm text-tinta"
+                      className={`inline-flex min-h-11 items-center rounded-lg border border-borde bg-fondo px-3 text-sm text-tinta ${AL_PASAR_EN_ENLACE}`}
                     >
                       {jornadaDe(tarjeta, t, i18n.language)}
                     </Link>
@@ -364,6 +373,8 @@ const Clasificacion = ({
             value={categoria ?? ''}
             onChange={(e) => {
               setCambiandoDeFiltro(true);
+              // Otra tabla: la lista de jornadas abierta era de la de antes
+              setEligiendo(null);
               setCategoria(
                 e.target.value === '' ? null : Number(e.target.value),
               );
