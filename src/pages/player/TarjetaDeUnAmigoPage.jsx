@@ -111,6 +111,9 @@ const TarjetaDeUnAmigoPage = ({ tipo }) => {
           competitionId,
           esPartidaDeFranja: esPartida,
         })}
+        // Venía a ver la tarjeta de alguien de su propia partida: a sus
+        // «Tarjetas», no a «Anotar» (/code-review, 30 dic 2026)
+        state={esPartida && jugador ? { pestana: 'cards' } : undefined}
         replace
       />
     );

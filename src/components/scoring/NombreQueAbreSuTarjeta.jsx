@@ -6,7 +6,8 @@ import { rutaDeSuTarjeta } from '../../utils/rutasDeUnAmigo';
 const CLASE =
   // El anillo de foco del proyecto, hacia dentro: el contenedor recorta lo que
   // sobresale (WCAG 2.4.7; revisor)
-  '-my-2.5 flex min-h-11 w-full items-center gap-1 py-2.5 text-left focus-visible:-outline-offset-2';
+  // Con aire a los lados: el anillo no se pega a la inicial (Agustín, 30 dic 2026)
+  '-mx-1.5 -my-2.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-1 rounded-md px-1.5 py-2.5 text-left focus-visible:-outline-offset-2';
 
 /**
  * El nombre de un jugador en la clasificación, que abre su tarjeta (29 dic
@@ -20,6 +21,7 @@ const CLASE =
  * @param {boolean} props.eligiendo - Si su lista de jornadas está abierta
  * @param {() => void} props.onElegir - Abre o cierra la lista
  * @param {string} props.listaId - El id de la lista que controla
+ * @param {() => void} [props.alAbrir] - Justo antes de irse a su tarjeta
  */
 const NombreQueAbreSuTarjeta = ({
   fila,
@@ -27,6 +29,7 @@ const NombreQueAbreSuTarjeta = ({
   eligiendo,
   onElegir,
   listaId,
+  alAbrir,
 }) => {
   const { t } = useTranslation('scoring');
   const etiqueta = t('partida.openCardOf', { nombre: fila.name });
@@ -38,6 +41,7 @@ const NombreQueAbreSuTarjeta = ({
           fila.playedCards[0].groupId,
           fila.userId,
         )}
+        onClick={alAbrir}
         aria-label={etiqueta}
         data-testid={`abrir-tarjeta-${fila.userId}`}
         className={CLASE}

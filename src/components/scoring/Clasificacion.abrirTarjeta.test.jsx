@@ -253,4 +253,26 @@ describe('Clasificacion · tocar a un jugador abre su tarjeta', () => {
       vi.useRealTimers();
     }
   });
+
+  it('avisa justo antes de irse, con la fila: del enlace directo y de cada jornada', async () => {
+    const alAbrir = vi.fn();
+    await pintar(
+      [fila('ana', [MANANA]), fila('luis', [MANANA, TARDE], { position: 2 })],
+      { alAbrir },
+    );
+
+    fireEvent.click(screen.getByTestId('abrir-tarjeta-ana'));
+    expect(alAbrir).toHaveBeenCalledTimes(1);
+    expect(alAbrir.mock.calls[0][0]).toMatchObject({ userId: 'ana' });
+
+    // Desplegar la lista no es irse
+    fireEvent.click(screen.getByTestId('elegir-tarjeta-luis'));
+    expect(alAbrir).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(
+      within(screen.getByTestId('jornadas-de-luis')).getAllByRole('link')[1],
+    );
+    expect(alAbrir).toHaveBeenCalledTimes(2);
+    expect(alAbrir.mock.calls[1][0]).toMatchObject({ userId: 'luis' });
+  });
 });

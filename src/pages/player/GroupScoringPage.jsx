@@ -28,6 +28,7 @@ import {
   PanelDePestana,
 } from '../../components/ui/Pestanas';
 import { useAnotacionEnCurso } from '../../hooks/useAnotacionEnCurso';
+import { usePestanaPedida } from '../../hooks/usePestanaPedida';
 import { useGoBack } from '../../hooks/useGoBack';
 import { useAvisoDeQueAunNoAbre } from '../../hooks/useAvisoDeQueAunNoAbre';
 import { useRetiradaDeLaPartida } from '../../hooks/useRetiradaDeLaPartida';
@@ -75,7 +76,10 @@ const GroupScoringPage = () => {
   const { user, loading: isLoadingUser } = useAuth();
   const userId = user?.id;
   const { isAdmin, isCreator } = useUserRoles(competitionId, userId);
-  const [pestana, setPestana] = useState(null);
+  // La que pide quien llega (de la clasificación, a las tarjetas de su propia
+  // partida), una sola vez: gana a la de la anotación en curso (30 dic 2026)
+  const pestanaPedida = usePestanaPedida(PESTANAS_DEL_JUGADOR);
+  const [pestana, setPestana] = useState(pestanaPedida);
   const [verEntrega, setVerEntrega] = useState(false);
 
   const {
@@ -138,6 +142,7 @@ const GroupScoringPage = () => {
     terminada: anotacionTerminada(scoringView, userId),
     pestana: activa,
     pestanas,
+    pestanaPedida,
     alCambiarDePestana: setPestana,
     hoyo: currentHole,
     totalHoyos: totalHoles,

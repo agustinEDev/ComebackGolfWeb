@@ -925,6 +925,34 @@ describe('GroupScoringPage (FE #824, PR 7)', () => {
     expect(screen.queryByRole('button', { name: 'partida.retire' })).toBeNull();
   });
 
+  it('si llega pidiendo «Tarjetas» (de la clasificación a su propia partida), abre en ella', () => {
+    mockLocation.state = { pestana: 'cards' };
+    try {
+      render(<GroupScoringPage />);
+
+      expect(screen.getByTestId('tab-cards')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    } finally {
+      mockLocation.state = null;
+    }
+  });
+
+  it('una pestaña que no es suya no se atiende', () => {
+    mockLocation.state = { pestana: 'otra' };
+    try {
+      render(<GroupScoringPage />);
+
+      expect(screen.getByTestId('tab-input')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    } finally {
+      mockLocation.state = null;
+    }
+  });
+
   it('las pestañas controlan su panel (revisor)', () => {
     render(<GroupScoringPage />);
 

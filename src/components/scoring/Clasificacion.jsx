@@ -43,6 +43,8 @@ const HOYOS = 18;
  *   sesión, las filas no se tocan
  * @param {string} [props.estaPartida] - La partida desde la que se mira (la
  *   pestaña de la franja): sus tarjetas ya están en su pestaña y no se enlazan
+ * @param {(fila: Object) => void} [props.alAbrir] - Justo antes de irse a la
+ *   tarjeta de esa fila: para dejar apuntado adónde volver
  */
 const Clasificacion = ({
   pedir,
@@ -57,6 +59,7 @@ const Clasificacion = ({
   compartir = null,
   competitionId = null,
   estaPartida = null,
+  alAbrir = null,
 }) => {
   const { t, i18n } = useTranslation('scoring');
   // De quién está abierta la lista de jornadas (su fila): una cada vez
@@ -248,6 +251,7 @@ const Clasificacion = ({
                 eligiendo={abierta}
                 onElegir={() => setEligiendo(abierta ? null : testId)}
                 listaId={listaId}
+                alAbrir={alAbrir ? () => alAbrir(fila) : undefined}
               />
             ) : (
               fila.name
@@ -287,6 +291,7 @@ const Clasificacion = ({
                         tarjeta.groupId,
                         fila.userId,
                       )}
+                      onClick={alAbrir ? () => alAbrir(fila) : undefined}
                       className={`inline-flex min-h-11 items-center rounded-lg border border-borde bg-fondo px-3 text-sm text-tinta ${AL_PASAR_EN_ENLACE}`}
                     >
                       {jornadaDe(tarjeta, t, i18n.language)}

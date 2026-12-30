@@ -96,7 +96,10 @@ const fallo = (status) => Object.assign(new Error('x'), { status });
 const Donde = () => {
   const location = useLocation();
   return (
-    <div data-testid="donde">{`${location.pathname}${location.search}`}</div>
+    <div
+      data-testid="donde"
+      data-pestana={location.state?.pestana ?? ''}
+    >{`${location.pathname}${location.search}`}</div>
   );
 };
 
@@ -157,6 +160,29 @@ describe('TarjetaDeUnAmigoPage — una partida de stroke play', () => {
     expect(await screen.findByTestId('donde')).toHaveTextContent(
       '/player/groups/g-7/scoring?competition=c-1',
     );
+  });
+
+  it('quien juega en ella y venía a ver una tarjeta, a sus «Tarjetas» (30 dic 2026)', async () => {
+    verPartida.mockResolvedValue(vista(['u2', 'me']));
+
+    pinta('/competitions/c-1/groups/g-7?jugador=u2');
+
+    expect(await screen.findByTestId('donde')).toHaveAttribute(
+      'data-pestana',
+      'cards',
+    );
+  });
+
+  it('quien juega en ella y no venía por nadie, a su anotación como siempre', async () => {
+    verPartida.mockResolvedValue(vista(['u2', 'me']));
+
+    pinta('/competitions/c-1/groups/g-7');
+
+    const donde = await screen.findByTestId('donde');
+    expect(donde).toHaveTextContent(
+      '/player/groups/g-7/scoring?competition=c-1',
+    );
+    expect(donde).toHaveAttribute('data-pestana', '');
   });
 
   it('sin decir de quién, ninguna marcada', async () => {

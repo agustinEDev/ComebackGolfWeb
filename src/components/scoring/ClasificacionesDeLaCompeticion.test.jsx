@@ -373,4 +373,56 @@ describe('ClasificacionesDeLaCompeticion · de la fila a la tarjeta (29 dic 2026
       '/competitions/c-1/groups/g-2?jugador=bea',
     );
   });
+
+  it('abre en la pestaña pedida, y al irse dice desde cuál', async () => {
+    const tarjeta = {
+      groupId: 'g-2',
+      roundId: 'r-1',
+      roundDate: '2030-10-12',
+      sessionType: 'MORNING',
+    };
+    mockGeneral.mockResolvedValue(clasificacion([fila('ana')]));
+    mockScratch.mockResolvedValue(
+      clasificacion([fila('bea', { playedCards: [tarjeta] })], {
+        scale: 'SCRATCH',
+      }),
+    );
+    const alAbrir = vi.fn();
+    render(
+      <MemoryRouter>
+        <ClasificacionesDeLaCompeticion
+          competitionId="c-1"
+          userId="otro"
+          enJuego={false}
+          pestanaInicial="scratch"
+          alAbrir={alAbrir}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByTestId('abrir-tarjeta-bea'));
+
+    expect(mockGeneral).not.toHaveBeenCalled();
+    expect(alAbrir).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'bea' }),
+      'scratch',
+    );
+  });
+
+  it('una pestaña pedida que no es suya, la general', async () => {
+    mockGeneral.mockResolvedValue(clasificacion([fila('ana')]));
+    render(
+      <ClasificacionesDeLaCompeticion
+        competitionId="c-1"
+        userId="otro"
+        enJuego={false}
+        pestanaInicial="otra"
+      />,
+    );
+
+    await screen.findByTestId('fila-ana');
+    expect(
+      screen.getByRole('tab', { name: 'partida.overall' }),
+    ).toHaveAttribute('aria-selected', 'true');
+  });
 });

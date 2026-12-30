@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   that player's tee group, with their scorecard first. With several rounds, the name unfolds
   the list of rounds to choose from. Rows stay as before without a session, with nothing
   written, or when the viewer may not read that card (the API decides, `played_cards`).
+  Going back returns to the same tab and to the row of that player. The tee group you are
+  scoring in is not linked from its own standings tab (its cards are in the next tab), and a
+  member of your own group opens your scoring page on the Cards tab.
+
+### Changed
+
+- The read-only tee group page is titled "Tee group scorecards" ("Tarjetas de la partida")
+  instead of "A friend's group": it is now reached from any player's leaderboard row.
 
 ## [2.116.0] - 2026-12-26
 
