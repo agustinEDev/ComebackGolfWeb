@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { ChevronRight } from 'lucide-react';
 import StablefordCalculator from '../../domain/services/StablefordCalculator';
 import MatchPlayStrokeAllocator from '../../domain/services/MatchPlayStrokeAllocator';
 import PersonalRoundCalculator from '../../domain/services/PersonalRoundCalculator';
@@ -188,6 +189,8 @@ const QuickMatchClassificationTable = ({
   showFinalBadge = false,
   isCancelled = false,
   matchFormat = null,
+  // Tocar a un jugador abre su tarjeta, en la pestaña de al lado (30 dic 2026)
+  alAbrirTarjeta = null,
 }) => {
   const { t } = useTranslation('quickMatch');
 
@@ -326,7 +329,26 @@ const QuickMatchClassificationTable = ({
                     )}
                   </td>
                   <td className="px-2 py-1.5 text-left font-medium text-tinta">
-                    {row.name}
+                    {alAbrirTarjeta ? (
+                      <button
+                        type="button"
+                        onClick={() => alAbrirTarjeta(row.participantId)}
+                        aria-label={t('scoring.classification.openCardOf', {
+                          name: row.name,
+                        })}
+                        data-testid={`quick-match-abrir-tarjeta-${row.participantId}`}
+                        // El anillo de foco, hacia dentro y con aire, como en el torneo
+                        className="-mx-1.5 -my-1.5 inline-flex min-h-11 items-center gap-1 rounded-md px-1.5 text-left font-medium focus-visible:-outline-offset-2"
+                      >
+                        <span className="min-w-0 break-words">{row.name}</span>
+                        <ChevronRight
+                          className="h-3.5 w-3.5 shrink-0 text-tinta-suave"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ) : (
+                      row.name
+                    )}
                     {row.participantId === currentParticipantId && (
                       <span className="ml-1 text-xs text-tinta">
                         ({t('scoring.classification.you')})

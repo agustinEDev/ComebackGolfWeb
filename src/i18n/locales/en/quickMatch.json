@@ -257,7 +257,8 @@
       "holesPlayed": "{{count}} hole(s) played",
       "cancelledBadge": "C",
       "cancelledTooltip": "Match cancelled",
-      "stale": "not updated"
+      "stale": "not updated",
+      "openCardOf": "Open {{name}}'s scorecard"
     },
     "scorecard": {
       "strokeReceived": "Receives {{count}} extra stroke(s) on this hole",

@@ -12,6 +12,10 @@ export const rutaEnSuFila = (competitionId, jugador) =>
     jugador,
   );
 
+/** La tarjeta de un partido de Ryder, desde la clasificación (30 dic 2026). */
+export const rutaDelPartido = (competitionId, matchId) =>
+  `/competitions/${encodeURIComponent(competitionId)}/matches/${encodeURIComponent(matchId)}`;
+
 /** La partida de un jugador, con su tarjeta la primera (29 dic 2026). */
 export const rutaDeSuTarjeta = (competitionId, groupId, jugador) =>
   conJugador(

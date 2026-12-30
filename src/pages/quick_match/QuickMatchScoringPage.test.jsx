@@ -170,6 +170,39 @@ describe('QuickMatchScoringPage', () => {
     expect(await violacionesDeAccesibilidad()).toEqual([]);
   });
 
+  it('tocar a un jugador en la clasificación abre «Tarjeta» en la suya; cambiar de pestaña a mano lo olvida (30 dic 2026)', async () => {
+    const aLaVista = vi.fn();
+    const antes = globalThis.Element.prototype.scrollIntoView;
+    globalThis.Element.prototype.scrollIntoView = function alVerla() {
+      aLaVista(
+        this.querySelector('[data-testid^="quick-match-player-card-"]')?.dataset
+          .testid,
+      );
+    };
+    try {
+      renderPage();
+      fireEvent.click(screen.getByTestId('quick-match-tab-classification'));
+
+      fireEvent.click(
+        await screen.findByTestId('quick-match-abrir-tarjeta-user-2'),
+      );
+
+      expect(screen.getByTestId('quick-match-tab-scorecard')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(aLaVista).toHaveBeenCalledWith('quick-match-player-card-user-2');
+      expect(screen.getByTestId('quick-match-scorecard-table')).toHaveFocus();
+
+      aLaVista.mockClear();
+      fireEvent.click(screen.getByTestId('quick-match-tab-classification'));
+      fireEvent.click(screen.getByTestId('quick-match-tab-scorecard'));
+      expect(aLaVista).not.toHaveBeenCalled();
+    } finally {
+      globalThis.Element.prototype.scrollIntoView = antes;
+    }
+  });
+
   it('should render the classification tab for a completed match without crashing', async () => {
     // Regression test: the page used to call quickMatch.isCompleted() as a
     // function to compute the classification table's isCompleted prop, but

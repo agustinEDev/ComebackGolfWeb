@@ -1,7 +1,7 @@
 import { AL_PASAR } from '../../components/ui/clasesDeComportamiento';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { barraDe } from '../../domain/services/muestrasDeLaBarra';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import HeaderAuth from '../../components/layout/HeaderAuth';
 import { useAuth } from '../../hooks/useAuth';
@@ -21,6 +21,7 @@ import PendientesASalvo from '../../components/scoring/PendientesASalvo';
 import SinNadaQuePintar from '../../components/scoring/SinNadaQuePintar';
 import BlockLoader from '../../components/ui/BlockLoader';
 import { useAnotacionEnCurso } from '../../hooks/useAnotacionEnCurso';
+import { usePestanaPedida } from '../../hooks/usePestanaPedida';
 import { useClasificacionAlAbrir } from '../../hooks/useClasificacionAlAbrir';
 import { useAvisoDeQueAunNoAbre } from '../../hooks/useAvisoDeQueAunNoAbre';
 import { useGoBack } from '../../hooks/useGoBack';
@@ -49,7 +50,20 @@ const ScoringPage = () => {
   const { t: tSchedule } = useTranslation('schedule');
   const { user, loading: isLoadingUser } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('input');
+  // La que pide quien llega: «Tarjeta» desde la clasificación del torneo, o
+  // «Clasificación» al volver de la tarjeta de otro partido (30 dic 2026). Una
+  // sola vez, y gana a la de la anotación en curso
+  const pestanaPedida = usePestanaPedida(TABS);
+  const [activeTab, setActiveTab] = useState(pestanaPedida ?? 'input');
+  // Al irse a la tarjeta de otro partido, esta entrada del historial se queda
+  // pidiendo «Clasificación»: salir olvida la anotación en curso
+  const location = useLocation();
+  const alAbrirUnPartido = useCallback(() => {
+    navigate(`${location.pathname}${location.search}`, {
+      replace: true,
+      state: { ...location.state, pestana: 'leaderboard' },
+    });
+  }, [navigate, location.pathname, location.search, location.state]);
   const [showConcedeModal, setShowConcedeModal] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [earlyEndDismissed, setEarlyEndDismissed] = useState(false);
@@ -269,6 +283,7 @@ const ScoringPage = () => {
       Boolean(currentUserId && retirados.includes(currentUserId)),
     pestana: activeTab,
     pestanas: TABS,
+    pestanaPedida,
     alCambiarDePestana: setActiveTab,
     hoyo: currentHole,
     totalHoyos: totalHoles,
@@ -448,6 +463,7 @@ const ScoringPage = () => {
           t={t}
           tabs={TABS}
           activeTab={activeTab}
+          alAbrirUnPartido={alAbrirUnPartido}
           onElegir={handleTabChange}
           scoringView={scoringView}
           scoresVisibles={scoresVisibles}

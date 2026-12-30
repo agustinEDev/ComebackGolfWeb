@@ -125,6 +125,7 @@
     "private": "Esta clasificación solo la ven quienes participan",
     "signIn": "Iniciar sesión",
     "backToHome": "Volver al inicio",
+    "openMatchCard": "Ver la tarjeta del partido {{numero}}: {{equipoA}} contra {{equipoB}}",
     "shareMatch": "Compartir el partido {{numero}}"
   },
   "validation": {

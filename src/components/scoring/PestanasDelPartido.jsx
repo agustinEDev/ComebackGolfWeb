@@ -27,6 +27,7 @@ const PestanasDelPartido = ({
   currentUserId,
   retirados,
   leaderboard,
+  alAbrirUnPartido = null,
   children,
 }) => (
   <GrupoDePestanas actual={activeTab} onElegir={onElegir}>
@@ -84,7 +85,14 @@ const PestanasDelPartido = ({
 
     {/* Tab: Leaderboard (abrirla la pide: el efecto de la página) */}
     <PanelDePestana id="leaderboard" enfocable className="rounded-xl py-2">
-      <LeaderboardView leaderboard={leaderboard} conCompartir />
+      {/* Los demás partidos abren su tarjeta; el que se anota ya la tiene al lado */}
+      <LeaderboardView
+        leaderboard={leaderboard}
+        conCompartir
+        competitionId={scoringView?.competitionId ?? null}
+        estePartido={scoringView?.matchId ?? null}
+        alAbrir={alAbrirUnPartido}
+      />
     </PanelDePestana>
   </GrupoDePestanas>
 );

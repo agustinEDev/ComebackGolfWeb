@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   groupParticipantsBySide,
@@ -73,6 +74,8 @@ const QuickMatchScorecardTable = ({
   participantStrokes = [],
   quickMatchId = null,
   hoyosDelServidor = holeScores,
+  // De quién se pidió la tarjeta al tocarle en la clasificación (30 dic 2026)
+  tarjetaInicial = null,
 }) => {
   const { t } = useTranslation('quickMatch');
   const { t: tc } = useTranslation('common');
@@ -99,6 +102,22 @@ const QuickMatchScorecardTable = ({
   };
   const { t: tCourses } = useTranslation('golfCourses');
   const esMovil = useEsMovil();
+  // Al llegar pidiendo la tarjeta de alguien: el foco pasa a su tarjeta (el
+  // botón que se tocó ya no existe) y, apiladas en escritorio, la suya a la vista.
+  // Solo al montar: después manda quien desliza
+  const raiz = useRef(null);
+  const laPedida = useRef(null);
+  const pedidaAlMontar = useRef(tarjetaInicial);
+  useEffect(() => {
+    if (!pedidaAlMontar.current) return;
+    laPedida.current?.scrollIntoView?.({ block: 'nearest' });
+    // En el carrusel, a su nombre —un control de verdad, con su anillo—; apiladas,
+    // al bloque de las tarjetas
+    (
+      raiz.current?.querySelector('[role="tab"][aria-selected="true"]') ??
+      raiz.current
+    )?.focus({ preventScroll: true });
+  }, []);
 
   const isStableford = scoringFormat === ScoringFormat.STABLEFORD;
   const isMedal = scoringFormat === ScoringFormat.MEDAL;
@@ -535,10 +554,18 @@ const QuickMatchScorecardTable = ({
 
   // FE #739 · en el móvil, las tarjetas de arriba abajo y deslizables, como en
   // competición: la horizontal no cabía a 360 px
+  // En foursomes la tarjeta es del bando: la de quien se pidió es la de su pareja
+  const clavePedida = tarjetaInicial
+    ? cards.find((card) =>
+        card.members.some((m) => m.participantId === tarjetaInicial),
+      )?.key
+    : undefined;
+
   if (esMovil) {
     return (
-      <div data-testid="quick-match-scorecard-table">
+      <div data-testid="quick-match-scorecard-table" ref={raiz} tabIndex={-1}>
         <CarruselDeTarjetas
+          inicial={clavePedida}
           tarjetas={cards.map((card) => ({
             clave: card.key,
             nombre: card.title,
@@ -551,9 +578,19 @@ const QuickMatchScorecardTable = ({
   }
 
   return (
-    <div data-testid="quick-match-scorecard-table" className="space-y-3">
+    <div
+      data-testid="quick-match-scorecard-table"
+      className="space-y-3"
+      ref={raiz}
+      tabIndex={-1}
+    >
       {cards.map((card) => (
-        <div key={card.key}>{tarjetaDe(card)}</div>
+        <div
+          key={card.key}
+          ref={card.key === clavePedida ? laPedida : undefined}
+        >
+          {tarjetaDe(card)}
+        </div>
       ))}
     </div>
   );

@@ -168,8 +168,12 @@ vi.mock('../../components/scoring/ScorecardTable', () => ({
     return <div data-testid="scorecard-table">ScorecardTable</div>;
   },
 }));
+const clasificacionDelPartido = vi.hoisted(() => ({ props: null }));
 vi.mock('../../components/scoring/LeaderboardView', () => ({
-  default: () => <div data-testid="leaderboard-view">LeaderboardView</div>,
+  default: (props) => {
+    clasificacionDelPartido.props = props;
+    return <div data-testid="leaderboard-view">LeaderboardView</div>;
+  },
 }));
 vi.mock('../../components/scoring/MatchSummaryCard', () => ({
   default: ({ winnerName }) => (
@@ -484,6 +488,65 @@ describe('ScoringPage', () => {
   it('16 oct: sin nombre del campo, ni la línea', () => {
     render(<ScoringPage />);
     expect(screen.queryByTestId('campo-de-la-partida')).toBeNull();
+  });
+
+  describe('abrir la tarjeta de otro partido desde su clasificación (30 dic 2026)', () => {
+    afterEach(() => {
+      mockLocation.state = null;
+    });
+
+    it('11: la clasificación sabe de qué competición es y cuál es este partido', () => {
+      const vista = mockUseScoring.scoringView;
+      mockUseScoring.scoringView = { ...vista, matchId: 'm-1' };
+      try {
+        render(<ScoringPage />);
+        fireEvent.click(screen.getByTestId('tab-leaderboard'));
+
+        expect(clasificacionDelPartido.props).toMatchObject({
+          competitionId: 'c-1',
+          estePartido: 'm-1',
+        });
+      } finally {
+        mockUseScoring.scoringView = vista;
+      }
+    });
+
+    it('al irse, deja pedida «Clasificación» para la vuelta, sin perder el resto del estado', () => {
+      mockLocation.state = { otra: 'cosa' };
+      render(<ScoringPage />);
+      fireEvent.click(screen.getByTestId('tab-leaderboard'));
+      navegar.mockClear();
+
+      clasificacionDelPartido.props.alAbrir({ matchId: 'm-2' });
+
+      expect(navegar).toHaveBeenCalledWith(
+        `${mockLocation.pathname}${mockLocation.search}`,
+        { replace: true, state: { otra: 'cosa', pestana: 'leaderboard' } },
+      );
+    });
+
+    it.each([
+      ['leaderboard', 'tab-leaderboard'],
+      ['scorecard', 'tab-scorecard'],
+    ])('si llega pidiendo «%s», abre en ella', (pestana, testId) => {
+      mockLocation.state = { pestana };
+      render(<ScoringPage />);
+
+      expect(screen.getByTestId(testId)).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
+
+    it('una pestaña que no es suya no se atiende: «Anotar»', () => {
+      mockLocation.state = { pestana: 'cards' };
+      render(<ScoringPage />);
+
+      expect(screen.getByTestId('tab-input')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
   });
 
   it('FE #658: las vistas son pestañas de verdad, con su nombre, su panel y las flechas', () => {

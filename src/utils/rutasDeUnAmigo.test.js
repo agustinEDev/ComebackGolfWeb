@@ -30,3 +30,12 @@ describe('rutas de lo de un amigo (release social 2)', () => {
     );
   });
 });
+
+describe('rutaDelPartido', () => {
+  it('la tarjeta de un partido de Ryder, con los ids escapados', async () => {
+    const { rutaDelPartido } = await import('./rutasDeUnAmigo');
+    expect(rutaDelPartido('c 1', 'm/2')).toBe(
+      '/competitions/c%201/matches/m%2F2',
+    );
+  });
+});
