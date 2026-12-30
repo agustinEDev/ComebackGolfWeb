@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   match but the one being scored. A walkover has no card and is not linked. Going back
   returns to the match that was opened, or to the Leaderboard tab; your own match opens your
   scoring page on the Scorecard tab.
+
 - **From a leaderboard row to the scorecard**: on a tournament leaderboard (overall, scratch
   and the tee window tab of a tee group), the name of a player with something written now opens
   that player's tee group, with their scorecard first. With several rounds, the name unfolds
@@ -27,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   member of your own group opens your scoring page on the Cards tab.
   Leaving the standings tab of the scoring page for another card comes back to that tab.
   Opening a card in a new browser tab (Ctrl/Cmd/Shift click) leaves the leaderboard as it was.
+
+### Fixed
+
+- Leaving the scoring page to look at another card (stroke play tee group or Ryder match) and
+  coming back no longer drops you on hole 1: the hole you were scoring is kept.
+- The Ryder scoring page is mounted once per match, so moving between two of your own matches
+  no longer carries over the open tab or the dismissed notices of the previous one.
 
 ### Changed
 

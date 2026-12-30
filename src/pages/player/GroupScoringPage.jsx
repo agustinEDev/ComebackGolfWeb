@@ -2,7 +2,7 @@ import {
   CLASE_DE_LA_LISTA_DE_PESTANAS,
   claseDePestana,
 } from '../../components/ui/clasesDeComportamiento';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { barraDe } from '../../domain/services/muestrasDeLaBarra';
 import {
   useLocation,
@@ -90,7 +90,10 @@ const GroupScoringPage = () => {
   // «Anotar» (CodeRabbit, 30 dic 2026)
   const location = useLocation();
   const navigate = useNavigate();
+  // Y la anotación en curso no se olvida al salir por ahí: al volver, su hoyo
+  const seVaParaVolver = useRef(false);
   const alAbrirUnaTarjeta = useCallback(() => {
+    seVaParaVolver.current = true;
     navigate(`${location.pathname}${location.search}`, {
       replace: true,
       state: { ...location.state, pestana: 'standings' },
@@ -159,6 +162,7 @@ const GroupScoringPage = () => {
     pestana: activa,
     pestanas,
     pestanaPedida,
+    seVaParaVolver,
     alCambiarDePestana: setPestana,
     hoyo: currentHole,
     totalHoyos: totalHoles,

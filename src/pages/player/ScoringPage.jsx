@@ -1,5 +1,5 @@
 import { AL_PASAR } from '../../components/ui/clasesDeComportamiento';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { barraDe } from '../../domain/services/muestrasDeLaBarra';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +58,10 @@ const ScoringPage = () => {
   // Al irse a la tarjeta de otro partido, esta entrada del historial se queda
   // pidiendo «Clasificación»: salir olvida la anotación en curso
   const location = useLocation();
+  // Y la anotación en curso no se olvida al salir por ahí: al volver, su hoyo
+  const seVaParaVolver = useRef(false);
   const alAbrirUnPartido = useCallback(() => {
+    seVaParaVolver.current = true;
     navigate(`${location.pathname}${location.search}`, {
       replace: true,
       state: { ...location.state, pestana: 'leaderboard' },
@@ -284,6 +287,7 @@ const ScoringPage = () => {
     pestana: activeTab,
     pestanas: TABS,
     pestanaPedida,
+    seVaParaVolver,
     alCambiarDePestana: setActiveTab,
     hoyo: currentHole,
     totalHoyos: totalHoles,
@@ -558,10 +562,17 @@ const ScoringPage = () => {
  * Con la memoria de lo compartido de la pantalla (ADR-069): lo creado para
  * compartir sobrevive a cambiar de pestaña mientras la pantalla está abierta.
  */
-const ScoringPageConLoCompartido = () => (
-  <ProveedorDeLoCompartido>
-    <ScoringPage />
-  </ProveedorDeLoCompartido>
-);
+const ScoringPageConLoCompartido = () => {
+  // Una anotación por partido: al pasar de uno a otro por la misma ruta (de la
+  // clasificación de uno a la tarjeta de otro en el que también juego, y atrás), se
+  // monta de nuevo y no arrastra la pestaña ni los avisos del anterior
+  // (/code-review, 30 dic 2026)
+  const { matchId } = useParams();
+  return (
+    <ProveedorDeLoCompartido>
+      <ScoringPage key={matchId} />
+    </ProveedorDeLoCompartido>
+  );
+};
 
 export default ScoringPageConLoCompartido;

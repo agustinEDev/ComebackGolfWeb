@@ -38,6 +38,7 @@ export function useAnotacionEnCurso({
   pestana,
   pestanas,
   pestanaPedida = null,
+  seVaParaVolver = null,
   alCambiarDePestana,
   hoyo,
   totalHoyos,
@@ -203,5 +204,12 @@ export function useAnotacionEnCurso({
   useEffect(() => {
     aqui.current = { pathname, search };
   }, [pathname, search]);
-  useEffect(() => () => olvidaEstaAnotacionEnCurso(aqui.current), []);
+  // …menos si se va a ver la tarjeta de otro desde su clasificación, para volver:
+  // «atrás» repone el hoyo en el que iba, no el 1 (/code-review, 30 dic 2026)
+  useEffect(
+    () => () => {
+      if (!seVaParaVolver?.current) olvidaEstaAnotacionEnCurso(aqui.current);
+    },
+    [seVaParaVolver],
+  );
 }

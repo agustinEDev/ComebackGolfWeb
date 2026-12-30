@@ -10,8 +10,9 @@ const mockLocation = {
   key: 'k',
 };
 const navegar = vi.hoisted(() => vi.fn());
+const parametros = vi.hoisted(() => ({ matchId: 'm-1' }));
 vi.mock('react-router', () => ({
-  useParams: () => ({ matchId: 'm-1' }),
+  useParams: () => parametros,
   useNavigate: () => navegar,
   // La anotación en curso (11 nov 2026) mira la ruta para apuntarla
   useLocation: () => mockLocation,
@@ -508,6 +509,27 @@ describe('ScoringPage', () => {
         });
       } finally {
         mockUseScoring.scoringView = vista;
+      }
+    });
+
+    it('una anotación por partido: al cambiar de partido por la misma ruta se monta de nuevo, sin arrastrar la pestaña', () => {
+      const { rerender } = render(<ScoringPage />);
+      fireEvent.click(screen.getByTestId('tab-scorecard'));
+      expect(screen.getByTestId('tab-scorecard')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+
+      parametros.matchId = 'm-2';
+      try {
+        rerender(<ScoringPage />);
+
+        expect(screen.getByTestId('tab-input')).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+      } finally {
+        parametros.matchId = 'm-1';
       }
     });
 
@@ -2880,6 +2902,21 @@ describe('ScoringPage: la anotación en curso', () => {
     } finally {
       mockUseScoring.hasSubmitted = false;
     }
+  });
+
+  it('E4: salir sin más la olvida; salir a ver la tarjeta de otro partido, no (/code-review, 30 dic 2026)', async () => {
+    await guarda();
+    const sinMas = render(<ScoringPage />);
+    sinMas.unmount();
+    expect(localStorage.getItem(CLAVE)).toBeNull();
+
+    await guarda();
+    const paraVolver = render(<ScoringPage />);
+    fireEvent.click(screen.getByTestId('tab-leaderboard'));
+    clasificacionDelPartido.props.alAbrir({ matchId: 'm-2' });
+    paraVolver.unmount();
+
+    expect(localStorage.getItem(CLAVE)).not.toBeNull();
   });
 
   it('E2: con el partido cerrado, olvida la anotación', async () => {

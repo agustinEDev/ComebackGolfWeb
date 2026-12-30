@@ -66,6 +66,7 @@ const usePantalla = ({
   pestanaQuieta = false,
   pedida = null,
   mapaNoAbre = false,
+  seVaParaVolver = undefined,
 } = {}) => {
   const [pestana, setPestana] = useState(pedida ?? 'input');
   const [hoyo, setHoyo] = useState(1);
@@ -82,6 +83,7 @@ const usePantalla = ({
     pestana,
     pestanas: PESTANAS,
     pestanaPedida: pedida,
+    seVaParaVolver,
     alCambiarDePestana: pestanaQuieta ? () => {} : setPestana,
     hoyo,
     totalHoyos,
@@ -322,6 +324,32 @@ describe('useAnotacionEnCurso', () => {
     act(() => document.dispatchEvent(new globalThis.Event('visibilitychange')));
 
     expect(guardado().hora - antes).toBe(40 * 60 * 1000);
+  });
+
+  it('H5c: si se va a ver la tarjeta de otro para volver, no la olvida: a la vuelta, su hoyo (/code-review, 30 dic 2026)', () => {
+    const seVaParaVolver = { current: false };
+    const { result, unmount } = monta({ seVaParaVolver });
+    act(() => result.current.setHoyo(12));
+    seVaParaVolver.current = true;
+
+    unmount();
+
+    expect(guardado()).toMatchObject({ hoyo: 12 });
+    // A la vuelta, con la pestaña pedida por el historial: el hoyo se repone
+    const vuelta = monta({ pedida: 'classification' });
+    expect(vuelta.result.current).toMatchObject({
+      hoyo: 12,
+      pestana: 'classification',
+    });
+  });
+
+  it('H5d: con la marca sin poner (no se fue por ahí), la olvida como siempre', () => {
+    const { unmount } = monta({ seVaParaVolver: { current: false } });
+    expect(guardado()).not.toBeNull();
+
+    unmount();
+
+    expect(guardado()).toBeNull();
   });
 
   it('H5: al salir de la anotación la olvida', () => {
