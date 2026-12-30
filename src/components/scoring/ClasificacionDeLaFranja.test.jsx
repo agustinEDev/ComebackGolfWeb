@@ -359,4 +359,40 @@ describe('ClasificacionDeLaFranja · me lleva a mi fila (14 oct 2026)', () => {
     await screen.findByTestId('fila-bea');
     expect(screen.queryByRole('link')).toBeNull();
   });
+
+  it('al abrir la tarjeta de otro, avisa a la página justo antes de irse (CodeRabbit, 30 dic 2026)', async () => {
+    mockLeer.mockResolvedValue(
+      clasificacion([
+        fila('bea', {
+          playedCards: [
+            {
+              groupId: 'g-9',
+              roundId: 'r-1',
+              roundDate: '2030-10-12',
+              sessionType: 'MORNING',
+            },
+          ],
+        }),
+      ]),
+    );
+    const alAbrir = vi.fn();
+    render(
+      <MemoryRouter>
+        <ClasificacionDeLaFranja
+          roundId="r-1"
+          userId="ana"
+          activa
+          competitionId="c-1"
+          estaPartida="g-2"
+          alAbrir={alAbrir}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByTestId('abrir-tarjeta-bea'));
+
+    expect(alAbrir).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'bea' }),
+    );
+  });
 });

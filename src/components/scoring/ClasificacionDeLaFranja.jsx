@@ -15,6 +15,7 @@ const CADA = 30000;
  * @param {boolean} props.activa - Si la pestaña está abierta
  * @param {string} [props.competitionId] - Para abrir la tarjeta de un jugador
  * @param {string} [props.estaPartida] - La partida desde la que se mira: no se enlaza
+ * @param {(fila: Object) => void} [props.alAbrir] - Justo antes de irse a una tarjeta
  */
 const ClasificacionDeLaFranja = ({
   roundId,
@@ -22,6 +23,7 @@ const ClasificacionDeLaFranja = ({
   activa,
   competitionId = null,
   estaPartida = null,
+  alAbrir = null,
 }) => {
   const pedir = useCallback(
     (categoria) => getTeeWindowStandingsUseCase.execute(roundId, categoria),
@@ -38,6 +40,7 @@ const ClasificacionDeLaFranja = ({
       compartir={{ scope: 'ROUND', targetId: roundId }}
       competitionId={competitionId}
       estaPartida={estaPartida}
+      alAbrir={alAbrir}
     />
   );
 };

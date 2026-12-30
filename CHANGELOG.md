@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Going back returns to the same tab and to the row of that player. The tee group you are
   scoring in is not linked from its own standings tab (its cards are in the next tab), and a
   member of your own group opens your scoring page on the Cards tab.
+  Leaving the standings tab of the scoring page for another card comes back to that tab.
+  Opening a card in a new browser tab (Ctrl/Cmd/Shift click) leaves the leaderboard as it was.
 
 ### Changed
 

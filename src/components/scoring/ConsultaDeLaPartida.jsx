@@ -16,6 +16,7 @@ const ConsultaDeLaPartida = ({
   activa,
   onCambio,
   competitionId = null,
+  alAbrirUnaTarjeta = null,
 }) => (
   <>
     {/* Montada siempre: se pide al abrir su pestaña y deja de releerse al cerrarla */}
@@ -31,6 +32,7 @@ const ConsultaDeLaPartida = ({
         activa={activa === 'standings'}
         competitionId={competitionId}
         estaPartida={scoringView.matchId}
+        alAbrir={alAbrirUnaTarjeta}
       />
     </PanelDePestana>
 

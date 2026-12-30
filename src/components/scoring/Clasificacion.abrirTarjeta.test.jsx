@@ -275,4 +275,31 @@ describe('Clasificacion · tocar a un jugador abre su tarjeta', () => {
     expect(alAbrir).toHaveBeenCalledTimes(2);
     expect(alAbrir.mock.calls[1][0]).toMatchObject({ userId: 'luis' });
   });
+
+  it('abrirla en otra pestaña (Ctrl, Cmd, Mayús, Alt o botón central) no avisa: de aquí no se va', async () => {
+    const alAbrir = vi.fn();
+    await pintar(
+      [fila('ana', [MANANA]), fila('luis', [MANANA, TARDE], { position: 2 })],
+      { alAbrir },
+    );
+    const directo = screen.getByTestId('abrir-tarjeta-ana');
+    fireEvent.click(screen.getByTestId('elegir-tarjeta-luis'));
+    const jornada = within(screen.getByTestId('jornadas-de-luis')).getAllByRole(
+      'link',
+    )[0];
+
+    for (const enlace of [directo, jornada]) {
+      for (const como of [
+        { ctrlKey: true },
+        { metaKey: true },
+        { shiftKey: true },
+        { altKey: true },
+        { button: 1 },
+      ]) {
+        fireEvent.click(enlace, como);
+      }
+    }
+
+    expect(alAbrir).not.toHaveBeenCalled();
+  });
 });

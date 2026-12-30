@@ -64,6 +64,22 @@ const Clasificacion = ({
   const { t, i18n } = useTranslation('scoring');
   // De quién está abierta la lista de jornadas (su fila): una cada vez
   const [eligiendo, setEligiendo] = useState(null);
+  // Solo si de verdad se va de aquí: con Ctrl/Cmd/Mayús o el botón central la tarjeta
+  // se abre en otra pestaña y esta página no debe moverse (CodeRabbit, 30 dic 2026)
+  const alIrse = (fila) =>
+    alAbrir
+      ? (e) => {
+          if (
+            e.button !== 0 ||
+            e.metaKey ||
+            e.ctrlKey ||
+            e.shiftKey ||
+            e.altKey
+          )
+            return;
+          alAbrir(fila);
+        }
+      : undefined;
   const [clasificacion, setClasificacion] = useState(null);
   // Con qué pregunta (`pedir` y categoría) se leyó lo pintado: lo de otra
   // franja no se enseña mientras llega lo suyo, y lo de otra franja o
@@ -251,7 +267,7 @@ const Clasificacion = ({
                 eligiendo={abierta}
                 onElegir={() => setEligiendo(abierta ? null : testId)}
                 listaId={listaId}
-                alAbrir={alAbrir ? () => alAbrir(fila) : undefined}
+                alAbrir={alIrse(fila)}
               />
             ) : (
               fila.name
@@ -291,7 +307,7 @@ const Clasificacion = ({
                         tarjeta.groupId,
                         fila.userId,
                       )}
-                      onClick={alAbrir ? () => alAbrir(fila) : undefined}
+                      onClick={alIrse(fila)}
                       className={`inline-flex min-h-11 items-center rounded-lg border border-borde bg-fondo px-3 text-sm text-tinta ${AL_PASAR_EN_ENLACE}`}
                     >
                       {jornadaDe(tarjeta, t, i18n.language)}
