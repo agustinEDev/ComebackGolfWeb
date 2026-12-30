@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { MemoryRouter } from 'react-router';
 import {
   render,
   screen,
@@ -273,5 +274,125 @@ describe('ClasificacionDeLaFranja · me lleva a mi fila (14 oct 2026)', () => {
     await screen.findByTestId('fila-yo');
 
     expect(centra).not.toHaveBeenCalled();
+  });
+
+  it('con la competición, tocar a un jugador abre su tarjeta (29 dic 2026)', async () => {
+    mockLeer.mockResolvedValue(
+      clasificacion([
+        fila('bea', {
+          playedCards: [
+            {
+              groupId: 'g-2',
+              roundId: 'r-1',
+              roundDate: '2030-10-12',
+              sessionType: 'MORNING',
+            },
+          ],
+        }),
+      ]),
+    );
+    render(
+      <MemoryRouter>
+        <ClasificacionDeLaFranja
+          roundId="r-1"
+          userId="ana"
+          activa
+          competitionId="c-1"
+        />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('abrir-tarjeta-bea')).toHaveAttribute(
+      'href',
+      '/competitions/c-1/groups/g-2?jugador=bea',
+    );
+  });
+
+  it('sin saber la competición (desde el aviso de golpes sin enviar), no se toca', async () => {
+    mockLeer.mockResolvedValue(
+      clasificacion([
+        fila('bea', {
+          playedCards: [
+            {
+              groupId: 'g-2',
+              roundId: 'r-1',
+              roundDate: '2030-10-12',
+              sessionType: 'MORNING',
+            },
+          ],
+        }),
+      ]),
+    );
+    render(<ClasificacionDeLaFranja roundId="r-1" userId="ana" activa />);
+
+    await screen.findByTestId('fila-bea');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('la partida desde la que miro no se enlaza (revisión, 29 dic 2026)', async () => {
+    mockLeer.mockResolvedValue(
+      clasificacion([
+        fila('bea', {
+          playedCards: [
+            {
+              groupId: 'g-2',
+              roundId: 'r-1',
+              roundDate: '2030-10-12',
+              sessionType: 'MORNING',
+            },
+          ],
+        }),
+      ]),
+    );
+    render(
+      <MemoryRouter>
+        <ClasificacionDeLaFranja
+          roundId="r-1"
+          userId="ana"
+          activa
+          competitionId="c-1"
+          estaPartida="g-2"
+        />
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('fila-bea');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('al abrir la tarjeta de otro, avisa a la página justo antes de irse (CodeRabbit, 30 dic 2026)', async () => {
+    mockLeer.mockResolvedValue(
+      clasificacion([
+        fila('bea', {
+          playedCards: [
+            {
+              groupId: 'g-9',
+              roundId: 'r-1',
+              roundDate: '2030-10-12',
+              sessionType: 'MORNING',
+            },
+          ],
+        }),
+      ]),
+    );
+    const alAbrir = vi.fn();
+    render(
+      <MemoryRouter>
+        <ClasificacionDeLaFranja
+          roundId="r-1"
+          userId="ana"
+          activa
+          competitionId="c-1"
+          estaPartida="g-2"
+          alAbrir={alAbrir}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByTestId('abrir-tarjeta-bea'));
+
+    expect(alAbrir).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'bea' }),
+    );
   });
 });

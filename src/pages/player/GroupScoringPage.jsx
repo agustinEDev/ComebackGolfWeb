@@ -2,9 +2,14 @@ import {
   CLASE_DE_LA_LISTA_DE_PESTANAS,
   claseDePestana,
 } from '../../components/ui/clasesDeComportamiento';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { barraDe } from '../../domain/services/muestrasDeLaBarra';
-import { useParams, useSearchParams } from 'react-router';
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router';
 import { useTranslation } from 'react-i18next';
 import HeaderAuth from '../../components/layout/HeaderAuth';
 import { useAuth } from '../../hooks/useAuth';
@@ -28,6 +33,7 @@ import {
   PanelDePestana,
 } from '../../components/ui/Pestanas';
 import { useAnotacionEnCurso } from '../../hooks/useAnotacionEnCurso';
+import { usePestanaPedida } from '../../hooks/usePestanaPedida';
 import { useGoBack } from '../../hooks/useGoBack';
 import { useAvisoDeQueAunNoAbre } from '../../hooks/useAvisoDeQueAunNoAbre';
 import { useRetiradaDeLaPartida } from '../../hooks/useRetiradaDeLaPartida';
@@ -75,7 +81,21 @@ const GroupScoringPage = () => {
   const { user, loading: isLoadingUser } = useAuth();
   const userId = user?.id;
   const { isAdmin, isCreator } = useUserRoles(competitionId, userId);
-  const [pestana, setPestana] = useState(null);
+  // La que pide quien llega (de la clasificación, a las tarjetas de su propia
+  // partida), una sola vez: gana a la de la anotación en curso (30 dic 2026)
+  const pestanaPedida = usePestanaPedida(PESTANAS_DEL_JUGADOR);
+  const [pestana, setPestana] = useState(pestanaPedida);
+  // Al irse a la tarjeta de otro desde la clasificación, la entrada del historial se
+  // queda pidiéndola: salir olvida la anotación en curso, y sin esto «atrás» volvía a
+  // «Anotar» (CodeRabbit, 30 dic 2026)
+  const location = useLocation();
+  const navigate = useNavigate();
+  const alAbrirUnaTarjeta = useCallback(() => {
+    navigate(`${location.pathname}${location.search}`, {
+      replace: true,
+      state: { ...location.state, pestana: 'standings' },
+    });
+  }, [navigate, location.pathname, location.search, location.state]);
   const [verEntrega, setVerEntrega] = useState(false);
 
   const {
@@ -138,6 +158,7 @@ const GroupScoringPage = () => {
     terminada: anotacionTerminada(scoringView, userId),
     pestana: activa,
     pestanas,
+    pestanaPedida,
     alCambiarDePestana: setPestana,
     hoyo: currentHole,
     totalHoyos: totalHoles,
@@ -321,6 +342,8 @@ const GroupScoringPage = () => {
             organiza={organiza}
             activa={activa}
             onCambio={refetch}
+            competitionId={competitionId}
+            alAbrirUnaTarjeta={alAbrirUnaTarjeta}
           />
         </GrupoDePestanas>
 

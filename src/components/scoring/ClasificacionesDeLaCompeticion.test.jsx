@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { MemoryRouter } from 'react-router';
 import {
   render,
   screen,
@@ -329,5 +330,99 @@ describe('ClasificacionesDeLaCompeticion · compartir solo la general (ADR-069)'
     expect(
       screen.queryByRole('button', { name: 'share.button' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('ClasificacionesDeLaCompeticion · de la fila a la tarjeta (29 dic 2026)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('en la general y en la scratch, tocar a un jugador abre su tarjeta (29 dic 2026)', async () => {
+    const tarjeta = (groupId) => ({
+      groupId,
+      roundId: 'r-1',
+      roundDate: '2030-10-12',
+      sessionType: 'MORNING',
+    });
+    mockGeneral.mockResolvedValue(
+      clasificacion([fila('ana', { playedCards: [tarjeta('g-1')] })]),
+    );
+    mockScratch.mockResolvedValue(
+      clasificacion([fila('bea', { playedCards: [tarjeta('g-2')] })], {
+        scale: 'SCRATCH',
+      }),
+    );
+    render(
+      <MemoryRouter>
+        <ClasificacionesDeLaCompeticion
+          competitionId="c-1"
+          userId="otro"
+          enJuego={false}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('abrir-tarjeta-ana')).toHaveAttribute(
+      'href',
+      '/competitions/c-1/groups/g-1?jugador=ana',
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'partida.scratch' }));
+
+    expect(await screen.findByTestId('abrir-tarjeta-bea')).toHaveAttribute(
+      'href',
+      '/competitions/c-1/groups/g-2?jugador=bea',
+    );
+  });
+
+  it('abre en la pestaña pedida, y al irse dice desde cuál', async () => {
+    const tarjeta = {
+      groupId: 'g-2',
+      roundId: 'r-1',
+      roundDate: '2030-10-12',
+      sessionType: 'MORNING',
+    };
+    mockGeneral.mockResolvedValue(clasificacion([fila('ana')]));
+    mockScratch.mockResolvedValue(
+      clasificacion([fila('bea', { playedCards: [tarjeta] })], {
+        scale: 'SCRATCH',
+      }),
+    );
+    const alAbrir = vi.fn();
+    render(
+      <MemoryRouter>
+        <ClasificacionesDeLaCompeticion
+          competitionId="c-1"
+          userId="otro"
+          enJuego={false}
+          pestanaInicial="scratch"
+          alAbrir={alAbrir}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByTestId('abrir-tarjeta-bea'));
+
+    expect(mockGeneral).not.toHaveBeenCalled();
+    expect(alAbrir).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: 'bea' }),
+      'scratch',
+    );
+  });
+
+  it('una pestaña pedida que no es suya, la general', async () => {
+    mockGeneral.mockResolvedValue(clasificacion([fila('ana')]));
+    render(
+      <ClasificacionesDeLaCompeticion
+        competitionId="c-1"
+        userId="otro"
+        enJuego={false}
+        pestanaInicial="otra"
+      />,
+    );
+
+    await screen.findByTestId('fila-ana');
+    expect(
+      screen.getByRole('tab', { name: 'partida.overall' }),
+    ).toHaveAttribute('aria-selected', 'true');
   });
 });

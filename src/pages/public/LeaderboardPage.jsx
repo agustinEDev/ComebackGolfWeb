@@ -1,5 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, Link, useLocation, useSearchParams } from 'react-router';
+import {
+  useParams,
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router';
 import { useTranslation } from 'react-i18next';
 import Header from '../../components/layout/Header';
 import HeaderAuth from '../../components/layout/HeaderAuth';
@@ -59,6 +65,21 @@ const LeaderboardPage = () => {
   // La fila de un amigo, desde su posición o su logro en Actividad (release social 2)
   const [parametros] = useSearchParams();
   const jugador = parametros.get('jugador');
+  const navigate = useNavigate();
+  // Antes de irse a la tarjeta de un jugador, esta entrada del historial se
+  // queda con él y con la pestaña: «atrás» vuelve a su fila, no a la mía en la
+  // general (/code-review, 30 dic 2026)
+  const alAbrirSuTarjeta = useCallback(
+    (fila, pestana) => {
+      if (!fila?.userId) return;
+      const aqui = new URLSearchParams({ jugador: fila.userId, pestana });
+      navigate(`${location.pathname}?${aqui}`, {
+        replace: true,
+        state: location.state,
+      });
+    },
+    [navigate, location.pathname, location.state],
+  );
   // Desde la ficha llega lo que ya se sabe de la competición: de esta, y de
   // un stroke play, no hace falta preguntar nada para pintar su general
   // (/code-review)
@@ -416,6 +437,8 @@ const LeaderboardPage = () => {
             competitionId={competitionId}
             userId={jugador || user?.id}
             enJuego={enJuego}
+            pestanaInicial={parametros.get('pestana')}
+            alAbrir={alAbrirSuTarjeta}
             // Compartir pide sesión, y que el torneo haya empezado (ADR-069)
             conCompartir={
               Boolean(user) && sePuedeCompartirLaGeneral(general.status)

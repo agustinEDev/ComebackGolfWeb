@@ -34,18 +34,28 @@ const PESTANAS = ['overall', 'scratch'];
  * @param {boolean} [props.conCompartir] - «Compartir» la general por WhatsApp
  *   (ADR-069): con sesión y el torneo empezado. Solo en la pestaña General: la API
  *   guarda la general con hándicap, no la scratch (DECISIÓN)
+ * @param {string} [props.pestanaInicial] - La pestaña con la que abre, si es suya:
+ *   al volver de la tarjeta de un jugador, la misma de la que se fue (30 dic 2026)
+ * @param {(fila: Object, pestana: string) => void} [props.alAbrir] - Justo antes de
+ *   irse a la tarjeta de un jugador
  */
 const ClasificacionesDeLaCompeticion = ({
   competitionId,
   userId,
   enJuego,
   conCompartir = false,
+  pestanaInicial = null,
+  alAbrir = null,
 }) => {
   const { t } = useTranslation('scoring');
   const compartir = conCompartir
     ? { scope: 'OVERALL', targetId: competitionId }
     : null;
-  const [pestana, setPestana] = useState('overall');
+  const [pestana, setPestana] = useState(
+    PESTANAS.includes(pestanaInicial) ? pestanaInicial : 'overall',
+  );
+  // Al irse a la tarjeta de un jugador, con la pestaña desde la que se va
+  const alAbrirDesde = alAbrir ? (fila) => alAbrir(fila, pestana) : null;
   const pedirGeneral = useCallback(
     (categoria) =>
       getCompetitionStandingsUseCase.execute(competitionId, categoria),
@@ -85,6 +95,8 @@ const ClasificacionesDeLaCompeticion = ({
             centraEnMi="una"
             vacia="partida.noResultsYet"
             compartir={compartir}
+            competitionId={competitionId}
+            alAbrir={alAbrirDesde}
           />
         </PanelDePestana>
         <PanelDePestana id="scratch" montadoSiempre enfocable>
@@ -94,6 +106,8 @@ const ClasificacionesDeLaCompeticion = ({
             activa={pestana === 'scratch'}
             cada={cada}
             filtrable={false}
+            competitionId={competitionId}
+            alAbrir={alAbrirDesde}
             conRegla
             centraEnMi="una"
             vacia="partida.noResultsYet"

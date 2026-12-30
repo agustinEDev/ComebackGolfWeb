@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 
 const mockLocationState = {
@@ -8,8 +8,10 @@ const mockLocationState = {
   pathname: '/competitions/c-1/leaderboard',
 };
 const mockParams = { id: 'c-1' };
+const mockNavigate = vi.fn();
 vi.mock('react-router', () => ({
   useParams: () => mockParams,
+  useNavigate: () => mockNavigate,
   useLocation: () => mockLocationState,
   useSearchParams: () => [new URLSearchParams(mockLocationState.search ?? '')],
   Link: ({ children, to, state, ...props }) => (
@@ -82,11 +84,20 @@ vi.mock('../../components/layout/Footer', () => ({
 const mockMontajes = vi.fn();
 vi.mock('../../components/scoring/ClasificacionesDeLaCompeticion', async () => {
   const { useEffect } = await vi.importActual('react');
-  const General = ({ competitionId, userId, enJuego, conCompartir }) => {
+  const General = ({
+    competitionId,
+    userId,
+    enJuego,
+    conCompartir,
+    pestanaInicial,
+    alAbrir,
+  }) => {
     useEffect(() => mockMontajes(), []);
     return (
       <div
         data-testid="general-stroke-play"
+        data-pestana={pestanaInicial ?? ''}
+        onClick={() => alAbrir({ userId: 'u-9' }, 'scratch')}
         data-competition={competitionId}
         data-user={userId}
         data-en-juego={String(enJuego)}
@@ -195,6 +206,30 @@ describe('LeaderboardPage', () => {
       visibility: 'PRIVATE',
       startDate: undefined,
       endDate: undefined,
+    });
+
+    // De la fila a la tarjeta y vuelta (/code-review, 30 dic 2026)
+    it('al irse a la tarjeta de un jugador deja apuntados él y la pestaña, y al volver abre en ella', async () => {
+      mockUser.current = { id: 'u-1' };
+      mockLocationState.search = '?jugador=u-2&pestana=scratch';
+      mockDetalle.mockRejectedValue(noSeVe());
+      mockResumen.mockResolvedValue({
+        ...resumenRecortado(false),
+        id: 'c-1',
+        name: 'Medal privado',
+      });
+      render(<LeaderboardPage />);
+      const general = await screen.findByTestId('general-stroke-play');
+      // Al volver: la pestaña de la que se fue
+      expect(general).toHaveAttribute('data-pestana', 'scratch');
+
+      fireEvent.click(general);
+
+      expect(mockNavigate).toHaveBeenCalledWith(
+        `${mockLocationState.pathname}?jugador=u-9&pestana=scratch`,
+        { replace: true, state: mockLocationState.state },
+      );
+      mockLocationState.search = '';
     });
 
     it('L1: un stroke play con la llave (resumen entero), su general', async () => {

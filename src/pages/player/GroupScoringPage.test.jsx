@@ -34,10 +34,11 @@ const mockLocation = {
   state: null,
   key: 'k',
 };
+const mockNavigate = vi.fn();
 vi.mock('react-router', () => ({
   useParams: () => mockParams,
   useSearchParams: () => [mockBusqueda],
-  useNavigate: () => vi.fn(),
+  useNavigate: () => mockNavigate,
   // La anotación en curso (11 nov 2026) mira la ruta para apuntarla
   useLocation: () => mockLocation,
   Link: ({ children, to, ...props }) => (
@@ -925,6 +926,65 @@ describe('GroupScoringPage (FE #824, PR 7)', () => {
     expect(screen.queryByRole('button', { name: 'partida.retire' })).toBeNull();
   });
 
+  it('si llega pidiendo «Tarjetas» (de la clasificación a su propia partida), abre en ella', () => {
+    mockLocation.state = { pestana: 'cards' };
+    try {
+      render(<GroupScoringPage />);
+
+      expect(screen.getByTestId('tab-cards')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    } finally {
+      mockLocation.state = null;
+    }
+  });
+
+  it('al irse a la tarjeta de otro desde la clasificación, deja pedida «Clasificación» para la vuelta (CodeRabbit)', () => {
+    mockLocation.state = { otra: 'cosa' };
+    try {
+      render(<GroupScoringPage />);
+      mockNavigate.mockClear();
+
+      llamadas.clasificacion.alAbrir({ userId: 'u-9' });
+
+      expect(mockNavigate).toHaveBeenCalledWith(
+        `${mockLocation.pathname}${mockLocation.search}`,
+        { replace: true, state: { otra: 'cosa', pestana: 'standings' } },
+      );
+    } finally {
+      mockLocation.state = null;
+    }
+  });
+
+  it('si vuelve pidiendo «Clasificación», abre en ella', () => {
+    mockLocation.state = { pestana: 'standings' };
+    try {
+      render(<GroupScoringPage />);
+
+      expect(screen.getByTestId('tab-standings')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    } finally {
+      mockLocation.state = null;
+    }
+  });
+
+  it('una pestaña que no es suya no se atiende', () => {
+    mockLocation.state = { pestana: 'otra' };
+    try {
+      render(<GroupScoringPage />);
+
+      expect(screen.getByTestId('tab-input')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    } finally {
+      mockLocation.state = null;
+    }
+  });
+
   it('las pestañas controlan su panel (revisor)', () => {
     render(<GroupScoringPage />);
 
@@ -997,6 +1057,10 @@ describe('GroupScoringPage (FE #824, PR 7)', () => {
     expect(llamadas.clasificacion).toMatchObject({
       roundId: 'r-1',
       userId: 'ana',
+      // Para abrir la tarjeta de un jugador desde su fila (29 dic 2026)
+      competitionId: 'c-1',
+      // Y su propia partida, que no se enlaza a sí misma
+      estaPartida: 'g-1',
     });
 
     fireEvent.click(screen.getByTestId('tab-cards'));

@@ -366,6 +366,13 @@
       "RETIRADO": "R"
     },
     "standingsTable": "Clasificación",
+    "openCardOf": "Ver la tarjeta de {{nombre}}",
+    "chooseRound": "Jornadas de {{nombre}}",
+    "session": {
+      "MORNING": "Mañana",
+      "AFTERNOON": "Tarde",
+      "EVENING": "Noche"
+    },
     "none": "–",
     "noMarkerInPlay": "Nadie en juego le marca: sus hoyos los validas tú.",
     "validateScored": "Validar lo anotado por {{jugador}}",
