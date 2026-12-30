@@ -146,7 +146,6 @@ const LeaderboardView = ({
             // recuadro (`after:inset-0`): «Compartir» queda por encima
             <Link
               to={rutaDelPartido(competitionId, match.matchId)}
-              state={{ tarjeta: true }}
               onClick={
                 alAbrir
                   ? (e) => {
@@ -154,16 +153,19 @@ const LeaderboardView = ({
                     }
                   : undefined
               }
-              aria-label={t('leaderboard.openMatchCard', {
-                numero: match.matchNumber,
-                equipoA: teamANames,
-                equipoB: teamBNames,
-              })}
               data-testid={`abrir-partido-${match.matchId}`}
               // Con aire: el anillo de foco no se pega al texto (Agustín, 30 dic 2026)
               className="-my-1 -ml-1.5 flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-tinta-suave after:absolute after:inset-0 after:rounded-lg"
             >
+              {/* El nombre accesible empieza por lo que se ve —jornada, número y
+                  formato, que distinguen dos «#2» (FE #738)— y añade quién juega */}
               <span className="min-w-0">{cual}</span>
+              <span className="sr-only">
+                {t('leaderboard.openMatchCard', {
+                  equipoA: teamANames,
+                  equipoB: teamBNames,
+                })}
+              </span>
               <ChevronRight
                 className="h-3.5 w-3.5 shrink-0"
                 aria-hidden="true"

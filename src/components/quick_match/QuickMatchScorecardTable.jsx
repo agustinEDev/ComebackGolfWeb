@@ -110,12 +110,13 @@ const QuickMatchScorecardTable = ({
   const pedidaAlMontar = useRef(tarjetaInicial);
   useEffect(() => {
     if (!pedidaAlMontar.current) return;
-    laPedida.current?.scrollIntoView?.({ block: 'nearest' });
+    // A la vista: su tarjeta entre las apiladas, o el carrusel en el móvil
+    (laPedida.current ?? raiz.current)?.scrollIntoView?.({ block: 'nearest' });
     // En el carrusel, a su nombre —un control de verdad, con su anillo—; apiladas,
-    // al bloque de las tarjetas
+    // a su tarjeta, que el lector lee empezando por de quién es (revisor)
     (
       raiz.current?.querySelector('[role="tab"][aria-selected="true"]') ??
-      raiz.current
+      laPedida.current
     )?.focus({ preventScroll: true });
   }, []);
 
@@ -563,7 +564,7 @@ const QuickMatchScorecardTable = ({
 
   if (esMovil) {
     return (
-      <div data-testid="quick-match-scorecard-table" ref={raiz} tabIndex={-1}>
+      <div data-testid="quick-match-scorecard-table" ref={raiz}>
         <CarruselDeTarjetas
           inicial={clavePedida}
           tarjetas={cards.map((card) => ({
@@ -582,12 +583,15 @@ const QuickMatchScorecardTable = ({
       data-testid="quick-match-scorecard-table"
       className="space-y-3"
       ref={raiz}
-      tabIndex={-1}
     >
       {cards.map((card) => (
         <div
           key={card.key}
           ref={card.key === clavePedida ? laPedida : undefined}
+          tabIndex={card.key === clavePedida ? -1 : undefined}
+          data-testid={
+            card.key === clavePedida ? 'quick-match-tarjeta-pedida' : undefined
+          }
         >
           {tarjetaDe(card)}
         </div>

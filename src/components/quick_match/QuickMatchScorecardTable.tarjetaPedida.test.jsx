@@ -78,13 +78,15 @@ describe('QuickMatchScorecardTable · la tarjeta que se pidió', () => {
     expect(elegida()).toHaveTextContent('Carol');
     // A su nombre en el carrusel: un control de verdad, con su anillo
     expect(elegida()).toHaveFocus();
+    // Y el carrusel a la vista, por si se tocó con la página desplazada
+    expect(aLaVista).toHaveBeenCalledTimes(1);
   });
 
   it('sin pedir ninguna, arranca en la primera (la mía) y no se lleva el foco', () => {
     pinta();
 
     expect(elegida()).toHaveTextContent('Alice');
-    expect(screen.getByTestId('quick-match-scorecard-table')).not.toHaveFocus();
+    expect(screen.queryByTestId('quick-match-tarjeta-pedida')).toBeNull();
     expect(aLaVista).not.toHaveBeenCalled();
   });
 
@@ -119,7 +121,7 @@ describe('QuickMatchScorecardTable · la tarjeta que se pidió', () => {
 
     expect(aLaVista).toHaveBeenCalledTimes(1);
     expect(aLaVista).toHaveBeenCalledWith('quick-match-player-card-p-2');
-    expect(screen.getByTestId('quick-match-scorecard-table')).toHaveFocus();
+    expect(screen.getByTestId('quick-match-tarjeta-pedida')).toHaveFocus();
 
     // El sondeo repinta: no vuelve a moverla
     rerender(

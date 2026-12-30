@@ -125,7 +125,7 @@
     "private": "Only participants can see these standings",
     "signIn": "Sign in",
     "backToHome": "Back to home",
-    "openMatchCard": "Open the scorecard of match {{numero}}: {{equipoA}} vs {{equipoB}}",
+    "openMatchCard": ". {{equipoA}} vs {{equipoB}}. Open the scorecard",
     "shareMatch": "Share match {{numero}}"
   },
   "validation": {

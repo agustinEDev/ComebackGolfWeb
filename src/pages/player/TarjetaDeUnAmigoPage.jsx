@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  Link,
-  Navigate,
-  useLocation,
-  useParams,
-  useSearchParams,
-} from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Eye, Lock, RefreshCw, SearchX, Trophy } from 'lucide-react';
 import HeaderAuth from '../../components/layout/HeaderAuth';
@@ -61,7 +55,6 @@ const TarjetaDeUnAmigoPage = ({ tipo }) => {
   const { t } = useTranslation(['scoring', 'common']);
   const volver = useGoBack('/feed');
   const esPartida = tipo === 'partida';
-  const location = useLocation();
   const idDeLaVista = esPartida ? groupId : matchId;
 
   const [vista, setVista] = useState(null);
@@ -110,7 +103,7 @@ const TarjetaDeUnAmigoPage = ({ tipo }) => {
 
   const pestanaDeLaTarjeta = esPartida
     ? jugador && 'cards'
-    : location.state?.tarjeta && 'scorecard';
+    : params.get('tarjeta') && 'scorecard';
   const juego =
     !!user?.id && (vista?.players ?? []).some((p) => p.userId === user.id);
   if (juego) {

@@ -264,16 +264,14 @@ describe("QuickMatchSharedPage — a friend's finished quick match, read-only (K
       );
       expect(aLaVista).toHaveBeenCalledWith('quick-match-player-card-p-3');
       // El botón tocado ya no existe: el foco pasa a las tarjetas
-      expect(screen.getByTestId('quick-match-scorecard-table')).toHaveFocus();
+      expect(screen.getByTestId('quick-match-tarjeta-pedida')).toHaveFocus();
 
       // A mano a la clasificación y de vuelta: ya no se pide la de nadie
       aLaVista.mockClear();
       fireEvent.click(screen.getByTestId('quick-match-tab-classification'));
       fireEvent.click(screen.getByTestId('quick-match-tab-scorecard'));
       expect(aLaVista).not.toHaveBeenCalled();
-      expect(
-        screen.getByTestId('quick-match-scorecard-table'),
-      ).not.toHaveFocus();
+      expect(screen.queryByTestId('quick-match-tarjeta-pedida')).toBeNull();
     } finally {
       globalThis.Element.prototype.scrollIntoView = antes;
     }

@@ -232,7 +232,7 @@ describe('TarjetaDeUnAmigoPage — su propio partido, desde la clasificación (3
   it('10: venía por la tarjeta: a su anotación, en «Tarjeta»', async () => {
     verPartido.mockResolvedValue(vista(['me', 'u2']));
 
-    pinta('/competitions/c-1/matches/m-9', { tarjeta: true });
+    pinta('/competitions/c-1/matches/m-9?tarjeta=1');
 
     const donde = await screen.findByTestId('donde');
     expect(donde).toHaveTextContent('/player/matches/m-9/scoring');
@@ -253,7 +253,7 @@ describe('TarjetaDeUnAmigoPage — su propio partido, desde la clasificación (3
   it('en una partida de stroke play, venir «por la tarjeta» no pide pestaña: manda el jugador', async () => {
     verPartida.mockResolvedValue(vista(['u2', 'me']));
 
-    pinta('/competitions/c-1/groups/g-7', { tarjeta: true });
+    pinta('/competitions/c-1/groups/g-7?tarjeta=1');
 
     expect(await screen.findByTestId('donde')).toHaveAttribute(
       'data-pestana',

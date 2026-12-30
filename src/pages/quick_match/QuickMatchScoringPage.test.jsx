@@ -192,7 +192,7 @@ describe('QuickMatchScoringPage', () => {
         'true',
       );
       expect(aLaVista).toHaveBeenCalledWith('quick-match-player-card-user-2');
-      expect(screen.getByTestId('quick-match-scorecard-table')).toHaveFocus();
+      expect(screen.getByTestId('quick-match-tarjeta-pedida')).toHaveFocus();
 
       aLaVista.mockClear();
       fireEvent.click(screen.getByTestId('quick-match-tab-classification'));

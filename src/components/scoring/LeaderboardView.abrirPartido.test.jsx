@@ -76,13 +76,20 @@ describe('LeaderboardView · tocar un partido abre su tarjeta', () => {
     pinta({ competitionId: 'c 1' });
 
     const enJuego = screen.getByTestId('abrir-partido-m-1');
-    expect(enJuego).toHaveAttribute('href', '/competitions/c%201/matches/m-1');
-    expect(enJuego).toHaveAccessibleName(
-      'leaderboard.openMatchCard {"numero":1,"equipoA":"Rojo 1","equipoB":"Azul 1"}',
+    expect(enJuego).toHaveAttribute(
+      'href',
+      '/competitions/c%201/matches/m-1?tarjeta=1',
     );
+    // Empieza por lo que se ve (su número y formato, que distinguen dos «#1»
+    // de sesiones distintas) y añade quién juega (revisor; WCAG 2.5.3)
+    expect(enJuego).toHaveAccessibleName(/^#1 - formats\.SINGLES/);
+    expect(enJuego).toHaveAccessibleName(
+      /leaderboard\.openMatchCard \{"equipoA":"Rojo 1","equipoB":"Azul 1"\}$/,
+    );
+    expect(enJuego).not.toHaveAttribute('aria-label');
     expect(screen.getByTestId('abrir-partido-m-2')).toHaveAttribute(
       'href',
-      '/competitions/c%201/matches/m-2',
+      '/competitions/c%201/matches/m-2?tarjeta=1',
     );
   });
 
@@ -157,9 +164,9 @@ describe('LeaderboardView · tocar un partido abre su tarjeta', () => {
 
   it('10: con el enrutador de verdad, llega a la tarjeta diciendo que venía por ella', async () => {
     const Tarjeta = () => {
-      const { pathname, state } = useLocation();
+      const { pathname, search } = useLocation();
       return (
-        <p data-testid="tarjeta" data-por-la-tarjeta={String(state?.tarjeta)}>
+        <p data-testid="tarjeta" data-por-la-tarjeta={search}>
           {pathname}
         </p>
       );
@@ -185,7 +192,7 @@ describe('LeaderboardView · tocar un partido abre su tarjeta', () => {
 
     const tarjeta = await screen.findByTestId('tarjeta');
     expect(tarjeta).toHaveTextContent('/competitions/c-1/matches/m-2');
-    expect(tarjeta).toHaveAttribute('data-por-la-tarjeta', 'true');
+    expect(tarjeta).toHaveAttribute('data-por-la-tarjeta', '?tarjeta=1');
   });
 
   it('14: al volver, el partido que se abrió se trae a la vista, antes que los del jugador', () => {
