@@ -257,7 +257,8 @@
       "holesPlayed": "{{count}} hoyo(s) jugados",
       "cancelledBadge": "C",
       "cancelledTooltip": "Partida cancelada",
-      "stale": "sin actualizar"
+      "stale": "sin actualizar",
+      "openCardOf": "Ver la tarjeta de {{name}}"
     },
     "scorecard": {
       "strokeReceived": "Recibe {{count}} golpe(s) extra en este hoyo",

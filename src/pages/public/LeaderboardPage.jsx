@@ -80,6 +80,18 @@ const LeaderboardPage = () => {
     },
     [navigate, location.pathname, location.state],
   );
+  // Lo mismo con un partido de la Ryder: «atrás» lo trae a la vista
+  const alAbrirElPartido = useCallback(
+    (match) => {
+      const aqui = new URLSearchParams(location.search);
+      aqui.set('partido', match.matchId);
+      navigate(`${location.pathname}?${aqui}`, {
+        replace: true,
+        state: location.state,
+      });
+    },
+    [navigate, location.pathname, location.search, location.state],
+  );
   // Desde la ficha llega lo que ya se sabe de la competición: de esta, y de
   // un stroke play, no hace falta preguntar nada para pintar su general
   // (/code-review)
@@ -451,6 +463,10 @@ const LeaderboardPage = () => {
               leaderboard={leaderboard}
               jugador={jugador}
               conCompartir={Boolean(user)}
+              // Con sesión, cada partido abre su tarjeta (30 dic 2026)
+              competitionId={user ? competitionId : null}
+              partido={parametros.get('partido')}
+              alAbrir={alAbrirElPartido}
             />
           )
         )}

@@ -103,9 +103,9 @@ const Donde = () => {
   );
 };
 
-const pinta = (ruta) =>
+const pinta = (ruta, state) =>
   render(
-    <MemoryRouter initialEntries={[ruta]}>
+    <MemoryRouter initialEntries={[state ? { pathname: ruta, state } : ruta]}>
       <Routes>
         <Route
           path="/competitions/:id/groups/:groupId"
@@ -224,6 +224,40 @@ describe('TarjetaDeUnAmigoPage — un partido de Ryder', () => {
 
     expect(await screen.findByTestId('donde')).toHaveTextContent(
       '/player/matches/m-9/scoring',
+    );
+  });
+});
+
+describe('TarjetaDeUnAmigoPage — su propio partido, desde la clasificación (30 dic 2026)', () => {
+  it('10: venía por la tarjeta: a su anotación, en «Tarjeta»', async () => {
+    verPartido.mockResolvedValue(vista(['me', 'u2']));
+
+    pinta('/competitions/c-1/matches/m-9?tarjeta=1');
+
+    const donde = await screen.findByTestId('donde');
+    expect(donde).toHaveTextContent('/player/matches/m-9/scoring');
+    expect(donde).toHaveAttribute('data-pestana', 'scorecard');
+  });
+
+  it('sin venir por la tarjeta (un amigo, desde Actividad), a «Anotar» como siempre', async () => {
+    verPartido.mockResolvedValue(vista(['me', 'u2']));
+
+    pinta('/competitions/c-1/matches/m-9?jugador=u2');
+
+    expect(await screen.findByTestId('donde')).toHaveAttribute(
+      'data-pestana',
+      '',
+    );
+  });
+
+  it('en una partida de stroke play, venir «por la tarjeta» no pide pestaña: manda el jugador', async () => {
+    verPartida.mockResolvedValue(vista(['u2', 'me']));
+
+    pinta('/competitions/c-1/groups/g-7?tarjeta=1');
+
+    expect(await screen.findByTestId('donde')).toHaveAttribute(
+      'data-pestana',
+      '',
     );
   });
 });

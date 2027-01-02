@@ -101,6 +101,9 @@ const TarjetaDeUnAmigoPage = ({ tipo }) => {
     recargar();
   };
 
+  const pestanaDeLaTarjeta = esPartida
+    ? jugador && 'cards'
+    : params.get('tarjeta') && 'scorecard';
   const juego =
     !!user?.id && (vista?.players ?? []).some((p) => p.userId === user.id);
   if (juego) {
@@ -111,9 +114,10 @@ const TarjetaDeUnAmigoPage = ({ tipo }) => {
           competitionId,
           esPartidaDeFranja: esPartida,
         })}
-        // Venía a ver la tarjeta de alguien de su propia partida: a sus
-        // «Tarjetas», no a «Anotar» (/code-review, 30 dic 2026)
-        state={esPartida && jugador ? { pestana: 'cards' } : undefined}
+        // Venía a ver la tarjeta de alguien de su propia partida, o la de su
+        // propio partido desde la clasificación: a las tarjetas, no a «Anotar»
+        // (/code-review, 30 dic 2026)
+        state={pestanaDeLaTarjeta ? { pestana: pestanaDeLaTarjeta } : undefined}
         replace
       />
     );

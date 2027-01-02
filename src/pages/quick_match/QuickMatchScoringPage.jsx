@@ -61,6 +61,17 @@ const QuickMatchScoringPage = () => {
   // sola vez: gana a la de la anotación en curso solo en esta entrada
   const pestanaDelCompartido = usePestanaPedida(TABS);
   const [activeTab, setActiveTab] = useState(pestanaDelCompartido ?? 'input');
+  // De quién se abre la tarjeta al tocarle en la clasificación (30 dic 2026). Al
+  // cambiar de pestaña a mano se olvida: «Tarjeta» vuelve a arrancar en la propia
+  const [tarjetaPedida, setTarjetaPedida] = useState(null);
+  const elegirPestana = (tab) => {
+    setTarjetaPedida(null);
+    setActiveTab(tab);
+  };
+  const abrirTarjetaDe = (participantId) => {
+    setTarjetaPedida(participantId);
+    setActiveTab('scorecard');
+  };
   // «Liberar» o «Sacar otro» abiertos (el enlace de WhatsApp): la
   // discrepancia espera a que se cierren
   const [confirmandoHuecos, setConfirmandoHuecos] = useState(false);
@@ -338,7 +349,7 @@ const QuickMatchScoringPage = () => {
           />
         )}
 
-        <GrupoDePestanas actual={activeTab} onElegir={setActiveTab}>
+        <GrupoDePestanas actual={activeTab} onElegir={elegirPestana}>
           {/* Su pestaña abierta recibe el foco al cerrarse un aviso cuyo botón ya no existe */}
           <ListaDePestanas
             ref={tabsRef}
@@ -400,6 +411,7 @@ const QuickMatchScoringPage = () => {
               faltanDatosDeOtros={faltanDatosDeOtros}
               pendientes={pendientes}
               yaCerrada={yaCerrada}
+              alAbrirTarjeta={abrirTarjetaDe}
             />
           </PanelDePestana>
 
@@ -417,6 +429,7 @@ const QuickMatchScoringPage = () => {
               allowancePercentage={quickMatch?.effectiveAllowance}
               quickMatchId={quickMatch?.id ?? null}
               hoyosDelServidor={quickMatch?.holeScores ?? []}
+              tarjetaInicial={tarjetaPedida}
             />
           </PanelDePestana>
         </GrupoDePestanas>

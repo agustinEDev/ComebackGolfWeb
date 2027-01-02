@@ -83,6 +83,16 @@ const QuickMatchSharedPage = () => {
   // La que pide un compartido («Ver en Comeback Golf»), si es de las suyas
   const pedida = usePestanaPedida(TABS);
   const [pestana, setPestana] = useState(pedida ?? 'classification');
+  // De quién se abre la tarjeta al tocarle en la clasificación (30 dic 2026)
+  const [tarjetaPedida, setTarjetaPedida] = useState(null);
+  const elegirPestana = (tab) => {
+    setTarjetaPedida(null);
+    setPestana(tab);
+  };
+  const abrirTarjetaDe = (participantId) => {
+    setTarjetaPedida(participantId);
+    setPestana('scorecard');
+  };
 
   // De quién era la tarjeta que trajo aquí: a su perfil si no se puede ver
   const perfilDe = state?.perfilDe ?? null;
@@ -256,7 +266,7 @@ const QuickMatchSharedPage = () => {
           </span>
         </div>
 
-        <GrupoDePestanas actual={pestana} onElegir={setPestana}>
+        <GrupoDePestanas actual={pestana} onElegir={elegirPestana}>
           <ListaDePestanas
             etiqueta={t('shared.tabsLabel')}
             className={`${CLASE_DE_LA_LISTA_DE_PESTANAS} mb-4`}
@@ -289,6 +299,7 @@ const QuickMatchSharedPage = () => {
                 matchFormat={partida.matchFormat}
                 showFinalBadge={cerrada}
                 isCancelled={!!partida.isCancelled}
+                alAbrirTarjeta={abrirTarjetaDe}
               />
             )}
           </PanelDePestana>
@@ -310,6 +321,7 @@ const QuickMatchSharedPage = () => {
                   participantStrokes={partida.participantStrokes ?? []}
                   tees={tees}
                   allowancePercentage={partida.effectiveAllowance}
+                  tarjetaInicial={tarjetaPedida}
                 />
               </div>
             )}

@@ -242,6 +242,41 @@ describe("QuickMatchSharedPage — a friend's finished quick match, read-only (K
     expect(en.shared.player).toBe('a player');
   });
 
+  it('tocar a un jugador en la clasificación abre «Tarjeta» en la suya; cambiar de pestaña a mano lo olvida (30 dic 2026)', async () => {
+    const aLaVista = vi.fn();
+    const antes = globalThis.Element.prototype.scrollIntoView;
+    globalThis.Element.prototype.scrollIntoView = function alVerla() {
+      aLaVista(
+        this.querySelector('[data-testid^="quick-match-player-card-"]')?.dataset
+          .testid,
+      );
+    };
+    try {
+      pinta();
+
+      fireEvent.click(
+        await screen.findByTestId('quick-match-abrir-tarjeta-p-3'),
+      );
+
+      expect(screen.getByTestId('quick-match-tab-scorecard')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(aLaVista).toHaveBeenCalledWith('quick-match-player-card-p-3');
+      // El botón tocado ya no existe: el foco pasa a las tarjetas
+      expect(screen.getByTestId('quick-match-tarjeta-pedida')).toHaveFocus();
+
+      // A mano a la clasificación y de vuelta: ya no se pide la de nadie
+      aLaVista.mockClear();
+      fireEvent.click(screen.getByTestId('quick-match-tab-classification'));
+      fireEvent.click(screen.getByTestId('quick-match-tab-scorecard'));
+      expect(aLaVista).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('quick-match-tarjeta-pedida')).toBeNull();
+    } finally {
+      globalThis.Element.prototype.scrollIntoView = antes;
+    }
+  });
+
   it('nothing to score, edit or act on: no input tab, no hole input, no finish or cancel', async () => {
     pinta();
 
@@ -266,6 +301,8 @@ describe("QuickMatchSharedPage — a friend's finished quick match, read-only (K
       botones.every(
         (id) =>
           id?.startsWith('quick-match-tab-') ||
+          // Abrir la tarjeta de un jugador es navegar, no actuar (30 dic 2026)
+          id?.startsWith('quick-match-abrir-tarjeta-') ||
           id === 'quick-match-shared-back',
       ),
     ).toBe(true);

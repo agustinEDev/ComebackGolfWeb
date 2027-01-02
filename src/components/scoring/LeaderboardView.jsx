@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { ChevronRight } from 'lucide-react';
+import { rutaDelPartido } from '../../utils/rutasDeUnAmigo';
 import TeamStandingsHeader from './TeamStandingsHeader';
 import MatchStatus from '../../domain/value_objects/MatchStatus';
 import { Winner } from '../../domain/value_objects/Winner';
@@ -45,10 +48,26 @@ const juegaEn = (match, jugador) =>
  * partido tiene marcador o resultado, y cada partido en juego con marcador o acabado
  * con resultado (ADR-069).
  */
+// Solo si de verdad se va de aquí: con Ctrl/Cmd/Mayús/Alt o el botón central la
+// tarjeta se abre en otra pestaña y esta página no debe moverse
+const esUnClicNormal = (e) =>
+  e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+/**
+ * Tocar un partido abre su tarjeta (decidido con Agustín, 30 dic 2026: en una Ryder
+ * la clasificación es de equipos, lo que se abre es el partido). Con `competitionId`
+ * —hay sesión— se enlazan los de la lista, que la API ya da filtrada a los que quien
+ * mira puede ver; menos `estePartido`, el que se está anotando, y los ganados sin
+ * jugarse, que no tienen tarjeta. `partido` es al que se vuelve: se trae a la vista.
+ */
 const LeaderboardView = ({
   leaderboard,
   jugador = null,
   conCompartir = false,
+  competitionId = null,
+  estePartido = null,
+  partido = null,
+  alAbrir = null,
 }) => {
   const { t, i18n } = useTranslation(['scoring', 'schedule']);
   // Con ?jugador= (la posición final de un amigo en Actividad), sus partidos
@@ -58,9 +77,12 @@ const LeaderboardView = ({
   const enJuego = partidos.filter((m) => m.status === MatchStatus.IN_PROGRESS);
   const acabados = partidos.filter((m) => MatchStatus.isFinished(m.status));
   // El primero suyo en el orden en que se pintan: en juego, luego acabados
-  const primeroSuyo = jugador
-    ? [...enJuego, ...acabados].find((m) => juegaEn(m, jugador))?.matchId
-    : undefined;
+  // Al volver de una tarjeta manda el partido que se abrió
+  const primeroSuyo =
+    [...enJuego, ...acabados].find((m) => m.matchId === partido)?.matchId ??
+    (jugador
+      ? [...enJuego, ...acabados].find((m) => juegaEn(m, jugador))?.matchId
+      : undefined);
   useEffect(() => {
     if (primeroSuyo)
       primeroSuyoRef.current?.scrollIntoView?.({ block: 'center' });
@@ -85,6 +107,27 @@ const LeaderboardView = ({
     const teamAHighlighted = isTeamALeading || teamAWon;
     const teamBHighlighted = isTeamBLeading || teamBWon;
     const suyo = !!jugador && juegaEn(match, jugador);
+    const seAbre =
+      !!competitionId &&
+      match.matchId !== estePartido &&
+      match.status !== MatchStatus.WALKOVER;
+    // Lo que identifica al partido: su jornada, su número y su formato
+    const cual = (
+      <>
+        {/* Con varias sesiones el número se repite: dos «#2» seguidos no
+            decían cuál era cuál (FE #738) */}
+        {match.roundDate && match.sessionType && (
+          <span data-testid={`sesion-${match.matchId}`}>
+            {fechaCorta(match.roundDate, i18n.language)} ·{' '}
+            {t(`sessions.${match.sessionType}`, { ns: 'schedule' })} ·{' '}
+          </span>
+        )}
+        #{match.matchNumber}
+        {/* Uno sin traducir sale tal cual, no «formats.X» (`/code-review`) */}
+        {match.matchFormat &&
+          ` - ${t(`formats.${match.matchFormat}`, { ns: 'schedule', defaultValue: match.matchFormat })}`}
+      </>
+    );
 
     return (
       <div
@@ -92,27 +135,48 @@ const LeaderboardView = ({
         ref={match.matchId === primeroSuyo ? primeroSuyoRef : undefined}
         data-testid={`leaderboard-match-${match.matchId}`}
         data-destacado={suyo ? 'true' : undefined}
-        className={`bg-fondo rounded-lg border p-4 ${suyo ? 'border-tinta ring-2 ring-tinta/30' : 'border-linea'}`}
+        className={`relative bg-fondo rounded-lg border p-4 ${suyo ? 'border-tinta ring-2 ring-tinta/30' : 'border-linea'}`}
       >
         <div
           data-testid={`cabecera-del-partido-${match.matchId}`}
           className="flex items-center justify-between gap-2 mb-3"
         >
-          <span className="min-w-0 text-xs font-medium text-tinta-suave">
-            {/* Con varias sesiones el número se repite: dos «#2» seguidos no
-                decían cuál era cuál (FE #738) */}
-            {match.roundDate && match.sessionType && (
-              <span data-testid={`sesion-${match.matchId}`}>
-                {fechaCorta(match.roundDate, i18n.language)} ·{' '}
-                {t(`sessions.${match.sessionType}`, { ns: 'schedule' })} ·{' '}
+          {seAbre ? (
+            // El enlace es la línea que lo identifica, pero se toca en todo el
+            // recuadro (`after:inset-0`): «Compartir» queda por encima
+            <Link
+              to={rutaDelPartido(competitionId, match.matchId)}
+              onClick={
+                alAbrir
+                  ? (e) => {
+                      if (esUnClicNormal(e)) alAbrir(match);
+                    }
+                  : undefined
+              }
+              data-testid={`abrir-partido-${match.matchId}`}
+              // Con aire: el anillo de foco no se pega al texto (Agustín, 30 dic 2026)
+              className="-my-1 -ml-1.5 flex min-w-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-tinta-suave after:absolute after:inset-0 after:rounded-lg"
+            >
+              {/* El nombre accesible empieza por lo que se ve —jornada, número y
+                  formato, que distinguen dos «#2» (FE #738)— y añade quién juega */}
+              <span className="min-w-0">{cual}</span>
+              <span className="sr-only">
+                {t('leaderboard.openMatchCard', {
+                  equipoA: teamANames,
+                  equipoB: teamBNames,
+                })}
               </span>
-            )}
-            #{match.matchNumber}
-            {/* Uno sin traducir sale tal cual, no «formats.X» (`/code-review`) */}
-            {match.matchFormat &&
-              ` - ${t(`formats.${match.matchFormat}`, { ns: 'schedule', defaultValue: match.matchFormat })}`}
-          </span>
-          <span className="flex shrink-0 items-center gap-2">
+              <ChevronRight
+                className="h-3.5 w-3.5 shrink-0"
+                aria-hidden="true"
+              />
+            </Link>
+          ) : (
+            <span className="min-w-0 text-xs font-medium text-tinta-suave">
+              {cual}
+            </span>
+          )}
+          <span className="relative flex shrink-0 items-center gap-2">
             {match.status === MatchStatus.IN_PROGRESS && match.currentHole && (
               <span className="text-xs text-tinta-suave">
                 {t('leaderboard.hole')} {match.currentHole}

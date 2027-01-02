@@ -10,8 +10,9 @@ const mockLocation = {
   key: 'k',
 };
 const navegar = vi.hoisted(() => vi.fn());
+const parametros = vi.hoisted(() => ({ matchId: 'm-1' }));
 vi.mock('react-router', () => ({
-  useParams: () => ({ matchId: 'm-1' }),
+  useParams: () => parametros,
   useNavigate: () => navegar,
   // La anotación en curso (11 nov 2026) mira la ruta para apuntarla
   useLocation: () => mockLocation,
@@ -168,8 +169,12 @@ vi.mock('../../components/scoring/ScorecardTable', () => ({
     return <div data-testid="scorecard-table">ScorecardTable</div>;
   },
 }));
+const clasificacionDelPartido = vi.hoisted(() => ({ props: null }));
 vi.mock('../../components/scoring/LeaderboardView', () => ({
-  default: () => <div data-testid="leaderboard-view">LeaderboardView</div>,
+  default: (props) => {
+    clasificacionDelPartido.props = props;
+    return <div data-testid="leaderboard-view">LeaderboardView</div>;
+  },
 }));
 vi.mock('../../components/scoring/MatchSummaryCard', () => ({
   default: ({ winnerName }) => (
@@ -484,6 +489,86 @@ describe('ScoringPage', () => {
   it('16 oct: sin nombre del campo, ni la línea', () => {
     render(<ScoringPage />);
     expect(screen.queryByTestId('campo-de-la-partida')).toBeNull();
+  });
+
+  describe('abrir la tarjeta de otro partido desde su clasificación (30 dic 2026)', () => {
+    afterEach(() => {
+      mockLocation.state = null;
+    });
+
+    it('11: la clasificación sabe de qué competición es y cuál es este partido', () => {
+      const vista = mockUseScoring.scoringView;
+      mockUseScoring.scoringView = { ...vista, matchId: 'm-1' };
+      try {
+        render(<ScoringPage />);
+        fireEvent.click(screen.getByTestId('tab-leaderboard'));
+
+        expect(clasificacionDelPartido.props).toMatchObject({
+          competitionId: 'c-1',
+          estePartido: 'm-1',
+        });
+      } finally {
+        mockUseScoring.scoringView = vista;
+      }
+    });
+
+    it('una anotación por partido: al cambiar de partido por la misma ruta se monta de nuevo, sin arrastrar la pestaña', () => {
+      const { rerender } = render(<ScoringPage />);
+      fireEvent.click(screen.getByTestId('tab-scorecard'));
+      expect(screen.getByTestId('tab-scorecard')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+
+      parametros.matchId = 'm-2';
+      try {
+        rerender(<ScoringPage />);
+
+        expect(screen.getByTestId('tab-input')).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+      } finally {
+        parametros.matchId = 'm-1';
+      }
+    });
+
+    it('al irse, deja pedida «Clasificación» para la vuelta, sin perder el resto del estado', () => {
+      mockLocation.state = { otra: 'cosa' };
+      render(<ScoringPage />);
+      fireEvent.click(screen.getByTestId('tab-leaderboard'));
+      navegar.mockClear();
+
+      clasificacionDelPartido.props.alAbrir({ matchId: 'm-2' });
+
+      expect(navegar).toHaveBeenCalledWith(
+        `${mockLocation.pathname}${mockLocation.search}`,
+        { replace: true, state: { otra: 'cosa', pestana: 'leaderboard' } },
+      );
+    });
+
+    it.each([
+      ['leaderboard', 'tab-leaderboard'],
+      ['scorecard', 'tab-scorecard'],
+    ])('si llega pidiendo «%s», abre en ella', (pestana, testId) => {
+      mockLocation.state = { pestana };
+      render(<ScoringPage />);
+
+      expect(screen.getByTestId(testId)).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
+
+    it('una pestaña que no es suya no se atiende: «Anotar»', () => {
+      mockLocation.state = { pestana: 'cards' };
+      render(<ScoringPage />);
+
+      expect(screen.getByTestId('tab-input')).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
   });
 
   it('FE #658: las vistas son pestañas de verdad, con su nombre, su panel y las flechas', () => {
@@ -2817,6 +2902,21 @@ describe('ScoringPage: la anotación en curso', () => {
     } finally {
       mockUseScoring.hasSubmitted = false;
     }
+  });
+
+  it('E4: salir sin más la olvida; salir a ver la tarjeta de otro partido, no (/code-review, 30 dic 2026)', async () => {
+    await guarda();
+    const sinMas = render(<ScoringPage />);
+    sinMas.unmount();
+    expect(localStorage.getItem(CLAVE)).toBeNull();
+
+    await guarda();
+    const paraVolver = render(<ScoringPage />);
+    fireEvent.click(screen.getByTestId('tab-leaderboard'));
+    clasificacionDelPartido.props.alAbrir({ matchId: 'm-2' });
+    paraVolver.unmount();
+
+    expect(localStorage.getItem(CLAVE)).not.toBeNull();
   });
 
   it('E2: con el partido cerrado, olvida la anotación', async () => {

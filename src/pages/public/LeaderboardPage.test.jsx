@@ -109,12 +109,22 @@ vi.mock('../../components/scoring/ClasificacionesDeLaCompeticion', async () => {
 });
 
 vi.mock('../../components/scoring/LeaderboardView', () => ({
-  default: ({ leaderboard, jugador, conCompartir }) =>
+  default: ({
+    leaderboard,
+    jugador,
+    conCompartir,
+    competitionId,
+    partido,
+    alAbrir,
+  }) =>
     leaderboard ? (
       <div
         data-testid="leaderboard-view"
         data-jugador={jugador ?? ''}
         data-compartir={String(conCompartir)}
+        data-competition={competitionId ?? ''}
+        data-partido={partido ?? ''}
+        onClick={() => alAbrir({ matchId: 'm-7' })}
       >
         Leaderboard
       </div>
@@ -270,6 +280,27 @@ describe('LeaderboardPage', () => {
       expect(screen.queryByTestId('general-stroke-play')).toBeNull();
     });
 
+    // Tocar un partido abre su tarjeta (30 dic 2026)
+    it('una Ryder con sesión: los partidos enlazan, y al irse deja apuntado cuál para la vuelta', async () => {
+      mockUser.current = { id: 'u-1' };
+      mockLocationState.search = '?jugador=u-2&partido=m-3';
+      mockDetalle.mockRejectedValue(noSeVe());
+      mockResumen.mockResolvedValue(resumenRecortado(true));
+      render(<LeaderboardPage />);
+      const vista = await screen.findByTestId('leaderboard-view');
+      expect(vista).toHaveAttribute('data-competition', 'c-1');
+      // Al volver: el partido del que se fue
+      expect(vista).toHaveAttribute('data-partido', 'm-3');
+
+      fireEvent.click(vista);
+
+      expect(mockNavigate).toHaveBeenCalledWith(
+        `${mockLocationState.pathname}?jugador=u-2&partido=m-7`,
+        { replace: true, state: mockLocationState.state },
+      );
+      mockLocationState.search = '';
+    });
+
     it('L2: una Ryder, la suya', async () => {
       mockUser.current = { id: 'u-1' };
       mockDetalle.mockRejectedValue(noSeVe());
@@ -391,6 +422,16 @@ describe('LeaderboardPage', () => {
     render(<LeaderboardPage />);
     expect(screen.getByTestId('header')).toBeInTheDocument();
     expect(screen.queryByTestId('header-auth')).not.toBeInTheDocument();
+  });
+
+  it('13: sin sesión, los partidos de la Ryder no enlazan a su tarjeta', async () => {
+    mockUser.current = null;
+    render(<LeaderboardPage />);
+
+    expect(await screen.findByTestId('leaderboard-view')).toHaveAttribute(
+      'data-competition',
+      '',
+    );
   });
 
   it('should show authenticated header when user is logged in', () => {

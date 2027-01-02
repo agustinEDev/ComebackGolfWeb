@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Quick rounds and Ryder matches open their scorecards too**: in a quick round, tapping a
+  player in the standings opens the Scorecard tab on that player's card (also in the
+  read-only view, and for a player with no holes yet). In a Ryder tournament the standings
+  are by team, so each match in the list opens that match's scorecard: from the tournament
+  leaderboard with a session, and from the Leaderboard tab of the scoring page for every
+  match but the one being scored. A walkover has no card and is not linked. Going back
+  returns to the match that was opened, or to the Leaderboard tab; your own match opens your
+  scoring page on the Scorecard tab.
+
 - **From a leaderboard row to the scorecard**: on a tournament leaderboard (overall, scratch
   and the tee window tab of a tee group), the name of a player with something written now opens
   that player's tee group, with their scorecard first. With several rounds, the name unfolds
@@ -20,8 +29,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Leaving the standings tab of the scoring page for another card comes back to that tab.
   Opening a card in a new browser tab (Ctrl/Cmd/Shift click) leaves the leaderboard as it was.
 
+### Fixed
+
+- Leaving the scoring page to look at another card (stroke play tee group or Ryder match) and
+  coming back no longer drops you on hole 1: the hole you were scoring is kept.
+- The Ryder scoring page is mounted once per match, so moving between two of your own matches
+  no longer carries over the open tab or the dismissed notices of the previous one.
+
 ### Changed
 
+- The read-only match page is titled "Match scorecard" ("Tarjeta del partido") instead of
+  "A friend's match", like the tee group one.
 - The read-only tee group page is titled "Tee group scorecards" ("Tarjetas de la partida")
   instead of "A friend's group": it is now reached from any player's leaderboard row.
 

@@ -21,6 +21,7 @@ const PestanaDeClasificacionRapida = ({
   faltanDatosDeOtros,
   pendientes,
   yaCerrada,
+  alAbrirTarjeta = null,
 }) => (
   <>
     {sePuedeCompartirLaRapida(quickMatch) && (
@@ -73,6 +74,7 @@ const PestanaDeClasificacionRapida = ({
       holeScoresDelServidor={quickMatch?.holeScores}
       showFinalBadge={yaCerrada}
       isCancelled={!!quickMatch?.isCancelled}
+      alAbrirTarjeta={alAbrirTarjeta}
     />
   </>
 );

@@ -1372,6 +1372,20 @@ describe('GroupScoringPage: la anotación en curso', () => {
     expect(clasificacion).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('E4: salir sin más la olvida; salir a ver la tarjeta de otro, no (/code-review, 30 dic 2026)', async () => {
+    await guarda();
+    const sinMas = render(<GroupScoringPage />);
+    sinMas.unmount();
+    expect(localStorage.getItem(CLAVE)).toBeNull();
+
+    await guarda();
+    const paraVolver = render(<GroupScoringPage />);
+    llamadas.clasificacion.alAbrir({ userId: 'u-9' });
+    paraVolver.unmount();
+
+    expect(localStorage.getItem(CLAVE)).not.toBeNull();
+  });
+
   it('E2: retirado, olvida la anotación', async () => {
     await guarda();
     mockHook = hook({
